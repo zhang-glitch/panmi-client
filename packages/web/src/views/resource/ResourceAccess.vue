@@ -4,6 +4,7 @@ import type { ResourceLink, ResourceSummary } from '@panmi/shared'
 import ReportDialog from './ReportDialog.vue'
 
 defineProps<{ resourceId: string; link: ResourceLink; status: ResourceSummary['reportStatus'] }>()
+defineEmits<{ refresh: [] }>()
 const copied = ref('')
 async function copy(s: string) {
   try {
@@ -33,6 +34,6 @@ async function copy(s: string) {
       </button>
     </div>
     <p role="status">{{ copied }}</p>
-    <ReportDialog :resource-id="resourceId" :status="status" />
+    <ReportDialog @refresh="$emit('refresh')" :resource-id="resourceId" :status="status" />
   </div>
 </template>

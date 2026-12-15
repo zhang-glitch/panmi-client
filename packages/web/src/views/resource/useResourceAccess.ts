@@ -10,6 +10,7 @@ export function useResourceAccess(resourceId: () => string) {
   const item = ref<ResourceSummary>()
   const link = ref<ResourceLink>()
   const changed = ref(false)
+  const insufficient = ref(false)
   const error = ref('')
   const busy = ref(false)
   const revision = ref(0)
@@ -33,6 +34,7 @@ export function useResourceAccess(resourceId: () => string) {
         pending = undefined
         changed.value = false
       }
+      insufficient.value = false
       link.value = undefined
       busy.value = false
       error.value = ''
@@ -40,9 +42,14 @@ export function useResourceAccess(resourceId: () => string) {
         const summary = await getSummary(id, signal)
         if (signal.aborted) return
         item.value = summary
+        if (pending && pending.cost !== summary.cost) changed.value = true
         if (userId && summary.isUnlocked) {
           const detail = await getDetail(id, signal)
-          if (!signal.aborted) link.value = detail
+          if (!signal.aborted) {
+            error.value = ''
+            link.value = detail
+            session.unlocked.add(summary.id)
+          }
         }
       } catch (e) {
         if (!signal.aborted) error.value = errorMessage(e)
@@ -73,6 +80,12 @@ export function useResourceAccess(resourceId: () => string) {
         pending = undefined
         changed.value = true
         revision.value++
+      } else if (e instanceof ApiError && e.code === 'POINTS_INSUFFICIENT') {
+        insufficient.value = true
+      } else if (!(e instanceof ApiError) || e.status >= 500) {
+        // 写入结果不确定时先重查授权。仅在用户再次确认后才用原键重试。
+        revision.value++
+        error.value = errorMessage(e)
       } else {
         error.value = errorMessage(e)
       }
@@ -80,5 +93,5 @@ export function useResourceAccess(resourceId: () => string) {
       if (item.value === quote) busy.value = false
     }
   }
-  return { item, link, busy, changed, error, refresh, unlock }
+  return { item, link, busy, changed, insufficient, error, refresh, unlock }
 }

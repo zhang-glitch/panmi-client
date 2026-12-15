@@ -12,8 +12,12 @@ const config: Config = {
     feedbackTarget: '',
     qrCodes: [],
   },
+  points: { signin: 1, toolApproved: 3, detailUnlockCost: 1 },
   panTypes: [{ code: 'drive', label: '测试网盘', enabled: true }],
-  tools: { categories: [], githubBoards: [{ id: 'weekly', name: '每周趋势', source: 'trending' }] },
+  tools: {
+    categories: [{ code: 'design', label: '设计' }],
+    githubBoards: [{ id: 'weekly', name: '每周趋势', source: 'trending' }],
+  },
 }
 const first = {
   id: 'alpha',
@@ -32,7 +36,25 @@ export const test = base.extend<{ calls: string[] }>({
     let signedIn = false
     let retryPage = true
     let unlocked = false
+    let balance = 4
+    let signedToday = true
+    const transactions: {
+      id: string
+      kind: string
+      delta: number
+      balance: number
+      createdAt: string
+    }[] = []
+    function credit(kind: string, delta: number) {
+      balance += delta
+      transactions.unshift({ id: kind, kind, delta, balance, createdAt: '2026-12-15T04:00:00Z' })
+      return replyBalance()
+    }
+    function replyBalance() {
+      return { balance, signedToday }
+    }
     let read = false
+    let submission: Record<string, unknown> | undefined
     page.on('pageerror', (e) => errors.push(e.message))
     await page.route('**/*', async (route) => {
       const request = route.request()
@@ -65,6 +87,19 @@ export const test = base.extend<{ calls: string[] }>({
             partial: true,
             nextCursor: 'next',
           })
+        case 'GET /resource/low':
+          if (!signedIn) {
+            balance = 0
+            signedToday = false
+          }
+          return reply({ ...first, id: 'low', cost: 1, isUnlocked: unlocked, reportStatus: 'none' })
+        case 'POST /resource/low/unlock':
+          if (!signedIn || balance < 1 || unlocked) return reply({}, 409)
+          balance--
+          unlocked = true
+          return reply({ ...link, balance, charged: 1 })
+        case 'GET /resource/low/detail':
+          return unlocked ? reply(link) : reply({}, 403)
         case 'GET /resource/alpha':
           return reply({ ...first, isUnlocked: unlocked, cost: 1, reportStatus: 'none' })
         case 'POST /auth/qrcode':
@@ -86,6 +121,30 @@ export const test = base.extend<{ calls: string[] }>({
           return unlocked ? reply(link) : reply({ code: 'LOCKED' }, 403)
         case 'POST /resource/alpha/report':
           return reply({ ok: true })
+        case 'GET /tools/favorites':
+          return reply({
+            items: [
+              { id: 'demo', name: '图像编辑', description: '合成示例', url: 'https://example.test/' },
+            ],
+          })
+        case 'DELETE /tools/demo/favorite':
+          return reply({ done: true })
+        case 'GET /tools/mine':
+          return reply({ items: submission ? [submission] : [] })
+        case 'POST /tools':
+          if (!request.headers()['idempotency-key']) return reply({}, 400)
+          submission = {
+            id: 'new',
+            candidate: request.postDataJSON(),
+            status: 'pending',
+            visible: false,
+            revision: 1,
+            createdAt: '2026-12-15T04:00:00Z',
+          }
+          return reply(submission)
+        case 'POST /auth/logout':
+          signedIn = false
+          return reply({ done: true })
         case 'GET /tools':
           return reply({
             items: [{ name: '样例工具', url: 'https://example.org/tool', description: '工具示例' }],
@@ -94,8 +153,25 @@ export const test = base.extend<{ calls: string[] }>({
           return reply({
             items: [{ name: 'sample', owner: 'demo', stars: 10, url: 'https://github.com/demo/sample' }],
           })
+        case 'GET /resources/unlocked':
+          return reply({
+            items: unlocked
+              ? [{ ...first, id: 'low', available: true, unlockedAt: '2026-12-15T04:00:00Z' }]
+              : [],
+          })
+        case 'GET /points/transactions':
+          return reply({ items: transactions })
+        case 'POST /points/signin':
+          if (signedToday) return reply({}, 409)
+          signedToday = true
+          return reply(credit('signin', 1))
+        case 'POST /points/redeem':
+          if (request.postDataJSON().code !== 'DEMO')
+            return reply({ message: '兑换码已过期', code: 'CODE_INVALID' }, 400)
+          credit('redeem', 3)
+          return reply({ transactionId: 'r', delta: 3, balance })
         case 'GET /points/balance':
-          return reply({ balance: 4, signedToday: true })
+          return reply(replyBalance())
         case 'GET /messages/unread-count':
           return reply({ count: read ? 0 : 1 })
         case 'GET /messages':

@@ -12,10 +12,13 @@ const props = defineProps<{ id: string }>()
 const router = useRouter()
 const session = useSessionStore()
 const site = useSiteStore()
-const { item, link, busy, changed, error, refresh, unlock } = useResourceAccess(() => props.id)
+const { item, link, busy, changed, insufficient, error, refresh, unlock } = useResourceAccess(
+  () => props.id,
+)
 
+const fromAccount = history.state?.back?.startsWith('/points')
 function back() {
-  if (history.state?.back?.startsWith('/search')) router.back()
+  if (fromAccount || history.state?.back?.startsWith('/search')) router.back()
   else router.push('/')
 }
 </script>
@@ -23,7 +26,7 @@ function back() {
   <div class="resource-wrap">
     <button class="return" @click="back">
       <AppIcon name="back" />
-      返回搜索
+      {{ fromAccount ? '返回已解锁资源' : '返回搜索' }}
     </button>
     <section class="resource-card">
       <template v-if="item">
@@ -42,12 +45,14 @@ function back() {
           :resource-id="id"
           :link="link"
           :status="item.reportStatus"
+          @refresh="refresh"
         />
         <UnlockGate
           v-else-if="!item.isUnlocked"
           :signed-in="!!session.user"
           :cost="item.cost"
           :changed="changed"
+          :insufficient
           :busy="busy"
           @login="session.login = true"
           @points="router.push('/points')"

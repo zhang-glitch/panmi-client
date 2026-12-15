@@ -5,6 +5,8 @@ import { getCurrentUser, logout, type User } from '@/api/auth'
 export const useSessionStore = defineStore('session', () => {
   const user = ref<User>()
   const login = ref(false)
+  // 个人中心写操作完成时通知常驻页头重新读取未读数。
+  const inboxRevision = ref(0)
   // 详情解锁后同步已缓存的搜索列表，切换身份时清空。
   const unlocked = ref(new Set<string>())
   watch(
@@ -33,5 +35,5 @@ export const useSessionStore = defineStore('session', () => {
     user.value = undefined
     login.value = true
   }
-  return { user, login, unlocked, identify, signOut, requireLogin }
+  return { user, login, inboxRevision, unlocked, identify, signOut, requireLogin }
 })

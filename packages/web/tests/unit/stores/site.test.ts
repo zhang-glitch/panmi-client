@@ -41,3 +41,19 @@ test('浏览器禁止存储时，主题在当前页面仍可使用', () => {
   expect(window.setTheme).toHaveBeenCalledWith('dark')
   vi.unstubAllGlobals()
 })
+
+test('邮箱转换为邮件链接，非 HTTPS 链接隐藏', () => {
+  const site = useSiteStore()
+  for (const [value, expected] of [
+    ['test@example.test', 'mailto:test@example.test'],
+    ['http://example.test', ''],
+    ['https://', ''],
+    ['https://demo@example.test', ''],
+    ['https://u:p@example.test', ''],
+    ['javascript:alert(1)', ''],
+    ['', ''],
+  ]) {
+    site.config = { ...config, site: { ...config.site, feedbackTarget: value } }
+    expect(site.feedback).toBe(expected)
+  }
+})

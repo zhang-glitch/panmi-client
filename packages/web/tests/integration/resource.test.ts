@@ -29,6 +29,7 @@ test('直接访问详情，游客重试和登录后不自动扣分，可查看�
   await view.get('.resource-actions .primary').trigger('click')
   expect(session.login).toBe(true)
   reply(resource)
+  reply({ balance: 2, signedToday: false })
   session.user = user
   await flushPromises()
   expect(view.get('.resource-actions .primary').text()).toBe('解锁链接')
@@ -38,4 +39,26 @@ test('直接访问详情，游客重试和登录后不自动扣分，可查看�
   expect(push).toHaveBeenCalledWith('/points')
   await view.get('.return').trigger('click')
   expect(push).toHaveBeenLastCalledWith('/')
+})
+
+test('从已解锁页复看后返回上一条历史记录，不重写原筛选', async () => {
+  history.replaceState({ back: '/points?tab=unlocked&keyword=a' }, '')
+  try {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/resource/file', component: ResourceView }],
+    })
+    await router.push('/resource/file')
+    const back = vi.spyOn(router, 'back').mockImplementation(() => {})
+    mockHttp().reply(resource)
+    const view = mount(ResourceView, {
+      props: { id: resource.id },
+      global: { plugins: [createPinia(), router] },
+    })
+    expect(view.get('.return').text()).toBe('返回已解锁资源')
+    await view.get('.return').trigger('click')
+    expect(back).toHaveBeenCalledOnce()
+  } finally {
+    history.replaceState(null, '')
+  }
 })

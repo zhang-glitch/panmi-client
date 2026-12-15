@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { mount, flushPromises } from '@vue/test-utils'
 import { expect, test, vi, beforeEach } from 'vitest'
+import { useSessionStore } from '@/stores/session'
 import ResourceAccess from '@/views/resource/ResourceAccess.vue'
 import ReportDialog from '@/views/resource/ReportDialog.vue'
 import UnlockGate from '@/views/resource/UnlockGate.vue'
@@ -14,7 +15,9 @@ test('确认、取消、登录和查看积分各自独立，仅确认触发解�
   expect(gate.get('[role=status]').text()).toContain('重新确认')
   await gate.get('.resource-actions .primary').trigger('click')
   expect(gate.emitted('login')).toHaveLength(1)
+  mockHttp().reply({ balance: 4, signedToday: true })
   await gate.setProps({ signedIn: true })
+  await flushPromises()
   await gate.get('.resource-actions .quiet').trigger('click')
   expect(gate.emitted('points')).toHaveLength(1)
   await gate.get('.resource-actions .primary').trigger('click')
@@ -86,4 +89,50 @@ test('举报失败保留键，换原因后更新键，忙碌和成功时禁止�
 test.each(['pending', 'resolved', 'ignored'] as const)('已有举报 %s 隐藏入口', (status) => {
   const view = mount(ReportDialog, { props: { resourceId: 'file', status } })
   expect(view.get('small').text()).toBe(status === 'pending' ? '已举报，待处理' : '举报已处理')
+})
+
+test('余额失败重读，余额不足只能赚分，零分报价仍须确认', async () => {
+  const { reply } = mockHttp()
+  reply({ message: '读取失败' }, 503)
+  const view = mount(UnlockGate, { props: { signedIn: true, cost: 1, busy: false, changed: false } })
+  await flushPromises()
+  expect(view.get('[role=alert]').text()).toBe('读取失败')
+  reply({ balance: 0, signedToday: true })
+  await view.get('.quiet').trigger('click')
+  await flushPromises()
+  expect(view.get('.resource-actions').text()).toBe('去赚积分')
+  await view.get('.resource-actions button').trigger('click')
+  expect(view.emitted('points')).toHaveLength(1)
+  await view.setProps({ cost: 0 })
+  await view.get('.resource-actions .primary').trigger('click')
+  expect(view.get('dialog').element.open).toBe(true)
+  expect(view.emitted('unlock')).toBeUndefined()
+})
+test.each([200, 503])('身份失效时放弃仍在路上的余额响应 %i', async (status) => {
+  const { fetchMock, request } = mockHttp()
+  const slow = pendingResponse()
+  fetchMock.mockReturnValueOnce(slow.promise)
+  const view = mount(UnlockGate, { props: { signedIn: true, cost: 1, busy: false, changed: false } })
+  await view.setProps({ signedIn: false })
+  slow.reply({ balance: 9 }, status)
+  await flushPromises()
+  expect(request(0).signal?.aborted).toBe(true)
+  expect(view.text()).not.toContain('当前 9')
+  expect(view.find('[role=alert]').exists()).toBe(false)
+})
+test('其他窗口已举报，通知详情刷新服务端处理状态', async () => {
+  mockHttp().reply({ code: 'REPORT_EXISTS' }, 409)
+  const view = mount(ResourceAccess, {
+    props: { resourceId: 'r', status: 'none', link: { url: 'https://example.test' } },
+  })
+  await view.get('form').trigger('submit')
+  await flushPromises()
+  expect(view.emitted('refresh')).toHaveLength(1)
+})
+
+test('读取报价对应的余额时登录过期，重新唤起登录', async () => {
+  mockHttp().reply({ code: 'LOGIN_REQUIRED' }, 401)
+  mount(UnlockGate, { props: { signedIn: true, cost: 1, busy: false, changed: false } })
+  await flushPromises()
+  expect(useSessionStore().login).toBe(true)
 })

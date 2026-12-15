@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { ref, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getUnreadCount } from '@/api/messages'
 import AppIcon from '@/components/AppIcon.vue'
@@ -23,17 +23,27 @@ function open(key: string) {
   panel.value = panel.value === key ? '' : key
 }
 
+// 从后台回到页面时同步其他设备产生的消息。晚到的旧计数不能覆盖已读结果。
+let revision = 0
+function onVisibilityChange() {
+  if (!document.hidden) refresh()
+}
+onMounted(() => document.addEventListener('visibilitychange', onVisibilityChange))
+onUnmounted(() => document.removeEventListener('visibilitychange', onVisibilityChange))
+
 async function refresh() {
+  const current = ++revision
   const id = session.user?.id
   if (!id) return
   try {
     const data = await getUnreadCount()
-    if (id === session.user?.id) unread.value = data.count
+    if (id === session.user?.id && current === revision) unread.value = data.count
   } catch {
     // 未读数仅用于提示，请求失败时保留最后一次有效结果。
   }
 }
 
+watch(() => session.inboxRevision, refresh)
 watch(
   () => session.user?.id,
   () => {

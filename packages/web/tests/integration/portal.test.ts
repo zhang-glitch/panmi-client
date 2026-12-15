@@ -49,6 +49,8 @@ async function openPortal() {
         return Response.json({ ...resource, isUnlocked: true })
       case '/api/resource/file/detail':
         return Response.json({ url: 'https://example.test' })
+      case '/api/resources/unlocked':
+        return Response.json({ items: [] })
       case '/api/points/balance':
         return Response.json({ balance: 0, signedToday: true })
       case '/api/tools':
@@ -146,7 +148,7 @@ test('移动导航直达工具、榜单和个人中心', async () => {
   expect(view.get('.chip:last-child').attributes('aria-pressed')).toBe('true')
   await router.push('/points')
   await flushPromises()
-  expect(view.get('h3').text()).toContain('0')
+  expect(view.get('.balance-value').text()).toContain('0')
   await navigateByClick(() => view.get('.logo').trigger('click'))
   await flushPromises()
   expect(router.currentRoute.value.name).toBe('home')
@@ -193,4 +195,23 @@ test('慢搜索提示随后消失，当前会话的解锁标记可补充列表�
   } finally {
     vi.useRealTimers()
   }
+})
+
+test('恢复前台刷新未读计数，迟到的旧计数不能重新点亮红点', async () => {
+  const { view, fetchMock } = await openPortal()
+  const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+  const before = fetchMock.mock.calls.length
+  document.dispatchEvent(new Event('visibilitychange'))
+  expect(fetchMock).toHaveBeenCalledTimes(before)
+  hidden.mockReturnValue(false)
+  const slow = pendingResponse()
+  fetchMock.mockReturnValueOnce(slow.promise)
+  document.dispatchEvent(new Event('visibilitychange'))
+  fetchMock.mockResolvedValueOnce(Response.json({ count: 0 }))
+  document.dispatchEvent(new Event('visibilitychange'))
+  await flushPromises()
+  expect(view.find('#msgBtn i').exists()).toBe(false)
+  slow.reply({ count: 5 })
+  await flushPromises()
+  expect(view.find('#msgBtn i').exists()).toBe(false)
 })

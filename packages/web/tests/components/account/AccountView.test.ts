@@ -1,56 +1,208 @@
 // @vitest-environment jsdom
 import { mount, flushPromises } from '@vue/test-utils'
-import { expect, test } from 'vitest'
+import { beforeEach, expect, test, vi } from 'vitest'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import { createPinia } from 'pinia'
 import AccountView from '@/views/account/AccountView.vue'
 import { useSessionStore } from '@/stores/session'
-import { setupWeb } from '../../setup'
+import { useSiteStore } from '@/stores/site'
+import { setupWeb, stubDialogs } from '../../setup'
 import { mockHttp } from '../../mocks/http'
-import { user } from '../../fixtures/portal'
+import { user, config } from '../../fixtures/portal'
 
 setupWeb()
-test('游客可发起登录，余额可重试，兑换去空格，退出失败仍能再次退出', async () => {
-  const { reply, request } = mockHttp()
-  const session = useSessionStore()
-  const view = mount(AccountView)
-  await view.get('button').trigger('click')
+beforeEach(stubDialogs)
+const balance = { balance: 0, signedToday: false }
+async function start(tab = 'settings', guest = false, keyword?: string) {
+  const pinia = createPinia()
+  const session = useSessionStore(pinia)
+  useSiteStore(pinia).config = { ...config, points: { signin: 2, toolApproved: 3, detailUnlockCost: 1 } }
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/points', component: AccountView },
+      { path: '/', component: AccountView },
+      { path: '/tools', component: AccountView },
+    ],
+  })
+  await router.push({ path: '/points', query: { tab, keyword } })
+  const http = mockHttp()
+  if (!guest) {
+    session.user = user
+    http.reply(balance)
+    if (tab !== 'settings') http.reply({ items: [] })
+  }
+  const view = mount(AccountView, { global: { plugins: [pinia, router] } })
+  await flushPromises()
+  return { session, view, router, site: useSiteStore(pinia), ...http }
+}
+
+test('游客登录、余额失败恢复、设置反馈、退出重试和身份清理', async () => {
+  const { session, view, reply, fetchMock } = await start('settings', true)
+  expect(fetchMock).not.toHaveBeenCalled()
+  await view.get('.login-account').trigger('click')
   expect(session.login).toBe(true)
   reply({ message: '余额不可用' }, 503)
   session.user = user
   await flushPromises()
   expect(view.get('[role=status]').text()).toBe('余额不可用')
-  reply({ balance: 0, signedToday: false })
-  await view.get('button').trigger('click')
+  reply(balance)
+  await view.get('.earn-actions button').trigger('click')
   await flushPromises()
-  reply({})
-  reply({ balance: 3, signedToday: false })
-  await view.get('input').setValue('  DEMO  ')
-  await view.get('form').trigger('submit')
-  await flushPromises()
-  expect(request(2).body).toEqual({ code: 'DEMO' })
-  expect(view.get('h3').text()).toContain('3')
-  expect(view.get('input').element.value).toBe('')
+  expect(view.get('.balance-value').text()).toBe('0')
+  expect(view.get('.account-settings a').attributes('href')).toBe(config.site.feedbackTarget)
+  const logout = view.get('.account-settings > button:last-of-type')
   reply({ message: '退出失败' }, 503)
-  await view.get('section > button:last-of-type').trigger('click')
+  await logout.trigger('click')
   await flushPromises()
-  expect(view.get('[role=status]').text()).toBe('退出失败')
+  expect(view.get('.account-settings [role=alert]').text()).toBe('退出失败')
   reply({})
-  await view.get('section > button:last-of-type').trigger('click')
+  await logout.trigger('click')
   await flushPromises()
   expect(session.user).toBeUndefined()
-  expect(view.find('input').exists()).toBe(false)
+  expect(view.find('.account-tabs').exists()).toBe(false)
 })
 
-test('签到后按服务端状态禁用按钮', async () => {
-  const { reply, request } = mockHttp()
-  useSessionStore().user = user
-  reply({ balance: 0, signedToday: false })
-  const view = mount(AccountView)
-  await flushPromises()
+test('签到显示服务端配置，更新余额与消息，今日已签不可再次提交', async () => {
+  const { reply, view, request, session } = await start()
+  await view.get('.balance-card .link').trigger('click')
+  expect(view.get('dialog').element.open).toBe(true)
+  await view.get('dialog .primary').trigger('click')
+  expect(view.get('dialog').element.open).toBe(false)
+  const sign = view.get('.earn-actions .primary')
+  expect(sign.text()).toContain('+2')
   reply({})
-  reply({ balance: 1, signedToday: true })
-  await view.get('button.primary').trigger('click')
+  reply({ balance: 2, signedToday: true })
+  await sign.trigger('click')
   await flushPromises()
   expect(request(1).path).toBe('/api/points/signin')
-  expect(view.get('button.primary').attributes('disabled')).toBeDefined()
-  expect(view.get('button.primary').text()).toBe('今日已签到')
+  expect(view.get('.earn-actions .primary').attributes('disabled')).toBeDefined()
+  expect(session.inboxRevision).toBe(1)
+  expect(view.get('.balance-value').text()).toBe('2')
+})
+
+test('兑换错误保留输入，成功刷新当前流水，支持零分和负数', async () => {
+  const { view, reply, request } = await start('transactions')
+  const dialog = view.get('dialog[aria-label=输入兑换码]')
+  await view.get('.earn-actions .quiet').trigger('click')
+  await dialog.get('button[type=button]').trigger('click')
+  expect(dialog.attributes('open')).toBeUndefined()
+  await view.get('.earn-actions .quiet').trigger('click')
+  await dialog.get('input').setValue('  DEMO  ')
+  reply({ code: 'CODE_INVALID', message: '已过期' }, 400)
+  await dialog.get('form').trigger('submit')
+  await flushPromises()
+  expect(dialog.get('[role=alert]').text()).toBe('已过期')
+  expect(dialog.get('input').element.value).toBe('DEMO')
+  reply({ delta: 3 })
+  reply({ balance: 3, signedToday: false })
+  const entry = { createdAt: '2026-01-01T16:00:00Z', balance: 3 }
+  reply({
+    items: [
+      { ...entry, id: '3', kind: 'redeem', delta: 3, note: '到账' },
+      { ...entry, id: '2', kind: 'signin', delta: 0 },
+      { ...entry, id: '1', kind: 'unlock', delta: -1 },
+    ],
+  })
+  await dialog.get('form').trigger('submit')
+  await flushPromises()
+  expect(request(2).key).toBe(request(3).key)
+  expect(request(4).path).toBe('/api/points/balance')
+  expect(request(5).path).toBe('/api/points/transactions')
+  expect(view.findAll('.account-row b').map((b) => b.text())).toEqual(['+3', '0', '-1'])
+  expect(view.get('.account-row').text()).toContain('到账')
+  expect(dialog.get('input').element.value).toBe('')
+  expect(dialog.attributes('open')).toBeUndefined()
+})
+
+test('切换到已解锁默认页，搜索防抖，清除空结果，隐藏资源不可点击', async () => {
+  const { view, router, reply, request } = await start()
+  const row = { id: 'a/b', title: '已下架', available: false, unlockedAt: '2026-01-01T10:00:00Z' }
+  reply({ items: [row] })
+  await view.get('.account-tabs button').trigger('click')
+  await flushPromises()
+  expect(view.get('.account-row').text()).toContain('已不可用')
+  expect(view.find('.account-row button').exists()).toBe(false)
+  vi.useFakeTimers()
+  const input = view.get('input[type=search]')
+  reply({ items: [] })
+  await input.setValue('a')
+  await input.setValue('a+b')
+  await vi.advanceTimersByTimeAsync(250)
+  expect(request(2).path).toBe('/api/resources/unlocked?keyword=a%2Bb')
+  expect(router.currentRoute.value.query.keyword).toBe('a+b')
+  reply({ items: [{ ...row, available: true, type: 'a', source: '示例', title: '图' }] })
+  await view.get('.record-footer button').trigger('click')
+  await vi.advanceTimersByTimeAsync(250)
+  expect(view.get('.account-row').text()).toContain('甲盘')
+  const push = vi.spyOn(router, 'push').mockResolvedValue(undefined)
+  await view.get('.account-row button').trigger('click')
+  expect(push).toHaveBeenCalledWith('/resource/a%2Fb')
+})
+
+test.each(['settings', 'submissions'])(
+  '从资源进入可返回原页，在 %s 新投稿后读取最新列表',
+  async (tab) => {
+    history.replaceState({ back: '/resource/a' }, '')
+    try {
+      const { view, router, reply } = await start(tab)
+      const back = vi.spyOn(router, 'back').mockImplementation(() => {})
+      await view.get('.resume').trigger('click')
+      expect(back).toHaveBeenCalledOnce()
+      await view.get('.reward button').trigger('click')
+      await view.get('[aria-labelledby=submission-title] button[type=button]').trigger('click')
+      expect(view.find('[aria-labelledby=submission-title]').exists()).toBe(false)
+      await view.get('.reward button').trigger('click')
+      const form = view.get('[aria-labelledby=submission-title] form')
+      await form.get('input').setValue('画板')
+      await form.get('input[type=url]').setValue('https://example.test')
+      await form.get('select').setValue('pic')
+      await form.get('textarea').setValue('绘画工具')
+      reply({ id: 'item' })
+      reply({ items: [] })
+      await view.get('[aria-labelledby=submission-title] form').trigger('submit')
+      await flushPromises()
+      expect(router.currentRoute.value.query.tab).toBe('submissions')
+      expect(view.text()).toContain('还没有提交工具')
+    } finally {
+      history.replaceState(null, '')
+    }
+  },
+)
+
+test('收藏空态提供工具库入口，站点配置未加载时保留默认免责声明', async () => {
+  const { view, site, router } = await start('favorites')
+  expect(view.get('.record-footer a').attributes('href')).toBe('/tools')
+  site.config = undefined
+  await router.replace('/points?tab=settings')
+  await flushPromises()
+  expect(view.get('.account-settings details').text()).toContain('本站不存储文件')
+  expect(view.find('.account-settings a').exists()).toBe(false)
+})
+
+test('已解锁页恢复上一次搜索关键词并在请求中编码', async () => {
+  const { view, request } = await start('unlocked', false, 'C++')
+  expect(view.get('input[type=search]').attributes('aria-label')).toBe('搜索已解锁资源')
+  expect(request(1).path).toBe('/api/resources/unlocked?keyword=C%2B%2B')
+})
+
+test('兑换中禁止 Esc 关闭，限额错误保留输入，修改兑换码清除错误', async () => {
+  const { view, reply } = await start()
+  await view.get('.earn-actions .quiet').trigger('click')
+  const dialog = view.get('dialog[aria-label=输入兑换码]')
+  const input = dialog.get('input')
+  const event = new Event('cancel', { cancelable: true })
+  dialog.element.dispatchEvent(event)
+  expect(event.defaultPrevented).toBe(false)
+  await input.setValue('DEMO')
+  reply({ code: 'LIMIT_REACHED', message: '已达领取上限' }, 409)
+  const submitted = dialog.get('form').trigger('submit')
+  const cancel = new Event('cancel', { cancelable: true })
+  dialog.element.dispatchEvent(cancel)
+  expect(cancel.defaultPrevented).toBe(true)
+  await submitted
+  await flushPromises()
+  expect(dialog.get('[role=alert]').text()).toContain('已达领取上限')
+  await input.setValue('NEW')
+  expect(dialog.find('[role=alert]').exists()).toBe(false)
 })

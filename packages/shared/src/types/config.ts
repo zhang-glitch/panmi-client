@@ -1,5 +1,6 @@
 export type Theme = 'light' | 'dark' | 'system'
 export interface Config {
+  points?: { signin: number; toolApproved: number; detailUnlockCost: number }
   site: {
     siteName: string
     slogan: string

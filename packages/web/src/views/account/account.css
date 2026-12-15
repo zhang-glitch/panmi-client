@@ -1,0 +1,207 @@
+.balance-card {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+  position: relative;
+  margin-top: 24px;
+  padding: 32px;
+  border: var(--edge);
+  border-radius: var(--radius);
+  background: linear-gradient(110deg, var(--tint), var(--weak));
+  box-shadow: var(--soft);
+}
+.balance-value {
+  display: block;
+  font:
+    700 52px/1.2 'Segoe UI',
+    sans-serif;
+  margin: 6px 0 12px;
+  overflow-wrap: anywhere;
+}
+.balance-art {
+  width: 20%;
+  max-width: 202px;
+  margin-right: auto;
+}
+.earn-actions,
+.account-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.earn-actions {
+  justify-content: flex-end;
+}
+.earn-actions .quiet {
+  background: var(--surface);
+}
+.earn-actions .quiet:hover {
+  background: var(--button);
+}
+.account .link,
+.reward {
+  font-size: 14px;
+}
+.reward,
+.account [role='status'],
+.account [role='alert'] {
+  margin-top: 12px;
+  color: var(--secondary);
+}
+.account [role='alert'] {
+  color: var(--error);
+}
+.resume,
+.login-account {
+  margin-top: 16px;
+}
+.account-tabs {
+  margin: 32px 0 24px;
+  padding-bottom: 16px;
+  border-bottom: var(--edge);
+}
+.account-tabs .chip {
+  padding: 0 13px;
+}
+.unlocked-search {
+  display: flex;
+  position: sticky;
+  top: 12px;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  background: var(--surface);
+  height: 56px;
+  border: var(--edge);
+  border-radius: 28px;
+  padding: 0 18px;
+  margin-bottom: 24px;
+  box-shadow: var(--soft);
+}
+.unlocked-search:focus-within {
+  border-color: var(--accent);
+}
+.unlocked-search input {
+  flex: 1;
+  color: var(--ink);
+}
+.account-row,
+.account-settings > :not(dialog),
+.account-settings summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 16px 0;
+  border-bottom: var(--edge);
+}
+.account-row > div {
+  margin-right: auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.account-row > span {
+  white-space: nowrap;
+}
+.account-row small {
+  display: block;
+  color: var(--muted);
+  margin-top: 5px;
+}
+.account-row .credit {
+  color: var(--accent);
+}
+.account-settings > :not(dialog) {
+  width: 100%;
+  text-align: left;
+}
+.account-settings details {
+  display: block;
+  padding: 0;
+}
+.account-settings summary {
+  border: 0;
+  cursor: pointer;
+}
+.account-settings summary::after {
+  content: '＋';
+}
+.account-settings details[open] summary::after {
+  content: '−';
+}
+.account-settings p {
+  padding-bottom: 16px;
+  color: var(--muted);
+}
+.account .record-footer:not(:empty) {
+  padding: 34px 12px;
+  text-align: center;
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--muted);
+}
+.record-footer .link {
+  margin-left: 8px;
+}
+
+@media (max-width: 720px) {
+  .balance-card {
+    padding: 17px;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .balance-art {
+    position: absolute;
+    right: 6%;
+    top: 12%;
+    width: 39%;
+    max-width: 145px;
+  }
+  .balance-value {
+    font-size: 48px;
+    max-width: 50vw;
+  }
+  .earn-actions {
+    width: 100%;
+    gap: 6px;
+  }
+  .earn-actions button {
+    flex: 1;
+    padding: 0 8px;
+    border-radius: 24px;
+  }
+  .account-tabs {
+    padding: 5px;
+    gap: 3px;
+    margin: 20px 0 24px;
+    background: var(--surface);
+    border: var(--edge);
+    border-radius: 18px;
+  }
+  .account-tabs .chip {
+    font-size: 13px;
+    padding: 0 8px;
+    flex: auto;
+    min-height: 42px;
+    border-radius: 12px;
+  }
+  .account-row {
+    gap: 10px;
+    font-size: 14px;
+  }
+  .account-row button {
+    min-height: 42px;
+  }
+  .account-row .quiet {
+    padding: 0 12px;
+  }
+}
+@media (max-width: 360px) {
+  .earn-actions button {
+    font-size: 13px;
+  }
+  .account-tabs .chip {
+    padding: 0 5px;
+  }
+}

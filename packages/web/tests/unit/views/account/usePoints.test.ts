@@ -2,6 +2,7 @@
 import { expect, test } from 'vitest'
 import { ref } from 'vue'
 import { flushPromises } from '@vue/test-utils'
+import { useSessionStore } from '@/stores/session'
 import { usePoints } from '@/views/account/usePoints'
 import { setupWeb, mountLogic } from '../../../setup'
 import { mockHttp, pendingResponse } from '../../../mocks/http'
@@ -105,4 +106,11 @@ test.each([200, 503])('旧余额响应不覆盖当前账号状态 (%i)', async (
   await pending
   expect(points.value?.balance).toBe(10)
   expect(status.value).toBe('')
+})
+
+test('读取余额时会话过期，提示重新登录', async () => {
+  const { refresh, reply } = await start()
+  reply({ code: 'LOGIN_REQUIRED' }, 401)
+  await refresh()
+  expect(useSessionStore().login).toBe(true)
 })

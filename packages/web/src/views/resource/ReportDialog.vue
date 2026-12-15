@@ -2,9 +2,10 @@
 import { ref, watch } from 'vue'
 import { errorMessage } from '@/api/http'
 import { reportResource } from '@/api/resource'
-import type { ReportReason, ResourceSummary } from '@panmi/shared'
+import { ApiError, type ReportReason, type ResourceSummary } from '@panmi/shared'
 
 const props = defineProps<{ resourceId: string; status: ResourceSummary['reportStatus'] }>()
+const emit = defineEmits<{ refresh: [] }>()
 const modal = ref<HTMLDialogElement>()
 const busy = ref(false)
 const sent = ref(false)
@@ -24,7 +25,9 @@ async function submit() {
     sent.value = true
     modal.value?.close()
   } catch (e) {
-    error.value = errorMessage(e)
+    // 已在其他窗口举报时重新读取最新处理状态。
+    if (e instanceof ApiError && e.code === 'REPORT_EXISTS') emit('refresh')
+    else error.value = errorMessage(e)
   } finally {
     busy.value = false
   }
