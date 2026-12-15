@@ -27,3 +27,26 @@ test('导航断点、主题持久化和系统主题响应', async ({ page, viewp
   await page.emulateMedia({ colorScheme: 'dark' })
   await expect(html).toHaveAttribute('data-theme', 'dark')
 })
+
+test('补充断点在三档主题下保留导航、搜索和无横向溢出', async ({ page, viewport, calls }) => {
+  const widths = new Map([
+    [320, 390],
+    [375, 767],
+    [980, 768],
+    [981, 957],
+    [1440, 1280],
+  ])
+  const width = widths.get(viewport!.width)!
+  await page.goto('/search?keyword=layout')
+  for (const target of width === 1280 ? [width, 1024] : [width]) {
+    await page.setViewportSize({ width: target, height: 850 })
+    for (const label of ['暗色', '亮色', '跟随系统']) {
+      await page.getByRole('button', { name: /主题切换/ }).click()
+      await page.getByRole('button', { name: label, exact: true }).click()
+      await expect(page.locator('#bottom')).toBeVisible({ visible: target <= 980 })
+      await expect(page.locator('.find input')).toBeVisible()
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    }
+  }
+  expect(calls).toContain('GET /search')
+})
