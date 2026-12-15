@@ -30,7 +30,6 @@
     "prettier": "^3.6.0",
     "@vitest/coverage-v8": "5.1.2",
     "@playwright/test": "1.66.0",
-    "@vue/test-utils": "2.6.0",
     "jsdom": "^27.0.0",
     "@types/node": "^24.0.0"
   }

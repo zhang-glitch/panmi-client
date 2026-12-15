@@ -5,6 +5,15 @@
     "packages/*"
   ],
   "packageManager": "npm@11.12.1",
+  "devDependencies": {
+    "@vue/test-utils": "2.6.0"
+  },
+  "overrides": {
+    "js-beautify": {
+      "glob": "14.0.9",
+      "minimatch": "11.0.13"
+    }
+  },
   "scripts": {
     "dev": "npm run dev -w @panmi/web",
     "check": "npm run typecheck && npm run test:coverage",

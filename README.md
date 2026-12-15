@@ -82,6 +82,8 @@ packages/
 
 在仓库根目录执行。首次使用先运行 `npm ci`，浏览器测试另需 `npx playwright install chromium --only-shell`。测试使用独立合成数据，无需启动 NestJS 或准备真实微信账号。
 
+`@vue/test-utils` 在仓库根目录声明，确保 npm 能对其引入的 `js-beautify` 应用 `glob` 和 `minimatch` 安全版本约束。待上游支持修复版后再移除对应的 `overrides`，并用 `npm ci`、`npm ls --all`、`npm audit` 和 `npm run check` 验证。
+
 | 命令 | 范围 |
 |---|---|
 | `npm run check` | 类型检查及完整 Vitest 覆盖率检查。Web、shared 各包的语句、分支、函数、行覆盖率任一低于 100% 时失败 |
