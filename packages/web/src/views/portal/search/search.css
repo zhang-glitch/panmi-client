@@ -386,3 +386,17 @@
 .filters {
   flex-wrap: wrap;
 }
+
+.result .detail {
+  scroll-margin-block: 90px;
+}
+@media (max-width: 720px) {
+  #diskMenu {
+    position: fixed;
+    inset: auto 0 0;
+    width: 100%;
+    z-index: 60;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+    border-radius: 20px 20px 0 0;
+  }
+}

@@ -90,3 +90,25 @@ test('离开输入框后旧联想不可重新展开，接口失败时仍能搜�
   await view.get('form').trigger('submit')
   expect(view.emitted('search')).toEqual([['图']])
 })
+
+test('组合输入不提交，Esc 后迟到的联想不重开列表', async () => {
+  vi.useFakeTimers()
+  let finish!: (page: { items: string[] }) => void
+  vi.mocked(getSuggestions).mockReturnValueOnce(
+    new Promise((r) => {
+      finish = r
+    }),
+  )
+  const box = mount(SearchBox, { props: { keyword: '新' } })
+  const input = box.get('input')
+  await input.trigger('focus')
+  await input.trigger('compositionstart')
+  await box.get('form').trigger('submit')
+  expect(box.emitted('search')).toBeUndefined()
+  await input.trigger('compositionend')
+  await vi.advanceTimersByTimeAsync(220)
+  await input.trigger('keydown', { key: 'Escape' })
+  finish({ items: ['新词'] })
+  await vi.advanceTimersByTimeAsync(1)
+  expect(input.attributes('aria-expanded')).toBe('false')
+})

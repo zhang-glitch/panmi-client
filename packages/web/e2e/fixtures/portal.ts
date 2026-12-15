@@ -15,7 +15,10 @@ const config: Config = {
     insufficientPointsText: '',
   },
   points: { signin: 1, toolApproved: 3, detailUnlockCost: 1 },
-  panTypes: [{ code: 'drive', label: '测试网盘', enabled: true }],
+  panTypes: [
+    { code: 'drive', label: '测试网盘', enabled: true },
+    { code: 'cloud', label: '云盘乙', enabled: true },
+  ],
   tools: {
     categories: [{ code: 'design', label: '设计' }],
     suggestedTags: ['开源', '设计'],

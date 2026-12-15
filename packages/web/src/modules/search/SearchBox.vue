@@ -6,13 +6,14 @@ import { useSuggestions } from './useSuggestions'
 const props = defineProps<{ keyword: string }>()
 const emit = defineEmits<{ search: [string] }>()
 const inputText = ref(props.keyword)
-const { focus, items, selectedIndex, key } = useSuggestions(inputText)
+const { composing, focus, items, selectedIndex, key } = useSuggestions(inputText)
 const input = ref<HTMLInputElement>()
 watch(
   () => props.keyword,
   (v) => (inputText.value = v),
 )
 function submit(value = items.value[selectedIndex.value] || inputText.value) {
+  if (composing.value) return
   if (!value.trim()) {
     input.value?.focus()
     return
@@ -40,6 +41,8 @@ function submit(value = items.value[selectedIndex.value] || inputText.value) {
         placeholder="输入关键词，搜索网盘资料"
         @focus="focus = true"
         @blur="focus = false"
+        @compositionstart="composing = true"
+        @compositionend="composing = false"
         @keydown="key"
       />
       <button

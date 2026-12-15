@@ -11,6 +11,9 @@ export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTML
   const slow = ref(false)
   const error = ref('')
 
+  let fetchedAt = 0
+  // 服务端游标有效期五分钟，续页不延长首批结果在本地的复用期限。
+  const expired = () => Date.now() - fetchedAt >= 300000
   let controller: AbortController | undefined
   onBeforeUnmount(() => controller?.abort())
   // 换条件时取消旧请求。续页失败保留已有结果，游标失效时重试从首页开始。
@@ -21,8 +24,9 @@ export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTML
       cursor.value = ''
       partial.value = false
     } else if (loading.value) return
-    controller = new AbortController()
-    const { signal } = controller
+    const current = new AbortController()
+    controller = current
+    const { signal } = current
     loading.value = true
     slow.value = false
     error.value = ''
@@ -30,11 +34,22 @@ export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTML
       slow.value = true
     }, 4000)
 
-    signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
+    // 配置允许的最长聚合窗口为 30 秒，再预留传输时间。超时仍可原游标重试。
+    const deadline = setTimeout(() => {
+      current.abort()
+      loading.value = false
+      error.value = '搜索超时，请重试'
+    }, 35000)
+    function clearTimers() {
+      clearTimeout(timer)
+      clearTimeout(deadline)
+    }
+    signal.addEventListener('abort', clearTimers, { once: true })
 
     try {
       const page = await searchResources(query, cursor.value, signal)
       if (signal.aborted) return
+      if (reset) fetchedAt = Date.now()
       rows.value.push(...page.items)
       partial.value ||= !!page.partial
       cursor.value = page.nextCursor || ''
@@ -44,7 +59,7 @@ export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTML
         if (e instanceof ApiError && e.code === 'CURSOR_INVALID') cursor.value = ''
       }
     } finally {
-      clearTimeout(timer)
+      clearTimers()
       if (!signal.aborted) loading.value = false
     }
   }
@@ -62,5 +77,5 @@ export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTML
     cleanup(() => observer.disconnect())
   })
 
-  return { rows, partial, loading, slow, error, cursor, load }
+  return { expired, rows, partial, loading, slow, error, cursor, load }
 }

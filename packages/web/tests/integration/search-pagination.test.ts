@@ -48,4 +48,12 @@ test('续页失败保留原结果，重试使用相同的游标和路由筛选',
   const params = new URL(paths[2], 'https://example.test').searchParams
   expect(params.get('cursor')).toBe('page+2')
   expect(params.getAll('type')).toEqual(['a', 'b'])
+  fetchMock.mockImplementation(async () => Response.json({ items: [] }))
+  await router.push('/search?keyword=test&range=week')
+  await flushPromises()
+  expect(view.get('.end button').text()).toBe('清空筛选')
+  await view.get('.end button').trigger('click')
+  await flushPromises()
+  expect(router.currentRoute.value.query.range).toBe('all')
+  expect(view.find('.end button').exists()).toBe(false)
 })

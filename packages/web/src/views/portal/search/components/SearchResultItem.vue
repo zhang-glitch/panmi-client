@@ -20,7 +20,7 @@ defineEmits<{ details: [] }>()
     </div>
     <div class="actions">
       <small v-if="unlocked">已解锁</small>
-      <button class="detail" @click="$emit('details')">
+      <button :data-resource="resource.id" class="detail" @click="$emit('details')">
         查看详情
         <AppIcon name="arrow" :size="16" />
       </button>
