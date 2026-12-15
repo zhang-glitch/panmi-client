@@ -1,0 +1,79 @@
+<script setup lang="ts">
+import type { SiteFields } from '@/api/admin/site'
+import WordList from '@/modules/admin/config/WordList.vue'
+defineProps<{ data: SiteFields }>()
+</script>
+<template>
+  <section class="admin-sheet">
+    <h2>站点信息</h2>
+    <div class="site-fields">
+      <label>
+        站点名称
+        <input v-model.trim="data.siteName" required maxlength="32" />
+      </label>
+      <label>
+        站点标语
+        <input v-model.trim="data.slogan" maxlength="100" />
+      </label>
+      <label>
+        新用户默认主题
+        <select v-model="data.defaultTheme">
+          <option value="system">跟随系统</option>
+          <option value="light">亮色</option>
+          <option value="dark">暗色</option>
+        </select>
+      </label>
+    </div>
+    <div class="site-fields words">
+      <label>
+        <span class="admin-row">
+          免责声明
+          <small>{{ data.disclaimer.length }} / 2000</small>
+        </span>
+        <textarea rows="4" v-model.trim="data.disclaimer" required maxlength="2000" />
+      </label>
+      <WordList v-model="data.hotKeywords" label="种子热词（逗号分隔）" />
+    </div>
+  </section>
+  <section class="admin-sheet">
+    <h2>引导与提示</h2>
+    <div class="site-fields">
+      <label>
+        首次使用提示
+        <input v-model.trim="data.firstVisitTip" maxlength="200" />
+      </label>
+      <label>
+        积分不足引导
+        <input v-model.trim="data.insufficientPointsText" maxlength="500" />
+      </label>
+      <label>
+        意见反馈 · 留空隐藏
+        <input v-model.trim="data.feedbackTarget" maxlength="500" placeholder="邮箱或 https:// 地址" />
+      </label>
+    </div>
+  </section>
+</template>
+<style scoped>
+.site-fields {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 18px;
+}
+.words {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.words :deep(textarea) {
+  min-height: 96px;
+  resize: vertical;
+}
+small {
+  font-weight: 400;
+  color: var(--muted);
+}
+@media (max-width: 760px) {
+  .site-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+</style>

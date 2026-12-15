@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useUnlockBalance } from '../composables/useUnlockBalance'
+import { useSiteStore } from '@/stores/site'
+const site = useSiteStore()
 const props = defineProps<{
   insufficient?: boolean
   signedIn: boolean
@@ -24,7 +26,9 @@ function accept() {
       <template v-if="balance !== undefined && !insufficient">当前 {{ balance }} 积分，</template>
       本次解锁需 {{ cost }} 积分，解锁后可免费复看。
     </p>
-    <p class="error" v-if="needsPoints">积分不足，赚取积分后可返回此页确认。</p>
+    <p class="error" v-if="needsPoints">
+      {{ site.config?.site.insufficientPointsText || '积分不足，赚取积分后可返回此页确认。' }}
+    </p>
     <div class="resource-actions">
       <button v-if="!signedIn" class="primary" @click="emit('login')">登录后查看</button>
       <button v-else-if="needsPoints" class="primary" @click="emit('points')">去赚积分</button>

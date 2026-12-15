@@ -1,4 +1,14 @@
 export type Theme = 'light' | 'dark' | 'system'
+// 公开入口只含启用项和可展示的地址，管理端的素材键不下发。
+export interface PublicQrEntry {
+  id: string
+  name: string
+  shortName: string
+  type: 'official_account' | 'mini_program' | 'other'
+  description: string
+  imageUrl: string
+  order: number
+}
 export interface Config {
   points?: { signin: number; toolApproved: number; detailUnlockCost: number }
   site: {
@@ -9,7 +19,8 @@ export interface Config {
     hotKeywords: string[]
     defaultTheme: Theme
     feedbackTarget: string
-    qrCodes: { id: string; name: string; imageUrl: string }[]
+    insufficientPointsText: string
+    qrCodes: PublicQrEntry[]
   }
   panTypes: { code: string; label: string; enabled: boolean }[]
   tools: {

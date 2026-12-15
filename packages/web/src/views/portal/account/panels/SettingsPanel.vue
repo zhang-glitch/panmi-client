@@ -26,7 +26,7 @@ async function logout() {
       <summary>免责声明</summary>
       <p>{{ site.config?.site.disclaimer || '信息来自公开渠道，本站不存储文件，不保证链接有效性' }}</p>
     </details>
-    <a v-if="site.feedback" :href="site.feedback">意见反馈</a>
+    <a v-if="site.feedback" :href="site.feedback" target="_blank" rel="noopener noreferrer">意见反馈</a>
     <button :disabled="leaving" @click="logout">退出登录</button>
     <p v-if="failure" role="alert">{{ failure }}</p>
   </section>

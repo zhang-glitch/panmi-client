@@ -311,3 +311,16 @@
   overflow-wrap: anywhere;
   text-align: left;
 }
+
+#firstTip span,
+.orbit-title p {
+  overflow-wrap: anywhere;
+}
+#firstTip span {
+  max-height: 3em;
+  overflow: auto;
+}
+.orbit-title p {
+  max-height: 6.8em;
+  overflow: auto;
+}

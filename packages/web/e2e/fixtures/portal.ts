@@ -12,6 +12,7 @@ const config: Config = {
     defaultTheme: 'system',
     feedbackTarget: '',
     qrCodes: [],
+    insufficientPointsText: '',
   },
   points: { signin: 1, toolApproved: 3, detailUnlockCost: 1 },
   panTypes: [{ code: 'drive', label: '测试网盘', enabled: true }],

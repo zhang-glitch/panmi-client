@@ -10,7 +10,10 @@ const site = useSiteStore()
     <div class="foot-orbit" aria-hidden="true"><AppIcon name="spark" /></div>
     <div class="foot-links">
       <AboutDialog />
-      <a v-if="site.feedback" :href="site.feedback">意见反馈</a>
+      <slot />
+      <a v-if="site.feedback" :href="site.feedback" target="_blank" rel="noopener noreferrer">
+        意见反馈
+      </a>
     </div>
     <p class="footnote">
       {{ site.config?.site.disclaimer || '信息来自公开渠道，本站不存储文件，不保证链接有效性' }}

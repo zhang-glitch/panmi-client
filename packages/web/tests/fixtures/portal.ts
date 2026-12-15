@@ -20,7 +20,18 @@ export const config: Config = {
     hotKeywords: ['默认热词'],
     defaultTheme: 'light',
     feedbackTarget: 'https://example.test',
-    qrCodes: [{ id: 'q', name: '测试码', imageUrl: '/test.png' }],
+    insufficientPointsText: '',
+    qrCodes: [
+      {
+        shortName: '测试',
+        type: 'other',
+        description: '测试说明',
+        order: 1,
+        id: 'q',
+        name: '测试码',
+        imageUrl: '/test.png',
+      },
+    ],
   },
   panTypes: [
     { code: 'a', label: '甲盘', enabled: true },

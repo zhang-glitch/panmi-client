@@ -30,7 +30,9 @@ watch([() => route.fullPath, () => session.user?.id], () => (panel.value = ''))
     <div class="topbar">
       <button class="logo" @click="router.push('/')" aria-label="盘觅首页">
         <BrandMark />
-        {{ site.config?.site.siteName || '盘觅' }}
+        <b class="site-name" :title="site.config?.site.siteName">
+          {{ site.config?.site.siteName || '盘觅' }}
+        </b>
         <span>PanMi</span>
       </button>
       <PortalNav />

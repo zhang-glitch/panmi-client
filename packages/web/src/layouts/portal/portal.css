@@ -337,3 +337,39 @@ nav button[aria-current] {
 #panel:focus {
   outline: none;
 }
+
+/* 中间宽度为浮栏预留右边距，避免覆盖列表操作。 */
+@media (min-width: 768px) and (max-width: 1279px) {
+  #main.with-codes {
+    padding-right: 60px;
+  }
+}
+@media (min-width: 1280px) and (max-width: 1359px) {
+  #main.with-codes {
+    padding-right: 32px;
+  }
+}
+
+/* 长站名不能挤占消息、登录和居中导航，完整名称保留在标题和悬停提示中。 */
+.topbar .logo {
+  min-width: 0;
+}
+.logo .site-name {
+  font-weight: inherit;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.logo .mark,
+.logo span {
+  flex: none;
+}
+@media (min-width: 981px) {
+  .topbar .logo {
+    max-width: min(30vw, calc(45vw - 300px));
+  }
+}
+@media (min-width: 981px) and (max-width: 1099px) {
+  .topbar .logo span {
+    display: none;
+  }
+}

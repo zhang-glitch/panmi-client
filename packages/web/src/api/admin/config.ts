@@ -1,3 +1,4 @@
+import type { SiteFields } from './site'
 import type { Options, Page } from '@panmi/shared'
 import { request, webClient } from '../http'
 
@@ -47,10 +48,12 @@ export interface Sections {
   rules: Rules
   tools: Tools
   rankings: Rankings
+  site: SiteFields
 }
 export type Section = keyof Sections
-export type Key = 'search_config' | 'points_config' | 'tool_config'
-export type ConfigData = Partial<Sources & Search & Rules & Tools & Rankings> & {
+export type Key = 'search_config' | 'points_config' | 'tool_config' | 'site_config'
+export type ConfigData = Partial<Sources & Search & Rules & Tools & Rankings & SiteFields> & {
+  features?: { adReward: boolean; followReward: boolean }
   key: Key
   version?: number
   updatedAt: string

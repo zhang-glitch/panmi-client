@@ -279,3 +279,16 @@ test('工具库投稿离开保护和成功跳转，返回个人中心重新读�
     fetchMock.mock.calls.filter(([url, options]) => url === '/api/tools' && options?.method === 'POST'),
   ).toHaveLength(1)
 })
+
+test('运行时切换入口只保留一处，移除最后一项清空面板', async () => {
+  const { view, pinia } = await openPortal()
+  expect(view.findAll('.qr-trigger')).toHaveLength(1)
+  vi.stubGlobal('innerWidth', 767)
+  window.dispatchEvent(new Event('resize'))
+  await flushPromises()
+  expect(view.find('.qr-rail').exists()).toBe(false)
+  expect(view.find('.qr-sheet').exists()).toBe(true)
+  useSiteStore(pinia).config = { ...config, site: { ...config.site, qrCodes: [] } }
+  await flushPromises()
+  expect(view.find('.qr-sheet').exists()).toBe(false)
+})

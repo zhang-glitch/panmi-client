@@ -4,7 +4,7 @@ import { useAction } from './useAction'
 
 // 过期版本和已结案记录只能刷新后重新选择。网址占用同样返回 409，需留给表单修正。
 export function useModeration() {
-  const { busy, error, run } = useAction()
+  const { busy, error, run, idempotency } = useAction()
   const stale = ref(false)
   async function execute(task: (signal: AbortSignal) => Promise<void>) {
     await run(async (signal) => {
@@ -17,5 +17,5 @@ export function useModeration() {
       }
     })
   }
-  return { busy, error, stale, execute }
+  return { busy, error, stale, execute, idempotency }
 }

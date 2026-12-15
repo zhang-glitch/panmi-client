@@ -7,6 +7,11 @@ const paths: Record<string, string> = {
   site: 'M3 4h18v16H3zM3 9h18M9 9v11',
   historyRank: 'M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l3 2',
   github: 'M4 19V9h5v10m0 0V4h6v15m0-8h5v8M2 20h20',
+  official_account:
+    'M18 15a8 7 0 1 0-11 2l-1 4 5-3h1m-3-8h.1M14 10h.1M16 13a4 3 0 1 0 0 6l3 2-1-3a4 3 0 0 0-2-5',
+  mini_program: 'M9 12v3a4 4 0 1 0 4 4V6a4 4 0 1 1 4 4v3',
+  other: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM15 14v2m5-2v4h-5v3m5 0h1',
+  more: 'M5 12h.2m6.7 0h.2m6.7 0h.2',
   feedback: 'M4 4h16v13H9l-5 4V4ZM8 9h8m-8 4h5',
   signout: 'M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5',
   search: 'M20.5 20.5 16 16 M18 10.5a7.5 7.5 0 1 1-15 0a7.5 7.5 0 1 1 15 0Z',

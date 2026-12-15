@@ -1,0 +1,102 @@
+// @vitest-environment jsdom
+import { test, expect, vi } from 'vitest'
+import { mount, flushPromises } from '@vue/test-utils'
+import { nextTick } from 'vue'
+import QrRail from '@/layouts/portal/components/QrRail.vue'
+import QrSheet from '@/layouts/portal/components/QrSheet.vue'
+import { useQrLayout } from '@/layouts/portal/composables/useQrLayout'
+import { setupWeb, stubDialogs, mountLogic } from '../../setup'
+import { useSiteStore } from '@/stores/site'
+import { config } from '../../fixtures/portal'
+import { qrRows, publicCodes } from '../../fixtures/site'
+import { mockHttp, pendingResponse } from '../../mocks/http'
+setupWeb()
+const codes = publicCodes(qrRows(20))
+test('仅最新配置生效，零项隐藏，767 和 768 两侧互斥，顺序来自公开配置', async () => {
+  const site = useSiteStore()
+  const { state } = mountLogic(() => useQrLayout(site))
+  const { fetchMock, reply } = mockHttp()
+  const first = pendingResponse(),
+    second = pendingResponse()
+  fetchMock.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
+  const old = site.load(),
+    oldError = site.load()
+  reply({ ...config, site: { ...config.site, qrCodes: [] } })
+  await site.load()
+  expect(state.desktop.value || state.mobile.value).toBe(false)
+  reply({ ...config, site: { ...config.site, qrCodes: codes.slice().reverse() } })
+  await site.load()
+  first.reply(config)
+  second.reply({}, 500)
+  await Promise.all([old, oldError])
+  expect(site.codes[0].id).toBe('q0')
+  expect(site.failed).toBe(false)
+  for (const width of [767, 768]) {
+    vi.stubGlobal('innerWidth', width)
+    window.dispatchEvent(new Event('resize'))
+    expect(state.mobile.value).toBe(width === 767)
+    expect(state.desktop.value).toBe(width === 768)
+  }
+  vi.unstubAllGlobals()
+})
+test('浮栏悬停延时、固定与移出，更多列表可返回，Esc 还焦及外部关闭', async () => {
+  vi.useFakeTimers()
+  const view = mount(QrRail, { props: { codes }, attachTo: document.body })
+  const buttons = view.findAll('.qr-trigger')
+  expect(buttons).toHaveLength(3)
+  await buttons[0].trigger('mouseenter')
+  await vi.advanceTimersByTimeAsync(159)
+  expect(view.find('img').exists()).toBe(false)
+  await vi.advanceTimersByTimeAsync(1)
+  expect(view.get('img').attributes('alt')).toBe('盘觅公众号')
+  await view.trigger('mouseleave')
+  await view.trigger('mouseenter')
+  await view.get('.qr-popup').trigger('mouseenter')
+  await vi.advanceTimersByTimeAsync(250)
+  expect(view.find('img').exists()).toBe(true)
+  await view.trigger('mouseleave')
+  await vi.advanceTimersByTimeAsync(221)
+  expect(view.find('img').exists()).toBe(false)
+  await buttons[0].trigger('click')
+  await buttons[1].trigger('mouseenter')
+  await view.trigger('mouseleave')
+  await vi.advanceTimersByTimeAsync(400)
+  expect(view.get('img').attributes('alt')).toBe('盘觅公众号')
+  await buttons[0].trigger('click')
+  expect(view.find('img').exists()).toBe(false)
+  await buttons[2].trigger('click')
+  expect(view.findAll('.qr-choice')).toHaveLength(18)
+  await view.findAll('.qr-choice')[17].trigger('click')
+  expect(view.findAll('img')).toHaveLength(1)
+  expect(view.get('img').attributes('alt')).toBe('入口 20')
+  await view.get('.link').trigger('click')
+  expect(view.findAll('.qr-choice')).toHaveLength(18)
+  await view.get('.qr-choice').trigger('pointerdown')
+  await view.get('.qr-choice').trigger('keydown', { key: 'Enter' })
+  await view.get('.qr-choice').trigger('keydown', { key: 'Escape' })
+  expect(document.activeElement).toBe(buttons[2].element)
+  await buttons[1].trigger('click')
+  document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+  await nextTick()
+  expect(view.find('.qr-popup').exists()).toBe(false)
+  await view.setProps({ codes: codes.slice(0, 2) })
+  expect(view.findAll('.qr-trigger')).toHaveLength(2)
+})
+test('窄屏切换仅加载一张，失败重试，重配后重置选择，关闭卸载图片', async () => {
+  stubDialogs()
+  const view = mount(QrSheet, { props: { codes } })
+  await view.get('button').trigger('click')
+  await view.findAll('.chip')[19].trigger('click')
+  expect(view.get('img').attributes('alt')).toBe('入口 20')
+  await view.get('img').trigger('error')
+  await view.get('.link').trigger('click')
+  expect(view.find('img').exists()).toBe(true)
+  await view.get('img').trigger('error')
+  await view.setProps({ codes: codes.slice(0, 1) })
+  await flushPromises()
+  expect(view.findAll('.chip')).toHaveLength(0)
+  expect(view.get('img').attributes('src')).toBe(codes[0].imageUrl)
+  await view.get('[aria-label=关闭]').trigger('click')
+  await view.get('dialog').trigger('close')
+  expect(view.find('img').exists()).toBe(false)
+})

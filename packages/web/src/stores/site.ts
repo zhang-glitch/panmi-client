@@ -1,3 +1,4 @@
+import { feedbackHref } from '@/modules/site/feedback'
 import { defineStore } from 'pinia'
 import { ref, shallowRef, computed } from 'vue'
 import type { Config } from '@panmi/shared'
@@ -10,25 +11,23 @@ export const useSiteStore = defineStore('site', () => {
   const theme = useThemeStore()
   const drives = computed(() => config.value?.panTypes.filter((t) => t.enabled) ?? [])
   const driveLabel = (code: string) => drives.value.find((t) => t.code === code)?.label || code
-  // 反馈仅允许站点配置的 HTTPS 地址或邮箱，避免将其他协议传给链接。
-  const feedback = computed(() => {
-    const value = config.value?.site.feedbackTarget.trim() || ''
-    if (value.startsWith('https://') && URL.canParse(value)) {
-      const url = new URL(value)
-      return url.username || url.password ? '' : value
-    }
-    if (/^[^@\s:?#]+@[^@\s:?#]+\.[^@\s:?#]+$/.test(value)) return 'mailto:' + value
-    return ''
-  })
+  const feedback = computed(() => feedbackHref(config.value?.site.feedbackTarget.trim() || ''))
+  // 公开配置已经过滤停用项。独立排序，不修改请求返回的快照。
+  const codes = computed(
+    () => config.value?.site.qrCodes.slice().sort((a, b) => a.order - b.order) ?? [],
+  )
+  let revision = 0
   async function load() {
+    const attempt = ++revision
     failed.value = false
     try {
       const data = await getPublicConfig()
+      if (attempt !== revision) return
       config.value = data
       theme.applyDefault(data.site.defaultTheme)
     } catch {
-      failed.value = true
+      if (attempt === revision) failed.value = true
     }
   }
-  return { config, failed, load, feedback, drives, driveLabel }
+  return { config, failed, load, codes, feedback, drives, driveLabel }
 })

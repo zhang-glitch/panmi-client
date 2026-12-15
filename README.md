@@ -1,6 +1,6 @@
 # 盘觅（PanMi）· 前端
 
-本仓库用于开发盘觅 Web 与微信小程序。Web 已实现门户导航、主题、搜索、资源详情、积分与个人中心五个页签。工具库已接入组合筛选、收藏和投稿，GitHub 榜支持双来源和个人海报，消息支持业务跳转和公开公告。管理专区已接入配置、榜单、用户、兑换码、工具审核、数据统计与举报处理。站点内容、小程序及真实微信联调仍在计划中。下文列出完整目标功能、目录与联调约定。
+本仓库用于开发盘觅 Web 与微信小程序。Web 已实现门户导航、主题、搜索、资源详情、积分与个人中心五个页签。工具库已接入组合筛选、收藏和投稿，GitHub 榜支持双来源和个人海报，消息支持业务跳转和公开公告。管理专区已接入配置、榜单、用户、兑换码、工具审核、数据统计、举报处理与站点内容。门户支持配置反馈目标和多二维码入口。小程序及真实微信联调仍在计划中。下文列出完整目标功能、目录与联调约定。
 
 ## 开发从哪里开始
 
@@ -52,7 +52,7 @@ packages/
     ├── router/                 # index.ts 组装路由，portal.ts 与 admin.ts 分区注册
     ├── layouts/portal/         # 门户页头、导航、页脚、未读提示与页面缓存
     ├── layouts/admin/          # 管理权限、栏目切换、草稿生命周期与审计记录
-    ├── views/admin/            # 来源、搜索行为、积分规则、工具、榜单、用户、兑换码、审核、统计、举报
+    ├── views/admin/            # 来源、搜索行为、积分规则、工具、榜单、用户、兑换码、审核、统计、举报、站点内容
     ├── views/portal/           # 路由页面与各页面私有实现
     │   ├── home/               # 首页、热词和星轨
     │   ├── search/             # 搜索结果、筛选与分页
@@ -85,6 +85,8 @@ packages/
 | 管理配置 | 从[管理路由](packages/web/src/router/admin.ts)找页面，[配置字段](packages/web/src/modules/admin/config/fields.ts)界定可提交范围，[草稿与冲突](packages/web/src/modules/admin/config/useDrafts.ts)管理版本，[配置接口](packages/web/src/api/admin/config.ts)读取响应头 | [跨页保存](packages/web/tests/integration/admin-config.test.ts)、[排序](packages/web/tests/components/admin/OrderedList.test.ts)、[管理端浏览器流程](packages/web/e2e/admin/config.spec.ts) |
 | 工具审核 | [审核列表](packages/web/src/views/admin/review/ReviewView.vue)组合版本对比和操作弹窗。[审核操作](packages/web/src/views/admin/review/composables/useDecision.ts)与投稿共用[工具字段](packages/web/src/modules/tools/ToolFields.vue)和[表单校验](packages/web/src/modules/tools/useToolDraft.ts) | [版本对比](packages/web/tests/components/admin/Comparison.test.ts)、[审核与冲突](packages/web/tests/integration/admin-review.test.ts) |
 | 数据统计与举报 | [统计汇总](packages/web/src/views/admin/stats/stats.ts)计算七日合计和来源成功率。[举报处理](packages/web/src/views/admin/reports/composables/useResolution.ts)管理单次核验、处理与刷新 | [汇总规则](packages/web/tests/unit/views/admin/stats.test.ts)、[举报与核验](packages/web/tests/integration/admin-reports.test.ts)、[浏览器流程](packages/web/e2e/admin/moderation.spec.ts) |
+| 站点配置 | [站点页面](packages/web/src/views/admin/site/SiteView.vue)使用共用草稿，组合站点信息、二维码和独立公告。[图片编辑](packages/web/src/views/admin/site/composables/useQrEditor.ts)与[公告编辑](packages/web/src/views/admin/site/composables/useNoticeEditor.ts)分别调用[站点管理接口](packages/web/src/api/admin/site.ts) | [配置与公告](packages/web/tests/integration/admin-site.test.ts)、[图片](packages/web/tests/integration/admin-qr.test.ts)、[浏览器流程](packages/web/e2e/admin/site.spec.ts) |
+| 运营二维码 | [门户布局](packages/web/src/layouts/portal/PortalLayout.vue)按宽度选择[右侧浮栏](packages/web/src/layouts/portal/components/QrRail.vue)或[底部面板](packages/web/src/layouts/portal/components/QrSheet.vue)，共用[单图预览](packages/web/src/modules/site/QrPreview.vue) | [交互与断点](packages/web/tests/components/site/Channels.test.ts)、[浏览器流程](packages/web/e2e/portal/channels.spec.ts) |
 
 ### 新代码放在哪里
 
@@ -137,7 +139,7 @@ packages/
     ├── e2e/
     │   ├── fixtures/        # 合成数据、接口拦截和状态
     │   ├── portal/          # 导航、搜索、解锁、个人中心、工具与榜单
-    │   └── admin/           # 权限、同键保存、排序、试查与一次性码值
+    │   └── admin/           # 权限、配置、审核、统计、举报、二维码与公告
     ├── vitest.config.ts
     └── playwright.config.ts
 ```
@@ -184,6 +186,11 @@ npm run build
 | `/admin/review` | 从工具库进入。按状态、可见性和关键词筛选，比较候选与已发布版本，编辑、审核、隐藏、恢复或删除 |
 | `/admin/stats` | 近七天搜索与解锁、每日明细、热门关键词和来源成功率 |
 | `/admin/reports` | 从统计页进入。筛选举报、按需核验链接、填写理由后隐藏或删除资源、忽略举报 |
+| `/admin/site` | 站点信息、默认主题、提示、种子热词、反馈目标、二维码及公告管理 |
+
+站点配置使用单独的版本。上传二维码后先预览草稿，保存站点配置才公开。未启用任何入口时门户不显示扫码按钮。宽度达到 768px 时右侧浮栏显示前两项和其余入口的列表，较窄的页面从页脚打开扫码面板。反馈目标留空时隐藏，支持邮箱或不带登录信息的 HTTPS 链接。
+
+公告可以保存为草稿、发布、更新、下线和恢复。发布操作独立于站点配置。公告编辑和状态切换需要携带 revision，版本冲突后先刷新核对。公开公告从页脚「关于我们」查看。
 
 审核和举报按单条记录确认。管理员编辑已有发布版本的工具时保留候选稿，通过审核才会以候选稿替换发布版本。版本或状态冲突时需刷新核对。举报核验信息只保留在当前处理弹窗，结案后列表不再提供入口。
 
@@ -240,6 +247,7 @@ Vue Router 使用 history 模式时，服务端需配置 fallback：`try_files $
 
 - 榜单配置与工具分类共用 `tool_config` 和版本校验。`POST /api/admin/github/preview` 试查单个草稿，不发布。
 - `GET/PUT /api/admin/github/:id/content` 查询与修订仓库用途、屏蔽或恢复。每条记录独立校验 revision，写冲突时保留输入并比对最新内容。
+- `POST /api/admin/qr-images` 使用 multipart 表单的 `file` 字段，上传与新建公告均需 `Idempotency-Key`。公开配置仅返回启用项的展示信息和图片地址。
 - 管理操作均由服务端验证权限。
 
 ### GitHub 榜单接入
