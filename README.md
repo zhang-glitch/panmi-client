@@ -1,6 +1,6 @@
 # 盘觅（PanMi）· 前端
 
-本仓库用于开发盘觅 Web 与微信小程序。Web 已实现门户导航、主题、搜索、资源详情、积分与个人中心五个页签。工具库已接入组合筛选、收藏和投稿，GitHub 榜支持双来源和个人海报，消息支持业务跳转和公开公告。管理专区已接入配置、榜单、用户和兑换码，审核、统计、举报、站点内容、小程序及真实微信联调仍在计划中。下文列出完整目标功能、目录与联调约定。
+本仓库用于开发盘觅 Web 与微信小程序。Web 已实现门户导航、主题、搜索、资源详情、积分与个人中心五个页签。工具库已接入组合筛选、收藏和投稿，GitHub 榜支持双来源和个人海报，消息支持业务跳转和公开公告。管理专区已接入配置、榜单、用户、兑换码、工具审核、数据统计与举报处理。站点内容、小程序及真实微信联调仍在计划中。下文列出完整目标功能、目录与联调约定。
 
 ## 开发从哪里开始
 
@@ -52,7 +52,7 @@ packages/
     ├── router/                 # index.ts 组装路由，portal.ts 与 admin.ts 分区注册
     ├── layouts/portal/         # 门户页头、导航、页脚、未读提示与页面缓存
     ├── layouts/admin/          # 管理权限、栏目切换、草稿生命周期与审计记录
-    ├── views/admin/            # 来源、搜索行为、积分规则、工具、榜单、用户、兑换码
+    ├── views/admin/            # 来源、搜索行为、积分规则、工具、榜单、用户、兑换码、审核、统计、举报
     ├── views/portal/           # 路由页面与各页面私有实现
     │   ├── home/               # 首页、热词和星轨
     │   ├── search/             # 搜索结果、筛选与分页
@@ -66,7 +66,7 @@ packages/
     │       ├── components/     # 积分卡、插画、列表页脚
     │       └── composables/    # 积分、分页及各列表操作
     ├── modules/                # 登录、搜索框、消息、站点信息、工具投稿、榜单海报
-    │   ├── admin/              # 配置草稿、排序与表单弹窗
+    │   ├── admin/              # 配置草稿、排序、表单弹窗与并发处理
     │   └── records/            # 个人中心与管理列表共用游标分页
     ├── components/             # 无业务依赖的通用界面组件，如 AppIcon
     ├── api/                    # HTTP 适配、游标分页及各业务接口
@@ -83,6 +83,8 @@ packages/
 | 工具投稿 | 改表单看 [SubmissionDialog.vue](packages/web/src/modules/tools/SubmissionDialog.vue)，改草稿、冲突处理或重试看 [useSubmission.ts](packages/web/src/modules/tools/useSubmission.ts)。两个页面共用这套实现 | [投稿表单](packages/web/tests/components/tools/SubmissionDialog.test.ts)、[工具库](packages/web/tests/components/tools/ToolsView.test.ts) |
 | 搜索分页 | 从[结果页](packages/web/src/views/portal/search/SearchView.vue)进入[列表状态](packages/web/src/views/portal/search/composables/useSearchResults.ts)，请求参数在[搜索接口](packages/web/src/api/search.ts) | [分页集成测试](packages/web/tests/integration/search-pagination.test.ts) |
 | 管理配置 | 从[管理路由](packages/web/src/router/admin.ts)找页面，[配置字段](packages/web/src/modules/admin/config/fields.ts)界定可提交范围，[草稿与冲突](packages/web/src/modules/admin/config/useDrafts.ts)管理版本，[配置接口](packages/web/src/api/admin/config.ts)读取响应头 | [跨页保存](packages/web/tests/integration/admin-config.test.ts)、[排序](packages/web/tests/components/admin/OrderedList.test.ts)、[管理端浏览器流程](packages/web/e2e/admin/config.spec.ts) |
+| 工具审核 | [审核列表](packages/web/src/views/admin/review/ReviewView.vue)组合版本对比和操作弹窗。[审核操作](packages/web/src/views/admin/review/composables/useDecision.ts)与投稿共用[工具字段](packages/web/src/modules/tools/ToolFields.vue)和[表单校验](packages/web/src/modules/tools/useToolDraft.ts) | [版本对比](packages/web/tests/components/admin/Comparison.test.ts)、[审核与冲突](packages/web/tests/integration/admin-review.test.ts) |
+| 数据统计与举报 | [统计汇总](packages/web/src/views/admin/stats/stats.ts)计算七日合计和来源成功率。[举报处理](packages/web/src/views/admin/reports/composables/useResolution.ts)管理单次核验、处理与刷新 | [汇总规则](packages/web/tests/unit/views/admin/stats.test.ts)、[举报与核验](packages/web/tests/integration/admin-reports.test.ts)、[浏览器流程](packages/web/e2e/admin/moderation.spec.ts) |
 
 ### 新代码放在哪里
 
@@ -90,7 +92,7 @@ packages/
 - 页面内部用相对路径。跨目录通过 `@/` 引用源码。多个页面需要同一业务能力时提取到 `modules/<业务>/`，避免互相导入页面私有文件。通用界面组件放在 `src/components/`，不依赖具体页面或业务模块。
 - 接口按业务归属放在 `api/<业务>.ts`。例如个人中心从 `points.ts` 读流水、从 `resource.ts` 读已解锁资源、从 `tools.ts` 读收藏和投稿。跨端契约由 `@panmi/shared` 导出，共享包不依赖 Vue、DOM 或微信运行时。
 - 筛选、草稿与加载状态由对应页面或模块维护，跨页面同步的身份与配置放入 Pinia。公共样式由 `styles/index.css` 加载，专用样式由所属组件引入。
-- 管理页面在 `router/admin.ts` 按需加载，放在 `views/admin/<业务>/`，接口放在 `api/admin/`。原生微信小程序建在 `packages/miniprogram`，两者尚未初始化。
+- 管理页面在 `router/admin.ts` 按需加载，放在 `views/admin/<业务>/`，接口放在 `api/admin/`。原生微信小程序建在 `packages/miniprogram`，尚未初始化。
 
 ### 页面拆分与代码评审
 
@@ -179,6 +181,11 @@ npm run build
 | `/admin/rules` | 签到、工具采纳奖励和解锁消耗 |
 | `/admin/tools`、`/admin/rankings` | 工具分类、投稿规则、榜单模板、试查与仓库内容维护 |
 | `/admin/users`、`/admin/codes` | 查询用户、调分与状态调整，创建、停用兑换码和查询领取记录 |
+| `/admin/review` | 从工具库进入。按状态、可见性和关键词筛选，比较候选与已发布版本，编辑、审核、隐藏、恢复或删除 |
+| `/admin/stats` | 近七天搜索与解锁、每日明细、热门关键词和来源成功率 |
+| `/admin/reports` | 从统计页进入。筛选举报、按需核验链接、填写理由后隐藏或删除资源、忽略举报 |
+
+审核和举报按单条记录确认。管理员编辑已有发布版本的工具时保留候选稿，通过审核才会以候选稿替换发布版本。版本或状态冲突时需刷新核对。举报核验信息只保留在当前处理弹窗，结案后列表不再提供入口。
 
 配置草稿仅保存在当前管理员的页面内存中。切换栏目保留修改，撤销只恢复本页。来源与搜索行为共享一个版本，工具分类与榜单共享另一个版本。提交时仅将本页字段合入最新已知版本，冲突后需对照并重新确认。目录同步与回退要求先处理来源和搜索草稿。内容维护独立保存，不发布榜单配置。
 

@@ -1,0 +1,163 @@
+// @vitest-environment jsdom
+import { test, expect, vi } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import { setupWeb } from '../setup'
+import { adminPage, response } from '../mocks/admin'
+import { pendingResponse } from '../mocks/http'
+import { reviewItem, online, candidate } from '../fixtures/moderation'
+import { useSiteStore } from '@/stores/site'
+import { config } from '../fixtures/portal'
+setupWeb()
+async function openReview() {
+  useSiteStore().config = config
+  const page = await adminPage('review', (call) =>
+    call.method === 'GET' ? response({ items: [reviewItem] }) : response(reviewItem),
+  )
+  async function submit() {
+    await page.view.get('dialog form').trigger('submit')
+    await flushPromises()
+  }
+  return { ...page, submit }
+}
+test('审核分页沿用查询条件，切换展示状态从头查，旧分类与缺稿降级', async () => {
+  const { view, click, fill, calls } = await adminPage('review', (call) =>
+    response(
+      call.path.includes('cursor=')
+        ? {
+            items: [
+              {
+                ...reviewItem,
+                id: 'new',
+                approved: undefined,
+                candidate: undefined,
+                status: 'rejected',
+                reason: '内容不符',
+                hiddenReason: '已下线',
+              },
+            ],
+          }
+        : { items: [reviewItem], nextCursor: 'abc+' },
+    ),
+  )
+  await fill('input[type=search]', '  a+b  ')
+  await click('待审')
+  await fill('select', 'false')
+  await fill('input[type=search]', '新输入')
+  await click('加载更多')
+  expect(calls.at(-1)?.path).toBe(
+    '/admin/tools?status=pending&visible=false&keyword=a%2Bb&cursor=abc%2B',
+  )
+  expect(view.text()).toContain('稿件内容不可用')
+  expect(view.text()).toContain('拒绝原因')
+  expect(view.text()).toContain('隐藏原因')
+  await view.get('form').trigger('submit')
+  await flushPromises()
+  expect(decodeURIComponent(calls.at(-1)!.path)).toContain('keyword=新输入')
+  expect(view.findAll('article')).toHaveLength(1)
+})
+test('确认候选变更后按版本通过，拒绝和隐藏各自写明原因', async () => {
+  const { click, view, submit, writes, fill } = await openReview()
+  expect(view.text()).toContain('图像')
+  await click('通过')
+  expect(view.get('dialog').text()).toContain(candidate.url)
+  expect(writes()).toHaveLength(0)
+  await submit()
+  expect(writes()[0]).toMatchObject({
+    path: '/admin/tools/tool/review',
+    body: { decision: 'approve', revision: 7 },
+  })
+  expect(view.text()).toContain('通过成功')
+  for (const label of ['拒绝', '隐藏']) {
+    await click(label)
+    await fill('textarea', '  ')
+    const count = writes().length
+    await submit()
+    expect(writes()).toHaveLength(count)
+    expect(view.get('dialog .primary').attributes('disabled')).toBeDefined()
+    await fill('textarea', '  重复收录 ')
+    await submit()
+  }
+  expect(writes()[1].body).toEqual({ decision: 'reject', reason: '重复收录', revision: 7 })
+  expect(writes()[2]).toMatchObject({
+    path: '/admin/tools/tool/visibility',
+    body: { visible: false, reason: '重复收录', revision: 7 },
+  })
+})
+test('只有已发布版本时恢复展示，删除携带 If-Match，版本冲突要求刷新', async () => {
+  const { view, click, writes, buttons } = await adminPage('review', (call) =>
+    call.method === 'GET'
+      ? response({
+          items: [{ ...reviewItem, visible: false, status: 'approved', candidate: undefined }],
+        })
+      : response({}),
+  )
+  expect(buttons('通过')).toHaveLength(0)
+  await click('恢复展示')
+  await view.get('dialog form').trigger('submit')
+  await flushPromises()
+  expect(writes()[0].body).toEqual({ revision: 7, visible: true })
+  await click('删除')
+  await click('关闭')
+  await click('删除')
+  await view.get('dialog form').trigger('submit')
+  await flushPromises()
+  expect(writes()[1].headers.get('If-Match')).toBe('"7"')
+  await click('删除')
+  vi.mocked(fetch).mockResolvedValueOnce(
+    response({ code: 'VERSION_CONFLICT', message: '工具已变更' }, 409),
+  )
+  await view.get('dialog form').trigger('submit')
+  await flushPromises()
+  expect(view.get('dialog fieldset').attributes('disabled')).toBeDefined()
+  await view.get('dialog form').trigger('submit')
+  await flushPromises()
+  expect(writes()).toHaveLength(2)
+  await click('放弃本次输入并刷新列表')
+  expect(view.find('dialog').exists()).toBe(false)
+})
+test('编辑已发布内容不混入候选，网址判重定位与可恢复失败均保留输入', async () => {
+  const { view, click, submit, writes, fill } = await openReview()
+  await click('编辑')
+  const name = 'dialog input[maxlength="48"]',
+    url = 'dialog input[type=url]'
+  expect(view.get<HTMLInputElement>(url).element.value).toBe(online.url)
+  await fill(name, '')
+  await submit()
+  expect(view.text()).toContain('请填写名称')
+  await fill(name, '新名称')
+  await fill(url, 'ftp://a.test')
+  await submit()
+  expect(view.text()).toContain('请填写完整')
+  expect(writes()).toHaveLength(0)
+  await fill(url, 'https://example.test/dup')
+  vi.mocked(fetch).mockResolvedValueOnce(
+    response({ code: 'TOOL_DUPLICATE', message: '网址已存在' }, 409),
+  )
+  await submit()
+  expect(view.get('dialog [role=alert]').text()).toContain('网址已存在')
+  await fill(url, online.url)
+  vi.mocked(fetch).mockRejectedValueOnce(Error('离线'))
+  await submit()
+  expect(view.text()).toContain('网络异常')
+  await submit()
+  expect(writes()[0]).toMatchObject({
+    method: 'PUT',
+    path: '/tools/tool',
+    body: { ...online, name: '新名称', revision: 7 },
+  })
+})
+test.each([200, 409])('无已发布版本时编辑候选稿，离开后写入返回 %i 不刷新旧列表', async (status) => {
+  const { view, click, go, calls } = await adminPage('review', () =>
+    response({ items: [{ ...reviewItem, approved: undefined }] }),
+  )
+  await click('编辑')
+  expect(view.text()).toContain('正在编辑候选稿')
+  const wait = pendingResponse()
+  vi.mocked(fetch).mockReturnValueOnce(wait.promise)
+  await view.get('dialog form').trigger('submit')
+  await go('users')
+  const count = calls.length
+  wait.reply(status === 409 ? { code: 'TOOL_DUPLICATE' } : reviewItem, status)
+  await flushPromises()
+  expect(calls).toHaveLength(count)
+})

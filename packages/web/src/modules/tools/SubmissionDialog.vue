@@ -2,25 +2,19 @@
 import { onMounted, ref, computed, useTemplateRef } from 'vue'
 import type { Submission } from '@/api/tools'
 import { useSiteStore } from '@/stores/site'
+import ToolFields from './ToolFields.vue'
 import { useSubmission } from './useSubmission'
 const props = defineProps<{ entry?: Submission }>()
 const emit = defineEmits<{ close: []; saved: [] }>()
 const site = useSiteStore()
 const modal = ref<HTMLDialogElement>()
-const urlInput = useTemplateRef<HTMLInputElement>('urlInput')
-const { draft, busy, error, urlError, tags, toggle, leave, submit, latest, acceptVersion } =
-  useSubmission(
-    props.entry,
-    () => emit('saved'),
-    () => urlInput.value?.focus(),
-  )
+const fields = useTemplateRef<InstanceType<typeof ToolFields>>('fields')
+const { model, busy, error, urlError, leave, submit, latest, acceptVersion } = useSubmission(
+  props.entry,
+  () => emit('saved'),
+  () => fields.value?.focusUrl(),
+)
 const comparison = computed(() => latest.value?.candidate ?? latest.value?.approved)
-// 输入法回车用于选词，只有普通回车结束当前标签。
-function finishTag(e: KeyboardEvent) {
-  if (e.isComposing) return
-  e.preventDefault()
-  draft.tags = tags.value.length ? tags.value.join('，') + '，' : ''
-}
 onMounted(() => modal.value?.showModal())
 </script>
 <template>
@@ -33,67 +27,7 @@ onMounted(() => modal.value?.showModal())
     <form @submit.prevent="submit">
       <h2 id="submission-title">{{ entry ? '编辑投稿' : '提交工具' }}</h2>
       <fieldset :disabled="busy">
-        <label>
-          工具名称
-          <input required maxlength="48" v-model.trim="draft.name" />
-        </label>
-        <label>
-          工具网址
-          <input
-            type="url"
-            ref="urlInput"
-            required
-            maxlength="2048"
-            placeholder="https://"
-            v-model.trim="draft.url"
-          />
-        </label>
-        <p role="alert" v-if="urlError">{{ urlError }}</p>
-        <label>
-          分类
-          <select required v-model="draft.category">
-            <option value="" disabled>选择分类</option>
-            <option v-for="item in site.config?.tools.categories" :key="item.code" :value="item.code">
-              {{ item.label }}
-            </option>
-          </select>
-        </label>
-        <label>
-          简介
-          <textarea
-            required
-            maxlength="160"
-            aria-describedby="description-count"
-            :placeholder="
-              draft.category === 'other'
-                ? '请说明工具用途，方便审核时归类'
-                : '这个工具可以帮用户做什么？'
-            "
-            v-model.trim="draft.description"
-          />
-          <small id="description-count">{{ draft.description.length }} / 160</small>
-        </label>
-        <label>
-          标签
-          <input
-            placeholder="多个标签用逗号分隔"
-            v-model="draft.tags"
-            @blur="draft.tags = tags.join('，')"
-            @keydown.enter="finishTag"
-          />
-        </label>
-        <div class="suggestions">
-          <button
-            type="button"
-            class="chip"
-            v-for="t in site.config?.tools.suggestedTags"
-            :key="t"
-            :aria-pressed="tags.includes(t)"
-            @click="toggle(t)"
-          >
-            # {{ t }}
-          </button>
-        </div>
+        <ToolFields ref="fields" :model :url-error="urlError" />
         <small v-if="!entry && site.config?.points">
           首次采纳 +{{ site.config.points.toolApproved }} 积分
         </small>
@@ -118,20 +52,7 @@ onMounted(() => modal.value?.showModal())
   </dialog>
 </template>
 <style scoped>
-#description-count {
-  display: block;
-  text-align: right;
-}
 section {
-  overflow-wrap: anywhere;
-}
-.suggestions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-.suggestions button {
-  white-space: normal;
   overflow-wrap: anywhere;
 }
 [role='alert'] {

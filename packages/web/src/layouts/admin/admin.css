@@ -410,3 +410,80 @@ body:has(.admin-dialog[open]) {
     min-width: 0;
   }
 }
+
+.admin-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  margin: 0 0 18px;
+}
+.admin-filters {
+  margin: 14px 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.admin-sheet .admin-filters .chip {
+  padding-inline: 10px;
+}
+.admin-entry .record-info {
+  flex: 1 1 330px;
+  min-width: 0;
+}
+.record-info p {
+  margin: 4px 0;
+}
+.admin-shell .record-status {
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 20px;
+  background: var(--weak);
+  color: var(--muted);
+}
+.admin-shell .record-status.pending {
+  background: #fff1d0;
+  color: #845206;
+}
+.admin-shell .record-status.done {
+  background: #dff8f3;
+  color: #115f57;
+}
+[data-theme='dark'] .admin-shell .record-status.pending {
+  background: #49371f;
+  color: #ffd581;
+}
+[data-theme='dark'] .admin-shell .record-status.done {
+  background: #143f42;
+  color: #8ce6cf;
+}
+.admin-shell .admin-sheet button.danger {
+  color: var(--error);
+}
+.admin-shell .record-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.admin-dialog .record-reason {
+  min-height: 90px;
+  resize: vertical;
+}
+@media (max-width: 520px) {
+  .admin-shell .record-actions {
+    gap: 10px 14px;
+  }
+  .admin-sheet .admin-filters .chip {
+    font-size: 13px;
+    padding-inline: 8px;
+  }
+  .admin-shell .record-actions .quiet {
+    padding-inline: 12px;
+    min-height: 36px;
+  }
+}

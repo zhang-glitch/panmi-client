@@ -1,0 +1,146 @@
+// @vitest-environment jsdom
+import { test, expect, vi } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import { setupWeb } from '../setup'
+import { adminPage, response } from '../mocks/admin'
+import { pendingResponse } from '../mocks/http'
+import { report, closed, inspected, stats } from '../fixtures/moderation'
+setupWeb()
+async function openReport() {
+  const page = await adminPage('reports', (call) => {
+    if (call.method === 'PUT') return response({ ...closed, id: report.id })
+    if (call.path.endsWith('/r')) return response(inspected)
+    return response({ items: [report] })
+  })
+  await page.click('处理')
+  async function submit() {
+    await page.view.get('dialog form').trigger('submit')
+    await flushPromises()
+  }
+  return { ...page, submit }
+}
+test('统计失败可重试，空排名和按日数值可读，切页忽略迟到结果', async () => {
+  let count = 0
+  const { view, click, go } = await adminPage('stats', (call) => {
+    if (call.path === '/admin/stats')
+      return ++count === 1
+        ? response({ message: '权限不足' }, 403)
+        : response(count === 2 ? { ...stats, keywords: [], sources: [] } : stats)
+  })
+  expect(view.text()).toContain('权限不足')
+  await click('重试')
+  expect(view.text().match(/暂无数据/g)).toHaveLength(2)
+  await click('刷新')
+  expect(view.text()).toContain('91.7%')
+  expect(view.findAll('tbody tr')).toHaveLength(7)
+  const wait = pendingResponse()
+  vi.mocked(fetch).mockReturnValueOnce(wait.promise)
+  await click('刷新')
+  expect(view.text()).toContain('加载中')
+  await go('reports')
+  wait.reply(stats)
+  await flushPromises()
+  expect(view.text()).not.toContain('来源成功率')
+})
+test('举报列表按状态续页，已结案记录仅展示处理结果', async () => {
+  const { view, click, calls, buttons } = await adminPage('reports', (call) =>
+    response(
+      call.path.includes('cursor=')
+        ? { items: [{ ...closed, id: 'ignored', status: 'ignored' }] }
+        : { items: [closed], nextCursor: '2' },
+    ),
+  )
+  await click('已处理')
+  await click('加载更多')
+  expect(calls.at(-1)?.path).toBe('/admin/reports?reportStatus=resolved&cursor=2')
+  expect(view.text()).toContain(closed.result)
+  expect(buttons('处理')).toHaveLength(0)
+  await click('已忽略')
+  expect(calls.at(-1)?.path).toBe('/admin/reports?reportStatus=ignored')
+})
+test('核验需主动请求，可收起，关闭后不复用，处理理由不可空', async () => {
+  const { view, click, fill, submit, calls, writes } = await openReport()
+  expect(calls.filter((c) => c.path.startsWith('/admin/reports')).map((c) => c.path)).toEqual([
+    '/admin/reports',
+  ])
+  await click('查看链接')
+  expect(view.text()).toContain(inspected.extractionCode)
+  await click('收起链接')
+  expect(view.text()).not.toContain(inspected.url)
+  await click('查看链接')
+  await click('关闭')
+  await click('处理')
+  expect(view.text()).not.toContain(inspected.url)
+  await submit()
+  await fill('select', 'hide')
+  await fill('textarea', '   ')
+  await submit()
+  expect(writes()).toHaveLength(0)
+  await fill('textarea', '  已失效 ')
+  await submit()
+  expect(writes()[0]).toMatchObject({
+    path: '/admin/reports/r/resolve',
+    method: 'PUT',
+    body: { action: 'hide', reason: '已失效' },
+  })
+  expect(view.get('[role=status]').text()).toBe(closed.result)
+})
+test('核验没有可用地址仍可忽略，失败保留理由，成功后重新拉取', async () => {
+  const { view, click, fill, submit } = await openReport()
+  vi.mocked(fetch).mockResolvedValueOnce(response({ report, available: false }))
+  await click('查看链接')
+  expect(view.text()).toContain('链接已不可用')
+  await fill('select', 'ignore')
+  await fill('textarea', '无效举报')
+  vi.mocked(fetch).mockResolvedValueOnce(response({ message: '处理失败' }, 500))
+  await submit()
+  expect(view.get('dialog [role=alert]').text()).toBe('处理失败')
+  expect(view.get<HTMLTextAreaElement>('textarea').element.value).toBe('无效举报')
+  vi.mocked(fetch).mockResolvedValueOnce(response({ ...report, status: 'ignored' }))
+  await submit()
+  expect(view.text()).toContain('举报已处理')
+})
+test('删除必须再次确认，其他管理员已结案后清除链接，禁止重提并刷新', async () => {
+  const { view, click, fill, submit, confirm, writes } = await openReport()
+  await click('查看链接')
+  await fill('select', 'delete')
+  await fill('textarea', '侵权')
+  confirm.mockReturnValueOnce(false)
+  await submit()
+  expect(writes()).toHaveLength(0)
+  vi.mocked(fetch).mockResolvedValueOnce(response({ code: 'STATE_CHANGED', message: '已经结案' }, 409))
+  await submit()
+  expect(view.text()).not.toContain(inspected.url)
+  expect(view.text()).toContain('已经结案')
+  await submit()
+  expect(writes()).toHaveLength(0)
+  await click('放弃本次输入并刷新列表')
+  expect(view.find('dialog').exists()).toBe(false)
+})
+test.each([closed, { ...closed, id: report.id }])(
+  '核验响应不匹配或已结案时不泄漏地址 %#',
+  async (result) => {
+    const { view, click } = await openReport()
+    vi.mocked(fetch).mockResolvedValueOnce(response({ ...inspected, report: result }))
+    await click('查看链接')
+    expect(view.text()).toContain('举报状态已变化')
+    expect(view.text()).not.toContain(inspected.url)
+  },
+)
+test.each(['inspect', 'resolve'])('切换页面清除核验状态并丢弃迟到的 %s 响应', async (kind) => {
+  const { view, click, go, fill, submit, calls } = await openReport()
+  const wait = pendingResponse()
+  vi.mocked(fetch).mockReturnValueOnce(wait.promise)
+  if (kind === 'inspect') await click('查看链接')
+  else {
+    await fill('select', 'ignore')
+    await fill('textarea', '重复')
+    await submit()
+  }
+  await go('review')
+  const count = calls.length
+  wait.reply(kind === 'inspect' ? inspected : closed)
+  await flushPromises()
+  expect(calls).toHaveLength(count)
+  expect(view.text()).not.toContain(inspected.url)
+})

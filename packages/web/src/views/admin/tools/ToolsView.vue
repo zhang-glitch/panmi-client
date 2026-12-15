@@ -30,7 +30,10 @@ function add() {
     <template v-if="value">
       <div class="admin-row">
         <h2>工具库配置</h2>
-        <RouterLink class="quiet" to="/admin/rankings">GitHub 榜单</RouterLink>
+        <div class="admin-row">
+          <RouterLink class="quiet" to="/admin/rankings">GitHub 榜单</RouterLink>
+          <RouterLink class="quiet" to="/admin/review">工具审核 →</RouterLink>
+        </div>
       </div>
       <h3>工具分类</h3>
       <OrderedList

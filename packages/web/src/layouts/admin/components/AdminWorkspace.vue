@@ -55,14 +55,18 @@ onBeforeRouteLeave(
   </div>
   <div class="admin-tabs" aria-label="管理栏目">
     <template v-for="[path, label, icon] in tabs" :key="path">
-      <button v-if="path === 'site' || path === 'stats'" disabled title="即将开放">
+      <button v-if="path === 'site'" disabled title="即将开放">
         <AppIcon :name="icon" />
         {{ label }}
       </button>
       <RouterLink
         v-else
         :to="'/admin/' + path"
-        :class="{ selected: path === 'tools' && $route.path === '/admin/rankings' }"
+        :class="{
+          selected:
+            (path === 'tools' && ['/admin/rankings', '/admin/review'].includes(route.path)) ||
+            (path === 'stats' && route.path === '/admin/reports'),
+        }"
       >
         <AppIcon :name="icon" :size="17" />
         {{ label }}
@@ -70,6 +74,14 @@ onBeforeRouteLeave(
       </RouterLink>
     </template>
   </div>
-  <section class="admin-sheet"><RouterView /></section>
+  <RouterLink v-if="route.path === '/admin/review'" class="admin-back" to="/admin/tools">
+    <AppIcon name="back" :size="16" />
+    返回工具库配置
+  </RouterLink>
+  <RouterLink v-if="route.path === '/admin/reports'" class="admin-back" to="/admin/stats">
+    <AppIcon name="back" :size="16" />
+    返回数据统计
+  </RouterLink>
+  <section :class="{ 'admin-sheet': route.path !== '/admin/stats' }"><RouterView /></section>
   <AuditDialog v-if="audit" @close="audit = false" />
 </template>

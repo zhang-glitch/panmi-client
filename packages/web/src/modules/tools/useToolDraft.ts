@@ -1,0 +1,46 @@
+import { computed, reactive } from 'vue'
+import { ApiError } from '@panmi/shared'
+import type { ToolInput } from '@/api/tools'
+
+// 投稿与管理编辑使用相同的输入、标签和字段约束。由调用方指定要编辑的版本。
+export function useToolDraft(source?: ToolInput) {
+  const draft = reactive({
+    name: source?.name ?? '',
+    url: source?.url ?? '',
+    category: source?.category ?? '',
+    description: source?.description ?? '',
+    tags: source?.tags.join('，') ?? '',
+  })
+  const tags = computed(() => [
+    ...new Set(
+      draft.tags
+        .split(/[,，]/)
+        .map((t) => t.trim())
+        .filter(Boolean),
+    ),
+  ])
+  function toggle(tag: string) {
+    draft.tags = (
+      tags.value.includes(tag) ? tags.value.filter((t) => t !== tag) : tags.value.concat(tag)
+    ).join('，')
+  }
+  const initial = JSON.stringify(draft)
+  const dirty = computed(() => JSON.stringify(draft) !== initial)
+
+  function validate() {
+    if (!draft.name || !draft.category || !draft.description)
+      return { field: 'form', message: '请填写名称、分类和简介' }
+    if (!/^https?:\/\//i.test(draft.url) || !URL.canParse(draft.url))
+      return { field: 'url', message: '请填写完整的 HTTP 或 HTTPS 网址' }
+  }
+  return { draft, tags, toggle, dirty, validate }
+}
+// 网址是否占用由服务端在写入时判定，409 判重和版本冲突有不同的恢复方式。
+export function urlProblem(e: unknown) {
+  if (
+    e instanceof ApiError &&
+    (e.code === 'TOOL_DUPLICATE' || e.code === 'URL_BLOCKED' || e.fields?.url)
+  )
+    return e.fields?.url || e.message
+  return ''
+}

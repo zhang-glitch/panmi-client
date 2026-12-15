@@ -1,0 +1,112 @@
+<script setup lang="ts">
+import MetricBars from './components/MetricBars.vue'
+import { useStats } from './composables/useStats'
+const { data, busy, error, refresh } = useStats()
+</script>
+<template>
+  <div class="stats">
+    <section class="admin-sheet">
+      <div class="admin-row">
+        <h2>近 7 天</h2>
+        <button :disabled="busy" @click="refresh">{{ error ? '重试' : '刷新' }}</button>
+        <RouterLink class="quiet" to="/admin/reports">举报处理 →</RouterLink>
+      </div>
+      <p v-if="busy" role="status">加载中…</p>
+      <p v-if="error" role="alert">{{ error }}</p>
+      <template v-if="data">
+        <div class="totals">
+          <div>
+            搜索次数
+            <strong>{{ data.searches.toLocaleString('zh-CN') }}</strong>
+          </div>
+          <div>
+            解锁次数
+            <strong>{{ data.unlocks.toLocaleString('zh-CN') }}</strong>
+          </div>
+        </div>
+        <details>
+          <summary>每日明细（北京时间）</summary>
+          <table>
+            <thead>
+              <tr>
+                <th>日期</th>
+                <th>搜索</th>
+                <th>解锁</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="d in data.days" :key="d.date">
+                <th scope="row">{{ d.date }}</th>
+                <td>{{ d.searches }}</td>
+                <td>{{ d.unlocks }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </details>
+      </template>
+    </section>
+    <template v-if="data">
+      <MetricBars title="热门关键词" :rows="data.hot" />
+      <MetricBars title="来源成功率" :rows="data.rates" />
+    </template>
+  </div>
+</template>
+<style scoped>
+.stats,
+.totals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+.stats > section:first-child {
+  grid-column: 1/-1;
+}
+h2 {
+  margin-right: auto;
+}
+.totals {
+  margin: 20px 0 14px;
+}
+.totals div {
+  border-radius: 16px;
+  background: var(--tint);
+  padding: 18px;
+}
+.totals strong {
+  display: block;
+  font-size: 28px;
+  margin-top: 6px;
+  font-variant-numeric: tabular-nums;
+}
+table {
+  width: 100%;
+  margin-top: 10px;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  text-align: right;
+  padding: 6px 0;
+}
+th:first-child {
+  text-align: left;
+}
+summary {
+  cursor: pointer;
+}
+@media (max-width: 760px) {
+  .stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .totals {
+    gap: 10px;
+  }
+  .totals div {
+    padding: 12px;
+  }
+  .totals strong {
+    font-size: 23px;
+  }
+}
+</style>

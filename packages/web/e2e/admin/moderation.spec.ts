@@ -1,0 +1,155 @@
+import type { Page, TestInfo } from '@playwright/test'
+import { test, expect } from '../fixtures/portal'
+import { toolConfig } from '../../tests/fixtures/admin'
+import {
+  reviewItem,
+  online,
+  candidate,
+  report,
+  inspected,
+  closed,
+  stats,
+} from '../../tests/fixtures/moderation'
+
+async function prepare(page: Page) {
+  await page.route('**/api/me', (route) =>
+    route.fulfill({ json: { id: 'admin', nickname: '测试', role: 'admin' } }),
+  )
+}
+async function capture(page: Page, info: TestInfo, name: string) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  if (![375, 1440].includes(page.viewportSize()!.width)) return
+  await page.evaluate(() => window.scrollTo(0, 0))
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
+    await page.screenshot({
+      path: info.outputPath(name + (colorScheme === 'dark' ? '-dark' : '') + '.png'),
+      animations: 'disabled',
+    })
+  }
+}
+test('从工具库核对两版，编辑判重定位，并发审核刷新后再确认', async ({ page, calls }, info) => {
+  await prepare(page)
+  const item = {
+    ...reviewItem,
+    approved: { ...online, category: 'design' },
+    candidate: { ...candidate, category: 'design' },
+  }
+  let revision = 7,
+    approved = false
+  await page.route('**/api/admin/config/tool_config', (r) =>
+    r.fulfill({ json: toolConfig, headers: { ETag: '"1"' } }),
+  )
+  await page.route('**/api/admin/tools', (r) =>
+    r.fulfill({
+      json: {
+        items: approved
+          ? []
+          : [
+              { ...item, revision },
+              {
+                ...item,
+                id: 'two',
+                candidate: undefined,
+                visible: false,
+                status: 'approved',
+                hiddenReason: '暂时下线',
+              },
+            ],
+      },
+    }),
+  )
+  await page.route('**/api/tools/tool', (r) =>
+    r.fulfill({ status: 409, json: { code: 'TOOL_DUPLICATE', message: '网址已被收录' } }),
+  )
+  await page.route('**/api/admin/tools/tool/review', (r) => {
+    expect(r.request().postDataJSON()).toEqual({ decision: 'approve', revision })
+    if (revision === 7) {
+      revision++
+      return r.fulfill({ status: 409, json: { code: 'VERSION_CONFLICT', message: '稿件已更新' } })
+    }
+    approved = true
+    return r.fulfill({
+      json: { ...item, revision: 9, status: 'approved', approved: item.candidate, candidate: undefined },
+    })
+  })
+  await page.goto('/admin/tools')
+  await page.getByRole('link', { name: /工具审核/ }).click()
+  const first = page.locator('.admin-entry').first()
+  await expect(first).toContainText(candidate.url)
+  await capture(page, info, 'review')
+  const search = page.getByRole('searchbox', { name: '工具名称或网址' })
+  const submit = page.getByRole('button', { name: '查询', exact: true })
+  // 输入框要容得下完整提示，避免桌面网格按下拉框的宽度压缩搜索栏。
+  expect((await search.boundingBox())!.width).toBeGreaterThanOrEqual(160)
+  expect(Math.abs((await search.boundingBox())!.y - (await submit.boundingBox())!.y)).toBeLessThan(6)
+  await first.getByText('编辑', { exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  const url = dialog.getByLabel('工具网址')
+  await expect(url).toHaveValue(online.url)
+  await url.fill('https://example.test/dup')
+  await dialog.getByText('确认编辑').click()
+  await expect(url).toBeFocused()
+  await expect(dialog).toContainText('网址已被收录')
+  page.once('dialog', (d) => d.accept())
+  await dialog.getByText('关闭').click()
+  await first.getByText('通过', { exact: true }).click()
+  await expect(dialog).toContainText(online.url)
+  await expect(dialog).toContainText(candidate.url)
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await dialog.getByText('确认通过').click()
+  await expect(dialog).toContainText('稿件已更新')
+  await dialog.getByText('放弃本次输入并刷新列表').click()
+  await first.getByText('通过', { exact: true }).click()
+  await expect(dialog).toContainText('版本 8')
+  await dialog.getByText('确认通过').click()
+  await expect(page.getByText('通过成功')).toBeVisible()
+  await expect(first).toHaveCount(0)
+  expect(calls).toContain('GET /config/public')
+})
+test('查看统计与举报，手动核验，结案后移除核验入口', async ({ page, calls }, info) => {
+  await prepare(page)
+  let inspections = 0,
+    resolved = false
+  await page.route('**/api/admin/stats', (r) => r.fulfill({ json: stats }))
+  await page.route('**/api/admin/reports', (r) =>
+    r.fulfill({
+      json: {
+        items: [resolved ? { ...report, status: 'resolved', result: '隐藏资源' } : report, closed],
+      },
+    }),
+  )
+  await page.route('**/api/admin/reports/r', (r) => {
+    inspections++
+    return r.fulfill({ json: inspected })
+  })
+  await page.route('**/api/admin/reports/r/resolve', (r) => {
+    expect(r.request().postDataJSON()).toEqual({ action: 'hide', reason: '核验失败' })
+    resolved = true
+    return r.fulfill({ json: { ...report, status: 'resolved', result: '隐藏资源' } })
+  })
+  await page.goto('/admin/stats')
+  await expect(page.getByText('91.7%')).toBeVisible()
+  await expect(page.getByText('暂无数据')).toBeVisible()
+  await capture(page, info, 'stats')
+  await page.getByText(/每日明细/).click()
+  await expect(page.locator('tbody tr')).toHaveCount(7)
+  await page.getByRole('link', { name: /举报处理/ }).click()
+  await expect(page.getByText(report.title)).toBeVisible()
+  await capture(page, info, 'reports')
+  await page.getByRole('button', { name: '处理', exact: true }).click()
+  expect(inspections).toBe(0)
+  const dialog = page.getByRole('dialog')
+  await dialog.getByText('查看链接').press('Enter')
+  await expect(dialog).toContainText(inspected.extractionCode)
+  await dialog.getByLabel('处理方式').selectOption('hide')
+  await expect(dialog.getByText('确认隐藏资源')).toBeDisabled()
+  await dialog.getByLabel('处理理由').fill('核验失败')
+  await dialog.getByText('确认隐藏资源').click()
+  await expect(page.getByText('处理结果 · 隐藏资源')).toBeVisible()
+  await expect(page.getByText(inspected.url)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '处理', exact: true })).toHaveCount(0)
+  expect(inspections).toBe(1)
+  expect(calls.some((x) => x.includes('unlock'))).toBe(false)
+})

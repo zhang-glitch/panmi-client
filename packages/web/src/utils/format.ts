@@ -5,3 +5,15 @@ export function formatBytes(bytes?: number) {
 }
 export const formatDate = (time?: string) =>
   time ? new Date(time).toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai' }) : ''
+
+// 运营列表按北京时间展示提交时间，跨时区审核时保持一致。
+export const formatDateTime = (value: string) =>
+  new Date(value).toLocaleString('zh-CN', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  })

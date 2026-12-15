@@ -1,5 +1,6 @@
-import { computed, inject, nextTick, onScopeDispose, reactive, ref, watch } from 'vue'
+import { inject, nextTick, onScopeDispose, ref, watch } from 'vue'
 import { routerKey } from 'vue-router'
+import { useToolDraft, urlProblem } from './useToolDraft'
 import { ApiError } from '@panmi/shared'
 import { createSubmission, editSubmission, getSubmissions, type Submission } from '@/api/tools'
 import { errorMessage } from '@/api/http'
@@ -14,28 +15,8 @@ export function useSubmission(entry: Submission | undefined, saved: () => void, 
   const version = ref(entry)
   const latest = ref<Submission>()
   const source = entry?.candidate ?? entry?.approved
-  const draft = reactive({
-    name: source?.name ?? '',
-    url: source?.url ?? '',
-    category: source?.category ?? '',
-    description: source?.description ?? '',
-    tags: source?.tags.join('，') ?? '',
-  })
-  const tags = computed(() => [
-    ...new Set(
-      draft.tags
-        .split(/[,，]/)
-        .map((t) => t.trim())
-        .filter(Boolean),
-    ),
-  ])
-  function toggle(tag: string) {
-    draft.tags = (
-      tags.value.includes(tag) ? tags.value.filter((t) => t !== tag) : tags.value.concat(tag)
-    ).join('，')
-  }
-  const initial = JSON.stringify(draft)
-  const dirty = computed(() => JSON.stringify(draft) !== initial)
+  const model = useToolDraft(source)
+  const { draft, tags, dirty, validate } = model
   let key = crypto.randomUUID()
   watch(draft, () => {
     // 只有载荷改变才开始新动作。超时未改动时保留原幂等键。
@@ -72,16 +53,16 @@ export function useSubmission(entry: Submission | undefined, saved: () => void, 
   }
   async function submit() {
     if (busy.value || latest.value) return
-    if (!draft.name || !draft.category || !draft.description) {
-      error.value = '请填写名称、分类和简介'
+    const invalid = validate()
+    if (invalid) {
+      if (invalid.field === 'form') error.value = invalid.message
+      else {
+        urlError.value = invalid.message
+        focusUrl()
+      }
       return
     }
     error.value = urlError.value = ''
-    if (!/^https?:\/\//i.test(draft.url) || !URL.canParse(draft.url)) {
-      urlError.value = '请填写完整的 HTTP 或 HTTPS 网址'
-      focusUrl()
-      return
-    }
     busy.value = true
     const body = { ...draft, tags: tags.value }
     try {
@@ -90,11 +71,8 @@ export function useSubmission(entry: Submission | undefined, saved: () => void, 
       if (!signal.aborted) saved()
     } catch (e) {
       if (signal.aborted) return
-      if (
-        e instanceof ApiError &&
-        (e.code === 'TOOL_DUPLICATE' || e.code === 'URL_BLOCKED' || e.fields?.url)
-      ) {
-        urlError.value = e.fields?.url || e.message
+      urlError.value = urlProblem(e)
+      if (urlError.value) {
         busy.value = false
         // 等表单解除禁用后再交给弹窗聚焦，避免浏览器忽略 focus。
         await nextTick()
@@ -114,5 +92,5 @@ export function useSubmission(entry: Submission | undefined, saved: () => void, 
       busy.value = false
     }
   }
-  return { draft, busy, error, urlError, tags, toggle, leave, submit, latest, acceptVersion }
+  return { model, busy, error, urlError, leave, submit, latest, acceptVersion }
 }

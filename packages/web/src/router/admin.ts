@@ -13,5 +13,8 @@ export const adminRoute: RouteRecordRaw = {
     { path: 'rankings', component: () => import('@/views/admin/rankings/RankingsView.vue') },
     { path: 'users', component: () => import('@/views/admin/users/UsersView.vue') },
     { path: 'codes', component: () => import('@/views/admin/codes/CodesView.vue') },
+    { path: 'review', component: () => import('@/views/admin/review/ReviewView.vue') },
+    { path: 'stats', component: () => import('@/views/admin/stats/StatsView.vue') },
+    { path: 'reports', component: () => import('@/views/admin/reports/ReportsView.vue') },
   ],
 }
