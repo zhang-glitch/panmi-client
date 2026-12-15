@@ -1,6 +1,6 @@
 # 盘觅（PanMi）· 前端
 
-本仓库用于开发盘觅 Web 与微信小程序。Web 已实现门户导航、主题、搜索、资源详情、积分与个人中心五个页签。工具库已接入组合筛选、收藏和投稿，GitHub 榜支持双来源和个人海报，消息支持业务跳转和公开公告。管理专区已接入配置、榜单、用户、兑换码、工具审核、数据统计、举报处理与站点内容。门户支持配置反馈目标和多二维码入口。小程序及真实微信联调仍在计划中。下文列出完整目标功能、目录与联调约定。
+本仓库用于开发盘觅 Web 与微信小程序。Web 已实现门户导航、主题、搜索、资源详情、积分与个人中心五个页签。工具库已接入组合筛选、收藏和投稿，GitHub 榜支持双来源和个人海报，消息支持业务跳转和公开公告。管理专区已接入配置、榜单、用户、兑换码、工具审核、数据统计、举报处理与站点内容。门户支持配置反馈目标和多二维码入口。原生小程序已实现扫码确认，待真机联调。下文列出完整目标功能、目录与联调约定。
 
 ## 开发从哪里开始
 
@@ -45,6 +45,12 @@
 
 ```text
 packages/
+├── miniprogram/
+│   ├── build.mjs               # 编译微信开发者工具可导入的项目
+│   ├── src/pages/scan/         # 原生扫码页与生命周期
+│   ├── src/scan/               # 场景解析、状态和互斥提交
+│   ├── src/api/                # 微信登录和确认请求
+│   └── tests/                  # 宿主替身与原生页面测试
 ├── shared/src/                 # 跨端请求客户端、类型与公开入口
 └── web/src/
     ├── main.ts                 # 挂载 Vue、Pinia 和 Router
@@ -94,7 +100,7 @@ packages/
 - 页面内部用相对路径。跨目录通过 `@/` 引用源码。多个页面需要同一业务能力时提取到 `modules/<业务>/`，避免互相导入页面私有文件。通用界面组件放在 `src/components/`，不依赖具体页面或业务模块。
 - 接口按业务归属放在 `api/<业务>.ts`。例如个人中心从 `points.ts` 读流水、从 `resource.ts` 读已解锁资源、从 `tools.ts` 读收藏和投稿。跨端契约由 `@panmi/shared` 导出，共享包不依赖 Vue、DOM 或微信运行时。
 - 筛选、草稿与加载状态由对应页面或模块维护，跨页面同步的身份与配置放入 Pinia。公共样式由 `styles/index.css` 加载，专用样式由所属组件引入。
-- 管理页面在 `router/admin.ts` 按需加载，放在 `views/admin/<业务>/`，接口放在 `api/admin/`。原生微信小程序建在 `packages/miniprogram`，尚未初始化。
+- 管理页面在 `router/admin.ts` 按需加载，放在 `views/admin/<业务>/`，接口放在 `api/admin/`。原生小程序在 `packages/miniprogram`。`src/pages/scan` 组合页面与生命周期，`src/scan` 处理状态和提交互斥，`src/api` 对接微信宿主和服务端。扫码数据类型由 `packages/shared` 提供。
 
 ### 页面拆分与代码评审
 
@@ -114,7 +120,7 @@ packages/
 
 | 命令 | 范围 |
 |---|---|
-| `npm run check` | 类型检查及完整 Vitest 覆盖率检查。Web、shared 各包的语句、分支、函数、行覆盖率任一低于 100% 时失败 |
+| `npm run check` | 类型检查及完整 Vitest 覆盖率检查。Web、shared、miniprogram 各包的语句、分支、函数、行覆盖率任一低于 100% 时失败 |
 | `npm test` | 运行 shared 和 Web 的所有 Vitest 用例 |
 | `npm run test:unit` | 共享客户端与 Web 单元测试 |
 | `npm run test:component` | Vue Test Utils + jsdom 组件交互 |
@@ -161,7 +167,7 @@ npm run build
 ```
 
 ```bash
-# 小程序（待开发）：用微信开发者工具打开 packages/miniprogram，填后端地址与 AppID
+npm run build:mini      # 构建小程序，使用微信开发者工具导入 packages/miniprogram/dist
 ```
 
 ## 页面路由（Web）
@@ -264,6 +270,14 @@ Vue Router 使用 history 模式时，服务端需配置 fallback：`try_files $
 - 工具投稿**没有独立查重接口**：点击提交后由服务端判重，重复时返回 `TOOL_DUPLICATE` 与 `fields.url`，前端展示提示并保留输入、聚焦网址，不要按当前列表阻止提交。
 - 配置类保存走 `If-Match` / `ETag` 并发校验，`VERSION_CONFLICT` 时保留草稿并加载新版本比对。
 - 统一错误码见私有文档库 `contracts/error-codes.md`：如 `LOGIN_REQUIRED`（登录后恢复原操作）、`POINTS_INSUFFICIENT`（展示赚分入口）、`PRICE_CHANGED`（重新报价）、`USER_BANNED`（清会话回游客）、`RATE_LIMITED`（按 `Retry-After` 等待）。
+
+## 小程序扫码登录
+
+在运行 `npm run build:mini` 的终端中同时设置 `WX_APP_ID` 和 `WX_API_BASE`。后者是已配置微信 request 合法域名的 HTTPS 接口地址，路径以 `/api` 结束。构建脚本直接读取进程环境。两者都留空会生成游客预览包，禁止提交登录。只设置一项、使用 HTTP 或在地址内填写凭据会使构建失败。
+
+扫码进入 `pages/scan/index` 后须手动确认或取消。浏览器轮询中断时会查询当前身份，无法恢复时可手动换码。登录成功后仍须本人确认解锁。小程序只接收临时场景号，AppSecret 仅配置在服务端。
+
+`npm run check` 使用合成数据验证页面与授权流程，`npm run test:e2e` 验证浏览器交互。发布前还需在已配置的微信环境中验证真机扫码、过期、重复提交和双浏览器配对。
 
 ## 环境变量
 

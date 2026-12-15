@@ -1,0 +1,12 @@
+<view class="scan">
+  <view class="screen" aria-hidden="true">
+    <view class="brand"><view class="handle"></view></view>
+  </view>
+  <view class="heading">{{heading}}</view>
+  <view class="note">{{hint}}</view>
+  <block wx:if="{{actionable}}">
+    <button class="primary" bindtap="confirm">确认登录</button>
+    <button class="cancel" bindtap="cancel">取消</button>
+  </block>
+  <button wx:if="{{busy}}" class="primary" disabled loading>正在提交</button>
+</view>

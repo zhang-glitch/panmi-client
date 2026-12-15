@@ -5,7 +5,7 @@ import { useSessionStore } from '@/stores/session'
 import { useLoginScene } from './useLoginScene'
 
 const session = useSessionStore()
-const { qr, error, retry } = useLoginScene()
+const { qr, error, retry, imageFailed } = useLoginScene()
 </script>
 <template>
   <ElDialog
@@ -21,7 +21,7 @@ const { qr, error, retry } = useLoginScene()
         <button class="link" @click="retry">重新获取</button>
       </template>
       <template v-else-if="qr">
-        <img :src="qr" width="210" alt="登录二维码" />
+        <img :src="qr" width="210" alt="登录二维码" @error="imageFailed" />
         <p>请用微信扫码，在小程序中确认登录</p>
       </template>
       <p v-else>正在获取二维码…</p>

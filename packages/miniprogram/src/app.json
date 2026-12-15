@@ -1,0 +1,12 @@
+{
+  "pages": [
+    "pages/scan/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "登录确认",
+    "navigationBarBackgroundColor": "#edf7ff",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#ffffff"
+  },
+  "style": "v2"
+}
