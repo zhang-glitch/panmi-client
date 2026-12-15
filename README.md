@@ -1,6 +1,6 @@
 # 盘觅（PanMi）· 前端
 
-本仓库用于开发盘觅 Web 与微信小程序。Web 已实现门户导航、主题、搜索、资源详情、积分与个人中心五个页签。工具库已接入组合筛选、收藏和投稿，GitHub 榜支持双来源和个人海报，消息支持业务跳转和公开公告，管理专区、小程序和真实微信联调尚未完成。下文列出完整目标功能、目录与联调约定。
+本仓库用于开发盘觅 Web 与微信小程序。Web 已实现门户导航、主题、搜索、资源详情、积分与个人中心五个页签。工具库已接入组合筛选、收藏和投稿，GitHub 榜支持双来源和个人海报，消息支持业务跳转和公开公告。管理专区已接入配置、榜单、用户和兑换码，审核、统计、举报、站点内容、小程序及真实微信联调仍在计划中。下文列出完整目标功能、目录与联调约定。
 
 ## 开发从哪里开始
 
@@ -23,7 +23,7 @@
 - 工具库：按分类 / 标签 / 关键词浏览，登录后收藏与取消，投稿与编辑重审
 - GitHub 榜单支持按主题浏览新秀、活跃、总 Star 与 Fork 排行，趋势榜按周期和语言切换。提供列表、个人海报模板、PNG、复制文案和来源链接。管理员可维护榜单、排序、用途与屏蔽状态。
 - 消息面板：页顶红点、四类消息、逐条与全部已读、公开公告
-- 管理专区（`/admin/*`）：八个栏目，仅管理员可见，权限由服务端校验
+- 管理专区（`/admin/*`）复用门户导航与主题，管理员身份确认后才加载管理数据，接口权限由服务端校验
 - 主题三档（亮 / 暗 / 跟随系统），顶栏消息入口，移动端底栏
 - 微信小程序：首发仅扫码确认登录；搜索 / 我的 / 详情 / 关于我们属第二期（V1.1）
 
@@ -49,8 +49,10 @@ packages/
 └── web/src/
     ├── main.ts                 # 挂载 Vue、Pinia 和 Router
     ├── App.vue                 # 加载站点与会话，承载路由和登录弹窗
-    ├── router/                 # index.ts 组装路由，portal.ts 定义门户页面
+    ├── router/                 # index.ts 组装路由，portal.ts 与 admin.ts 分区注册
     ├── layouts/portal/         # 门户页头、导航、页脚、未读提示与页面缓存
+    ├── layouts/admin/          # 管理权限、栏目切换、草稿生命周期与审计记录
+    ├── views/admin/            # 来源、搜索行为、积分规则、工具、榜单、用户、兑换码
     ├── views/portal/           # 路由页面与各页面私有实现
     │   ├── home/               # 首页、热词和星轨
     │   ├── search/             # 搜索结果、筛选与分页
@@ -64,6 +66,8 @@ packages/
     │       ├── components/     # 积分卡、插画、列表页脚
     │       └── composables/    # 积分、分页及各列表操作
     ├── modules/                # 登录、搜索框、消息、站点信息、工具投稿、榜单海报
+    │   ├── admin/              # 配置草稿、排序与表单弹窗
+    │   └── records/            # 个人中心与管理列表共用游标分页
     ├── components/             # 无业务依赖的通用界面组件，如 AppIcon
     ├── api/                    # HTTP 适配、游标分页及各业务接口
     ├── stores/                 # 跨页面的会话、站点配置与主题
@@ -78,6 +82,7 @@ packages/
 | 工具收藏 | [工具库操作](packages/web/src/views/portal/tools/composables/useToolActions.ts)与[个人中心收藏面板](packages/web/src/views/portal/account/panels/FavoritesPanel.vue)分别管理各自的交互。[收藏列表逻辑](packages/web/src/views/portal/account/composables/useFavorites.ts)和工具库调用同一个 [tools API](packages/web/src/api/tools.ts) | [工具操作](packages/web/tests/unit/views/portal/tools/useToolActions.test.ts)、[个人记录](packages/web/tests/components/account/Records.test.ts)、[浏览器流程](packages/web/e2e/portal/tools.spec.ts) |
 | 工具投稿 | 改表单看 [SubmissionDialog.vue](packages/web/src/modules/tools/SubmissionDialog.vue)，改草稿、冲突处理或重试看 [useSubmission.ts](packages/web/src/modules/tools/useSubmission.ts)。两个页面共用这套实现 | [投稿表单](packages/web/tests/components/tools/SubmissionDialog.test.ts)、[工具库](packages/web/tests/components/tools/ToolsView.test.ts) |
 | 搜索分页 | 从[结果页](packages/web/src/views/portal/search/SearchView.vue)进入[列表状态](packages/web/src/views/portal/search/composables/useSearchResults.ts)，请求参数在[搜索接口](packages/web/src/api/search.ts) | [分页集成测试](packages/web/tests/integration/search-pagination.test.ts) |
+| 管理配置 | 从[管理路由](packages/web/src/router/admin.ts)找页面，[配置字段](packages/web/src/modules/admin/config/fields.ts)界定可提交范围，[草稿与冲突](packages/web/src/modules/admin/config/useDrafts.ts)管理版本，[配置接口](packages/web/src/api/admin/config.ts)读取响应头 | [跨页保存](packages/web/tests/integration/admin-config.test.ts)、[排序](packages/web/tests/components/admin/OrderedList.test.ts)、[管理端浏览器流程](packages/web/e2e/admin/config.spec.ts) |
 
 ### 新代码放在哪里
 
@@ -85,7 +90,7 @@ packages/
 - 页面内部用相对路径。跨目录通过 `@/` 引用源码。多个页面需要同一业务能力时提取到 `modules/<业务>/`，避免互相导入页面私有文件。通用界面组件放在 `src/components/`，不依赖具体页面或业务模块。
 - 接口按业务归属放在 `api/<业务>.ts`。例如个人中心从 `points.ts` 读流水、从 `resource.ts` 读已解锁资源、从 `tools.ts` 读收藏和投稿。跨端契约由 `@panmi/shared` 导出，共享包不依赖 Vue、DOM 或微信运行时。
 - 筛选、草稿与加载状态由对应页面或模块维护，跨页面同步的身份与配置放入 Pinia。公共样式由 `styles/index.css` 加载，专用样式由所属组件引入。
-- 后续管理专区使用独立布局，与门户并列注册路由。原生微信小程序建在 `packages/miniprogram`，两者尚未初始化。
+- 管理页面在 `router/admin.ts` 按需加载，放在 `views/admin/<业务>/`，接口放在 `api/admin/`。原生微信小程序建在 `packages/miniprogram`，两者尚未初始化。
 
 ### 页面拆分与代码评审
 
@@ -129,7 +134,8 @@ packages/
     │   └── integration/     # 多模块协作，如 search-pagination.test.ts
     ├── e2e/
     │   ├── fixtures/        # 合成数据、接口拦截和状态
-    │   └── portal/          # 导航、搜索、解锁、个人中心、工具与榜单
+    │   ├── portal/          # 导航、搜索、解锁、个人中心、工具与榜单
+    │   └── admin/           # 权限、同键保存、排序、试查与一次性码值
     ├── vitest.config.ts
     └── playwright.config.ts
 ```
@@ -165,7 +171,16 @@ npm run build
 | `/tools` | 工具库 |
 | `/github` | GitHub 榜单，按公开配置显示 |
 
-关于我们、登录和消息以弹层或面板呈现。管理专区 `/admin/*` 和榜单配置页 `/admin/rankings` 尚未注册。
+关于我们、登录和消息以弹层或面板呈现。管理员点击「管理」可回到本次会话上次访问的栏目。直接访问 `/admin` 默认进入来源页。
+
+| 管理地址 | 维护范围 |
+|---|---|
+| `/admin/sources`、`/admin/search` | 频道、插件、网盘排序与目录同步，搜索窗口、缓存和黑白名单 |
+| `/admin/rules` | 签到、工具采纳奖励和解锁消耗 |
+| `/admin/tools`、`/admin/rankings` | 工具分类、投稿规则、榜单模板、试查与仓库内容维护 |
+| `/admin/users`、`/admin/codes` | 查询用户、调分与状态调整，创建、停用兑换码和查询领取记录 |
+
+配置草稿仅保存在当前管理员的页面内存中。切换栏目保留修改，撤销只恢复本页。来源与搜索行为共享一个版本，工具分类与榜单共享另一个版本。提交时仅将本页字段合入最新已知版本，冲突后需对照并重新确认。目录同步与回退要求先处理来源和搜索草稿。内容维护独立保存，不发布榜单配置。
 
 Vue Router 使用 history 模式时，服务端需配置 fallback：`try_files $uri $uri/ /index.html;`。
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { getTransactions } from '@/api/points'
-import { useRecords } from '../composables/useRecords'
+import { useRecords } from '@/modules/records/useRecords'
 import RecordFooter from '../components/RecordFooter.vue'
 const { rows, loading, error, cursor, next } = useRecords(getTransactions)
 const labels = {

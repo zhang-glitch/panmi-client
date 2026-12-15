@@ -1,6 +1,10 @@
 <script setup lang="ts">
 defineProps<{ name: string; size?: number }>()
 const paths: Record<string, string> = {
+  admin: 'M3 6h18M3 12h18M3 18h18M8 3v6m8 0v6m-9 0v6',
+  layers: 'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
+  codes: 'M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4zM14 5v3m0 3v2m0 3v3',
+  site: 'M3 4h18v16H3zM3 9h18M9 9v11',
   historyRank: 'M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l3 2',
   github: 'M4 19V9h5v10m0 0V4h6v15m0-8h5v8M2 20h20',
   feedback: 'M4 4h16v13H9l-5 4V4ZM8 9h8m-8 4h5',

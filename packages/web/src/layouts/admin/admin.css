@@ -1,0 +1,412 @@
+.admin-shell {
+  width: min(1080px, 92%);
+  margin: 18px auto 0;
+  padding-bottom: 156px;
+  color: var(--secondary);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.admin-shell :is(h1, h2, h3, strong) {
+  color: var(--ink);
+}
+.admin-shell h1 {
+  font-size: 32px;
+}
+.admin-shell h2 {
+  font-size: 20px;
+}
+.admin-row,
+.admin-save {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.admin-heading {
+  margin-bottom: 22px;
+}
+.admin-heading .badge {
+  margin-right: auto;
+  padding: 5px 12px;
+  border-radius: 20px;
+  background: var(--tint);
+  color: var(--accent);
+  font-size: 13px;
+}
+.admin-sheet,
+.admin-tabs,
+.admin-save {
+  border: var(--edge);
+  background: var(--surface);
+  box-shadow: var(--soft);
+  border-radius: 22px;
+}
+.admin-tabs a {
+  position: relative;
+}
+.dirty-dot {
+  position: absolute;
+  right: 5px;
+  top: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e77936;
+  box-shadow: 0 0 0 1px var(--surface);
+}
+.admin-tabs {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 5px;
+  padding: 6px;
+  margin-bottom: 22px;
+}
+.admin-tabs :is(a, button) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 500;
+  border-radius: 15px;
+  min-height: 44px;
+}
+.admin-tabs :is(.router-link-active, .selected) {
+  background: var(--button);
+  color: white;
+  font-weight: 700;
+}
+.admin-sheet {
+  padding: 24px 30px;
+}
+.admin-sheet fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 11px;
+}
+.admin-sheet :is(input:not([type='checkbox']), textarea, select) {
+  border: var(--edge);
+  border-radius: 13px;
+  background: var(--bg);
+  padding: 10px 13px;
+  max-width: 100%;
+  min-height: 42px;
+}
+.admin-sheet label:not(.switch) {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  color: var(--ink);
+  font-weight: 600;
+}
+.admin-sheet :is(input, select, textarea) {
+  font-weight: 400;
+}
+.admin-sheet :is(label input:not([type='checkbox']), textarea, label select) {
+  width: 100%;
+}
+.admin-sheet input.filter:not([type='checkbox']) {
+  border-radius: 25px;
+  width: min(400px, 100%);
+}
+.admin-sheet .grow {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+.admin-sheet .admin-grid,
+.source-rows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 44px;
+}
+.admin-sheet .admin-grid {
+  gap: 24px;
+  margin: 14px 0;
+}
+.admin-sheet .switch {
+  display: flex;
+  flex-direction: row-reverse;
+  gap: 10px;
+  align-items: center;
+  font-size: 13px;
+}
+.admin-sheet .switch input {
+  appearance: none;
+  border-radius: 20px;
+  background: var(--muted);
+  height: 25px;
+  width: 44px;
+  cursor: pointer;
+  padding: 3px;
+  margin: 0;
+}
+.admin-sheet .switch input:before {
+  content: '';
+  display: block;
+  background: var(--surface);
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+}
+.admin-sheet .switch input:checked {
+  background: var(--accent);
+}
+.admin-sheet .switch input:checked:before {
+  margin-left: auto;
+}
+.admin-sheet input:disabled {
+  opacity: 0.58;
+}
+.admin-sheet :is(.quiet, .primary) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  min-height: 40px;
+  padding: 0 15px;
+}
+.admin-sheet button:not(.quiet, .primary, .chip, .source-groups button) {
+  min-height: 32px;
+  color: var(--accent);
+}
+.admin-entry {
+  border-top: var(--edge);
+  padding: 12px 0;
+  min-height: 65px;
+}
+.admin-entry small,
+.source-groups small,
+.ordered-item small {
+  display: block;
+  margin-top: 4px;
+}
+.admin-shell .hint,
+.admin-shell .page-status {
+  color: var(--muted);
+  padding: 8px 0;
+}
+.admin-shell [role='alert'] {
+  color: var(--error);
+}
+.admin-shell pre {
+  white-space: pre-wrap;
+  max-height: 140px;
+  overflow: auto;
+  word-break: break-all;
+}
+.admin-sheet summary {
+  padding: 10px 0;
+  cursor: pointer;
+  color: var(--accent);
+}
+.admin-dialog {
+  width: min(560px, 94vw);
+  max-height: 88dvh;
+  padding: 24px;
+  overscroll-behavior: contain;
+}
+.admin-dialog > * + * {
+  margin-top: 16px;
+}
+.admin-dialog::backdrop {
+  background: #071c3c70;
+  backdrop-filter: blur(3px);
+}
+body:has(.admin-dialog[open]) {
+  overflow: hidden;
+}
+.admin-save {
+  width: min(1080px, 92%);
+  position: fixed;
+  z-index: 7;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 13px 20px;
+  max-height: 50dvh;
+  overflow: auto;
+  box-shadow: 0 0 25px #14263a1c;
+}
+.admin-save .save-state {
+  margin-right: 10px;
+  font-size: 13px;
+}
+.admin-save .applied {
+  display: inline-block;
+  padding: 5px 11px;
+  border-radius: 18px;
+  color: #096759;
+  background: #ddf6ef;
+}
+.admin-save .applied:before {
+  content: '✓ ';
+  font-weight: bold;
+}
+[data-theme='dark'] .admin-save .applied {
+  color: #8ce6cf;
+  background: #143f42;
+}
+.admin-save .primary:disabled {
+  opacity: 1;
+  background: var(--weak);
+  color: var(--muted);
+}
+.admin-save .link {
+  margin-left: 12px;
+}
+.admin-save .grow {
+  flex: 1;
+  min-width: 0;
+}
+.source-groups {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.source-groups button {
+  justify-content: start;
+  text-align: left;
+  gap: 14px;
+  padding: 16px 18px;
+  font-size: 16px;
+  font-weight: 600;
+  background: var(--bg);
+  border: 1px solid transparent;
+  border-radius: 18px;
+}
+.source-groups svg {
+  height: 42px;
+  width: 42px;
+  padding: 11px;
+  border-radius: 14px;
+  background: var(--tint);
+}
+.source-groups button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+.source-groups button[aria-pressed='true'] svg {
+  color: white;
+  background: var(--button);
+}
+.source-groups small {
+  font-weight: 400;
+}
+@media (max-width: 980px) {
+  .admin-save {
+    bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+  .admin-tabs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .admin-tabs :is(button, a) {
+    flex-direction: column;
+    gap: 3px;
+    min-height: 54px;
+    font-size: 12px;
+  }
+  .admin-shell h1 {
+    font-size: 26px;
+  }
+  .source-groups svg {
+    display: none;
+  }
+}
+@media (max-width: 768px) {
+  .admin-heading,
+  .admin-tabs {
+    margin-bottom: 14px;
+  }
+  .admin-tabs,
+  .admin-sheet,
+  .admin-save {
+    border-radius: 17px;
+  }
+  .admin-tabs {
+    gap: 2px;
+    padding: 4px;
+  }
+  .admin-sheet,
+  .admin-dialog {
+    padding: 15px 14px;
+  }
+  .admin-sheet .filter {
+    flex: 1 1 100%;
+  }
+  .admin-shell h2 {
+    font-size: 17px;
+  }
+  .admin-row,
+  .admin-save {
+    gap: 8px;
+  }
+  .admin-save {
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+  .admin-sheet .admin-grid,
+  .source-rows {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .admin-sheet .admin-grid {
+    gap: 14px;
+  }
+  .source-groups {
+    gap: 6px;
+  }
+  .source-groups button {
+    font-size: 14px;
+    border-radius: 12px;
+    padding: 12px 0;
+    text-align: center;
+    justify-content: center;
+  }
+  .source-groups small {
+    font-size: 11px;
+  }
+  .admin-sheet .switch {
+    flex-direction: column;
+    font-size: 11px;
+    gap: 4px;
+  }
+  .admin-sheet .switch input {
+    transform: scale(0.9);
+  }
+  .admin-dialog {
+    position: fixed;
+    inset: auto 0 0;
+    margin: 0 auto;
+    width: 100%;
+    max-width: 100%;
+    border-radius: 22px 22px 0 0;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  }
+  .admin-sheet :is(input, select, textarea) {
+    font-size: 16px;
+  }
+  .admin-save .primary {
+    padding: 0 10px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 370px) {
+  .admin-tabs :is(a, button) {
+    font-size: 11px;
+  }
+  .admin-sheet .chip {
+    font-size: 12px;
+    padding: 0 6px;
+  }
+  .admin-heading .badge {
+    display: none;
+  }
+  #bottom button {
+    font-size: 11px;
+    min-width: 0;
+  }
+}

@@ -1,0 +1,119 @@
+// @vitest-environment jsdom
+import { test, expect, vi } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import { setupWeb } from '../setup'
+import { adminPage, response } from '../mocks/admin'
+import { gift } from '../fixtures/admin'
+setupWeb()
+test('同一原因和金额的调分重试带原键，改金额与身份动作分别处理', async () => {
+  let attempts = 0
+  const { click, view, fill, writes, confirm, calls } = await adminPage('users', (call) => {
+    if (call.method === 'POST') {
+      attempts++
+      if (attempts === 1) return response({ message: '断开' }, 502)
+      if (attempts === 2) return response({ code: 'IDEMPOTENCY_CONFLICT' }, 409)
+      return response({ balance: 5 })
+    }
+    if (call.path.includes('/users'))
+      return response({
+        items: [
+          { id: 'id/a', nickname: '测试人', status: 'active', role: 'user', balance: 3 },
+          { id: 'b', nickname: '乙', status: 'banned', balance: 0 },
+        ],
+      })
+  })
+  await fill('input', '测试人')
+  await view.get('form').trigger('submit')
+  await flushPromises()
+  expect(calls.at(-1)?.path).toContain('keyword=')
+  await click('调整积分')
+  await fill('dialog input', '-5')
+  expect(view.text()).toContain('→ -2')
+  await fill('textarea', '纠正')
+  await fill('dialog input', '2')
+  const submit = async () => {
+    await view.get('dialog form').trigger('submit')
+    await flushPromises()
+  }
+  confirm.mockReturnValueOnce(false)
+  await submit()
+  expect(writes()).toHaveLength(0)
+  await submit()
+  expect(view.text()).toContain('断开')
+  await submit()
+  await submit()
+  const keys = writes().map((x) => x.headers.get('Idempotency-Key'))
+  expect(keys[0]).toBeTruthy()
+  expect(keys[0]).toBe(keys[1])
+  expect(keys[1]).not.toBe(keys[2])
+  expect(writes()[0].path).toContain('id%2Fa')
+  expect(view.text()).toContain('交易后余额 5')
+  await click('封禁')
+  await fill('textarea', '违规')
+  await submit()
+  expect(writes()[3].body.status).toBe('banned')
+  await click('解封')
+  await fill('textarea', '复核通过')
+  await submit()
+  expect(writes()[4].body.status).toBe('active')
+  await click('调整积分')
+  await fill('textarea', '修改中')
+  confirm.mockReturnValueOnce(false)
+  await view.get('dialog').trigger('cancel')
+  expect(view.find('dialog').exists()).toBe(true)
+  await click('关闭')
+  expect(view.find('dialog').exists()).toBe(false)
+})
+test('创建码的截止日、明码隔离和重放掩码，停用与领取记录按 ID 操作', async () => {
+  let issued = 0
+  const { view, click, fill, confirm, writes } = await adminPage('codes', (call) => {
+    if (call.method === 'POST') return response(issued++ ? gift : { ...gift, code: 'ONCE-123' })
+    if (call.path.includes('/records'))
+      return response({ items: [{ userId: 'id', nickname: '领取人', points: 5 }] })
+    if (call.path.includes('redeem-codes')) return response({ items: [gift] })
+  })
+  await click('＋ 创建兑换码')
+  await fill('dialog input[type=date]', '2001-02-01')
+  const submit = async () => {
+    await view.get('form').trigger('submit')
+    await flushPromises()
+  }
+  await submit()
+  expect(view.text()).toContain('请选择今天')
+  await fill('dialog input[type=date]', '2099-02-01')
+  await fill('dialog input', 'once-123')
+  await fill('dialog select', 'limited')
+  const numbers = view.findAll('dialog input[type=number]')
+  await numbers[0].setValue(5)
+  await numbers[1].setValue(3)
+  await numbers[2].setValue(2)
+  await submit()
+  expect(writes()[0].body).toEqual({
+    type: 'limited',
+    code: 'ONCE-123',
+    points: 5,
+    maxUses: 3,
+    perUser: 2,
+    expiresAt: new Date(gift.expiresAt).toISOString(),
+  })
+  expect(view.get('output').text()).toBe('ONCE-123')
+  await click('关闭')
+  expect(view.text()).not.toContain('ONCE-123')
+  await click('＋ 创建兑换码')
+  await fill('dialog input[type=date]', '2099-02-01')
+  await submit()
+  expect(writes()[1].body).toMatchObject({ type: 'single', perUser: 1, maxUses: 1 })
+  expect(view.get('output').text()).toContain('无法再次查看')
+  await click('关闭')
+  await click('领取记录')
+  expect(view.text()).toContain('领取人')
+  await click('关闭')
+  confirm.mockReturnValueOnce(false)
+  await click('停用')
+  expect(writes()).toHaveLength(2)
+  vi.mocked(fetch).mockResolvedValueOnce(response({ message: '停用失败' }, 503))
+  await click('停用')
+  expect(view.text()).toContain('停用失败')
+  await click('停用')
+  expect(writes().at(-1)?.path).toBe('/admin/redeem-codes/gift/disable')
+})

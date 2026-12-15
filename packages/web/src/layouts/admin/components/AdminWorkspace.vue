@@ -1,0 +1,75 @@
+<script setup lang="ts">
+import { watch, provide, ref, onScopeDispose } from 'vue'
+import { useRoute, onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
+import { draftKey, createDrafts } from '@/modules/admin/config/useDrafts'
+import AppIcon from '@/components/AppIcon.vue'
+import AuditDialog from './AuditDialog.vue'
+import { useSessionStore } from '@/stores/session'
+import type { Section } from '@/api/admin/config'
+const tabs = [
+  ['sources', '来源', 'layers'],
+  ['search', '搜索行为', 'search'],
+  ['rules', '积分规则', 'points'],
+  ['tools', '工具库', 'tools'],
+  ['codes', '兑换码管理', 'codes'],
+  ['users', '用户管理', 'user'],
+  ['site', '站点内容', 'site'],
+  ['stats', '数据统计', 'github'],
+]
+const session = useSessionStore()
+const route = useRoute()
+// 仅在本次会话内记住已匹配的管理路径，不缓存查询串或私有记录。
+watch(
+  () => route.path,
+  (path) => {
+    session.lastAdmin = path
+  },
+  { immediate: true },
+)
+const audit = ref(false)
+const workspace = createDrafts()
+provide(draftKey, workspace)
+const { changed, busy } = workspace
+function pending(path: string) {
+  return workspace.dirty(path as Section) || (path === 'tools' && workspace.dirty('rankings'))
+}
+// 栏目间保留草稿，离开专区或刷新前提示。提交期间锁定当前操作。
+function unload(event: BeforeUnloadEvent) {
+  if (changed.value || busy.value) event.preventDefault()
+}
+window.addEventListener('beforeunload', unload)
+onScopeDispose(() => window.removeEventListener('beforeunload', unload))
+onBeforeRouteUpdate(() => !busy.value)
+onBeforeRouteLeave(
+  () => !busy.value && (!changed.value || confirm('离开管理专区将放弃未保存的修改，继续吗？')),
+)
+</script>
+<template>
+  <div class="admin-row admin-heading">
+    <h1>管理专区</h1>
+    <span class="badge">管理员</span>
+    <button @click="audit = true">
+      <AppIcon name="historyRank" :size="16" />
+      改动记录
+    </button>
+  </div>
+  <div class="admin-tabs" aria-label="管理栏目">
+    <template v-for="[path, label, icon] in tabs" :key="path">
+      <button v-if="path === 'site' || path === 'stats'" disabled title="即将开放">
+        <AppIcon :name="icon" />
+        {{ label }}
+      </button>
+      <RouterLink
+        v-else
+        :to="'/admin/' + path"
+        :class="{ selected: path === 'tools' && $route.path === '/admin/rankings' }"
+      >
+        <AppIcon :name="icon" :size="17" />
+        {{ label }}
+        <i v-if="pending(path)" class="dirty-dot" role="img" aria-label="有未保存修改" />
+      </RouterLink>
+    </template>
+  </div>
+  <section class="admin-sheet"><RouterView /></section>
+  <AuditDialog v-if="audit" @close="audit = false" />
+</template>

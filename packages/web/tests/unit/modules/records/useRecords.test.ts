@@ -2,11 +2,11 @@
 import { flushPromises } from '@vue/test-utils'
 import { test, expect } from 'vitest'
 import { getTransactions } from '@/api/points'
-import { useRecords } from '@/views/portal/account/composables/useRecords'
+import { useRecords } from '@/modules/records/useRecords'
 import { useSessionStore } from '@/stores/session'
-import { setupWeb, mountLogic } from '../../../../setup'
-import { mockHttp, pendingResponse } from '../../../../mocks/http'
-import { user } from '../../../../fixtures/portal'
+import { setupWeb, mountLogic } from '../../../setup'
+import { mockHttp, pendingResponse } from '../../../mocks/http'
+import { user } from '../../../fixtures/portal'
 
 setupWeb()
 test('续页失败保留原记录，重试使用同一游标，游标失效从第一页重查', async () => {

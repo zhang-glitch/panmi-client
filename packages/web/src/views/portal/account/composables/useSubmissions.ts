@@ -1,7 +1,7 @@
 import { ref } from 'vue'
 import { deleteSubmission, getSubmissions, type Submission } from '@/api/tools'
 import { errorMessage } from '@/api/http'
-import { useRecords } from './useRecords'
+import { useRecords } from '@/modules/records/useRecords'
 
 export function useSubmissions() {
   const records = useRecords(getSubmissions)

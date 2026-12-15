@@ -1,0 +1,24 @@
+// @vitest-environment jsdom
+import { test, expect } from 'vitest'
+import { mount } from '@vue/test-utils'
+import FormDialog from '@/modules/admin/FormDialog.vue'
+import PageStatus from '@/modules/admin/PageStatus.vue'
+import { setupWeb, stubDialogs } from '../../setup'
+setupWeb()
+test('提交时按 Esc 不能关闭弹窗，解除锁定后可关闭', async () => {
+  stubDialogs()
+  const modal = mount(FormDialog, { props: { title: '编辑', busy: true } })
+  await modal.get('dialog').trigger('cancel')
+  expect(modal.emitted('close')).toBeUndefined()
+  await modal.setProps({ busy: false })
+  await modal.get('dialog').trigger('cancel')
+  expect(modal.emitted('close')).toHaveLength(1)
+})
+test('加载出错可重试，末页空数据有明确提示', async () => {
+  const status = mount(PageStatus, { props: { error: '断网', cursor: '', loading: false, empty: true } })
+  expect(status.get('button').text()).toBe('重试')
+  await status.get('button').trigger('click')
+  expect(status.emitted('next')).toHaveLength(1)
+  await status.setProps({ error: '' })
+  expect(status.text()).toContain('暂无记录')
+})

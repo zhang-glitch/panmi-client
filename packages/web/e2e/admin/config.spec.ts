@@ -1,0 +1,122 @@
+import { test, expect } from '../fixtures/portal'
+import { searchConfig, toolConfig, pointsConfig, catalog, gift } from '../../tests/fixtures/admin'
+import { sheet } from '../../tests/fixtures/ranking'
+import type { Page } from '@playwright/test'
+async function prepare(page: Page, role = 'admin') {
+  const writes: { path: string; version: string; body: any }[] = []
+  const values: Record<string, unknown> = {
+    search_config: {
+      ...searchConfig,
+      channels: [
+        ...searchConfig.channels,
+        ...Array.from({ length: 9 }, (_, i) => ({
+          id: 'library_' + (i + 1),
+          name: '学习资料频道 ' + (i + 1),
+          enabled: false,
+        })),
+      ],
+    },
+    tool_config: toolConfig,
+    points_config: pointsConfig,
+  }
+  await page.route('**/api/me', (route) =>
+    route.fulfill({ json: { id: 'admin', nickname: '测试', role } }),
+  )
+  await page.route('**/api/admin/**', (route) => {
+    const req = route.request(),
+      path = new URL(req.url()).pathname,
+      key = path.split('/').at(-1)!
+    if (role !== 'admin') throw Error('非管理员不应发起管理请求')
+    if (req.method() !== 'GET') {
+      const body = req.postDataJSON()
+      writes.push({ path, body, version: req.headers()['if-match'] })
+      if (key === 'preview')
+        return route.fulfill({ json: { ...sheet, items: [{ ...sheet.items[0], avatarUrl: null }] } })
+      if (key === 'redeem-codes') return route.fulfill({ json: { ...gift, code: 'ONE-TIME' } })
+      values[key] = { ...body.value, key, version: 2 }
+    }
+    const json =
+      key === 'search-catalog'
+        ? { ...catalog, currentVersion: '21b68df' }
+        : key === 'redeem-codes'
+          ? { items: [gift] }
+          : values[key]
+    return route.fulfill({
+      json,
+      headers: { ETag: '"' + (writes.length + 1) + '"', 'X-Config-State': 'applied' },
+    })
+  })
+  return writes
+}
+test('无权用户直接访问管理地址不展示管理导航，不请求配置', async ({ page, calls }) => {
+  await prepare(page, 'user')
+  await page.goto('/admin')
+  await expect(page.getByRole('alert')).toContainText('没有管理权限')
+  await expect(page.getByRole('button', { name: '管理', exact: true })).toHaveCount(0)
+  expect(calls).toContain('GET /config/public')
+})
+test('管理员从门户进入，跨页保存仅提交本页，键盘与序号排序共享版本', async ({ page, calls }, info) => {
+  const writes = await prepare(page)
+  await page.goto('/')
+  await page.getByRole('button', { name: '管理', exact: true }).click()
+  await expect(page.getByText('搜索来源', { exact: true })).toBeVisible()
+  await expect(page.getByLabel('main', { exact: true })).toBeVisible()
+  const width = page.viewportSize()!.width
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  if ([1440, 375].includes(width)) {
+    await page.screenshot({ path: info.outputPath('sources.png'), animations: 'disabled' })
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    await page.screenshot({ path: info.outputPath('sources-dark.png'), animations: 'disabled' })
+  }
+  await page.getByRole('button', { name: /网盘类型/ }).click()
+  await page.getByRole('button', { name: '移动 b' }).press('ArrowDown')
+  await expect(page.getByLabel('序号 b')).toHaveValue('1')
+  await page.getByLabel('序号 b').selectOption('0')
+  const first = page.getByRole('button', { name: '移动 b' })
+  await first.dragTo(page.getByRole('button', { name: '移动 a' }))
+  await expect(page.getByLabel('序号 b')).toHaveValue('1')
+  await first.press('Home')
+  await expect(page.getByLabel('序号 b')).toHaveValue('0')
+  await page.getByLabel('乙盘').uncheck()
+  await page.getByRole('link', { name: '搜索行为' }).click()
+  await page.getByLabel(/搜索窗口/).fill('3500')
+  const save = page.getByRole('button', { name: '保存并生效' })
+  await save.click()
+  await expect(save).toBeDisabled()
+  await page.getByRole('link', { name: '来源' }).click()
+  await expect(page.getByText('有未保存修改')).toBeVisible()
+  await save.click()
+  await expect(save).toBeDisabled()
+  await expect.poll(() => writes.length).toBe(2)
+  expect(writes[0].body.value.panTypes).toEqual(searchConfig.panTypes)
+  expect(writes[1].body.value.panTypes[0].enabled).toBe(false)
+  expect(writes[1].version).toBe('"2"')
+  expect(writes[1].body.value.search.windowMs).toBe(3500)
+  expect(calls).toContain('GET /config/public')
+})
+test('草稿模板试查、未发布退出确认和一次性码值', async ({ page, calls }) => {
+  const writes = await prepare(page)
+  await page.goto('/admin/rankings')
+  await page.getByRole('button', { name: '编辑', exact: true }).first().click()
+  await page.getByLabel('默认模板').selectOption('forest')
+  await page.getByRole('button', { name: '试查预览' }).click()
+  await expect(page.locator('dialog canvas')).toHaveAttribute('height', '1800')
+  expect(writes[0].body.board.template).toBe('forest')
+  await page.getByText('应用到草稿').click()
+  await expect(page.getByText('有未保存修改')).toBeVisible()
+  page.once('dialog', (d) => d.dismiss())
+  await page.locator('.logo').click()
+  await expect(page).toHaveURL(/admin\/rankings/)
+  await page.getByText('撤销修改').click()
+  await page.getByRole('link', { name: '兑换码管理' }).click()
+  await page.getByText('＋ 创建兑换码').click()
+  await page.locator('input[type=date]').fill('2099-02-01')
+  await page.getByText('确认创建').click()
+  await expect(page.getByText('ONE-TIME')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByText('ONE-TIME')).toHaveCount(0)
+  expect(writes).toHaveLength(2)
+  await expect(page.getByText('＋ 创建兑换码')).toBeFocused()
+  expect(calls).toContain('GET /config/public')
+})

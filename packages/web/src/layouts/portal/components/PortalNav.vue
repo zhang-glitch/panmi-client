@@ -2,11 +2,13 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useSiteStore } from '@/stores/site'
+import { useSessionStore } from '@/stores/session'
 import AppIcon from '@/components/AppIcon.vue'
 
 defineProps<{ mobile?: boolean }>()
 const route = useRoute()
 const router = useRouter()
+const session = useSessionStore()
 const site = useSiteStore()
 const links = computed(() => [
   { url: '/', icon: 'search', label: '搜索' },
@@ -17,8 +19,15 @@ const links = computed(() => [
     ? [{ url: '/github', icon: 'github', label: 'GitHub 榜' }]
     : []),
   { url: '/points', icon: 'user', label: '个人中心' },
+  ...(session.user?.role === 'admin' ? [{ url: session.lastAdmin, icon: 'admin', label: '管理' }] : []),
 ])
-const active = computed(() => (route.name === 'resource' || route.name === 'search' ? '/' : route.path))
+const active = computed(() =>
+  route.matched.some((r) => r.name === 'admin')
+    ? session.lastAdmin
+    : route.name === 'resource' || route.name === 'search'
+      ? '/'
+      : route.path,
+)
 </script>
 <template>
   <nav :id="mobile ? 'bottom' : undefined" :aria-label="mobile ? '移动端导航' : '主导航'">

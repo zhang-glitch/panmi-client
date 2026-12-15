@@ -1,0 +1,77 @@
+<script setup lang="ts">
+import { useMembers } from './composables/useMembers'
+import PageStatus from '@/modules/admin/PageStatus.vue'
+import FormDialog from '@/modules/admin/FormDialog.vue'
+const {
+  keyword,
+  member,
+  reason,
+  delta,
+  balance,
+  notice,
+  action,
+  list,
+  search,
+  open,
+  submit,
+  error,
+  busy,
+} = useMembers()
+const { rows, loading, cursor, error: listError, next } = list
+</script>
+<template>
+  <div class="admin-row">
+    <h2>用户管理</h2>
+    <form class="admin-row" @submit.prevent="search">
+      <input class="filter" placeholder="昵称或用户 ID" v-model.trim="keyword" type="search" />
+      <button class="quiet">查询</button>
+    </form>
+  </div>
+  <p role="status">{{ notice }}</p>
+  <div v-for="row in rows" :key="row.id" class="admin-entry admin-row">
+    <div class="grow">
+      <strong>{{ row.nickname }}</strong>
+      · {{ row.status === 'active' ? '正常' : '已封禁' }}
+      <small>{{ row.id }}</small>
+    </div>
+    <strong>{{ row.balance }} 积分</strong>
+    <button class="quiet" @click="open(row, '调整积分')">调整积分</button>
+    <button
+      :disabled="row.role === 'admin'"
+      @click="open(row, row.status === 'active' ? '封禁' : '解封')"
+    >
+      {{ row.status === 'active' ? '封禁' : '解封' }}
+    </button>
+  </div>
+  <PageStatus :loading :cursor :error="listError" :empty="!rows.length" @next="next" />
+  <FormDialog
+    v-if="member"
+    :title="action + ' · ' + member.nickname"
+    :busy
+    :dirty="!!reason || !!delta"
+    @close="member = undefined"
+  >
+    <form @submit.prevent="submit">
+      <fieldset :disabled="busy">
+        <template v-if="action === '调整积分'">
+          <label>
+            调整积分（负数为扣减）
+            <input type="number" :min="-member.balance" required v-model.number="delta" />
+          </label>
+          <p>余额 {{ member.balance }} → {{ balance }}</p>
+        </template>
+        <label>
+          操作原因
+          <textarea required v-model.trim="reason" />
+        </label>
+        <p role="alert" v-if="error">{{ error }}</p>
+        <button
+          class="primary"
+          :disabled="!reason || (action === '调整积分' && (!delta || balance < 0))"
+        >
+          确认{{ action }}
+        </button>
+      </fieldset>
+    </form>
+  </FormDialog>
+</template>

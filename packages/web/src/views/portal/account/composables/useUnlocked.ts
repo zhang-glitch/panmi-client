@@ -1,7 +1,7 @@
 import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getUnlocked } from '@/api/resource'
-import { useRecords } from './useRecords'
+import { useRecords } from '@/modules/records/useRecords'
 
 export function useUnlocked() {
   const router = useRouter()

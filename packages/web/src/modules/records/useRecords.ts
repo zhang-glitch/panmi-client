@@ -3,7 +3,7 @@ import { ApiError, type Page } from '@panmi/shared'
 import { errorMessage } from '@/api/http'
 import { useSessionStore } from '@/stores/session'
 
-/** 每个页签独立管理列表。切换页签或用户会销毁实例，不缓存私人记录。 */
+/** 每个页面或弹窗独立管理游标列表。切换条件时丢弃迟到的旧响应。 */
 export function useRecords<T>(fetchPage: (cursor: string, signal: AbortSignal) => Promise<Page<T>>) {
   const session = useSessionStore()
   const rows = shallowRef<T[]>([])

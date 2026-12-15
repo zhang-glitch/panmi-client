@@ -1,7 +1,7 @@
 import { ref } from 'vue'
 import { getFavorites, setFavorite } from '@/api/tools'
 import { errorMessage } from '@/api/http'
-import { useRecords } from './useRecords'
+import { useRecords } from '@/modules/records/useRecords'
 export function useFavorites() {
   const records = useRecords(getFavorites)
   const { rows } = records
