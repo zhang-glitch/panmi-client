@@ -23,3 +23,23 @@ test('扫码取消后手动换码，确认响应丢失时通过当前身份恢�
   expect(calls.filter((v) => v === 'POST /auth/qrcode')).toHaveLength(2)
   expect(calls.some((v) => v.endsWith('/unlock'))).toBe(false)
 })
+
+test('游客保留站内页签，过期后仅恢复当前目标，不接受外部跳转', async ({ page, calls }) => {
+  await page.goto('/points?tab=favorites&redirect=https://example.org')
+  await expect(page.locator('.login-account')).toBeVisible()
+  await expect(page.locator('.balance-value, .account-tabs, [role=dialog]')).toHaveCount(0)
+  expect(calls).not.toContain('POST /auth/qrcode')
+  await page.locator('.login-account').click()
+  await expect(page.getByRole('link', { name: '图像编辑' })).toBeVisible()
+  await page.route(
+    '**/api/points/transactions',
+    (r) => r.fulfill({ status: 401, json: { code: 'LOGIN_REQUIRED' } }),
+    { times: 1 },
+  )
+  await page.getByRole('button', { name: '积分流水' }).click()
+  await expect(page.getByRole('dialog', { name: '微信扫码登录' })).toBeVisible()
+  await expect(page.locator('.balance-value, .account-tabs')).toHaveCount(0)
+  await expect(page.getByText('暂无积分流水')).toBeVisible()
+  await expect(page).toHaveURL(/points\?tab=transactions$/)
+  expect(calls.some((v) => v.endsWith('/unlock') || v.endsWith('/redeem'))).toBe(false)
+})

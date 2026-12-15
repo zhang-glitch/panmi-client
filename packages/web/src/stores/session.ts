@@ -1,3 +1,4 @@
+import { ApiError } from '@panmi/shared'
 import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
 import { getCurrentUser, logout, type User } from '@/api/auth'
@@ -13,6 +14,7 @@ export const useSessionStore = defineStore('session', () => {
   watch(
     () => user.value?.id,
     () => {
+      inboxRevision.value = 0
       unlocked.value.clear()
       lastAdmin.value = '/admin'
     },
@@ -26,18 +28,26 @@ export const useSessionStore = defineStore('session', () => {
       const result = await getCurrentUser(signal)
       if (current === revision && !signal?.aborted) user.value = result
     } catch {
-      if (current === revision && !signal?.aborted) user.value = undefined
+      if (current === revision && (!signal?.aborted || signal.reason?.name === 'TimeoutError'))
+        user.value = undefined
     }
   }
   async function signOut() {
-    await logout()
+    try {
+      await logout()
+    } catch (e) {
+      // 注销时会话可能已经自然过期，其他故障保留重试入口。
+      if (!(e instanceof ApiError && e.status === 401)) throw e
+    }
+    expire(false)
+  }
+  function expire(prompt: boolean) {
     revision++
     user.value = undefined
+    login.value = prompt
   }
   function requireLogin() {
-    revision++
-    user.value = undefined
-    login.value = true
+    expire(true)
   }
-  return { lastAdmin, user, login, inboxRevision, unlocked, identify, signOut, requireLogin }
+  return { lastAdmin, user, login, inboxRevision, unlocked, identify, expire, signOut, requireLogin }
 })

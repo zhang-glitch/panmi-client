@@ -217,9 +217,9 @@ test('恢复前台刷新未读计数，迟到的旧计数不能重新点亮红�
   expect(fetchMock).toHaveBeenCalledTimes(before)
   hidden.mockReturnValue(false)
   const slow = pendingResponse()
-  fetchMock.mockReturnValueOnce(slow.promise)
+  fetchMock.mockResolvedValueOnce(Response.json(user)).mockReturnValueOnce(slow.promise)
   document.dispatchEvent(new Event('visibilitychange'))
-  fetchMock.mockResolvedValueOnce(Response.json({ count: 0 }))
+  fetchMock.mockResolvedValueOnce(Response.json(user)).mockResolvedValueOnce(Response.json({ count: 0 }))
   document.dispatchEvent(new Event('visibilitychange'))
   await flushPromises()
   expect(view.find('#msgBtn i').exists()).toBe(false)
@@ -291,4 +291,47 @@ test('运行时切换入口只保留一处，移除最后一项清空面板', as
   useSiteStore(pinia).config = { ...config, site: { ...config.site, qrCodes: [] } }
   await flushPromises()
   expect(view.find('.qr-sheet').exists()).toBe(false)
+})
+
+test('后台复核完成前遮挡私人页面，身份失效后消除链接和旧请求', async () => {
+  const { view, pinia, fetchMock } = await openPortal()
+  await router.push('/resource/file')
+  await flushPromises()
+  expect(view.find('.url').exists()).toBe(true)
+  const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+  document.dispatchEvent(new Event('visibilitychange'))
+  const slow = pendingResponse()
+  fetchMock.mockReturnValueOnce(slow.promise)
+  hidden.mockReturnValue(false)
+  document.dispatchEvent(new Event('visibilitychange'))
+  expect(document.documentElement.hasAttribute('data-checking-session')).toBe(true)
+  slow.reply({}, 401)
+  await flushPromises()
+  expect(document.documentElement.hasAttribute('data-checking-session')).toBe(false)
+  expect(view.find('.url').exists()).toBe(false)
+  expect(useSessionStore(pinia).login).toBe(false)
+  document.dispatchEvent(new Event('visibilitychange'))
+})
+
+test.each([
+  [401, 'LOGIN_REQUIRED'],
+  [403, 'USER_BANNED'],
+] as const)('后台计数 %i 静默失效并取消并发读取', async (status, code) => {
+  const { view, pinia, fetchMock } = await openPortal()
+  const slow = pendingResponse()
+  fetchMock.mockReturnValueOnce(slow.promise)
+  await view.get('#msgBtn').trigger('click')
+  const signal = fetchMock.mock.calls.at(-1)![1]!.signal!
+  const session = useSessionStore(pinia)
+  fetchMock.mockResolvedValueOnce(Response.json({ code }, { status }))
+  session.inboxRevision++
+  await flushPromises()
+  expect(signal.aborted).toBe(true)
+  expect(session.user).toBeUndefined()
+  expect(session.login).toBe(false)
+  expect(view.find('#panel').exists()).toBe(false)
+  session.user = user
+  slow.reply({}, 401)
+  await flushPromises()
+  expect(session.user).toEqual(user)
 })

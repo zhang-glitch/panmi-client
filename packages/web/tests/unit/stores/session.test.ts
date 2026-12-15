@@ -40,3 +40,33 @@ test.each([200, 503])(
     expect(session.user).toBeUndefined()
   },
 )
+
+test('退出失败允许重试，已过期视为注销完成，清空未读和管理入口', async () => {
+  setActivePinia(createPinia())
+  const session = useSessionStore()
+  const { reply } = mockHttp()
+  session.user = user
+  session.lastAdmin = '/admin/site'
+  session.inboxRevision = 3
+  reply({}, 503)
+  await expect(session.signOut()).rejects.toMatchObject({ status: 503 })
+  expect(session.user).toEqual(user)
+  reply({}, 401)
+  await session.signOut()
+  expect(session.lastAdmin).toBe('/admin')
+  expect(session.inboxRevision).toBe(0)
+  expect(session.login).toBe(false)
+  expect(session.user).toBeUndefined()
+})
+
+test('复核超时清除身份，主动取消不影响既有会话', async () => {
+  setActivePinia(createPinia())
+  const session = useSessionStore()
+  const { reply } = mockHttp()
+  session.user = user
+  for (const reason of ['AbortError', 'TimeoutError']) {
+    reply({}, 503)
+    await session.identify(AbortSignal.abort(new DOMException('', reason)))
+    expect(session.user).toEqual(reason === 'AbortError' ? user : undefined)
+  }
+})
