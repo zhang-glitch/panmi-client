@@ -1,0 +1,73 @@
+<script setup lang="ts">
+import { ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useUnreadCount } from '../composables/useUnreadCount'
+import AppIcon from '@/components/AppIcon.vue'
+import InboxPanel from '@/modules/messages/InboxPanel.vue'
+import { useSessionStore } from '@/stores/session'
+import { useThemeStore } from '@/stores/theme'
+import { useSiteStore } from '@/stores/site'
+import BrandMark from './BrandMark.vue'
+import PortalNav from './PortalNav.vue'
+
+const site = useSiteStore()
+const session = useSessionStore()
+const theme = useThemeStore()
+const route = useRoute()
+const router = useRouter()
+const vFocus = { mounted: (el: HTMLElement) => el.focus() }
+const modes = { light: '亮色', dark: '暗色', system: '跟随系统' }
+const panel = ref('')
+const { unread, refresh } = useUnreadCount()
+function open(key: string) {
+  panel.value = panel.value === key ? '' : key
+}
+
+watch([() => route.fullPath, () => session.user?.id], () => (panel.value = ''))
+</script>
+<template>
+  <header id="top">
+    <div class="topbar">
+      <button class="logo" @click="router.push('/')" aria-label="盘觅首页">
+        <BrandMark />
+        {{ site.config?.site.siteName || '盘觅' }}
+        <span>PanMi</span>
+      </button>
+      <PortalNav />
+      <div class="right">
+        <button class="plain" id="msgBtn" aria-label="消息" @click="open('消息')">
+          <AppIcon name="bell" />
+          <i v-if="unread" />
+        </button>
+        <button class="plain" :aria-label="'主题切换，当前' + modes[theme.mode]" @click="open('主题')">
+          <AppIcon :name="theme.mode" />
+        </button>
+        <button v-if="!session.user" class="login" @click="session.login = true">登录</button>
+      </div>
+    </div>
+  </header>
+  <template v-if="panel">
+    <div class="outside" @click="panel = ''"></div>
+    <div id="panel" @keydown.esc="panel = ''" tabindex="-1" v-focus>
+      <template v-if="panel === '主题'">
+        <button
+          class="suggest-item"
+          v-for="(name, key) in modes"
+          :key="key"
+          :aria-pressed="key === theme.mode"
+          @click="
+            () => {
+              theme.select(key)
+              panel = ''
+            }
+          "
+        >
+          <AppIcon :name="key" />
+          {{ name }}
+          <AppIcon v-if="key === theme.mode" name="check" />
+        </button>
+      </template>
+      <InboxPanel v-else @navigate="panel = ''" @refresh="refresh" />
+    </div>
+  </template>
+</template>

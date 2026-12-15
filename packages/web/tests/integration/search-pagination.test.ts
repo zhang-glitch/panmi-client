@@ -4,7 +4,7 @@ import { KeepAlive, h } from 'vue'
 import { createPinia } from 'pinia'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import { afterEach, expect, test, vi } from 'vitest'
-import SearchView from '@/views/search/SearchView.vue'
+import SearchView from '@/views/portal/search/SearchView.vue'
 
 enableAutoUnmount(afterEach)
 afterEach(() => localStorage.clear())

@@ -1,0 +1,14 @@
+/* 工具目录和个人收藏共用卡片内容样式，榜单只沿用通用卡片外框。 */
+.content-card a {
+  display: inline-flex;
+  font-weight: 600;
+  align-items: center;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.content-card p {
+  font-size: 14px;
+  color: var(--secondary);
+  margin: 18px 0 24px;
+  flex: 1;
+}

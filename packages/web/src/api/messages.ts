@@ -5,6 +5,8 @@ export interface Note {
   id: string
   title: string
   body: string
+  type?: 'tool' | 'redeem' | 'notice' | 'report'
+  targetId?: string
   read?: boolean
 }
 interface MessagePage extends Page<Note> {

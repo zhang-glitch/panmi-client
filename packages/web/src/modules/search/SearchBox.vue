@@ -1,0 +1,81 @@
+<script setup lang="ts">
+import { ref, watch } from 'vue'
+import AppIcon from '@/components/AppIcon.vue'
+import { useSuggestions } from './useSuggestions'
+
+const props = defineProps<{ keyword: string }>()
+const emit = defineEmits<{ search: [string] }>()
+const inputText = ref(props.keyword)
+const { focus, items, selectedIndex, key } = useSuggestions(inputText)
+const input = ref<HTMLInputElement>()
+watch(
+  () => props.keyword,
+  (v) => (inputText.value = v),
+)
+function submit(value = items.value[selectedIndex.value] || inputText.value) {
+  if (!value.trim()) {
+    input.value?.focus()
+    return
+  }
+  input.value?.blur()
+  emit('search', value.trim())
+}
+</script>
+<template>
+  <form class="query" role="search" @submit.prevent="submit()">
+    <div class="bar">
+      <AppIcon name="search" :size="24" />
+      <input
+        v-model="inputText"
+        ref="input"
+        role="combobox"
+        aria-label="搜索资料"
+        :aria-expanded="!!items.length"
+        aria-autocomplete="list"
+        aria-controls="suggest"
+        :aria-activedescendant="selectedIndex >= 0 ? 'opt' + selectedIndex : undefined"
+        autocomplete="off"
+        maxlength="50"
+        enterkeyhint="search"
+        placeholder="输入关键词，搜索网盘资料"
+        @focus="focus = true"
+        @blur="focus = false"
+        @keydown="key"
+      />
+      <button
+        v-if="inputText"
+        type="button"
+        class="plain clear"
+        aria-label="清空关键词"
+        @click="
+          () => {
+            inputText = ''
+            input?.focus()
+          }
+        "
+      >
+        <AppIcon name="close" :size="17" />
+      </button>
+      <button class="go">搜索</button>
+    </div>
+    <div id="suggest" role="listbox" :hidden="!items.length">
+      <button
+        v-for="(word, i) in items"
+        :key="word"
+        :id="'opt' + i"
+        type="button"
+        class="suggest-item"
+        role="option"
+        tabindex="-1"
+        :aria-selected="i === selectedIndex"
+        @mousedown.prevent
+        @click="submit(word)"
+      >
+        <AppIcon name="search" :size="16" />
+        {{ word }}
+      </button>
+    </div>
+  </form>
+</template>
+
+<style src="./search-box.css"></style>

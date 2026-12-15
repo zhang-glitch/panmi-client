@@ -3,7 +3,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { expect, test, vi } from 'vitest'
 // 样式由浏览器回归覆盖，jsdom 只验证弹窗行为。
 vi.mock('element-plus/es/components/dialog/style/css', () => ({}))
-import LoginDialog from '@/components/auth/LoginDialog.vue'
+import LoginDialog from '@/modules/auth/LoginDialog.vue'
 import { useSessionStore } from '@/stores/session'
 import { setupWeb } from '../../setup'
 import { mockHttp } from '../../mocks/http'

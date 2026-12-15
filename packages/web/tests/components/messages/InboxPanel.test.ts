@@ -2,9 +2,9 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { test, expect } from 'vitest'
 import { useSessionStore } from '@/stores/session'
-import InboxPanel from '@/components/messages/InboxPanel.vue'
+import InboxPanel from '@/modules/messages/InboxPanel.vue'
 import { user } from '../../fixtures/portal'
-import { mockHttp } from '../../mocks/http'
+import { mockHttp, pendingResponse } from '../../mocks/http'
 import { setupWeb } from '../../setup'
 
 setupWeb()
@@ -58,4 +58,81 @@ test('标记失败不改红点，成功后通知父组件，全部已读使用�
   expect(request(4)).toMatchObject({ path: '/api/messages/read-all', body: { snapshot: 'first' } })
   expect(view.text()).not.toContain('●')
   expect(view.emitted('refresh')).toHaveLength(2)
+})
+test('四类消息按业务导航，失效资源只显示结论，已读不重发', async () => {
+  useSessionStore().user = user
+  const { reply, request, fetchMock } = mockHttp()
+  reply({
+    items: ['tool', 'redeem', 'notice', 'report', 'report', 'report'].map((type, i) => ({
+      ...note,
+      id: String(i),
+      type,
+      read: true,
+      targetId: i === 5 ? undefined : 'a/b',
+    })),
+  })
+  const view = mount(InboxPanel, { global: { stubs: { RouterLink: true } } })
+  await flushPromises()
+  const details = view.findAll('details')
+  for (const i of [0, 1, 2, 3, 4, 5]) {
+    if (i === 3) reply({})
+    if (i === 4) reply({}, 404)
+    await toggle(details[i].element)
+  }
+  expect(request(1).path).toBe('/api/resource/a%2Fb')
+  expect(fetchMock).toHaveBeenCalledTimes(3)
+  const links = view.findAll('router-link-stub')
+  expect(links).toHaveLength(3)
+  expect(links[0].attributes('to')).toContain('submissions')
+  expect(links[1].attributes('to')).toContain('transactions')
+  expect(details[4].text()).toContain('正文')
+  for (const link of links) await link.trigger('click')
+  expect(view.emitted('navigate')).toHaveLength(3)
+})
+test('失效消息允许刷新，权限失效回到登录', async () => {
+  const session = useSessionStore()
+  session.user = user
+  const { reply } = mockHttp()
+  reply({ items: [note] })
+  const view = mount(InboxPanel)
+  await flushPromises()
+  reply({}, 404)
+  await toggle(view.get('details').element)
+  expect(view.text()).toContain('请刷新')
+  reply({}, 401)
+  await view.get('button').trigger('click')
+  await flushPromises()
+  expect(session.login).toBe(true)
+})
+test('空公告不出现私人操作，关闭后迟到的拒绝响应不能影响当前身份', async () => {
+  const { reply, fetchMock } = mockHttp()
+  reply({ items: [] })
+  const guest = mount(InboxPanel)
+  await flushPromises()
+  expect(guest.text()).toContain('暂无公告')
+  const slow = pendingResponse()
+  fetchMock.mockReturnValueOnce(slow.promise)
+  const session = useSessionStore()
+  session.user = user
+  const view = mount(InboxPanel)
+  view.unmount()
+  slow.reply({}, 401)
+  await flushPromises()
+  expect(session.user).toEqual(user)
+})
+test.each([true, false])('跳转后已读响应只刷新原账户红点，同一身份 %s', async (same) => {
+  const { reply, fetchMock } = mockHttp()
+  const session = useSessionStore()
+  session.user = user
+  reply({ items: [note], snapshot: 'now' })
+  const panel = mount(InboxPanel)
+  await flushPromises()
+  const slow = pendingResponse()
+  fetchMock.mockReturnValueOnce(slow.promise)
+  await panel.get('.link').trigger('click')
+  panel.unmount()
+  if (!same) session.user = undefined
+  slow.reply({})
+  await flushPromises()
+  expect(session.inboxRevision).toBe(same ? 1 : 0)
 })

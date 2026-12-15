@@ -1,4 +1,5 @@
 import { test as base, expect } from '@playwright/test'
+import { existsSync } from 'node:fs'
 import type { Config } from '@panmi/shared'
 
 const config: Config = {
@@ -16,7 +17,12 @@ const config: Config = {
   panTypes: [{ code: 'drive', label: '测试网盘', enabled: true }],
   tools: {
     categories: [{ code: 'design', label: '设计' }],
-    githubBoards: [{ id: 'weekly', name: '每周趋势', source: 'trending' }],
+    suggestedTags: ['开源', '设计'],
+    githubRankingVersion: 2,
+    githubBoards: [
+      { id: 'weekly', name: '每周趋势', source: 'trending', template: 'launch' },
+      { id: 'dev', name: '开发工具榜', source: 'search', template: 'code' },
+    ],
   },
 }
 const first = {
@@ -54,12 +60,39 @@ export const test = base.extend<{ calls: string[] }>({
       return { balance, signedToday }
     }
     let read = false
+    // 站点公告在公开入口和本人消息中共用同一份发布状态。
+    const notice = { id: 'notice', title: '公告示例', body: '消息正文' }
+    const events = ['tool', 'redeem', 'report'].map((type, i) => ({
+      id: type,
+      type,
+      title: ['投稿审核', '兑换到账', '举报结案'][i],
+      body: '处理结果',
+      targetId: 'alpha',
+      read: true,
+    }))
+    let saved = false
+    const tool = {
+      id: 'product',
+      name: '样例工具',
+      url: 'https://example.org/tool',
+      description: '工具示例',
+      tags: ['开源'],
+      submitterName: '读者',
+      category: 'design',
+    }
+    let initial = true
     let submission: Record<string, unknown> | undefined
     page.on('pageerror', (e) => errors.push(e.message))
     await page.route('**/*', async (route) => {
       const request = route.request()
       const url = new URL(request.url())
       if (url.origin !== baseURL) return route.abort()
+      // 独立检出无部署素材时只用合成底图测试画布和下载，不读私库。
+      if (url.pathname.startsWith('/ranking-art/') && !existsSync('dist' + url.pathname))
+        return route.fulfill({
+          contentType: 'image/svg+xml',
+          body: '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1440"><rect width="1080" height="1440" fill="white"/></svg>',
+        })
       if (!url.pathname.startsWith('/api/')) return route.continue()
       const path = url.pathname.slice(4)
       const key = request.method() + ' ' + path
@@ -124,15 +157,39 @@ export const test = base.extend<{ calls: string[] }>({
         case 'GET /tools/favorites':
           return reply({
             items: [
-              { id: 'demo', name: '图像编辑', description: '合成示例', url: 'https://example.test/' },
+              ...(initial
+                ? [
+                    {
+                      id: 'demo',
+                      name: '图像编辑',
+                      description: '合成示例',
+                      url: 'https://example.test/',
+                    },
+                  ]
+                : []),
+              ...(saved ? [{ ...tool, isFavorite: true }] : []),
             ],
           })
+        case 'PUT /tools/product/favorite':
+        case 'DELETE /tools/product/favorite':
+          saved = request.method() === 'PUT'
+          return reply({ done: true })
         case 'DELETE /tools/demo/favorite':
+          initial = false
           return reply({ done: true })
         case 'GET /tools/mine':
           return reply({ items: submission ? [submission] : [] })
         case 'POST /tools':
           if (!request.headers()['idempotency-key']) return reply({}, 400)
+          if (request.postDataJSON().url === tool.url)
+            return reply(
+              {
+                code: 'TOOL_DUPLICATE',
+                message: '请修改',
+                fields: { url: '该网址已收录或正在审核，请勿重复提交。' },
+              },
+              409,
+            )
           submission = {
             id: 'new',
             candidate: request.postDataJSON(),
@@ -147,12 +204,36 @@ export const test = base.extend<{ calls: string[] }>({
           return reply({ done: true })
         case 'GET /tools':
           return reply({
-            items: [{ name: '样例工具', url: 'https://example.org/tool', description: '工具示例' }],
+            items: url.searchParams.get('tag') === '设计' ? [] : [{ ...tool, isFavorite: saved }],
           })
-        case 'GET /github/rankings/weekly/results':
+        case 'GET /github/rankings/dev/results':
+        case 'GET /github/rankings/weekly/results': {
+          const trend = path.includes('weekly')
           return reply({
-            items: [{ name: 'sample', owner: 'demo', stars: 10, url: 'https://github.com/demo/sample' }],
+            id: trend ? 'weekly' : 'dev',
+            name: trend ? '每周趋势' : '开发工具榜',
+            fetchedAt: '2026-12-15T05:00:00Z',
+            period: url.searchParams.get('period'),
+            language: url.searchParams.get('language'),
+            links: trend
+              ? { web: 'https://github.com/trending', api: null }
+              : {
+                  web: 'https://github.com/search?q=C%2B%2B',
+                  api: 'https://api.github.com/search/repositories?q=C%2B%2B',
+                },
+            items: Array.from({ length: trend ? 3 : 10 }, (_, i) => ({
+              name: i ? 'project-' + i : 'sample',
+              owner: 'demo',
+              description: 'Repository for testing',
+              stars: 120010 - i,
+              periodStars: trend ? 7 + i : null,
+              forks: 31 - i,
+              url: 'https://github.com/demo/' + (i ? 'project-' + i : 'sample'),
+            })),
           })
+        }
+        case 'GET /notices':
+          return reply({ items: [notice] })
         case 'GET /resources/unlocked':
           return reply({
             items: unlocked
@@ -176,7 +257,7 @@ export const test = base.extend<{ calls: string[] }>({
           return reply({ count: read ? 0 : 1 })
         case 'GET /messages':
           return reply({
-            items: [{ id: 'notice', title: '公告示例', body: '消息正文', read }],
+            items: [{ ...notice, type: 'notice', read }, ...events],
             snapshot: 'test',
           })
         case 'PUT /messages/notice/read':

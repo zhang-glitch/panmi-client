@@ -1,0 +1,163 @@
+// @vitest-environment jsdom
+import { mount, flushPromises } from '@vue/test-utils'
+import { test, expect, vi, beforeEach } from 'vitest'
+import { setupWeb, stubDialogs } from '../../setup'
+import { mockHttp, pendingResponse } from '../../mocks/http'
+import { config } from '../../fixtures/portal'
+import { useSiteStore } from '@/stores/site'
+import SubmissionDialog from '@/modules/tools/SubmissionDialog.vue'
+import { tool, entry } from '../../fixtures/tools'
+
+setupWeb()
+beforeEach(() => {
+  stubDialogs()
+  useSiteStore().config = config
+})
+
+test('候选缺省回填线上版本，服务端判重后保留草稿并聚焦网址', async () => {
+  const { reply } = mockHttp()
+  const view = mount(SubmissionDialog, { attachTo: document.body, props: { entry } })
+  expect(view.get('input').element.value).toBe('画板')
+  for (const fields of [{ url: '网址重复' }, undefined]) {
+    reply({ message: '请检查网址', code: 'TOOL_DUPLICATE', fields }, 409)
+    await view.get('form').trigger('submit')
+    await flushPromises()
+    expect(view.get('[role=alert]').text()).toBe(fields?.url || '请检查网址')
+    expect(document.activeElement).toBe(view.get('input[type=url]').element)
+  }
+  await view.get('dialog').trigger('close')
+  expect(view.emitted('close')).toHaveLength(1)
+})
+test('新投稿去重标签，网络失败重试沿用原键，编辑后换键，忙碌时禁止再次提交和取消', async () => {
+  const { reply, request, fetchMock } = mockHttp()
+  const view = mount(SubmissionDialog)
+  const form = view.get('form')
+  await form.trigger('submit')
+  expect(fetchMock).not.toHaveBeenCalled()
+  await view.get('input').setValue('画板')
+  await view.get('input[type=url]').setValue(tool.url)
+  await view.get('select').setValue(tool.category)
+  await view.get('textarea').setValue('画图')
+  await view.get('input[placeholder*=标签]').setValue(' 图像，图像, ')
+  reply({ message: '请重试' }, 503)
+  reply({}, 503)
+  await form.trigger('submit')
+  await flushPromises()
+  expect(view.get('[role=alert]').text()).toBe('请重试')
+  await form.trigger('submit')
+  await flushPromises()
+  expect(request(0)).toMatchObject({ body: tool, path: '/api/tools', method: 'POST' })
+  expect(request(0).key).toBeTruthy()
+  expect(request(1).key).toBe(request(0).key)
+  await view.get('textarea').setValue('改版')
+  const slow = pendingResponse()
+  fetchMock.mockReturnValueOnce(slow.promise)
+  await form.trigger('submit')
+  await form.trigger('submit')
+  const cancel = new Event('cancel', { cancelable: true })
+  view.element.dispatchEvent(cancel)
+  expect(cancel.defaultPrevented).toBe(true)
+  slow.reply({})
+  await flushPromises()
+  expect(request(2).key).not.toBe(request(1).key)
+  expect(fetchMock).toHaveBeenCalledTimes(3)
+  expect(view.emitted('saved')).toHaveLength(1)
+})
+test('草稿校验与放弃确认，标签可切换，输入法回车不提交', async () => {
+  const { fetchMock } = mockHttp()
+  const view = mount(SubmissionDialog, { props: { entry } })
+  const unload = () => window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+  expect(unload()).toBe(true)
+  const field = view.get('input[placeholder*=标签]')
+  await view.get('.suggestions button').trigger('click')
+  await field.trigger('keydown', { key: 'Enter' })
+  expect((field.element as HTMLInputElement).value).toBe('')
+  expect(view.get('#description-count').text()).toBe('2 / 160')
+  await view.get('.suggestions button').trigger('click')
+  await field.trigger('keydown', { key: 'Enter', isComposing: true })
+  expect((field.element as HTMLInputElement).value).toBe('图像')
+  await field.trigger('keydown', { key: 'Enter' })
+  expect((field.element as HTMLInputElement).value).toBe('图像，')
+  await field.trigger('blur')
+  expect((field.element as HTMLInputElement).value).toBe('图像')
+  await view.get('input[type=url]').setValue('ftp://example.org')
+  await view.get('form').trigger('submit')
+  expect(view.text()).toContain('HTTPS')
+  expect(fetchMock).not.toHaveBeenCalled()
+  expect(unload()).toBe(false)
+  vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true)
+  const cancel = view.get('.buttonrow button')
+  await cancel.trigger('click')
+  expect(view.emitted('close')).toBeUndefined()
+  await cancel.trigger('click')
+  expect(view.emitted('close')).toHaveLength(1)
+})
+test('冲突比对失败可重试，翻页找本人最新版本，保留输入再主动提交', async () => {
+  const { request, reply } = mockHttp()
+  const view = mount(SubmissionDialog, { props: { entry } })
+  await view.get('input').setValue('本地稿')
+  const send = async () => {
+    await view.get('form').trigger('submit')
+    await flushPromises()
+  }
+  reply({ code: 'VERSION_CONFLICT' }, 409)
+  reply({ message: '读取失败' }, 503)
+  await send()
+  expect(view.text()).toContain('读取失败')
+  reply({ code: 'VERSION_CONFLICT' }, 409)
+  reply({ items: [], nextCursor: 'n' })
+  reply({ items: [{ ...entry, revision: 7, candidate: { ...tool, name: '他处修改' } }] })
+  await send()
+  expect(view.text()).toContain('他处修改')
+  await send()
+  await view.get('section button').trigger('click')
+  reply({})
+  await send()
+  expect(request(5).body).toMatchObject({ name: '本地稿', revision: 7 })
+})
+test('幂等冲突停止重放，失效需登录，卸载后不处理旧回包', async () => {
+  const { reply, fetchMock } = mockHttp()
+  const view = mount(SubmissionDialog, { props: { entry } })
+  for (const [code, status] of [
+    ['IDEMPOTENCY_CONFLICT', 409],
+    ['LOGIN_REQUIRED', 401],
+  ] as const) {
+    reply({ code, message: code }, status)
+    await view.get('form').trigger('submit')
+    await flushPromises()
+    expect(view.text()).toContain(code)
+  }
+  const slow = pendingResponse()
+  fetchMock.mockReturnValueOnce(slow.promise)
+  await view.get('form').trigger('submit')
+  view.unmount()
+  slow.reply({}, 503)
+  await flushPromises()
+  expect(view.emitted('saved')).toBeUndefined()
+})
+test('断网保留草稿，关闭后的成功不跳转', async () => {
+  const { fetchMock } = mockHttp()
+  fetchMock.mockRejectedValueOnce(Error('offline'))
+  const view = mount(SubmissionDialog, { props: { entry } })
+  await view.get('form').trigger('submit')
+  await flushPromises()
+  expect(view.text()).toContain('网络异常')
+  const slow = pendingResponse()
+  fetchMock.mockReturnValueOnce(slow.promise)
+  await view.get('form').trigger('submit')
+  view.unmount()
+  slow.reply({})
+  await flushPromises()
+  expect(view.emitted('saved')).toBeUndefined()
+})
+test('其他分类提示说明用途，采纳积分取自当前站点', async () => {
+  useSiteStore().config = {
+    ...config,
+    points: { signin: 1, detailUnlockCost: 1, toolApproved: 8 },
+    tools: { ...config.tools, categories: [{ code: 'other', label: '其他' }] },
+  }
+  const view = mount(SubmissionDialog)
+  await view.get('select').setValue('other')
+  expect(view.get('textarea').attributes('placeholder')).toContain('说明工具用途')
+  expect(view.text()).toContain('首次采纳 +8')
+})

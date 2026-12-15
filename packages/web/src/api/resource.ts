@@ -1,3 +1,4 @@
+import { pagedRequest } from './pagination'
 import type { ResourceSummary, ResourceLink, ReportReason } from '@panmi/shared'
 import { request } from './http'
 
@@ -18,3 +19,12 @@ export const reportResource = (id: string, reason: ReportReason, description: st
     headers: { 'Idempotency-Key': key },
     body: { reason, description: reason === 'other' ? description : undefined },
   })
+
+// 不可用资源仅保留标题快照，防止视图误读已下架记录的网盘信息。
+export type Unlocked = {
+  id: string
+  title: string
+  unlockedAt: string
+} & ({ available: false } | { available: true; type: string; source: string })
+
+export const getUnlocked = pagedRequest<Unlocked>('/resources/unlocked')

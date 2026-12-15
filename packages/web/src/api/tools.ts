@@ -1,15 +1,65 @@
+import { pagedRequest } from './pagination'
 import type { Page } from '@panmi/shared'
 import { request } from './http'
 
-export interface Tool {
+export interface ToolInput {
+  category: string
+  tags: string[]
   name: string
   url: string
   description: string
 }
-export function getTools(keyword: string, category: string, cursor: string, signal: AbortSignal) {
+export interface Tool extends ToolInput {
+  id: string
+  iconUrl?: string
+  submitterName: string
+  isFavorite: boolean
+}
+
+export function setFavorite(id: string, favorite: boolean) {
+  return request('/tools/' + encodeURIComponent(id) + '/favorite', {
+    method: favorite ? 'PUT' : 'DELETE',
+  })
+}
+
+export function getTools(
+  keyword: string,
+  category: string,
+  tag: string,
+  cursor: string,
+  signal: AbortSignal,
+) {
   const params = new URLSearchParams()
   if (keyword) params.set('keyword', keyword)
   if (category) params.set('category', category)
+  if (tag) params.set('tag', tag)
   if (cursor) params.set('cursor', cursor)
   return request<Page<Tool>>('/tools?' + params, { signal })
 }
+
+export interface Submission {
+  id: string
+  revision: number
+  status: 'pending' | 'approved' | 'rejected'
+  visible: boolean
+  candidate?: ToolInput
+  approved?: ToolInput
+  reason?: string
+  hiddenReason?: string
+  createdAt: string
+}
+
+export const getFavorites = pagedRequest<Tool>('/tools/favorites')
+export const getSubmissions = pagedRequest<Submission>('/tools/mine')
+export const createSubmission = (body: ToolInput, key: string) =>
+  request<Submission>('/tools', { method: 'POST', body, headers: { 'Idempotency-Key': key } })
+export const editSubmission = (entry: Submission, body: ToolInput) =>
+  request<Submission>('/tools/' + encodeURIComponent(entry.id), {
+    method: 'PUT',
+    body: { ...body, revision: entry.revision },
+  })
+export const deleteSubmission = (entry: Submission) =>
+  request('/tools/' + encodeURIComponent(entry.id), {
+    method: 'DELETE',
+    headers: { 'If-Match': '"' + entry.revision + '"' },
+  })

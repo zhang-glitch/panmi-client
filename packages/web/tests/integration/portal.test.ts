@@ -4,6 +4,7 @@ import { createPinia } from 'pinia'
 import { expect, test, vi } from 'vitest'
 import { router } from '@/router'
 import App from '@/App.vue'
+import { useSiteStore } from '@/stores/site'
 import { useSessionStore } from '@/stores/session'
 import { pendingResponse } from '../mocks/http'
 import { config, resource, user } from '../fixtures/portal'
@@ -39,6 +40,10 @@ async function openPortal() {
         return Response.json(user)
       case '/api/messages/unread-count':
         return Response.json({ count: 1 })
+      case '/api/notices':
+        return Response.json({ items: [{ id: 'a', title: '公开公告', body: '公开正文' }] })
+      case '/api/tools/mine':
+      case '/api/points/transactions':
       case '/api/messages':
         return Response.json({ items: [] })
       case '/api/search/hot-keywords':
@@ -54,10 +59,14 @@ async function openPortal() {
       case '/api/points/balance':
         return Response.json({ balance: 0, signedToday: true })
       case '/api/tools':
-        return Response.json({ items: [{ name: '图像工具', url: 'https://example.test' }] })
+        return Response.json({
+          items: [{ tags: [], id: 'a', name: '图像工具', url: 'https://example.test' }],
+        })
       case '/api/github/rankings/top/results':
       case '/api/github/rankings/new/results':
         return Response.json({
+          fetchedAt: '2026-12-15',
+          period: 'lastWeek',
           items: [{ owner: 'demo', name: 'repo', stars: 42, url: 'https://example.test' }],
         })
       default:
@@ -85,8 +94,12 @@ test('空关键词回首页，配置重试、主题、消息与会话联动', as
   expect(view.get('.foot-links a').attributes('href')).toBe(config.site.feedbackTarget)
   await view.get('.foot-links button').trigger('click')
   expect(view.get('dialog').element.open).toBe(true)
+  await flushPromises()
+  expect(view.get('dialog').text()).toContain('公开公告')
   await view.get('.dialoghead button').trigger('click')
   expect(view.get('dialog').element.open).toBe(false)
+  await view.get('dialog').trigger('close')
+  expect(view.find('dialog .inbox').exists()).toBe(false)
   expect(view.find('#msgBtn i').exists()).toBe(true)
   await view.get('#msgBtn').trigger('click')
   await flushPromises()
@@ -136,15 +149,14 @@ test('热词进入搜索，切换排序后复看详情，返回保留列表', as
 test('移动导航直达工具、榜单和个人中心', async () => {
   const { view } = await openPortal()
   await navigateByClick(() => view.findAll('#bottom button')[1].trigger('click'))
-  await vi.waitFor(() => expect(view.find('.tool').exists()).toBe(true))
-  expect(view.get('.tool').text()).toContain('图像工具')
+  await vi.waitFor(() => expect(view.find('.content-card').exists()).toBe(true))
+  expect(view.get('.content-card').text()).toContain('图像工具')
   await view.get('.chip:last-child').trigger('click')
   expect(view.get('.chip:last-child').attributes('aria-pressed')).toBe('true')
-  await router.push('/github')
+  await router.push('/github?view=list')
   await flushPromises()
-  expect(view.get('.tool').text()).toContain('demo/repo')
-  await view.get('.chip:last-child').trigger('click')
-  await flushPromises()
+  expect(view.get('.content-card').text()).toContain('demo/repo')
+  await navigateByClick(() => view.get('.chip:last-child').trigger('click'))
   expect(view.get('.chip:last-child').attributes('aria-pressed')).toBe('true')
   await router.push('/points')
   await flushPromises()
@@ -214,4 +226,56 @@ test('恢复前台刷新未读计数，迟到的旧计数不能重新点亮红�
   slow.reply({ count: 5 })
   await flushPromises()
   expect(view.find('#msgBtn i').exists()).toBe(false)
+})
+test('审核、到账和举报消息跳转指定页面并收起面板，审核只读本人投稿', async () => {
+  const { view, fetchMock, pinia } = await openPortal()
+  const site = useSiteStore(pinia)
+  site.config = {
+    ...config,
+    tools: { ...config.tools, githubBoards: [{ source: 'trending', id: 'tr', name: '趋势' }] },
+  }
+  await flushPromises()
+  expect(view.get('#bottom').text()).toContain('GitHub 榜')
+  for (const [type, path] of [
+    ['tool', '/points?tab=submissions'],
+    ['redeem', '/points?tab=transactions'],
+    ['report', '/resource/file'],
+  ]) {
+    fetchMock.mockResolvedValueOnce(
+      Response.json({
+        items: [{ type, id: 'msg', targetId: 'file', title: '处理结果', body: '正文', read: true }],
+      }),
+    )
+    await view.get('#msgBtn').trigger('click')
+    await flushPromises()
+    const details = view.get('#panel details')
+    details.element.setAttribute('open', '')
+    await details.trigger('toggle')
+    await flushPromises()
+    await navigateByClick(() => view.get('#panel a').trigger('click'))
+    expect(router.currentRoute.value.fullPath).toBe(path)
+    expect(view.find('#panel').exists()).toBe(false)
+  }
+  expect(fetchMock.mock.calls.map(([url]) => url)).toContain('/api/tools/mine')
+})
+test('工具库投稿离开保护和成功跳转，返回个人中心重新读本人投稿', async () => {
+  const { view, fetchMock } = await openPortal()
+  await router.push('/tools')
+  await flushPromises()
+  await view.get('.library .primary').trigger('click')
+  await view.get('.library dialog .buttonrow button').trigger('click')
+  await view.get('.library .primary').trigger('click')
+  const form = view.get('.library form')
+  await form.get('input').setValue('画笔')
+  vi.spyOn(window, 'confirm').mockReturnValue(false)
+  await router.push('/points')
+  expect(router.currentRoute.value.path).toBe('/tools')
+  await form.get('input[type=url]').setValue('https://example.test/pencil')
+  await form.get('textarea').setValue('绘图')
+  await form.get('select').setValue('pic')
+  await navigateByClick(() => form.trigger('submit'))
+  expect(router.currentRoute.value.fullPath).toBe('/points?tab=submissions')
+  expect(
+    fetchMock.mock.calls.filter(([url, options]) => url === '/api/tools' && options?.method === 'POST'),
+  ).toHaveLength(1)
 })

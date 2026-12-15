@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { mount } from '@vue/test-utils'
 import { test, expect } from 'vitest'
-import SearchFilters from '@/views/search/SearchFilters.vue'
-import { parseSearchQuery } from '@/views/search/query'
+import SearchFilters from '@/views/portal/search/components/SearchFilters.vue'
+import { parseSearchQuery } from '@/views/portal/search/query'
 import { useSiteStore } from '@/stores/site'
 import { config } from '../../fixtures/portal'
 import { setupWeb } from '../../setup'

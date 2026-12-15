@@ -13,7 +13,10 @@ export interface Config {
   }
   panTypes: { code: string; label: string; enabled: boolean }[]
   tools: {
-    githubBoards?: { id: string; name: string; source: string }[]
+    suggestedTags?: string[]
+    dailySubmitLimit?: number
+    githubRankingVersion?: 2
+    githubBoards?: { id: string; name: string; source?: 'trending' | 'search'; template?: string }[]
     categories: { code: string; label: string }[]
   }
 }

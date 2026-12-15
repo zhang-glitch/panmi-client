@@ -1,12 +1,16 @@
 # 盘觅（PanMi）· 前端
 
-本仓库用于开发盘觅 Web 与微信小程序。Web 已实现门户导航、主题、搜索、资源详情、积分与个人中心五个页签。工具库、GitHub 榜和消息已接入基础功能，管理专区、小程序和真实微信联调尚未完成。下文列出完整目标功能、目录与联调约定。
+本仓库用于开发盘觅 Web 与微信小程序。Web 已实现门户导航、主题、搜索、资源详情、积分与个人中心五个页签。工具库已接入组合筛选、收藏和投稿，GitHub 榜支持双来源和个人海报，消息支持业务跳转和公开公告，管理专区、小程序和真实微信联调尚未完成。下文列出完整目标功能、目录与联调约定。
 
 ## 开发从哪里开始
 
-获授权的开发者先在配套私有文档库中阅读前端开发与 UI 交接指南，打开 `design-demos-v3/handoff.html`，按任务编号查看 V3 单屏交互稿。Web 从 P01-WEB-002 开始，小程序从 P01-WX-003 开始。每页对照桌面与手机布局、亮暗主题、键盘操作和异常恢复。公开仓库不包含私有交互稿、演示数据或未授权素材。
+第一次参与开发，可以直接用公开仓库里的合成数据运行测试，无需访问私有仓库或准备微信账号。
 
-> **注意**：本项目仅为前端，需要配套的服务端 API 才能运行。服务端为私有仓库，不对外开源。接口路径与字段按下方约定实现，报文细节以私有文档库的 OpenAPI 契约为准。
+1. 按[本地运行](#本地运行)准备 Node.js 和 npm，在仓库根目录执行 `npm ci`、`npm run check`。
+2. 从[目录结构](#目录结构)按页面地址找入口，或直接查看[收藏、投稿和搜索分页示例](#从一个改动找到代码和测试)。
+3. 修改后补齐对应的[自动化测试](#自动化测试)。涉及交互时运行 `npm run test:e2e`，检查手机与桌面布局、亮暗主题、键盘操作和异常恢复。
+
+完整业务联调需要配套的私有服务端。公开的[后端 API 约定](#后端-api-约定)列出接口路径和用途。获授权的开发者可在配套文档库查阅 OpenAPI 契约和 V3 交互稿。请勿将私有设计稿、真实用户数据或未授权素材提交到本仓库。
 
 ## 功能
 
@@ -37,46 +41,61 @@
 
 ## 目录结构
 
-从 [路由表](packages/web/src/router/index.ts) 找页面。以搜索为例，[结果页](packages/web/src/views/search/SearchView.vue) 组织导航和展示，[筛选条](packages/web/src/views/search/SearchFilters.vue) 管理待选条件，[列表加载](packages/web/src/views/search/useSearchResults.ts) 管理续页、取消和重试，[搜索接口](packages/web/src/api/search.ts) 负责请求参数和响应类型。
+从[门户路由表](packages/web/src/router/portal.ts)按网址找页面。例如 `/points?tab=favorites` 先匹配 [AccountView.vue](packages/web/src/views/portal/account/AccountView.vue)，再由 `tab` 选中收藏面板。
 
 ```text
 packages/
-├── shared/src/
-│   ├── api/client.ts           # 注入请求实现，统一处理服务端错误
-│   ├── types/                  # 跨端配置、分页和资源契约
-│   └── index.ts                # @panmi/shared 的公开入口
+├── shared/src/                 # 跨端请求客户端、类型与公开入口
 └── web/src/
     ├── main.ts                 # 挂载 Vue、Pinia 和 Router
-    ├── App.vue                 # 启动配置与会话，管理页面缓存
-    ├── router/                 # 路由与按需加载
-    ├── layouts/portal/         # 门户布局、页头、页脚和两端共用导航
-    ├── views/                  # 每个路由对应一个业务目录
-    │   ├── home/               # 首页、热词、星轨插画
-    │   ├── search/             # 结果、筛选、网址参数和分页
-    │   ├── resource/           # 资源详情、解锁和举报
-    │   ├── tools/              # 工具库
-    │   ├── github/             # GitHub 榜
-    │   └── account/            # 个人中心
-    ├── components/             # 多处使用的图标、搜索框、登录框和消息面板
-    ├── api/                    # http.ts 适配 fetch，其余文件按业务封装接口
-    ├── stores/                 # 跨页面的 session、site、theme 状态
-    ├── styles/                 # 主题变量、基础样式、公共控件和内容布局
-    └── utils/                  # 格式化、本地存储
+    ├── App.vue                 # 加载站点与会话，承载路由和登录弹窗
+    ├── router/                 # index.ts 组装路由，portal.ts 定义门户页面
+    ├── layouts/portal/         # 门户页头、导航、页脚、未读提示与页面缓存
+    ├── views/portal/           # 路由页面与各页面私有实现
+    │   ├── home/               # 首页、热词和星轨
+    │   ├── search/             # 搜索结果、筛选与分页
+    │   ├── resource/           # 资源详情、解锁与举报
+    │   ├── tools/              # 工具目录、筛选与收藏入口
+    │   ├── github/             # 榜单查询与用户模板偏好
+    │   └── account/
+    │       ├── AccountView.vue # 页面入口，组合页签并处理导航
+    │       ├── account.css     # 个人中心样式
+    │       ├── panels/         # 已解锁、流水、收藏、投稿、设置
+    │       ├── components/     # 积分卡、插画、列表页脚
+    │       └── composables/    # 积分、分页及各列表操作
+    ├── modules/                # 登录、搜索框、消息、站点信息、工具投稿、榜单海报
+    ├── components/             # 无业务依赖的通用界面组件，如 AppIcon
+    ├── api/                    # HTTP 适配、游标分页及各业务接口
+    ├── stores/                 # 跨页面的会话、站点配置与主题
+    ├── styles/                 # 主题、基础样式、公共控件和内容布局
+    └── utils/                  # 格式化与本地存储
 ```
+
+### 从一个改动找到代码和测试
+
+| 想改什么 | 从哪里开始 | 对应测试 |
+|---|---|---|
+| 工具收藏 | [工具库操作](packages/web/src/views/portal/tools/composables/useToolActions.ts)与[个人中心收藏面板](packages/web/src/views/portal/account/panels/FavoritesPanel.vue)分别管理各自的交互。[收藏列表逻辑](packages/web/src/views/portal/account/composables/useFavorites.ts)和工具库调用同一个 [tools API](packages/web/src/api/tools.ts) | [工具操作](packages/web/tests/unit/views/portal/tools/useToolActions.test.ts)、[个人记录](packages/web/tests/components/account/Records.test.ts)、[浏览器流程](packages/web/e2e/portal/tools.spec.ts) |
+| 工具投稿 | 改表单看 [SubmissionDialog.vue](packages/web/src/modules/tools/SubmissionDialog.vue)，改草稿、冲突处理或重试看 [useSubmission.ts](packages/web/src/modules/tools/useSubmission.ts)。两个页面共用这套实现 | [投稿表单](packages/web/tests/components/tools/SubmissionDialog.test.ts)、[工具库](packages/web/tests/components/tools/ToolsView.test.ts) |
+| 搜索分页 | 从[结果页](packages/web/src/views/portal/search/SearchView.vue)进入[列表状态](packages/web/src/views/portal/search/composables/useSearchResults.ts)，请求参数在[搜索接口](packages/web/src/api/search.ts) | [分页集成测试](packages/web/tests/integration/search-pagination.test.ts) |
 
 ### 新代码放在哪里
 
-- 新页面放在 `views/<业务>/<名称>View.vue`，在 `router/index.ts` 注册。专用组件、组合函数和 CSS 留在该业务目录。两个页面需要同一组件时再提取到 `components/`。
-- 页面通过 `api/<业务>.ts` 调用服务。请求路径、请求头和序列化在接口层维护。跨端契约由 `@panmi/shared` 导出，共享包不依赖 Vue、DOM 或微信运行时。
-- 页面内的筛选、草稿和加载状态由页面管理。跨页面的身份与配置才放入 Pinia。页面和组件通过 `@/` 引用 Web 源码，目录内用相对路径。
-- 样式按使用范围归档。公共样式从 `styles/index.css` 加载，页面 CSS 由所属组件引入。
-- 后续管理专区使用独立布局和按需加载的路由。原生微信小程序建在 `packages/miniprogram`，两者尚未初始化。
+- 新门户页面在 `router/portal.ts` 注册。页面入口放在 `views/portal/<业务>/<名称>View.vue`。简单页面可以平铺，组件和状态逐渐增多时按需建立 `components/`、`composables/`。有独立页签时再建 `panels/`。
+- 页面内部用相对路径。跨目录通过 `@/` 引用源码。多个页面需要同一业务能力时提取到 `modules/<业务>/`，避免互相导入页面私有文件。通用界面组件放在 `src/components/`，不依赖具体页面或业务模块。
+- 接口按业务归属放在 `api/<业务>.ts`。例如个人中心从 `points.ts` 读流水、从 `resource.ts` 读已解锁资源、从 `tools.ts` 读收藏和投稿。跨端契约由 `@panmi/shared` 导出，共享包不依赖 Vue、DOM 或微信运行时。
+- 筛选、草稿与加载状态由对应页面或模块维护，跨页面同步的身份与配置放入 Pinia。公共样式由 `styles/index.css` 加载，专用样式由所属组件引入。
+- 后续管理专区使用独立布局，与门户并列注册路由。原生微信小程序建在 `packages/miniprogram`，两者尚未初始化。
 
 ### 页面拆分与代码评审
 
 - 页面负责路由和组件组合。业务组件通过 props 与事件协作，异步流程交给同目录的组合函数，转换和校验提取为纯函数。例如资源详情由 `ResourceView.vue` 组合 `UnlockGate.vue` 和 `ResourceAccess.vue`，`useResourceAccess.ts` 管理复看、解锁与重新报价。
 - 中文注释说明业务约束和原因，重点记录缓存失效、取消请求、幂等重试、身份隔离和降级策略。行为变化时同步更新注释。
 - 所有前端功能、重构和修复随代码补齐单元测试，覆盖正常、边界、错误恢复和并发场景。修复缺陷保留回归用例。交付前执行 `npm run check`，涉及 Web 交互时另跑 `npm run test:e2e`。评审时检查模块职责、注释与测试断言。
+
+### GitHub 榜单素材
+
+海报预览与 PNG 下载共用 `packages/web/src/modules/github/poster` 中的绘制逻辑。构建前将获授权的十套定稿底图和 `github-ink.png` 放入 `packages/web/public/ranking-art/`，或在部署环境提供同源 `/ranking-art/` 路径。该目录不纳入 Git。更新底图时同步调整 `poster/renderer.ts` 的资源版本。缺少素材时可使用列表和复制文案。浏览器测试在无底图时用合成图验证绘制流程，视觉验收需要正式素材。
 
 ## 自动化测试
 
@@ -105,19 +124,19 @@ packages/
 └── web/
     ├── src/
     ├── tests/
-    │   ├── unit/            # 按源码目录组织，如 views/search/query.test.ts
+    │   ├── unit/            # 按源码目录组织，如 views/portal/search/query.test.ts
     │   ├── components/      # 组件行为，如 search/SearchBox.test.ts
     │   └── integration/     # 多模块协作，如 search-pagination.test.ts
     ├── e2e/
     │   ├── fixtures/        # 合成数据、接口拦截和状态
-    │   └── portal/          # 主题、导航、搜索与解锁
+    │   └── portal/          # 导航、搜索、解锁、个人中心、工具与榜单
     ├── vitest.config.ts
     └── playwright.config.ts
 ```
 
 Vitest 收集 `tests/**/*.test.ts`，需要 DOM 的用例在首行指定 `// @vitest-environment jsdom`。Playwright 收集 `e2e/**/*.spec.ts`。新增管理端浏览器用例放在 `packages/web/e2e/admin/`。生产代码不导入测试文件。
 
-浏览器测试覆盖 320、375、980、981 和 1440 像素。375 和 1440 的首页和个人中心截图供人工对照，失败截图和追踪文件也输出到 `packages/web/test-results/`。这些文件和覆盖率报告都已忽略。测试通过只证明模拟响应下的前端行为，真实服务和微信扫码需要另行联调。
+浏览器测试覆盖 320、375、980、981 和 1440 像素。375 和 1440 的首页、个人中心、工具库和榜单截图供人工对照，失败截图和追踪文件也输出到 `packages/web/test-results/`。这些文件和覆盖率报告都已忽略。测试通过只证明模拟响应下的前端行为，真实服务和微信扫码需要另行联调。
 
 ## 本地运行
 
@@ -144,11 +163,9 @@ npm run build
 | `/resource/:id` | 独立详情页（可直接访问与刷新，返回不重置列表） |
 | `/points?tab=…` | 个人中心（账户、积分、流水、已解锁、收藏、投稿、设置） |
 | `/tools` | 工具库 |
-| `/admin/*` | 管理专区，仅 `role=admin` 可见 |
 | `/github` | GitHub 榜单，按公开配置显示 |
-| `/admin/rankings` | 工具库下的榜单配置与内容维护 |
 
-关于我们、登录和消息以弹层或面板呈现。
+关于我们、登录和消息以弹层或面板呈现。管理专区 `/admin/*` 和榜单配置页 `/admin/rankings` 尚未注册。
 
 Vue Router 使用 history 模式时，服务端需配置 fallback：`try_files $uri $uri/ /index.html;`。
 

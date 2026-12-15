@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { mount, enableAutoUnmount } from '@vue/test-utils'
 import { afterEach, expect, test, vi } from 'vitest'
-import SearchBox from '@/components/search/SearchBox.vue'
+import SearchBox from '@/modules/search/SearchBox.vue'
 import { getSuggestions } from '@/api/search'
 
 vi.mock('@/api/search', () => ({ getSuggestions: vi.fn() }))

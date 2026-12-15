@@ -1,0 +1,75 @@
+import { ref, onScopeDispose } from 'vue'
+import { ApiError } from '@panmi/shared'
+import { errorMessage } from '@/api/http'
+import { getInbox, markRead, markAllRead, type Note } from '@/api/messages'
+import { getSummary } from '@/api/resource'
+import { useSessionStore } from '@/stores/session'
+
+export function useInbox(personal: boolean, refresh: () => void) {
+  const session = useSessionStore()
+  const owner = session.user?.id
+  const notes = ref<Note[]>([])
+  const snapshot = ref('')
+  const cursor = ref('')
+  const busy = ref(false)
+  const error = ref('')
+  const reports = ref(new Set<string>())
+  const controller = new AbortController()
+  const { signal } = controller
+  onScopeDispose(() => controller.abort())
+  function failed(e: unknown) {
+    if (signal.aborted) return
+    error.value = errorMessage(e)
+    if (e instanceof ApiError && personal) {
+      if (e.status === 401) session.requireLogin()
+      if (e.status === 404 || e.code === 'CURSOR_INVALID') {
+        notes.value = []
+        cursor.value = ''
+        error.value = '消息已变化，请刷新'
+        refresh()
+      }
+    }
+  }
+  async function load() {
+    busy.value = true
+    error.value = ''
+    try {
+      const p = await getInbox(personal, cursor.value, signal)
+      // 续页不扩大首屏已读快照，避免将期间新到的消息标为已读。
+      if (!cursor.value) snapshot.value = p.snapshot || ''
+      notes.value.push(...p.items)
+      cursor.value = p.nextCursor || ''
+    } catch (e) {
+      failed(e)
+    } finally {
+      busy.value = false
+    }
+  }
+  async function mark(note?: Note) {
+    if (!personal || note?.read) return
+    error.value = ''
+    try {
+      if (note) await markRead(note.id)
+      else await markAllRead(snapshot.value)
+      for (const n of notes.value) if (!note || n.id === note.id) n.read = true
+      // 跳转可能先卸载面板，此时组件事件无法传到页头，仍需同步当前账号的红点。
+      if (signal.aborted) {
+        if (session.user?.id === owner) session.inboxRevision++
+      } else refresh()
+    } catch (e) {
+      failed(e)
+    }
+  }
+  function expand(note: Note) {
+    // 举报结论始终可读。每次展开只通过公开摘要确认可访问性，不取链接或触发扣分。
+    if (note.type === 'report' && note.targetId) {
+      reports.value.delete(note.id)
+      getSummary(note.targetId, signal)
+        .then(() => reports.value.add(note.id))
+        .catch(() => {})
+    }
+    return mark(note)
+  }
+  load()
+  return { notes, snapshot, cursor, busy, error, reports, load, mark, expand }
+}

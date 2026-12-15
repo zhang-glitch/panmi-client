@@ -2,9 +2,9 @@
 import { mount, flushPromises } from '@vue/test-utils'
 import { expect, test, vi, beforeEach } from 'vitest'
 import { useSessionStore } from '@/stores/session'
-import ResourceAccess from '@/views/resource/ResourceAccess.vue'
-import ReportDialog from '@/views/resource/ReportDialog.vue'
-import UnlockGate from '@/views/resource/UnlockGate.vue'
+import ResourceAccess from '@/views/portal/resource/components/ResourceAccess.vue'
+import ReportDialog from '@/views/portal/resource/components/ReportDialog.vue'
+import UnlockGate from '@/views/portal/resource/components/UnlockGate.vue'
 import { setupWeb, stubDialogs } from '../../setup'
 import { mockHttp, pendingResponse } from '../../mocks/http'
 

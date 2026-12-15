@@ -3,7 +3,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { createPinia } from 'pinia'
-import AccountView from '@/views/account/AccountView.vue'
+import AccountView from '@/views/portal/account/AccountView.vue'
 import { useSessionStore } from '@/stores/session'
 import { useSiteStore } from '@/stores/site'
 import { setupWeb, stubDialogs } from '../../setup'
@@ -150,7 +150,9 @@ test.each(['settings', 'submissions'])(
       await view.get('.resume').trigger('click')
       expect(back).toHaveBeenCalledOnce()
       await view.get('.reward button').trigger('click')
-      await view.get('[aria-labelledby=submission-title] button[type=button]').trigger('click')
+      await view
+        .get('[aria-labelledby=submission-title] .buttonrow button[type=button]')
+        .trigger('click')
       expect(view.find('[aria-labelledby=submission-title]').exists()).toBe(false)
       await view.get('.reward button').trigger('click')
       const form = view.get('[aria-labelledby=submission-title] form')
