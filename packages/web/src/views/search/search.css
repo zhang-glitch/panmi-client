@@ -1,0 +1,388 @@
+#diskMenu {
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 20px 54px #08214622;
+}
+.results {
+  max-width: 930px;
+}
+.find,
+.filters,
+.meta,
+.actions,
+.result {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.find {
+  margin-bottom: 24px;
+}
+.find .bar {
+  height: 56px;
+}
+.find .bar {
+  box-shadow: none;
+}
+.find .go {
+  font-size: 15px;
+}
+.filters {
+  position: relative;
+  padding-bottom: 16px;
+}
+.filters label,
+#diskBtn {
+  display: flex;
+  align-items: center;
+  position: relative;
+  gap: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: calc(var(--radius) * 0.7);
+  font-size: 14px;
+  min-height: 42px;
+}
+.filters label svg {
+  position: absolute;
+  right: 14px;
+  pointer-events: none;
+}
+.filters select {
+  appearance: none;
+  padding: 0 38px 0 15px;
+  height: 40px;
+}
+#diskBtn {
+  padding: 0 15px;
+}
+.filters label:last-of-type {
+  margin-left: auto;
+}
+#diskMenu {
+  position: absolute;
+  top: 49px;
+  z-index: 3;
+  left: 0;
+  width: min(100%, 430px);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  padding: 14px;
+}
+.disk-chip {
+  min-height: 41px;
+  font-size: 14px;
+  justify-content: space-between;
+  padding: 0 14px;
+  border-radius: 10px;
+}
+.disk-chip.active,
+.disk-chip:hover,
+#chosen button {
+  background: var(--tint);
+  color: var(--accent);
+}
+#chosen button {
+  padding: 5px 10px;
+  border-radius: 12px;
+  font-size: 13px;
+  margin: 0 8px 10px 0;
+}
+#diskMenu .primary {
+  grid-column: span 2;
+  margin-top: 8px;
+}
+.result {
+  padding: 24px 4px;
+  border-top: 1px solid var(--line);
+  gap: 18px;
+}
+.file {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 30%;
+  background: var(--weak);
+  color: var(--accent);
+  flex: none;
+}
+.itemtext {
+  min-width: 0;
+}
+.meta {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 8px;
+  gap: 8px 15px;
+  flex-wrap: wrap;
+}
+.disk {
+  background: var(--tint);
+  color: var(--accent);
+  border-radius: 6px;
+  padding: 3px 9px;
+  font-weight: 500;
+}
+.actions {
+  margin-left: auto;
+  flex: none;
+}
+.actions small {
+  color: var(--accent);
+}
+.skeleton {
+  background: linear-gradient(100deg, var(--weak) 30%, var(--surface), var(--weak) 70%);
+  background-size: 250% 100%;
+  height: 78px;
+  margin: 14px 0;
+  border-radius: var(--radius);
+  animation: loading 1.3s linear infinite;
+}
+@keyframes loading {
+  to {
+    background-position: -180% 0;
+  }
+}
+:root .result {
+  border: 1px solid var(--line);
+  padding: 22px 26px;
+  background: var(--surface);
+  margin: 12px 0;
+  border-radius: 20px;
+}
+@media (max-width: 980px) {
+  .result {
+    gap: 12px;
+  }
+}
+@media (max-width: 720px) {
+  .find {
+    gap: 7px;
+    margin-bottom: 18px;
+  }
+  .find .plain {
+    width: 25px;
+  }
+  .find .query {
+    min-width: 0;
+  }
+  .find .bar {
+    height: 50px;
+  }
+  .find .bar > svg {
+    display: none;
+  }
+  .filters {
+    gap: 5px;
+  }
+  .filters label,
+  #diskBtn {
+    font-size: 13px;
+  }
+  #diskBtn {
+    padding: 0 10px;
+    gap: 5px;
+  }
+  .filters select {
+    padding: 0 26px 0 10px;
+  }
+  .filters label svg {
+    right: 7px;
+  }
+  .result,
+  :root .result {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 16px 2px;
+  }
+  :root .result {
+    padding: 15px;
+  }
+  .file {
+    display: none;
+  }
+  .itemtext {
+    width: 100%;
+  }
+  .result h3 {
+    font-size: 16px;
+  }
+  .meta {
+    font-size: 12px;
+    gap: 7px 12px;
+  }
+  .actions {
+    margin-top: 6px;
+  }
+}
+@media (max-width: 370px) {
+  .filters label,
+  #diskBtn {
+    font-size: 12px;
+  }
+}
+.find .go {
+  aspect-ratio: auto;
+  padding: 0 30px;
+  border-radius: 40px;
+}
+.results {
+  padding-top: 24px;
+}
+.results {
+  max-width: 944px;
+}
+.find {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  isolation: isolate;
+}
+.find {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  margin: 0 0 10px;
+}
+.find:before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 -14px;
+  background: var(--blur-bg);
+  backdrop-filter: blur(18px);
+  border-radius: 0 0 20px 20px;
+  pointer-events: none;
+}
+.find .bar {
+  height: 56px;
+  box-shadow: 0 4px 18px #0a407208;
+  border-radius: 30px;
+  border: var(--edge);
+  background: var(--surface);
+}
+.find .bar:focus-within {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px #3dbbb02a;
+}
+.find .plain:first-child {
+  width: 44px;
+  height: 44px;
+}
+.find:not(.stuck):before {
+  display: none;
+}
+#diskMenu {
+  max-height: min(400px, 56dvh);
+  overflow: auto;
+}
+.filters {
+  padding-bottom: 12px;
+}
+#chosen:empty {
+  display: none;
+}
+#chosen button {
+  min-height: 34px;
+}
+#resultArea {
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: var(--soft);
+  border: var(--edge);
+  padding: 0 26px;
+}
+#resultArea > p {
+  padding: 20px 0;
+  color: var(--muted);
+}
+#resultArea .skeleton {
+  margin: 20px 0;
+}
+:root .result {
+  margin: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  border-top: var(--edge);
+  padding: 23px 0;
+  scroll-margin-top: 90px;
+}
+:root .result:first-child {
+  border: 0;
+}
+.result h3 {
+  text-wrap: balance;
+}
+.result h3 {
+  font-size: 17px;
+  font-weight: 600;
+}
+.result .file {
+  background: var(--tint);
+  color: var(--accent);
+}
+.result .actions small {
+  white-space: nowrap;
+}
+.result .detail {
+  border-radius: 32px;
+}
+@media (max-width: 720px) {
+  .find .go {
+    padding: 0 20px;
+  }
+  .find {
+    padding: 8px 0;
+    gap: 7px;
+    margin-bottom: 6px;
+  }
+  .find:before {
+    inset: 0 -4%;
+    border-radius: 0;
+  }
+  .find .bar {
+    height: 50px;
+    padding-left: 15px;
+  }
+  .find .bar {
+    padding-right: 5px;
+    padding-block: 5px;
+  }
+  .find .plain:first-child {
+    width: 32px;
+    height: 42px;
+  }
+  #resultArea {
+    padding: 0 14px;
+    border-radius: 18px;
+  }
+  :root .result {
+    padding: 17px 0 12px;
+    gap: 0;
+  }
+  .result h3 {
+    font-size: 16px;
+  }
+  .result .meta {
+    gap: 6px 9px;
+  }
+  .result .actions {
+    margin-top: 8px;
+  }
+  .result .detail {
+    min-height: 40px;
+  }
+}
+.itemtext {
+  overflow-wrap: anywhere;
+}
+.filters {
+  flex-wrap: wrap;
+}

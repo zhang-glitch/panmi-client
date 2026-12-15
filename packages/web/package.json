@@ -1,0 +1,37 @@
+{
+  "private": true,
+  "name": "@panmi/web",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "test": "vitest run",
+    "typecheck": "vue-tsc --noEmit",
+    "test:unit": "vitest run tests/unit/",
+    "test:component": "vitest run tests/components/",
+    "test:integration": "vitest run tests/integration/",
+    "test:coverage": "vitest run --coverage",
+    "test:e2e": "npm run build && playwright test",
+    "preview:test": "vite preview --host 127.0.0.1 --port 4173 --strictPort"
+  },
+  "dependencies": {
+    "@panmi/shared": "*",
+    "vue": "3.5.47",
+    "vue-router": "5.7.1",
+    "pinia": "4.1.0",
+    "element-plus": "2.14.9"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3",
+    "vite": "8.4.2",
+    "@vitejs/plugin-vue": "6.1.1",
+    "vue-tsc": "3.4.1",
+    "vitest": "5.1.2",
+    "prettier": "^3.6.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "@playwright/test": "1.66.0",
+    "@vue/test-utils": "2.6.0",
+    "jsdom": "^27.0.0",
+    "@types/node": "^24.0.0"
+  }
+}

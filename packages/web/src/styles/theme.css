@@ -1,0 +1,37 @@
+:root {
+  --blue: #306eaf;
+  --teal: #3dbbb0;
+  --bg: #f4f8ff;
+  --surface: #fff;
+  --ink: #112b53;
+  --secondary: #445e76;
+  --muted: #506480;
+  --line: #d9e3f3;
+  --weak: #ecf1fa;
+  --accent: #255d9d;
+  --button: #265caa;
+  --tint: #e3edff;
+  --soft: 0 12px 46px #14477712;
+  --radius: 26px;
+  --title: 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+  color-scheme: light;
+  --stars: #fff;
+  --blur-bg: color-mix(in srgb, var(--bg) 94%, transparent);
+  --edge: 1px solid var(--line);
+  --error: #a42542;
+}
+:root[data-theme='dark'] {
+  --bg: #080f23;
+  --surface: #111e38;
+  --ink: #ecf5ff;
+  --secondary: #c7d8e9;
+  --muted: #b0c4df;
+  --line: #273d60;
+  --weak: #182947;
+  --accent: #a1d4ff;
+  --button: #306eaf;
+  --tint: #203755;
+  --soft: 0 16px 50px #01071540;
+  color-scheme: dark;
+  --error: #ffaac0;
+}

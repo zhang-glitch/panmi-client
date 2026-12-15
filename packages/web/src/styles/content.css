@@ -1,0 +1,152 @@
+.wrap {
+  width: min(1080px, 90%);
+  margin: 0 auto;
+  padding: 44px 0 60px;
+}
+.subhead,
+.tool > div,
+.tool small {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.end {
+  color: var(--muted);
+  text-align: center;
+  padding: 34px 0;
+}
+.subhead,
+.tool small {
+  justify-content: space-between;
+}
+.chip {
+  min-height: 40px;
+  font-size: 14px;
+  padding: 0 13px;
+  border-radius: calc(var(--radius) * 0.7);
+}
+.chip {
+  padding: 0 9px;
+}
+.chip:hover,
+.chip[aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--accent);
+  font-weight: 700;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.tool {
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+}
+.tool:hover {
+  box-shadow: var(--soft);
+}
+.tool a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.tool p {
+  font-size: 14px;
+  color: var(--secondary);
+  margin: 18px 0 24px;
+  flex: 1;
+}
+@media (max-width: 980px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .wrap {
+    padding: 24px 0;
+    width: 92%;
+  }
+  .wrap h1 {
+    font-size: 28px;
+  }
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .tool {
+    padding: 16px;
+  }
+}
+.tool a {
+  font-weight: 600;
+}
+.resource-wrap {
+  width: min(900px, 90%);
+  margin: 20px auto 56px;
+}
+.resource-card {
+  background: var(--surface);
+  border: var(--edge);
+  border-radius: 24px;
+  box-shadow: var(--soft);
+  padding: 34px 42px 26px;
+  position: relative;
+}
+@media (max-width: 980px) {
+  .resource-wrap {
+    margin-top: 8px;
+  }
+}
+@media (max-width: 720px) {
+  .wrap {
+    padding: 12px 0 26px;
+  }
+  .resource-wrap {
+    width: 92%;
+    margin: 3px auto 22px;
+  }
+  .resource-card {
+    border-radius: 18px;
+    padding: 20px 17px;
+  }
+}
+@media (max-width: 370px) {
+  .chip {
+    padding: 0 7px;
+  }
+}
+.resource-card,
+.tool {
+  overflow-wrap: anywhere;
+}
+.stack {
+  display: grid;
+  gap: 16px;
+}
+.stack input {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  background: var(--surface);
+}
+.stack input:focus {
+  border-color: var(--accent);
+}
+.stack .buttonrow {
+  margin: 0;
+  flex-wrap: wrap;
+}
+@media (max-width: 720px) {
+  .stack .primary {
+    padding: 0 12px;
+  }
+}
+.stack input[type='radio'] {
+  padding: 0;
+  accent-color: var(--accent);
+}

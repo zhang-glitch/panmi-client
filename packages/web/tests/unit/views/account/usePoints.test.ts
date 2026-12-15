@@ -1,0 +1,108 @@
+// @vitest-environment jsdom
+import { expect, test } from 'vitest'
+import { ref } from 'vue'
+import { flushPromises } from '@vue/test-utils'
+import { usePoints } from '@/views/account/usePoints'
+import { setupWeb, mountLogic } from '../../../setup'
+import { mockHttp, pendingResponse } from '../../../mocks/http'
+
+setupWeb()
+const balance = { balance: 0, signedToday: false }
+async function start() {
+  const http = mockHttp()
+  const id = ref<string | undefined>('one')
+  http.reply(balance)
+  const { state } = mountLogic(() => usePoints(() => id.value))
+  await flushPromises()
+  return { ...http, id, ...state }
+}
+
+test('余额为零仍可签到，防止重复提交，失败保留键，成功重新读取余额', async () => {
+  const { checkIn, reply, points, request, status, fetchMock } = await start()
+  reply({ message: '网络繁忙' }, 503)
+  await Promise.all([checkIn(), checkIn()])
+  expect(status.value).toBe('网络繁忙')
+  reply({})
+  reply({ balance: 1, signedToday: true })
+  await checkIn()
+  await checkIn()
+  expect(request(1).key).toBeTruthy()
+  expect(request(1).key).toBe(request(2).key)
+  expect(request(3).path).toBe('/api/points/balance')
+  expect(points.value?.balance).toBe(1)
+  expect(status.value).toBe('今日已签到')
+  expect(fetchMock).toHaveBeenCalledTimes(4)
+})
+
+test('兑换仅对相同载荷重用键，成功清空输入，余额查询失败只重试读取', async () => {
+  const { code, exchange, reply, request, points, status, refresh } = await start()
+  await exchange()
+  code.value = 'first'
+  reply({}, 503)
+  reply({}, 503)
+  await exchange()
+  await exchange()
+  expect(request(1).key).toBeTruthy()
+  expect(request(2).key).toBe(request(1).key)
+  code.value = 'second'
+  reply({})
+  reply({ message: '查询失败' }, 503)
+  await exchange()
+  expect(request(3).body).toEqual({ code: 'second' })
+  expect(request(3).key).not.toBe(request(1).key)
+  expect(code.value).toBe('')
+  expect(points.value).toBeUndefined()
+  expect(status.value).toBe('查询失败')
+  reply(balance)
+  await refresh()
+  expect(request(5).method).toBe('GET')
+  expect(points.value).toEqual(balance)
+})
+
+test('退出时清空输入，旧请求无法覆盖新账号的余额', async () => {
+  const { id, code, points, exchange, reply, fetchMock, refresh } = await start()
+  code.value = 'test'
+  const slow = pendingResponse()
+  fetchMock.mockReturnValueOnce(slow.promise)
+  const task = exchange()
+  id.value = undefined
+  await refresh()
+  expect(code.value).toBe('')
+  expect(points.value).toBeUndefined()
+  reply({ ...balance, balance: 100 })
+  id.value = 'two'
+  slow.reply({})
+  await task
+  await flushPromises()
+  expect(points.value?.balance).toBe(100)
+  expect(fetchMock).toHaveBeenCalledTimes(3)
+})
+
+test('签到回包晚于切换账号时，不修改新用户状态', async () => {
+  const { id, checkIn, fetchMock, reply, status, points } = await start()
+  const slow = pendingResponse()
+  fetchMock.mockReturnValueOnce(slow.promise)
+  const pending = checkIn()
+  reply(balance)
+  id.value = 'two'
+  slow.reply({})
+  await pending
+  await flushPromises()
+  expect(points.value?.signedToday).toBe(false)
+  expect(status.value).toBe('')
+  expect(fetchMock).toHaveBeenCalledTimes(3)
+})
+
+test.each([200, 503])('旧余额响应不覆盖当前账号状态 (%i)', async (httpStatus) => {
+  const { id, refresh, fetchMock, reply, status, points } = await start()
+  const slow = pendingResponse()
+  fetchMock.mockReturnValueOnce(slow.promise)
+  const pending = refresh()
+  reply({ ...balance, balance: 10 })
+  id.value = 'two'
+  await flushPromises()
+  slow.reply(balance, httpStatus)
+  await pending
+  expect(points.value?.balance).toBe(10)
+  expect(status.value).toBe('')
+})

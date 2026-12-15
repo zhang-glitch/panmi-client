@@ -1,0 +1,84 @@
+import { ref, watch } from 'vue'
+import { ApiError, type ResourceLink, type ResourceSummary } from '@panmi/shared'
+import { getDetail, getSummary, unlockResource } from '@/api/resource'
+import { errorMessage } from '@/api/http'
+import { useSessionStore } from '@/stores/session'
+
+/** 摘要可公开读取，链接只属于当前身份。刷新报价、登录或换资源都不能自动扣分。 */
+export function useResourceAccess(resourceId: () => string) {
+  const session = useSessionStore()
+  const item = ref<ResourceSummary>()
+  const link = ref<ResourceLink>()
+  const changed = ref(false)
+  const error = ref('')
+  const busy = ref(false)
+  const revision = ref(0)
+  let pending: { cost: number; key: string } | undefined
+
+  function refresh() {
+    if (!busy.value) revision.value++
+  }
+
+  watch(
+    [resourceId, () => session.user?.id, revision],
+    async ([id, userId], previous, cleanup) => {
+      const controller = new AbortController()
+      const { signal } = controller
+      cleanup(() => {
+        // 让未完成的写操作也能通过报价对象识别页面已失效。
+        controller.abort()
+        item.value = undefined
+      })
+      if (previous[0] !== id || previous[1] !== userId) {
+        pending = undefined
+        changed.value = false
+      }
+      link.value = undefined
+      busy.value = false
+      error.value = ''
+      try {
+        const summary = await getSummary(id, signal)
+        if (signal.aborted) return
+        item.value = summary
+        if (userId && summary.isUnlocked) {
+          const detail = await getDetail(id, signal)
+          if (!signal.aborted) link.value = detail
+        }
+      } catch (e) {
+        if (!signal.aborted) error.value = errorMessage(e)
+      }
+    },
+    { immediate: true, flush: 'sync' },
+  )
+
+  async function unlock() {
+    const quote = item.value
+    if (busy.value || !quote || quote.isUnlocked || !session.user) return
+    busy.value = true
+    error.value = ''
+    // 同一报价超时后复用幂等键。写请求可能已在服务端完成，过期响应不得写回新页面。
+    if (pending?.cost !== quote.cost) pending = { cost: quote.cost, key: crypto.randomUUID() }
+    try {
+      const detail = await unlockResource(quote.id, quote.cost, pending.key)
+      if (item.value !== quote) return
+      link.value = detail
+      quote.isUnlocked = true
+      session.unlocked.add(quote.id)
+      changed.value = false
+    } catch (e) {
+      if (item.value !== quote) return
+      if (e instanceof ApiError && e.status === 401) {
+        session.requireLogin()
+      } else if (e instanceof ApiError && e.code === 'PRICE_CHANGED') {
+        pending = undefined
+        changed.value = true
+        revision.value++
+      } else {
+        error.value = errorMessage(e)
+      }
+    } finally {
+      if (item.value === quote) busy.value = false
+    }
+  }
+  return { item, link, busy, changed, error, refresh, unlock }
+}

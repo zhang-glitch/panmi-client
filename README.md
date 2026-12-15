@@ -1,6 +1,6 @@
 # 盘觅（PanMi）· 前端
 
-本仓库用于开发盘觅 Web 与微信小程序。当前处于开发准备阶段，正式客户端尚未初始化。下文列出目标功能、目录与联调约定。
+本仓库用于开发盘觅 Web 与微信小程序。首批 Web 已实现门户导航、主题、搜索和资源详情。积分、工具库、GitHub 榜和消息已接入基础页面，管理专区、小程序和真实微信联调尚未完成。下文列出完整目标功能、目录与联调约定。
 
 ## 开发从哪里开始
 
@@ -31,29 +31,95 @@
 |---|---|
 | Web | Vue 3 + TypeScript + Vite + Pinia + Vue Router + Element Plus |
 | 小程序 | 原生微信小程序框架 |
-| 共用层 | `packages/shared`：API 类型、请求封装、常量（两端共用类型，不共用 UI） |
+| 共用层 | `packages/shared`：API 类型与请求封装（两端共用类型，不共用 UI） |
 
 不引入 SSR：本项目是登录后的工具型交互，SEO 收益低，SPA 即可满足。
 
 ## 目录结构
 
-```
-panmi-client/
-├── packages/
-│   ├── shared/                 # 共用类型、请求封装、常量
-│   │   ├── src/types/          # resource / user / points / config 等类型
-│   │   ├── src/api/            # request.ts + 各模块 api
-│   │   └── src/constants/
-│   ├── web/                    # Vue 3 + Vite（含 /admin 管理专区）
-│   │   └── src/{views,router,stores,components,utils}
-│   └── miniprogram/            # 原生小程序
-│       └── pages/{search,detail,me,login/confirm,about}
-└── .env.example
+从 [路由表](packages/web/src/router/index.ts) 找页面。以搜索为例，[结果页](packages/web/src/views/search/SearchView.vue) 组织导航和展示，[筛选条](packages/web/src/views/search/SearchFilters.vue) 管理待选条件，[列表加载](packages/web/src/views/search/useSearchResults.ts) 管理续页、取消和重试，[搜索接口](packages/web/src/api/search.ts) 负责请求参数和响应类型。
+
+```text
+packages/
+├── shared/src/
+│   ├── api/client.ts           # 注入请求实现，统一处理服务端错误
+│   ├── types/                  # 跨端配置、分页和资源契约
+│   └── index.ts                # @panmi/shared 的公开入口
+└── web/src/
+    ├── main.ts                 # 挂载 Vue、Pinia 和 Router
+    ├── App.vue                 # 启动配置与会话，管理页面缓存
+    ├── router/                 # 路由与按需加载
+    ├── layouts/portal/         # 门户布局、页头、页脚和两端共用导航
+    ├── views/                  # 每个路由对应一个业务目录
+    │   ├── home/               # 首页、热词、星轨插画
+    │   ├── search/             # 结果、筛选、网址参数和分页
+    │   ├── resource/           # 资源详情、解锁和举报
+    │   ├── tools/              # 工具库
+    │   ├── github/             # GitHub 榜
+    │   └── account/            # 个人中心
+    ├── components/             # 多处使用的图标、搜索框、登录框和消息面板
+    ├── api/                    # http.ts 适配 fetch，其余文件按业务封装接口
+    ├── stores/                 # 跨页面的 session、site、theme 状态
+    ├── styles/                 # 主题变量、基础样式、公共控件和内容布局
+    └── utils/                  # 格式化、本地存储
 ```
 
-## 本地运行（初始化后）
+### 新代码放在哪里
 
-以下为计划提供的命令，待工作区清单、锁文件和脚本落地后执行。
+- 新页面放在 `views/<业务>/<名称>View.vue`，在 `router/index.ts` 注册。专用组件、组合函数和 CSS 留在该业务目录。两个页面需要同一组件时再提取到 `components/`。
+- 页面通过 `api/<业务>.ts` 调用服务。请求路径、请求头和序列化在接口层维护。跨端契约由 `@panmi/shared` 导出，共享包不依赖 Vue、DOM 或微信运行时。
+- 页面内的筛选、草稿和加载状态由页面管理。跨页面的身份与配置才放入 Pinia。页面和组件通过 `@/` 引用 Web 源码，目录内用相对路径。
+- 样式按使用范围归档。公共样式从 `styles/index.css` 加载，页面 CSS 由所属组件引入。
+- 后续管理专区使用独立布局和按需加载的路由。原生微信小程序建在 `packages/miniprogram`，两者尚未初始化。
+
+### 页面拆分与代码评审
+
+- 页面负责路由和组件组合。业务组件通过 props 与事件协作，异步流程交给同目录的组合函数，转换和校验提取为纯函数。例如资源详情由 `ResourceView.vue` 组合 `UnlockGate.vue` 和 `ResourceAccess.vue`，`useResourceAccess.ts` 管理复看、解锁与重新报价。
+- 中文注释说明业务约束和原因，重点记录缓存失效、取消请求、幂等重试、身份隔离和降级策略。行为变化时同步更新注释。
+- 所有前端功能、重构和修复随代码补齐单元测试，覆盖正常、边界、错误恢复和并发场景。修复缺陷保留回归用例。交付前执行 `npm run check`，涉及 Web 交互时另跑 `npm run test:e2e`。评审时检查模块职责、注释与测试断言。
+
+## 自动化测试
+
+在仓库根目录执行。首次使用先运行 `npm ci`，浏览器测试另需 `npx playwright install chromium --only-shell`。测试使用独立合成数据，无需启动 NestJS 或准备真实微信账号。
+
+| 命令 | 范围 |
+|---|---|
+| `npm run check` | 类型检查及完整 Vitest 覆盖率检查。Web、shared 各包的语句、分支、函数、行覆盖率任一低于 100% 时失败 |
+| `npm test` | 运行 shared 和 Web 的所有 Vitest 用例 |
+| `npm run test:unit` | 共享客户端与 Web 单元测试 |
+| `npm run test:component` | Vue Test Utils + jsdom 组件交互 |
+| `npm run test:integration` | 路由、Pinia、页面与请求层集成 |
+| `npm run test:coverage` | 在每个工作区的 `coverage/` 生成 Vitest 报告 |
+| `npm run test:e2e` | 构建 Web，在 127.0.0.1:4173 启动临时预览并运行 Playwright |
+
+### 测试文件放在哪里
+
+```text
+packages/
+├── shared/
+│   ├── src/
+│   ├── tests/api/client.test.ts
+│   └── vitest.config.ts
+└── web/
+    ├── src/
+    ├── tests/
+    │   ├── unit/            # 按源码目录组织，如 views/search/query.test.ts
+    │   ├── components/      # 组件行为，如 search/SearchBox.test.ts
+    │   └── integration/     # 多模块协作，如 search-pagination.test.ts
+    ├── e2e/
+    │   ├── fixtures/        # 合成数据、接口拦截和状态
+    │   └── portal/          # 主题、导航、搜索与解锁
+    ├── vitest.config.ts
+    └── playwright.config.ts
+```
+
+Vitest 收集 `tests/**/*.test.ts`，需要 DOM 的用例在首行指定 `// @vitest-environment jsdom`。Playwright 收集 `e2e/**/*.spec.ts`。新增管理端浏览器用例放在 `packages/web/e2e/admin/`。生产代码不导入测试文件。
+
+浏览器测试覆盖 320、375、980、981 和 1440 像素。375 和 1440 的首页截图供人工对照，失败截图和追踪文件也输出到 `packages/web/test-results/`。这些文件和覆盖率报告都已忽略。测试通过只证明模拟响应下的前端行为，真实服务和微信扫码需要另行联调。
+
+## 本地运行
+
+使用 Node 24.15.0 和 npm 11.12.1，在仓库根目录执行。开发服务器将 /api 转发到 http://127.0.0.1:3300，需另行启动本机 API。没有 API 时可访问首页并切换主题，动态数据需连接服务。生产构建输出至 packages/web/dist。
 
 ```bash
 npm ci                  # 安装 workspace 依赖
@@ -64,7 +130,7 @@ npm run build
 ```
 
 ```bash
-# 小程序：用微信开发者工具打开 packages/miniprogram，填后端地址与 AppID
+# 小程序（待开发）：用微信开发者工具打开 packages/miniprogram，填后端地址与 AppID
 ```
 
 ## 页面路由（Web）

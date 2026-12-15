@@ -1,0 +1,30 @@
+// @vitest-environment jsdom
+import { flushPromises } from '@vue/test-utils'
+import { test, vi, expect } from 'vitest'
+import { setupWeb } from '../setup'
+import { config } from '../fixtures/portal'
+
+vi.mock('element-plus/es/components/dialog/style/css', () => ({}))
+vi.mock('element-plus', () => ({
+  ElDialog: { template: '<div role="dialog">{{title}}<slot/></div>', props: ['title'] },
+}))
+setupWeb()
+test('从真实入口启动，热词接口不可用时回退到配置，游客不查未读数', async () => {
+  document.body.innerHTML = '<div id="app"></div>'
+  vi.stubGlobal('scrollTo', vi.fn())
+  const fetchMock = vi.fn<typeof fetch>(async (url) =>
+    String(url) === '/api/config/public' ? Response.json(config) : Response.json({}, { status: 503 }),
+  )
+  vi.stubGlobal('fetch', fetchMock)
+  await import('@/main')
+  const { router } = await import('@/router')
+  await router.isReady()
+  await flushPromises()
+  expect(document.querySelector('.words')?.textContent).toContain('默认热词')
+  expect(document.querySelector('[role=dialog]')).toBeNull()
+  document.querySelector<HTMLButtonElement>('.login')?.click()
+  await vi.waitFor(() =>
+    expect(document.querySelector('[role=dialog]')?.textContent).toContain('微信扫码登录'),
+  )
+  expect(fetchMock.mock.calls.map(([url]) => url)).not.toContain('/api/messages/unread-count')
+})

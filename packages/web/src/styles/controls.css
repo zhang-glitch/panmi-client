@@ -1,0 +1,167 @@
+.buttonrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.plain {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.plain:hover {
+  background: var(--weak);
+}
+.primary,
+.quiet,
+.login,
+.detail {
+  background: var(--button);
+  color: white;
+  font-weight: 600;
+  border-radius: calc(var(--radius) * 0.72);
+  padding: 0 19px;
+  font-size: 14px;
+  min-height: 42px;
+}
+.login {
+  padding: 0 24px;
+  border-radius: 30px;
+  margin-left: 12px;
+}
+.primary:hover,
+.login:hover {
+  background: #235889;
+  color: white;
+  box-shadow: 0 4px 16px #1b497730;
+}
+.quiet,
+.detail {
+  background: var(--tint);
+  color: var(--accent);
+}
+.quiet:hover,
+.detail:hover {
+  background: var(--button);
+  color: white;
+}
+dialog {
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 20px 54px #08214622;
+}
+.suggest-item {
+  border-radius: calc(var(--radius) * 0.6);
+  width: 100%;
+  padding: 12px;
+  gap: 12px;
+  justify-content: flex-start;
+}
+.suggest-item[aria-selected='true'],
+.suggest-item:hover {
+  background: var(--weak);
+}
+.suggest-item svg:last-child {
+  margin-left: auto;
+}
+.dialoghead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.dialoghead {
+  justify-content: space-between;
+}
+.buttonrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+dialog {
+  padding: 28px;
+  width: min(440px, 92vw);
+  max-height: 88dvh;
+}
+dialog::backdrop {
+  background: #06132968;
+  backdrop-filter: blur(5px);
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+.dialoghead {
+  margin-bottom: 18px;
+}
+dialog p {
+  margin: 12px 0;
+  color: var(--secondary);
+}
+dialog label {
+  display: block;
+  margin: 12px 0;
+  font-size: 14px;
+}
+dialog input:not([type='radio']),
+dialog textarea,
+dialog select {
+  border-radius: 10px;
+  width: 100%;
+  padding: 10px;
+  background: var(--weak);
+  border: 1px solid var(--line);
+  margin-top: 6px;
+  font-size: 15px;
+}
+dialog input:not([type='radio']):focus {
+  outline: 2px solid var(--teal);
+}
+dialog textarea {
+  resize: vertical;
+  min-height: 80px;
+}
+.buttonrow {
+  margin-top: 22px;
+}
+@media (max-width: 720px) {
+  .login {
+    font-size: 13px;
+    min-height: 36px;
+    padding: 0 15px;
+    margin-left: 4px;
+  }
+  .login svg {
+    display: none;
+  }
+  .detail {
+    font-size: 13px;
+    min-height: 39px;
+    padding: 0 13px;
+  }
+  dialog {
+    padding: 19px;
+  }
+}
+.retry {
+  margin: 12px auto;
+  text-align: center;
+  color: var(--secondary);
+  font-size: 13px;
+}
+.centered {
+  text-align: center;
+}
+.el-dialog {
+  --el-dialog-bg-color: var(--surface);
+  --el-text-color-primary: var(--ink);
+  --el-text-color-regular: var(--secondary);
+  --el-dialog-border-radius: 20px;
+}
+.suggest-item {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}

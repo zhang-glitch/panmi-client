@@ -1,0 +1,20 @@
+import type { Page, Resource } from '@panmi/shared'
+import { request } from './http'
+
+export interface SearchQuery {
+  keyword: string
+  type: string[]
+  range: 'all' | 'day' | 'week' | 'month'
+  sort: 'latest' | 'relevance'
+}
+export const getHotKeywords = () => request<Page<string>>('/search/hot-keywords')
+export const getSuggestions = (value: string, signal: AbortSignal) =>
+  request<Page<string>>('/search/suggest?q=' + encodeURIComponent(value), { signal })
+
+export function searchResources(query: SearchQuery, cursor: string, signal: AbortSignal) {
+  const { keyword, range, sort, type } = query
+  const params = new URLSearchParams({ keyword, range, sort })
+  type.forEach((code) => params.append('type', code))
+  if (cursor) params.set('cursor', cursor)
+  return request<Page<Resource>>('/search?' + params, { signal })
+}

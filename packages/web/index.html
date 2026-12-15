@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>盘觅 PanMi · 云端资料搜索</title>
+    <script>
+      const systemTheme = matchMedia('(prefers-color-scheme: dark)')
+      function setTheme(mode) {
+        const dark = mode === 'dark' || (mode === 'system' && systemTheme.matches)
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+        document.documentElement.dataset.mode = mode
+        document.querySelector('meta[name=theme-color]').content = dark ? '#101923' : '#ffffff'
+      }
+      let pref = 'system'
+      try {
+        const v = localStorage['panmi-theme'] || localStorage['panmi-default']
+        if (['light', 'dark', 'system'].includes(v)) pref = v
+      } catch {}
+      setTheme(pref)
+      systemTheme.addEventListener('change', () => {
+        if (document.documentElement.dataset.mode === 'system') setTheme('system')
+      })
+    </script>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <div id="app"></div>
+  </body>
+</html>
