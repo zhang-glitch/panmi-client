@@ -64,7 +64,7 @@ dialog {
 .suggest-item:hover {
   background: var(--weak);
 }
-.suggest-item svg:last-child {
+.suggest-item svg + svg {
   margin-left: auto;
 }
 .dialoghead {

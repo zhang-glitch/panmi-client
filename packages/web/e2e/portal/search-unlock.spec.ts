@@ -1,5 +1,36 @@
 import { test, expect } from '../fixtures/portal'
 
+test('长联想列表反向选择时可见，筛选取消丢弃草稿并还焦', async ({ page, calls }) => {
+  const items = Array.from({ length: 10 }, (_, i) => '星空摄影技巧与制作方法' + i)
+  await page.route('**/api/search/suggest*', (route) => route.fulfill({ json: { items } }))
+  await page.goto('/')
+  const input = page.getByRole('combobox', { name: '搜索资料' })
+  await input.fill('星空')
+  await expect(page.getByRole('option')).toHaveCount(10)
+  for (const [key, index] of [
+    ['ArrowUp', 9],
+    ['ArrowDown', 0],
+  ] as const) {
+    await input.press(key)
+    await expect(page.getByRole('option', { selected: true })).toHaveText(items[index])
+    await expect(page.getByRole('option').nth(index)).toBeInViewport({ ratio: 0.99 })
+  }
+  await input.press('Escape')
+  await input.press('Enter')
+  const trigger = page.locator('#diskBtn')
+  await trigger.click()
+  const chip = page.locator('.disk-chip').first()
+  await expect(chip).toBeFocused()
+  await chip.press('Space')
+  await chip.press('Escape')
+  await expect(trigger).toBeFocused()
+  await trigger.press('Enter')
+  await expect(chip).toHaveAttribute('aria-pressed', 'false')
+  await input.click()
+  await expect(chip).toHaveCount(0)
+  expect(calls).toContain('GET /search')
+})
+
 test('搜索续页、确认解锁、举报及返回列表', async ({ page, calls }) => {
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto('/')

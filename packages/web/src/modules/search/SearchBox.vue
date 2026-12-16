@@ -8,6 +8,15 @@ const emit = defineEmits<{ search: [string] }>()
 const inputText = ref(props.keyword)
 const { composing, focus, items, selectedIndex, key } = useSuggestions(inputText)
 const input = ref<HTMLInputElement>()
+const list = ref<HTMLElement>()
+// 焦点保持在输入框，浏览器不会自动滚动到 aria-activedescendant。
+watch(
+  selectedIndex,
+  (index) => {
+    if (index >= 0) list.value!.children[index].scrollIntoView({ block: 'nearest' })
+  },
+  { flush: 'post' },
+)
 watch(
   () => props.keyword,
   (v) => (inputText.value = v),
@@ -61,7 +70,7 @@ function submit(value = items.value[selectedIndex.value] || inputText.value) {
       </button>
       <button class="go">搜索</button>
     </div>
-    <div id="suggest" role="listbox" :hidden="!items.length">
+    <div id="suggest" ref="list" role="listbox" :hidden="!items.length">
       <button
         v-for="(word, i) in items"
         :key="word"

@@ -1,13 +1,17 @@
 // @vitest-environment jsdom
 import { mount, enableAutoUnmount } from '@vue/test-utils'
-import { afterEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import SearchBox from '@/modules/search/SearchBox.vue'
 import { getSuggestions } from '@/api/search'
 
 vi.mock('@/api/search', () => ({ getSuggestions: vi.fn() }))
 enableAutoUnmount(afterEach)
 afterEach(() => {
+  Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
   vi.useRealTimers()
+})
+beforeEach(() => {
+  HTMLElement.prototype.scrollIntoView = vi.fn()
 })
 
 test('空白内容不提交，有效关键词去掉首尾空格', async () => {
@@ -34,6 +38,10 @@ test('联想防抖后可用方向键选择并提交', async () => {
   await input.trigger('keydown', { key: 'ArrowDown' })
   await input.trigger('keydown', { key: 'ArrowDown' })
   expect(box.get('[aria-selected="true"]').text()).toBe('摄影构图')
+  expect(vi.mocked(HTMLElement.prototype.scrollIntoView).mock.contexts).toEqual([
+    box.get('#opt0').element,
+    box.get('#opt1').element,
+  ])
   await box.get('form').trigger('submit')
   expect(box.emitted('search')).toEqual([['摄影构图']])
 })

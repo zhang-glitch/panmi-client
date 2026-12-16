@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, onDeactivated } from 'vue'
 import type { SearchQuery } from '@/api/search'
 import { useSiteStore } from '@/stores/site'
 import AppIcon from '@/components/AppIcon.vue'
@@ -16,7 +16,36 @@ const sort = computed({
   set: (sort: SearchQuery['sort']) => emit('change', { sort }),
 })
 const menu = ref(false)
+const trigger = ref<HTMLButtonElement>()
+const choices = ref<HTMLElement>()
 const draft = ref<string[]>([])
+// 仅展开期间监听外部操作，切到详情时也要释放缓存页面上的监听。
+watch(
+  menu,
+  (open, _, cleanup) => {
+    if (!open) return
+    const panel = choices.value!
+    panel.querySelector('button')!.focus()
+    function outside(event: Event) {
+      const target = event.target as Node
+      if (!panel.contains(target) && !trigger.value!.contains(target)) menu.value = false
+    }
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('focusin', outside)
+    cleanup(() => {
+      document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('focusin', outside)
+    })
+  },
+  { flush: 'post' },
+)
+onDeactivated(() => (menu.value = false))
+
+function closeMenu() {
+  if (!menu.value) return
+  menu.value = false
+  trigger.value!.focus()
+}
 watch(
   () => props.query.type,
   () => (menu.value = false),
@@ -34,13 +63,13 @@ function toggleDrive(code: string) {
 }
 
 function apply(type: string[]) {
-  menu.value = false
+  closeMenu()
   emit('change', { type })
 }
 </script>
 <template>
-  <div class="filters" @keydown.esc="menu = false">
-    <button id="diskBtn" :aria-expanded="menu" @click="toggleMenu">
+  <div class="filters" @keydown.esc="closeMenu">
+    <button id="diskBtn" ref="trigger" :aria-expanded="menu" @click="toggleMenu">
       网盘类型
       <AppIcon name="down" :size="15" />
     </button>
@@ -63,7 +92,7 @@ function apply(type: string[]) {
       </select>
       <AppIcon name="down" :size="15" />
     </label>
-    <div v-if="menu" id="diskMenu">
+    <div v-if="menu" id="diskMenu" ref="choices">
       <button
         v-for="drive in site.drives"
         :key="drive.code"
