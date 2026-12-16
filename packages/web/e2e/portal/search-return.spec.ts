@@ -1,5 +1,36 @@
 import { test, expect } from '../fixtures/portal'
 
+test('重新搜索和切换排序后，输入框显示本次查询词，未提交的草稿不参与搜索', async ({ page, calls }) => {
+  const keywords: string[] = []
+  await page.route('**/api/search?*', (route) => {
+    const word = new URL(route.request().url()).searchParams.get('keyword')!
+    keywords.push(word)
+    return route.fulfill({ json: { items: [{ id: 'alpha', title: word, type: 'drive', source: '样本' }] } })
+  })
+  await page.goto('/')
+  const box = page.getByRole('combobox', { name: '搜索资料' })
+  const word = '星空摄影指南'
+  await box.fill(word)
+  await box.press('Enter')
+  await expect(page.locator('.result h3')).toHaveText(word)
+  await box.fill('未提交的草稿')
+  await page.getByRole('button', { name: '返回首页' }).click()
+  await expect(page.locator('.space')).toBeVisible()
+  await box.fill(word)
+  await page.locator('.go').click()
+  await expect(page.locator('.result h3')).toHaveText(word)
+  await expect(box).toHaveValue(word)
+  await page.getByRole('button', { name: '清空关键词' }).click()
+  await expect(box).toHaveValue('')
+  await page.getByLabel('排序').selectOption('relevance')
+  await expect(box).toHaveValue(word)
+  await box.fill('星空')
+  await page.getByRole('option', { name: word }).click()
+  await expect(box).toHaveValue(word)
+  await expect.poll(() => keywords).toEqual([word, word, word, word])
+  expect(calls).toContain('GET /search/suggest')
+})
+
 test('部分来源超时不误报无结果，键盘重试后保留筛选', async ({ page, calls }) => {
   const requests: string[] = []
   await page.route('**/api/search?*', (route) => {

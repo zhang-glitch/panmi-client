@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useSearchReturn } from './composables/useSearchReturn'
-import { reactive, useTemplateRef, watch, onActivated, onDeactivated } from 'vue'
+import { reactive, ref, useTemplateRef, watch, onActivated, onDeactivated } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import type { SearchQuery } from '@/api/search'
 import AppIcon from '@/components/AppIcon.vue'
@@ -28,7 +28,8 @@ function details(id: string) {
   router.push('/resource/' + encodeURIComponent(id))
 }
 let active = false
-let lastKey = ''
+// 新查询重建输入框，避免缓存页面把未提交的草稿带到同词搜索或新筛选结果中。
+const lastKey = ref('')
 
 function navigate(patch: Partial<SearchQuery>) {
   cancel()
@@ -46,8 +47,8 @@ function sync() {
     router.replace('/')
     return
   }
-  const refresh = key !== lastKey
-  lastKey = key
+  const refresh = key !== lastKey.value
+  lastKey.value = key
   write('panmi-visited', '1')
   Object.assign(query, next)
   restore(refresh)
@@ -69,7 +70,7 @@ watch(() => [route.fullPath, session.user?.id], sync, { flush: 'post' })
       <button class="plain" @click="router.push('/')" aria-label="返回首页">
         <AppIcon name="back" />
       </button>
-      <SearchBox :keyword="query.keyword" @search="navigate({ keyword: $event })" />
+      <SearchBox :key="lastKey" :keyword="query.keyword" @search="navigate({ keyword: $event })" />
     </div>
     <SearchFilters :query="query" @change="navigate" />
     <div class="search-update" role="status" v-if="partial">

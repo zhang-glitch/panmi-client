@@ -23,12 +23,15 @@ watch(
 )
 function submit(value = items.value[selectedIndex.value] || inputText.value) {
   if (composing.value) return
-  if (!value.trim()) {
+  const keyword = value.trim()
+  if (!keyword) {
     input.value?.focus()
     return
   }
   input.value?.blur()
-  emit('search', value.trim())
+  // 选择与当前查询相同的联想词时，路由不会变化，也要回填完整词。
+  inputText.value = keyword
+  emit('search', keyword)
 }
 </script>
 <template>

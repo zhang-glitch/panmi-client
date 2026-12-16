@@ -22,6 +22,7 @@ test('空白内容不提交，有效关键词去掉首尾空格', async () => {
   await box.get('input').setValue('  配色  ')
   await box.get('form').trigger('submit')
   expect(box.emitted('search')).toEqual([['配色']])
+  expect(box.get('input').element.value).toBe('配色')
 })
 
 test('联想防抖后可用方向键选择并提交', async () => {
@@ -44,6 +45,7 @@ test('联想防抖后可用方向键选择并提交', async () => {
   ])
   await box.get('form').trigger('submit')
   expect(box.emitted('search')).toEqual([['摄影构图']])
+  expect(input.element.value).toBe('摄影构图')
 })
 
 test('输入法组合期间不选词，上键反向循环，Esc 关闭并支持清空和回填', async () => {
