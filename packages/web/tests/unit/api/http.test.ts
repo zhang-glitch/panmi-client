@@ -1,10 +1,10 @@
-import { expect, test } from 'vitest'
-import { request, errorMessage } from '@/api/http'
+import { expect, test, vi } from 'vitest'
+import { request, errorMessage, webClient, bindSession } from '@/api/http'
 import { getTools } from '@/api/tools'
 import { getRanking } from '@/api/github'
 import { getInbox } from '@/api/messages'
 import { reportResource } from '@/api/resource'
-import { mockHttp } from '../../mocks/http'
+import { mockHttp, pendingResponse } from '../../mocks/http'
 
 test('成功响应必须能解析，网关错误使用统一提示', async () => {
   const { fetchMock } = mockHttp()
@@ -41,4 +41,24 @@ test('仅其他原因附带说明，写请求带幂等键和同源凭证', async
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
   })
+})
+
+test('取消的页面请求即使收到 401 也不注销会话或写入旧版本头', async () => {
+  const { fetchMock } = mockHttp()
+  const delayed = pendingResponse()
+  fetchMock.mockReturnValueOnce(delayed.promise)
+  const expire = vi.fn()
+  const read = vi.fn()
+  const page = new AbortController()
+  bindSession({ signal: new AbortController().signal, expire })
+  try {
+    const pending = webClient(read)('/admin/config/site_config', { signal: page.signal })
+    page.abort()
+    delayed.reply({}, 401)
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
+    expect(expire).not.toHaveBeenCalled()
+    expect(read).not.toHaveBeenCalled()
+  } finally {
+    bindSession()
+  }
 })

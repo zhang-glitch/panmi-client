@@ -24,11 +24,12 @@ export function webClient(readHeaders?: (headers: Headers) => void) {
         multipart || body === undefined ? headers : { 'Content-Type': 'application/json', ...headers },
       body: multipart ? body : JSON.stringify(body),
     })
-    readHeaders?.(response.headers)
     const data = await response.json().catch(() => null)
+    // 读取正文期间页面也可能已离开，迟到的响应不能更新配置版本或触发重新登录。
+    if (owner || readHeaders) signal?.throwIfAborted()
+    readHeaders?.(response.headers)
     // 即便底层请求忽略取消，也不能用上一会话的响应注销新账号。
     if (owner) {
-      owner.signal.throwIfAborted()
       if (response.status === 401) owner.expire(path !== '/messages/unread-count')
       else if (response.status === 403 && data?.code === 'USER_BANNED') owner.expire(false)
     }
