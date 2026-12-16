@@ -1,5 +1,24 @@
 import { test, expect } from '../fixtures/portal'
 
+test('部分来源超时不误报无结果，键盘重试后保留筛选', async ({ page, calls }) => {
+  const requests: string[] = []
+  await page.route('**/api/search?*', (route) => {
+    requests.push(route.request().url())
+    return route.fulfill({ json: { items: [], partial: requests.length === 1 } })
+  })
+  await page.goto('/search?keyword=stars&range=week')
+  const retry = page.getByRole('button', { name: '重新搜索' })
+  await expect(retry).toBeVisible()
+  expect(calls).toContain('GET /config/public')
+  await expect(page.locator('.end')).toBeEmpty()
+  await retry.press('Enter')
+  await expect(page.locator('.end')).toContainText('没有找到相关资料')
+  await expect(page.getByRole('button', { name: '清空筛选' })).toBeVisible()
+  await expect(retry).toHaveCount(0)
+  expect(requests).toHaveLength(2)
+  expect(requests[1]).toBe(requests[0])
+})
+
 test('组合筛选，吸顶和第 25 条详情返回，刷新后分批重查到原位置', async ({ page, calls }) => {
   const searches: URLSearchParams[] = []
   await page.route('**/api/search?*', (route) => {

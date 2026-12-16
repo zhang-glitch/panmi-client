@@ -105,7 +105,8 @@ watch(() => [route.fullPath, session.user?.id], sync, { flush: 'post' })
         <button class="link" @click="load(!cursor)">重试</button>
       </template>
       <button v-else-if="cursor" ref="sentinel" @click="load()">加载更多</button>
-      <template v-else>
+      <!-- 来源尚未全部返回时，空列表只显示上方的重试或更新提示。 -->
+      <template v-else-if="!partial || rows.length">
         {{ rows.length ? '没有更多了' : '没有找到相关资料，试试其他关键词或筛选条件' }}
         <button
           v-if="!rows.length && (query.type.length || query.range !== 'all' || query.sort !== 'latest')"

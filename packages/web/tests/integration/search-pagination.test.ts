@@ -9,6 +9,30 @@ import SearchView from '@/views/portal/search/SearchView.vue'
 enableAutoUnmount(afterEach)
 afterEach(() => localStorage.clear())
 
+test('部分来源超时且暂无结果时，保留重试，完整返回后才显示空状态', async () => {
+  const fetchMock = vi.fn<typeof fetch>()
+    .mockResolvedValueOnce(Response.json({ items: [], partial: true }))
+    .mockResolvedValueOnce(Response.json({ items: [], partial: false }))
+  vi.stubGlobal('fetch', fetchMock)
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/search', name: 'search', component: SearchView }],
+  })
+  await router.push('/search?keyword=test&range=week')
+  const view = mount(
+    { render: () => h(KeepAlive, () => h(SearchView)) },
+    { global: { plugins: [createPinia(), router] } },
+  )
+  await flushPromises()
+  expect(view.get('.end').text()).toBe('')
+  await view.get('.search-update button').trigger('click')
+  await flushPromises()
+  expect(view.find('.search-update').exists()).toBe(false)
+  expect(view.get('.end').text()).toContain('没有找到相关资料')
+  expect(view.get('.end button').text()).toBe('清空筛选')
+  expect(fetchMock.mock.calls[1][0]).toBe(fetchMock.mock.calls[0][0])
+})
+
 test('续页失败保留原结果，重试使用相同的游标和路由筛选', async () => {
   // 手动触发续页。自动滚动由 Playwright 在真实浏览器中验证。
   vi.stubGlobal(
