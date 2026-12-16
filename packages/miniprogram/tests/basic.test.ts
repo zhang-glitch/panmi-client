@@ -50,11 +50,19 @@ type Instance<K extends keyof States> = {
   () => Promise<void>
 >
 const registry = vi.fn()
+const patches = vi.fn()
 async function mount<K extends keyof States>(name: K) {
   await routes[name]()
-  const instance = Object.assign(registry.mock.lastCall![0], {
+  const page = registry.mock.lastCall![0]
+  const instance = Object.assign({}, page, {
+    data: structuredClone(page.data),
     setData(this: { data: object }, value: object) {
-      this.data = { ...this.data, ...value }
+      patches(value)
+      for (const [key, field] of Object.entries(structuredClone(value))) {
+        const row = /^rows\[(\d+)\]$/.exec(key)
+        if (row) (this.data as typeof Search).rows[Number(row[1])] = field
+        else Object.assign(this.data, { [key]: field })
+      }
     },
   }) as Instance<K>
   await instance.onLoad({ id: '25' })
@@ -212,6 +220,8 @@ it('续页失败手动重试，重复行合并，游标失效重查首页', asyn
   }
   await p.retry()
   expect(p.data.rows).toHaveLength(21)
+  expect(patches.mock.lastCall![0]).not.toHaveProperty('rows')
+  expect(patches.mock.lastCall![0]['rows[20]'].id).toBe('21')
   intercept = (o) => {
     if (!o.url.includes('cursor')) return false
     fail(o, 'CURSOR_INVALID')
@@ -585,4 +595,32 @@ it('会话切换重新取得游标，切后台中断后可继续', async () => {
   expect(calls('/search?').slice(-1)[0].header?.Authorization).toBeTruthy()
   await p.onReachBottom()
   expect(p.data.rows).toHaveLength(40)
+})
+
+it('长列表续页只传本页数据，跨页重叠原位更新，切词后重建索引', async () => {
+  const p = await mount('search')
+  await p.onShow()
+  let n = 0
+  intercept = (o) => {
+    n++
+    ok(o, {
+      items: Array.from({ length: 20 }, (_, i) => row(19 * n + i)),
+      nextCursor: 'page-' + n,
+      partial: n === 1,
+    })
+    return true
+  }
+  await p.hot(tap('长列表'))
+  for (let i = 0; i < 9; i++) await p.onReachBottom()
+  const last = patches.mock.lastCall![0]
+  expect(Object.keys(last).filter((key) => key.startsWith('rows['))).toHaveLength(20)
+  expect(last).not.toHaveProperty('rows')
+  expect(p.data.rows).toHaveLength(191)
+  expect(p.data.rows[190].id).toBe('209')
+  expect(p.data.partial).toBe(true)
+  n = 9
+  await p.hot(tap('新词'))
+  expect(p.data.rows).toHaveLength(20)
+  expect(p.data.rows[0].id).toBe('190')
+  expect(p.data.partial).toBe(false)
 })

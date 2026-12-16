@@ -19,7 +19,12 @@ export const initial = {
   draft: defaults(),
   checked: {} as Record<string, boolean>,
 }
-export function searchModel(render: Render<Partial<typeof initial>>) {
+type Row = ReturnType<typeof present>
+type Patch = Partial<typeof initial> & Partial<Record<`rows[${number}]`, Row>>
+
+export function searchModel(render: Render<Patch>) {
+  // 索引只对应当前列表，翻页去重不再为每条新结果遍历所有旧记录。
+  let positions = new Map<string, number>()
   let state = { ...initial },
     filter = defaults(),
     cursor = '',
@@ -40,14 +45,21 @@ export function searchModel(render: Render<Partial<typeof initial>>) {
     try {
       const result = await api.search(state.query, filter, cursor)
       if (id !== serial) return
-      const rows = append ? state.rows.slice() : []
+      const patch: Patch = {}
       for (const item of result.items) {
         api.remember(item.id, item.isUnlocked)
-        if (!rows.some((row) => row.id === item.id)) rows.push(present(item, state.drives))
+        const index = positions.get(item.id) ?? state.rows.length
+        positions.set(item.id, index)
+        const row = present(item, state.drives)
+        state.rows[index] = row
+        patch[`rows[${index}]`] = row
       }
       scope = api.identity()
       cursor = result.nextCursor || ''
-      paint({ rows, busy: false, more: !!cursor, partial: !!result.partial })
+      // 仅跨线程发送本页新增或更新的行。首次查询已由 submit 清空旧数据。
+      const changes = { busy: false, more: !!cursor, partial: state.partial || !!result.partial }
+      state = { ...state, ...changes }
+      render({ ...patch, ...changes })
     } catch (error) {
       if (id !== serial) return
       if (append && error instanceof api.ApiError && error.code === 'CURSOR_INVALID')
@@ -61,6 +73,7 @@ export function searchModel(render: Render<Partial<typeof initial>>) {
   function submit(value: string): Promise<void> {
     const word = value.trim()
     cursor = ''
+    positions.clear()
     ++serial
     if (!word || word !== state.query) filter = defaults()
     const filtered = !!filter.types.length || filter.range !== 'all' || filter.sort !== 'latest'
@@ -96,22 +109,27 @@ export function searchModel(render: Render<Partial<typeof initial>>) {
       }
       // 游客与登录用户的游标签名不同。换号后重取已展示的页数，整体替换，避免清空列表把第 25 项滚回顶部。
       if (state.query && state.rows.length && scope !== api.identity()) {
-        const rows: typeof state.rows = []
+        const rows: Row[] = []
+        const restored = new Map<string, number>()
+        let partial = false
         let next = ''
         do {
           const page = await api.search(state.query, filter, next)
           if (id !== serial) return
           for (const item of page.items) {
             api.remember(item.id, item.isUnlocked)
-            rows.push(present(item, state.drives))
+            const index = restored.get(item.id) ?? rows.length
+            restored.set(item.id, index)
+            rows[index] = present(item, state.drives)
           }
+          partial ||= !!page.partial
           next = page.nextCursor || ''
         } while (next && rows.length < state.rows.length)
         cursor = next
         scope = api.identity()
-        paint({ rows, more: !!cursor })
-      }
-      paint({ busy: false, rows: marks() })
+        positions = restored
+        paint({ rows, more: !!cursor, partial, busy: false })
+      } else paint({ busy: false, rows: marks() })
       if (state.query && !state.rows.length) await fetchRows(false)
     } catch (error) {
       if (id === serial) paint({ busy: false, error: message(error) })
