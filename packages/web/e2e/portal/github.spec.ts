@@ -16,6 +16,14 @@ test('趋势与搜索按模式展示，视图和个人模板共享结果，下�
   await page.getByLabel('海报模板').selectOption('forest')
   await expect(page.locator('.poster canvas')).toHaveAttribute('height', '3690')
   await expect(page.locator('.poster canvas')).toHaveAttribute('width', '1620')
+  const width = page.viewportSize()!.width
+  for (const target of width === 980 ? [900, 901, 980] : [width]) {
+    await page.setViewportSize({ width: target, height: 850 })
+    const poster = (await page.locator('.poster').boundingBox())!
+    const actions = (await page.locator('.rank-info').boundingBox())!
+    if (target > 900) expect(actions.x).toBeGreaterThan(poster.x + poster.width)
+    else expect(actions.y).toBeGreaterThan(poster.y + poster.height)
+  }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   if ([375, 1440].includes(page.viewportSize()!.width))
     await page.screenshot({

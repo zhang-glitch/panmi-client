@@ -36,6 +36,8 @@ async function open(legacy = false) {
 test('榜单切换条件与视图同步地址，模板不请求数据，停用项自动刷新配置', async () => {
   const { view, reply, request, fetchMock, router } = await open()
   expect(view.text()).toContain('原榜单已停用')
+  expect(view.get('.rank-controls').text()).toContain('保存 PNG')
+  expect(view.get('.rank-output').find('ol').exists()).toBe(true)
   expect(request(0).path).toContain('mode=trend&period=weekly&language=all')
   const change = async (label: string, value: string, period: string) => {
     reply({ ...sheet, period })
