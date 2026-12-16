@@ -1,0 +1,109 @@
+import {
+  ApiError,
+  client,
+  type MiniSession,
+  type Resource,
+  type ResourceLink,
+  type ResourceSummary,
+  type Config,
+  type Page,
+} from '@panmi/shared'
+import { apiBase } from '../config'
+import { login } from '../api/scan'
+export { ApiError }
+export type Filter = { types: string[]; range: string; sort: string }
+export type Balance = { balance: number; signedToday: boolean }
+const sessionPath = '/auth/mini/session'
+const unavailable = '当前为离线预览，尚未配置微信服务'
+const expired = '登录已失效，请重新登录'
+
+// 凭证永不进入页面数据或本地存储。换号时同时丢弃私人标记及返回意图。
+let token = ''
+let generation = 0
+const grants = new Set<string>()
+let resume = ''
+function change(value: string) {
+  token = value
+  generation++
+  resume = ''
+  grants.clear()
+}
+export const active = () => !!token
+export const identity = () => generation
+export const granted = (id: string) => grants.has(id)
+export function remember(id: string, owned: boolean) {
+  if (owned) grants.add(id)
+  else grants.delete(id)
+}
+export const pending = () => resume
+export function returnTo(id: string) {
+  resume = id
+}
+
+const send = client(async (path, opts) => {
+  if (!apiBase) throw new Error(unavailable)
+  const header = { ...opts.headers }
+  if (token) header.Authorization = 'Bearer ' + token
+  return new Promise<{ status: number; data: unknown }>((resolve, reject) => {
+    wx.request({
+      url: apiBase + path,
+      method: opts.method || 'GET',
+      header,
+      data: opts.body,
+      timeout: 15000,
+      success: (res) => resolve({ status: res.statusCode, data: res.data }),
+      fail: () => reject(new Error('网络连接失败，请重试')),
+    })
+  })
+})
+async function request<T>(path: string, opts?: Parameters<typeof send>[1]) {
+  const start = generation
+  try {
+    const value = await send<T>(path, opts)
+    if (start !== generation) throw new Error(expired)
+    return value
+  } catch (error) {
+    if (
+      start === generation &&
+      error instanceof ApiError &&
+      (error.status === 401 || error.code === 'USER_BANNED')
+    )
+      change('')
+    throw error
+  }
+}
+export async function signInWechat(current: () => boolean) {
+  if (!apiBase) throw new Error(unavailable)
+  const start = generation
+  const code = await login()
+  if (!current() || start !== generation) return
+  const value = await request<MiniSession>(sessionPath, { method: 'POST', body: { code } })
+  if (current()) change(value.sessionToken)
+}
+export async function logout() {
+  // 发送时取旧凭证，本地立即退出。弱网失败也不得恢复私有视图。
+  const revoke = send(sessionPath, { method: 'DELETE' })
+  change('')
+  await revoke
+}
+export const me = () => request<MiniSession['user']>('/me')
+export const config = () => request<Config>('/config/public')
+export const hot = () => request<Page<string>>('/search/hot-keywords')
+export function search(word: string, filter: Filter, cursor: string) {
+  const params = ['keyword=' + encodeURIComponent(word), 'range=' + filter.range, 'sort=' + filter.sort]
+  filter.types.forEach((type) => params.push('type=' + encodeURIComponent(type)))
+  if (cursor) params.push('cursor=' + encodeURIComponent(cursor))
+  return request<Page<Resource>>('/search?' + params.join('&'))
+}
+const path = (id: string) => '/resource/' + encodeURIComponent(id)
+export const summary = (id: string) => request<ResourceSummary>(path(id))
+export const detail = (id: string) => request<ResourceLink>(path(id) + '/detail')
+export const balance = () => request<Balance>('/points/balance')
+function write<T>(url: string, key: string, body?: unknown) {
+  return request<T>(url, { method: 'POST', headers: { 'Idempotency-Key': key }, body })
+}
+export const unlock = (id: string, expectedCost: number, key: string) =>
+  write<ResourceLink>(path(id) + '/unlock', key, { expectedCost })
+export const signin = (key: string) => write<Balance>('/points/signin', key)
+export const redeem = (code: string, key: string) =>
+  write<{ delta: number; balance: number }>('/points/redeem', key, { code })

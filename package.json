@@ -19,6 +19,7 @@
     "check": "npm run typecheck && npm run test:coverage",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "build": "npm run build -w @panmi/web",
+    "build:mini:basic": "npm run build:basic -w @panmi/miniprogram",
     "build:mini": "npm run build -w @panmi/miniprogram",
     "test": "npm test --workspaces --if-present",
     "test:unit": "npm run test:unit --workspaces --if-present",

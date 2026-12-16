@@ -1,0 +1,43 @@
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 28rpx;
+  padding: 48rpx 12rpx;
+}
+.avatar {
+  width: 110rpx;
+  height: 110rpx;
+  background: linear-gradient(135deg, #2b85e9, #27b6aa);
+  border-radius: 50%;
+  position: relative;
+  flex-shrink: 0;
+}
+.avatar::before,
+.avatar::after {
+  content: '';
+  position: absolute;
+  top: 23rpx;
+  left: 38rpx;
+  width: 34rpx;
+  height: 34rpx;
+  border-radius: 50%;
+  background: white;
+}
+.avatar::after {
+  top: 62rpx;
+  left: 23rpx;
+  width: 64rpx;
+  height: 26rpx;
+  border-radius: 38rpx 38rpx 12rpx 12rpx;
+}
+.amount {
+  font-size: 68rpx;
+  font-weight: 700;
+  color: #1a65d2;
+  line-height: 1.3;
+  margin-top: 12rpx;
+}
+.list text {
+  font-size: 38rpx;
+  color: #8192a5;
+}

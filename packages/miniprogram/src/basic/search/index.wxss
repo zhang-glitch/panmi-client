@@ -1,0 +1,144 @@
+.hero {
+  text-align: center;
+  padding: 15vh 0 60rpx;
+}
+.logo {
+  font-weight: 750;
+  font-size: 72rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 36rpx;
+}
+.mark,
+.glass {
+  position: relative;
+  width: 52rpx;
+  height: 52rpx;
+  border: 14rpx solid #2269c9;
+  border-radius: 50% 50% 50% 0;
+  border-top-color: #27b6aa;
+}
+.mark::before {
+  content: '';
+  position: absolute;
+  width: 14rpx;
+  height: 38rpx;
+  bottom: -33rpx;
+  left: -14rpx;
+  background: #27b6aa;
+  border-radius: 10rpx;
+}
+.mark view,
+.glass::after {
+  content: '';
+  position: absolute;
+  width: 36rpx;
+  height: 12rpx;
+  background: #2269c9;
+  bottom: -10rpx;
+  right: -29rpx;
+  transform: rotate(45deg);
+  border-radius: 12rpx;
+}
+.subtitle {
+  color: #566d85;
+  margin-top: 18rpx;
+  letter-spacing: 3rpx;
+}
+.bar,
+.field,
+.options,
+.buttons {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+}
+.sticky {
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  background: #edf7ff;
+  margin: -24rpx -32rpx 0;
+  padding: 18rpx 26rpx;
+}
+.field {
+  flex: 1;
+  padding: 10rpx 10rpx 10rpx 32rpx;
+  border-radius: 90rpx;
+  box-shadow: 0 10rpx 36rpx #386cab15;
+  background: white;
+  min-width: 0;
+}
+.field input {
+  flex: 1;
+  min-width: 0;
+  height: 76rpx;
+  font-size: 27rpx;
+}
+.field button.primary {
+  padding: 16rpx 26rpx;
+}
+.bar button.clear {
+  padding: 0 4rpx;
+}
+.bar button.filter {
+  padding: 16rpx 8rpx;
+  font-size: 26rpx;
+}
+.glass {
+  width: 22rpx;
+  height: 22rpx;
+  border-radius: 50%;
+  border: 4rpx solid #667d94;
+  margin-right: 10rpx;
+}
+.glass::after {
+  width: 16rpx;
+  height: 4rpx;
+  bottom: -6rpx;
+  right: -10rpx;
+  background: #667d94;
+}
+.hot {
+  margin: 64rpx 10rpx;
+}
+.hot .heading {
+  border-left: 8rpx solid #28b4a7;
+  padding-left: 18rpx;
+  line-height: 36rpx;
+}
+.foot {
+  font-size: 24rpx;
+  color: #6b7b8e;
+  font-weight: 400;
+}
+.next {
+  color: #1a62c0;
+  flex-shrink: 0;
+}
+.sheet .heading {
+  margin-top: 32rpx;
+  font-size: 28rpx;
+}
+.options {
+  margin-top: 22rpx;
+  flex-wrap: wrap;
+  gap: 18rpx;
+}
+.options button {
+  background: #f2f6fb;
+  padding: 14rpx 26rpx;
+  font-size: 26rpx;
+  font-weight: 450;
+}
+.hot .options button {
+  background: white;
+  border: 1rpx solid #e3edf6;
+}
+.buttons {
+  margin-top: 50rpx;
+}
+.buttons button {
+  flex: 1;
+}

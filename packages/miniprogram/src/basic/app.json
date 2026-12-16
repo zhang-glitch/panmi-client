@@ -1,0 +1,26 @@
+{
+  "pages": [
+    "basic/search/index",
+    "basic/account/index",
+    "basic/detail/index",
+    "basic/about/index",
+    "pages/scan/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "盘觅",
+    "navigationBarBackgroundColor": "#edf7ff",
+    "backgroundColor": "#f6f8fc",
+    "navigationBarTextStyle": "black"
+  },
+  "tabBar": {
+    "color": "#68778e",
+    "selectedColor": "#1864de",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "white",
+    "list": [
+      { "pagePath": "basic/search/index", "text": "搜索" },
+      { "pagePath": "basic/account/index", "text": "我的" }
+    ]
+  },
+  "style": "v2"
+}

@@ -1,0 +1,588 @@
+import { beforeEach, expect, it, vi } from 'vitest'
+import type { Input, Tap } from '../src/basic/state'
+import type { Resource } from '@panmi/shared'
+import type { initial as Search } from '../src/basic/search/model'
+import type { initial as Detail } from '../src/basic/detail/model'
+import type { initial as Account } from '../src/basic/account/model'
+
+type Request = Parameters<typeof wx.request>[0]
+const base = 'https://example.test/api'
+const routes = {
+  search: () => import('../src/basic/search/index'),
+  account: () => import('../src/basic/account/index'),
+  detail: () => import('../src/basic/detail/index'),
+  about: () => import('../src/basic/about/index'),
+}
+type States = {
+  search: typeof Search
+  account: typeof Account
+  detail: typeof Detail
+  about: { target: string; error: string }
+}
+type Instance<K extends keyof States> = {
+  data: States[K]
+  onLoad(options?: { id: string }): Promise<void>
+  input(e: Input): void
+  detail(e: Tap): void
+  hot(e: Tap): Promise<void>
+  choose(e: Tap & { currentTarget: { dataset: { key: string } } }): void
+} & Record<
+  | 'onShow'
+  | 'onHide'
+  | 'onUnload'
+  | 'onReachBottom'
+  | 'submit'
+  | 'clear'
+  | 'retry'
+  | 'apply'
+  | 'reset'
+  | 'close'
+  | 'open'
+  | 'sign'
+  | 'redeem'
+  | 'about'
+  | 'login'
+  | 'logout'
+  | 'copy'
+  | 'resume'
+  | 'credits'
+  | 'unlock',
+  () => Promise<void>
+>
+const registry = vi.fn()
+async function mount<K extends keyof States>(name: K) {
+  await routes[name]()
+  const instance = Object.assign(registry.mock.lastCall![0], {
+    setData(this: { data: object }, value: object) {
+      this.data = { ...this.data, ...value }
+    },
+  }) as Instance<K>
+  await instance.onLoad({ id: '25' })
+  return instance
+}
+const input = (value: string) => ({ detail: { value } })
+const tap = (value: string, key = '') => ({ currentTarget: { dataset: { value, key } } })
+const cfg = () => ({
+  site: { siteName: '盘觅', slogan: '搜索', feedbackTarget: '', disclaimer: '说明' },
+  panTypes: [
+    { label: '云盘', code: 'a', enabled: true },
+    { label: '其他', code: 'hidden', enabled: false },
+  ],
+  points: { signin: 1 } as { signin: number } | undefined,
+})
+const row = (id: number): Resource => ({
+  id: String(id),
+  title: '星空' + id,
+  source: '样本',
+  type: id === 1 ? 'unknown' : 'a',
+  sizeBytes: id === 2 ? undefined : id === 1 ? 2147483648 : 1048576,
+  publishedAt: id === 2 ? undefined : '2026-01-01',
+  isUnlocked: false,
+})
+const host = {
+  login: vi.fn<typeof wx.login>(),
+  request: vi.fn<typeof wx.request>(),
+  navigateTo: vi.fn(),
+  switchTab: vi.fn(),
+  pageScrollTo: vi.fn(),
+  setClipboardData: vi.fn<typeof wx.setClipboardData>(),
+  showToast: vi.fn(),
+}
+const calls = (part: string) =>
+  host.request.mock.calls.map(([o]) => o).filter((o) => o.url.includes(part))
+let config = cfg(),
+  balance = 0,
+  signed = false,
+  cost = 1,
+  owned = false
+let pin: string | undefined
+const ok = (op: Request, data: unknown) => op.success({ statusCode: 200, data })
+const fail = (op: Request, code = 'INVALID_INPUT', statusCode = 400) =>
+  op.success({ statusCode, data: { code, message: code } })
+let intercept: (op: Request) => boolean
+beforeEach(() => {
+  vi.resetModules()
+  vi.clearAllMocks()
+  vi.doMock('../src/config', () => ({ apiBase: base }))
+  vi.stubGlobal('Page', registry)
+  vi.stubGlobal('wx', host)
+  config = cfg()
+  balance = 0
+  signed = false
+  cost = 1
+  owned = false
+  pin = 'AB12'
+  intercept = () => false
+  host.login.mockImplementation((o) => o.success({ code: 'once' }))
+  host.request.mockImplementation((op) => {
+    const path = op.url.slice(base.length)
+    const done = (data: unknown) => ok(op, data)
+    if (!intercept(op)) {
+      if (path === '/config/public') done(config)
+      else if (path === '/search/hot-keywords') done({ items: ['星空'] })
+      else if (path.startsWith('/search?')) {
+        const page = path.includes('cursor=') ? 20 : 0
+        done({
+          items: Array.from({ length: 20 }, (_, i) => ({
+            ...row(i + 1 + page),
+            isUnlocked: owned && i + 1 + page === 25 && !!op.header?.Authorization,
+          })),
+          nextCursor: page ? '' : 'c+/=',
+          partial: !!page,
+        })
+      } else if (path === '/auth/mini/session') done({ sessionToken: 'secret' })
+      else if (path === '/me') done({ nickname: '读者' })
+      else if (path === '/points/balance') done({ balance, signedToday: signed })
+      else if (path === '/points/signin') {
+        signed = true
+        balance++
+        done({})
+      } else if (path === '/points/redeem') {
+        balance += 2
+        done({ delta: 2 })
+      } else if (path === '/resource/25') done({ ...row(25), cost, isUnlocked: owned })
+      else if (path.endsWith('/detail')) done({ url: 'https://share.test', extractionCode: pin })
+      else if (path.endsWith('/unlock')) {
+        owned = true
+        balance -= cost
+        done({})
+      } else throw Error('意外操作 ' + path)
+    }
+    return { abort: vi.fn() }
+  })
+})
+it('游客热词、组合筛选草稿、换词重置、20 条续页和返回定位', async () => {
+  const p = await mount('search')
+  await p.onShow()
+  expect(p.data.hot).toEqual(['星空'])
+  expect(p.data.drives).toHaveLength(1)
+  p.submit()
+  expect(host.showToast).toHaveBeenCalled()
+  await p.hot(tap('星空'))
+  expect(p.data.rows).toHaveLength(20)
+  expect(p.data.rows[0]).toMatchObject({ size: '2.0 GB', label: 'unknown' })
+  expect(p.data.rows[1]).toMatchObject({ date: '', size: '' })
+  p.open()
+  p.choose(tap('a', 'types'))
+  p.close()
+  expect(calls('/search?')).toHaveLength(1)
+  p.open()
+  expect(p.data.draft.types).toEqual([])
+  p.choose(tap('a', 'types'))
+  p.choose(tap('a', 'types'))
+  p.choose(tap('', 'types'))
+  p.reset()
+  p.choose(tap('a', 'types'))
+  p.choose(tap('b', 'types'))
+  p.choose(tap('week', 'range'))
+  p.choose(tap('relevance', 'sort'))
+  await p.apply()
+  expect(calls('/search?').slice(-1)[0]?.url).toContain('range=week&sort=relevance&type=a&type=b')
+  await Promise.all([p.onReachBottom(), p.onReachBottom()])
+  expect(calls('/search?')).toHaveLength(3)
+  expect(calls('/search?').slice(-1)[0]?.url).toContain('cursor=c%2B%2F%3D')
+  expect(p.data.rows[24].id).toBe('25')
+  expect(p.data.partial).toBe(true)
+  p.detail(tap('25'))
+  expect(host.navigateTo).toHaveBeenCalledWith({ url: '/basic/detail/index?id=25' })
+  p.onHide()
+  await p.onShow()
+  expect(p.data.rows).toHaveLength(40)
+  expect(host.pageScrollTo).toHaveBeenCalledTimes(2)
+  p.input(input(' 新词 '))
+  await p.submit()
+  expect(p.data.filtered).toBe(false)
+  await p.clear()
+  expect(p.data.query).toBe('')
+  p.onUnload()
+})
+it('续页失败手动重试，重复行合并，游标失效重查首页', async () => {
+  const p = await mount('search')
+  await p.hot(tap('a'))
+  intercept = (o) => {
+    o.fail()
+    return true
+  }
+  await p.onReachBottom()
+  expect(p.data.error).toContain('网络')
+  await p.onReachBottom()
+  intercept = (o) => {
+    ok(o, { items: [row(20), row(21)], nextCursor: 'next' })
+    return true
+  }
+  await p.retry()
+  expect(p.data.rows).toHaveLength(21)
+  intercept = (o) => {
+    if (!o.url.includes('cursor')) return false
+    fail(o, 'CURSOR_INVALID')
+    return true
+  }
+  await p.onReachBottom()
+  expect(p.data.rows).toHaveLength(20)
+  expect(p.data.error).toBe('')
+  intercept = (o) => {
+    o.fail()
+    return true
+  }
+  await p.hot(tap('b'))
+  intercept = () => false
+  await p.retry()
+  expect(p.data.rows).toHaveLength(20)
+})
+it('切词和隐藏后不回填迟到的结果、错误或热词', async () => {
+  const p = await mount('search')
+  const queue: Request[] = []
+  intercept = (o) => {
+    queue.push(o)
+    return true
+  }
+  const home = p.onShow(),
+    first = p.hot(tap('a')),
+    second = p.hot(tap('b'))
+  intercept = () => false
+  await p.hot(tap('c'))
+  ok(queue[0], config)
+  ok(queue[1], { items: ['旧'] })
+  ok(queue[2], { items: [] })
+  queue[3].fail()
+  await Promise.all([home, first, second])
+  expect(p.data.query).toBe('c')
+  expect(p.data.rows.length).toBe(20)
+  expect(p.data.hot).toEqual([])
+  intercept = (o) => {
+    o.fail()
+    return true
+  }
+  await p.clear()
+  expect(p.data.error).toContain('网络')
+  const late = p.retry()
+  p.onHide()
+  await late
+  expect(p.data.error).toBe('')
+})
+it('第25项登录、签到、涨价、兑换、确认、复制及退出，拒绝隐式扣分和重复操作', async () => {
+  const p = await mount('search')
+  await p.hot(tap('星空'))
+  await p.onReachBottom()
+  p.onHide()
+  const d = await mount('detail')
+  await d.onShow()
+  await d.unlock()
+  expect(host.login).not.toHaveBeenCalled()
+  await Promise.all([d.login(), d.login()])
+  expect(host.login).toHaveBeenCalledTimes(1)
+  expect(d.data.balance).toBe(0)
+  expect(calls('/auth/mini/session')[0]).toMatchObject({
+    method: 'POST',
+    data: { code: 'once' },
+    header: {},
+  })
+  await d.unlock()
+  d.credits()
+  d.onUnload()
+  expect(host.switchTab).toHaveBeenCalledWith({ url: '/basic/account/index' })
+  const a = await mount('account')
+  await a.onShow()
+  expect(a.data.nickname).toBe('读者')
+  expect(JSON.stringify(a.data)).not.toContain('secret')
+  await Promise.all([a.sign(), a.sign()])
+  expect(a.data.signedToday).toBe(true)
+  expect(a.data.balance).toBe(1)
+  cost = 2
+  a.resume()
+  a.onHide()
+  expect(host.navigateTo).toHaveBeenCalledWith({ url: '/basic/detail/index?id=25' })
+  await d.onShow()
+  expect(d.data.cost).toBe(2)
+  d.credits()
+  d.onHide()
+  await a.onShow()
+  a.open()
+  a.input(input('bad!'))
+  await a.redeem()
+  expect(a.data.notice).toContain('有效')
+  a.close()
+  a.open()
+  a.input(input('PANMI'))
+  await a.redeem()
+  expect(a.data).toMatchObject({ balance: 3, panel: false, code: '', resume: '25' })
+  a.resume()
+  a.onHide()
+  await d.onShow()
+  expect(calls('/unlock')).toHaveLength(0)
+  await Promise.all([d.unlock(), d.unlock()])
+  await d.unlock()
+  expect(calls('/unlock')).toHaveLength(1)
+  expect(calls('/unlock')[0]).toMatchObject({
+    header: { Authorization: 'Bearer secret' },
+    data: { expectedCost: 2 },
+  })
+  expect(d.data.balance).toBe(1)
+  d.copy()
+  expect(host.setClipboardData.mock.lastCall![0].data).toBe('https://share.test 提取码：AB12')
+  host.setClipboardData.mock.lastCall![0].fail()
+  expect(host.showToast).toHaveBeenCalled()
+  d.onHide()
+  expect(d.data.link).toBeNull()
+  pin = undefined
+  await d.onShow()
+  d.copy()
+  expect(host.setClipboardData.mock.lastCall![0].data).toBe('https://share.test')
+  d.onUnload()
+  await p.onShow()
+  expect(p.data.rows[24].isUnlocked).toBe(true)
+  p.onHide()
+  expect(p.data.rows[24].isUnlocked).toBe(false)
+  await a.onShow()
+  a.about()
+  expect(host.navigateTo).toHaveBeenCalledWith({ url: '/basic/about/index' })
+  await a.logout()
+  expect(calls('/auth/mini/session')[1]).toMatchObject({
+    method: 'DELETE',
+    header: { Authorization: 'Bearer secret' },
+  })
+  expect(a.data.nickname).toBe('')
+  await p.onShow()
+  expect(p.data.rows[24].isUnlocked).toBe(false)
+  expect(
+    calls('/api/').some((o) => /transactions|report|messages|unlocked|tools|admin|advert/.test(o.url)),
+  ).toBe(false)
+  a.onUnload()
+})
+
+it('未配置预览、微信取消、登录和获取报价断线均可重试', async () => {
+  vi.doMock('../src/config', () => ({ apiBase: '' }))
+  const d = await mount('detail')
+  await d.onShow()
+  expect(d.data.error).toContain('离线')
+  await d.login()
+  expect(d.data.notice).toContain('离线')
+  expect(host.request).not.toHaveBeenCalled()
+})
+it('取消登录、会话失效、封禁与注销断线均清除私有数据', async () => {
+  const a = await mount('account')
+  await a.onShow()
+  host.login.mockImplementationOnce((o) => o.fail())
+  await a.login()
+  expect(a.data.notice).toContain('登录失败')
+  config.points = undefined
+  await a.login()
+  expect(a.data.points).toBe(0)
+  intercept = (o) => {
+    if (!o.url.endsWith('/me')) return false
+    fail(o, 'LOGIN_REQUIRED', 401)
+    return true
+  }
+  await a.onShow()
+  expect(a.data.nickname).toBe('')
+  expect(a.data.error).toBe('LOGIN_REQUIRED')
+  intercept = () => false
+  await a.login()
+  intercept = (o) => {
+    fail(o, 'USER_BANNED', 403)
+    return true
+  }
+  await a.sign()
+  expect(a.data.logged).toBe(false)
+  intercept = () => false
+  await a.login()
+  intercept = (o) => {
+    o.fail()
+    return true
+  }
+  await a.logout()
+  expect(a.data.notice).toContain('未确认')
+})
+it('兑换错误保留输入，未决同码共用键，成功后可再次提交', async () => {
+  const a = await mount('account')
+  await a.login()
+  a.open()
+  a.input(input('PANMI'))
+  intercept = (o) => {
+    fail(o, 'LIMIT_REACHED', 409)
+    return true
+  }
+  await a.redeem()
+  expect(a.data).toMatchObject({ code: 'PANMI', notice: 'LIMIT_REACHED', panel: true })
+  intercept = () => false
+  await a.redeem()
+  a.open()
+  a.input(input('PANMI'))
+  await a.redeem()
+  const keys = calls('/redeem').map((op) => op.header!['Idempotency-Key'])
+  expect(keys[0]).toBeTruthy()
+  expect(keys[0]).toBe(keys[1])
+  expect(keys[2]).not.toBe(keys[1])
+})
+it('解锁断线先查授权、相同价格复用键、变价重新确认、丢失成功响应免费读详情', async () => {
+  const d = await mount('detail')
+  balance = 3
+  host.login.mockImplementationOnce((o) => o.fail())
+  await d.login()
+  expect(d.data.notice).toContain('失败')
+  await d.login()
+  intercept = (o) => {
+    if (!o.url.endsWith('/unlock')) return false
+    o.fail()
+    return true
+  }
+  await d.unlock()
+  expect(d.data.notice).toContain('网络')
+  cost = 0
+  await d.unlock()
+  expect(d.data.cost).toBe(0)
+  intercept = (o) => {
+    if (!o.url.endsWith('/unlock')) return false
+    owned = true
+    o.fail()
+    return true
+  }
+  await d.unlock()
+  const keys = calls('/unlock').map((o) => o.header!['Idempotency-Key'])
+  expect(keys).toHaveLength(3)
+  expect(keys[0]).toBe(keys[1])
+  expect(keys[1]).not.toBe(keys[2])
+  expect(d.data.link?.url).toBe('https://share.test')
+  expect(d.data.notice).toBe('')
+})
+it('页面隐藏即放弃迟到授权和旧会话回调', async () => {
+  const d = await mount('detail'),
+    a = await mount('account')
+  const early = d.login()
+  d.onHide()
+  await early
+  expect(host.request).not.toHaveBeenCalled()
+  const late = d.login()
+  await vi.waitFor(() => expect(calls('/auth')).toHaveLength(1))
+  await late
+  const api = await import('../src/basic/api')
+  const queue: Request[] = []
+  intercept = (o) => {
+    queue.push(o)
+    return true
+  }
+  const previous = api.me()
+  intercept = () => false
+  await api.logout()
+  ok(queue[0], {})
+  await expect(previous).rejects.toThrow('失效')
+  intercept = (o) => {
+    queue.push(o)
+    return true
+  }
+  const login = d.login()
+  await vi.waitFor(() => expect(queue.length).toBe(2))
+  d.onHide()
+  ok(queue[1], { sessionToken: 'stale' })
+  await login
+  expect(api.active()).toBe(false)
+  const aborted = d.login()
+  await vi.waitFor(() => expect(queue.length).toBe(3))
+  d.onHide()
+  queue[2].fail()
+  await aborted
+  expect(d.data.notice).toBe('')
+  intercept = () => false
+  const first = a.login()
+  a.onHide()
+  await first
+  await a.login()
+  const account = a.onShow()
+  a.onHide()
+  await account
+  expect(a.data.nickname).toBe('')
+  intercept = (o) => {
+    o.fail()
+    return true
+  }
+  const failed = a.onShow()
+  a.onHide()
+  await failed
+  const signin = a.sign()
+  a.onHide()
+  await signin
+  expect(a.data.notice).toBe('')
+  const read = d.onShow()
+  d.onHide()
+  await read
+  expect(d.data.error).toBe('')
+  intercept = () => false
+  const again = d.onShow()
+  d.onHide()
+  await again
+  expect(d.data.item).toBeNull()
+  balance = 1
+  await d.onShow()
+  const charge = d.unlock()
+  d.onUnload()
+  await charge
+  expect(d.data.item).toBeNull()
+  intercept = (o) => {
+    if (!o.url.endsWith('/detail')) return false
+    queue.push(o)
+    return true
+  }
+  const link = d.onShow()
+  await vi.waitFor(() => expect(queue.length).toBe(4))
+  d.onHide()
+  ok(queue[3], { url: 'secret' })
+  await link
+  expect(d.data.link).toBeNull()
+})
+it('反馈地址严格按配置，失败重试，退出忽略回调', async () => {
+  const p = await mount('about')
+  expect(p.data.target).toBe('')
+  config.site.feedbackTarget = 'mailto:hello@example.test'
+  await p.retry()
+  p.copy()
+  expect(host.setClipboardData.mock.lastCall![0].data).toBe('hello@example.test')
+  config.site.feedbackTarget = 'https://example.test/help'
+  await p.retry()
+  expect(p.data.target).toBe(config.site.feedbackTarget)
+  config.site.feedbackTarget = 'javascript:alert(1)'
+  const late = p.retry()
+  p.onUnload()
+  await late
+  expect(p.data.target).toContain('https')
+  await p.retry()
+  expect(p.data.target).toBe('')
+  intercept = (o) => {
+    o.fail()
+    return true
+  }
+  const lost = p.retry()
+  p.onUnload()
+  await lost
+  expect(p.data.error).toBe('')
+  await p.retry()
+  expect(p.data.error).toContain('网络')
+})
+
+it('会话切换重新取得游标，切后台中断后可继续', async () => {
+  const p = await mount('search'),
+    a = await mount('account')
+  await p.hot(tap('1'))
+  p.onHide()
+  await a.login()
+  const check = p.onShow()
+  p.onHide()
+  await check
+  expect(calls('/search?')).toHaveLength(1)
+  let request: Request | undefined
+  intercept = (o) => {
+    if (!o.url.includes('/search?')) return false
+    request = o
+    return true
+  }
+  const late = p.onShow()
+  await vi.waitFor(() => expect(request).toBeDefined())
+  p.onHide()
+  ok(request!, { items: [] })
+  await late
+  expect(p.data.rows).toHaveLength(20)
+  intercept = () => false
+  await p.retry()
+  expect(calls('/search?').slice(-1)[0].header?.Authorization).toBeTruthy()
+  await p.onReachBottom()
+  expect(p.data.rows).toHaveLength(40)
+})

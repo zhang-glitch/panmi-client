@@ -3,6 +3,7 @@
   "name": "@panmi/miniprogram",
   "type": "module",
   "scripts": {
+    "build:basic": "tsc --noEmit && node build.mjs --basic",
     "build": "tsc --noEmit && node build.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

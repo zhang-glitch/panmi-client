@@ -1,15 +1,21 @@
-// 仅声明扫码页实际需要的宿主接口，业务状态不依赖微信全局变量。
+// 仅声明原生页面实际需要的宿主接口，业务状态不依赖微信全局变量。
 declare function App(options: object): void
 declare function Page<T extends { data: object }>(
   options: T & ThisType<T & { setData(data: Partial<T['data']>): void }>,
 ): void
 declare const wx: {
+  navigateTo(options: { url: string }): void
+  switchTab(options: { url: string }): void
+  pageScrollTo(options: { scrollTop: number; duration: number }): void
+  setClipboardData(options: { data: string; fail(): void }): void
+  showToast(options: { title: string; icon: 'none' }): void
   login(options: { timeout: number; success(res: { code?: string }): void; fail(): void }): void
   request(options: {
     url: string
-    method: 'POST'
+    method: 'GET' | 'POST' | 'DELETE' | 'PUT'
+    header?: Record<string, string>
     timeout: number
-    data: import('@panmi/shared').ScanDecision
+    data?: unknown
     success(res: { statusCode: number; data: unknown }): void
     fail(): void
   }): { abort(): void }
