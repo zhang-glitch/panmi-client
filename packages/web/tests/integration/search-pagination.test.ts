@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { mount, enableAutoUnmount, flushPromises } from '@vue/test-utils'
-import { KeepAlive, h } from 'vue'
+import { KeepAlive, h, ref } from 'vue'
 import { createPinia } from 'pinia'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import { afterEach, expect, test, vi } from 'vitest'
@@ -56,4 +56,82 @@ test('续页失败保留原结果，重试使用相同的游标和路由筛选',
   await flushPromises()
   expect(router.currentRoute.value.query.range).toBe('all')
   expect(view.find('.end button').exists()).toBe(false)
+})
+
+test('先提示后切换，过期时原列表仍能翻页，确认成功后从新首页开始', async () => {
+  const scrollTo = vi.fn()
+  vi.stubGlobal('scrollTo', scrollTo)
+  vi.stubGlobal('IntersectionObserver', undefined)
+  const partial = {
+    items: [{ id: '1', title: '上册' }],
+    partial: true,
+    nextCursor: 'old',
+    supplement: 'ticket',
+  }
+  const updated = { items: [], added: 1, updateCursor: 'new' }
+  const fetchMock = vi.fn<typeof fetch>()
+  for (const body of [
+    partial,
+    updated,
+    null,
+    { items: [{ id: '2', title: '下册' }] },
+    partial,
+    updated,
+    { items: [{ id: '3', title: '新版' }] },
+  ]) {
+    fetchMock.mockResolvedValueOnce(Response.json(body, { status: body ? 200 : 400 }))
+  }
+  vi.stubGlobal('fetch', fetchMock)
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/search', name: 'search', component: SearchView }],
+  })
+  await router.push('/search?keyword=test')
+  const view = mount(
+    { render: () => h(KeepAlive, () => h(SearchView)) },
+    { global: { plugins: [createPinia(), router] } },
+  )
+  await flushPromises()
+  expect(view.get('.search-update').text()).toContain('找到 1 条')
+  expect(view.get('.result h3').text()).toBe('上册')
+  async function click(selector: string) {
+    await view.get(selector + ' button').trigger('click')
+    await flushPromises()
+  }
+  await click('.search-update')
+  expect(view.text()).toContain('保留原结果')
+  await click('.end')
+  expect(view.findAll('.result')).toHaveLength(2)
+  expect(String(fetchMock.mock.calls[3][0])).toContain('cursor=old')
+  await click('.search-update')
+  await click('.search-update')
+  expect(view.get('.result h3').text()).toBe('新版')
+  expect(scrollTo).toHaveBeenCalledWith(0, 0)
+  expect(view.find('.search-update').exists()).toBe(false)
+  expect(router.currentRoute.value.fullPath).toBe('/search?keyword=test')
+})
+
+test('离开缓存页面后，首搜迟到也不启动补搜', async () => {
+  const show = ref(true)
+  let reply!: (value: Response) => void
+  const fetchMock = vi.fn<typeof fetch>().mockReturnValue(
+    new Promise((resolve) => {
+      reply = resolve
+    }),
+  )
+  vi.stubGlobal('fetch', fetchMock)
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/search', name: 'search', component: SearchView }],
+  })
+  await router.push('/search?keyword=test')
+  mount(
+    { render: () => h(KeepAlive, () => (show.value ? h(SearchView) : null)) },
+    { global: { plugins: [createPinia(), router] } },
+  )
+  show.value = false
+  await flushPromises()
+  reply(Response.json({ items: [], partial: true, supplement: 'ticket' }))
+  await flushPromises()
+  expect(fetchMock).toHaveBeenCalledTimes(1)
 })

@@ -21,6 +21,7 @@ const query = reactive(parseSearchQuery(route.query))
 const sentinel = useTemplateRef<HTMLButtonElement>('sentinel')
 const results = useSearchResults(query, sentinel)
 const { rows, partial, loading, slow, error, cursor, load } = results
+const { checking, applying, added, notice, apply } = results.updates
 const { remember, restore, cancel } = useSearchReturn(results)
 function details(id: string) {
   remember(id)
@@ -71,10 +72,19 @@ watch(() => [route.fullPath, session.user?.id], sync, { flush: 'post' })
       <SearchBox :keyword="query.keyword" @search="navigate({ keyword: $event })" />
     </div>
     <SearchFilters :query="query" @change="navigate" />
-    <p class="retry" v-if="partial">
-      部分来源暂未返回，可稍后重试
-      <button class="link" @click="load(true)">重新搜索</button>
-    </p>
+    <div class="search-update" role="status" v-if="partial">
+      <template v-if="added">
+        <span>找到 {{ added }} 条新结果</span>
+        <button class="link" :disabled="loading || applying" @click="apply">
+          {{ applying ? '更新中…' : '查看更新' }}
+        </button>
+      </template>
+      <span v-else-if="checking">部分来源暂未返回，正在补搜…</span>
+      <template v-else>
+        <span>{{ notice || '部分来源暂未返回，可稍后重试' }}</span>
+        <button class="link" @click="load(true)">重新搜索</button>
+      </template>
+    </div>
     <section id="resultArea" aria-label="搜索结果">
       <SearchResultItem
         v-for="row in rows"

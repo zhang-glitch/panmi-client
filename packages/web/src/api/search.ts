@@ -11,10 +11,21 @@ export const getHotKeywords = () => request<Page<string>>('/search/hot-keywords'
 export const getSuggestions = (value: string, signal: AbortSignal) =>
   request<Page<string>>('/search/suggest?q=' + encodeURIComponent(value), { signal })
 
-export function searchResources(query: SearchQuery, cursor: string, signal: AbortSignal) {
+export interface SearchPage extends Page<Resource> {
+  supplement?: string
+  updateCursor?: string
+  added?: number
+}
+export function searchResources(
+  query: SearchQuery,
+  cursor: string,
+  signal: AbortSignal,
+  supplement = 'auto',
+) {
   const { keyword, range, sort, type } = query
   const params = new URLSearchParams({ keyword, range, sort })
   type.forEach((code) => params.append('type', code))
   if (cursor) params.set('cursor', cursor)
-  return request<Page<Resource>>('/search?' + params, { signal })
+  else params.set('supplement', supplement)
+  return request<SearchPage>('/search?' + params, { signal })
 }

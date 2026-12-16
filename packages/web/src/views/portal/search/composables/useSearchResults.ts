@@ -1,6 +1,7 @@
 import { ref, type Ref, watch, onBeforeUnmount } from 'vue'
 import { ApiError, type Resource } from '@panmi/shared'
 import { searchResources, type SearchQuery } from '@/api/search'
+import { useSearchUpdates } from './useSearchUpdates'
 import { errorMessage } from '@/api/http'
 
 export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTMLElement | null>>) {
@@ -12,6 +13,15 @@ export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTML
   const error = ref('')
 
   let fetchedAt = 0
+  const updates = useSearchUpdates(query, (page) => {
+    // 等新快照第一页成功后统一替换。失败时原游标、滚动位置和结果仍然可用。
+    rows.value = page.items
+    cursor.value = page.nextCursor || ''
+    partial.value = !!page.partial
+    error.value = ''
+    fetchedAt = Date.now()
+    window.scrollTo(0, 0)
+  })
   // 服务端游标有效期五分钟，续页不延长首批结果在本地的复用期限。
   const expired = () => Date.now() - fetchedAt >= 300000
   let controller: AbortController | undefined
@@ -19,11 +29,12 @@ export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTML
   // 换条件时取消旧请求。续页失败保留已有结果，游标失效时重试从首页开始。
   async function load(reset = false) {
     if (reset) {
+      updates.stop()
       controller?.abort()
       rows.value = []
       cursor.value = ''
       partial.value = false
-    } else if (loading.value) return
+    } else if (loading.value || updates.applying.value) return
     const current = new AbortController()
     controller = current
     const { signal } = current
@@ -49,7 +60,10 @@ export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTML
     try {
       const page = await searchResources(query, cursor.value, signal)
       if (signal.aborted) return
-      if (reset) fetchedAt = Date.now()
+      if (reset) {
+        fetchedAt = Date.now()
+        if (page.supplement) void updates.check(page.supplement)
+      }
       rows.value.push(...page.items)
       partial.value ||= !!page.partial
       cursor.value = page.nextCursor || ''
@@ -77,5 +91,5 @@ export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTML
     cleanup(() => observer.disconnect())
   })
 
-  return { expired, rows, partial, loading, slow, error, cursor, load }
+  return { updates, expired, rows, partial, loading, slow, error, cursor, load }
 }
