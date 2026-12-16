@@ -153,8 +153,11 @@ dialog textarea {
 .centered {
   text-align: center;
 }
-.el-dialog {
+/* 扫码弹窗的组件样式可能后加载，确保主题变量仍由门户控制。 */
+:root .el-dialog {
   --el-dialog-bg-color: var(--surface);
+  --el-text-color-secondary: var(--secondary);
+  --el-color-primary: var(--accent);
   --el-text-color-primary: var(--ink);
   --el-text-color-regular: var(--secondary);
   --el-dialog-border-radius: 20px;

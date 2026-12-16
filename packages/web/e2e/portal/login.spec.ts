@@ -2,6 +2,7 @@ import { test, expect } from '../fixtures/portal'
 
 test('扫码取消后手动换码，确认响应丢失时通过当前身份恢复登录', async ({ page, calls }) => {
   let polls = 0
+  await page.emulateMedia({ colorScheme: 'dark' })
   await page.route('**/api/auth/status', async (route) => {
     if (++polls === 1) return route.fulfill({ json: { status: 'cancelled' } })
     // 模拟浏览器已收到登录 Cookie，读取轮询响应体时断线。
@@ -15,6 +16,8 @@ test('扫码取消后手动换码，确认响应丢失时通过当前身份恢�
   await login.click()
   const dialog = page.getByRole('dialog', { name: '微信扫码登录' })
   await expect(dialog.getByRole('img', { name: '登录二维码' })).toBeVisible()
+  await expect(dialog.locator('.el-dialog')).toHaveCSS('background-color', 'rgb(17, 30, 56)')
+  await expect(dialog.locator('.el-dialog__title')).toHaveCSS('color', 'rgb(236, 245, 255)')
   await expect(dialog).toContainText('已取消登录')
   await dialog.getByRole('button', { name: '重新获取' }).click()
   await expect(dialog).toHaveCount(0)
