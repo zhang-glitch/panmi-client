@@ -19,8 +19,16 @@ const vFocus = { mounted: (el: HTMLElement) => el.focus() }
 const modes = { light: '亮色', dark: '暗色', system: '跟随系统' }
 const panel = ref('')
 const { unread, refresh } = useUnreadCount()
-function open(key: string) {
+let opener: HTMLButtonElement
+function open(key: string, event: MouseEvent) {
+  opener = event.currentTarget as HTMLButtonElement
   panel.value = panel.value === key ? '' : key
+}
+
+// 只在主动关闭时还焦，路由和身份变化时由新页面决定焦点。
+function dismiss() {
+  panel.value = ''
+  opener.focus({ preventScroll: true })
 }
 
 watch([() => route.fullPath, () => session.user?.id], () => (panel.value = ''))
@@ -37,11 +45,22 @@ watch([() => route.fullPath, () => session.user?.id], () => (panel.value = ''))
       </button>
       <PortalNav />
       <div class="right">
-        <button class="plain" id="msgBtn" aria-label="消息" @click="open('消息')">
+        <button
+          class="plain"
+          id="msgBtn"
+          aria-label="消息"
+          :aria-expanded="panel === '消息'"
+          @click="open('消息', $event)"
+        >
           <AppIcon name="bell" />
           <i v-if="unread" />
         </button>
-        <button class="plain" :aria-label="'主题切换，当前' + modes[theme.mode]" @click="open('主题')">
+        <button
+          class="plain"
+          :aria-label="'主题切换，当前' + modes[theme.mode]"
+          :aria-expanded="panel === '主题'"
+          @click="open('主题', $event)"
+        >
           <AppIcon :name="theme.mode" />
         </button>
         <button v-if="!session.user" class="login" @click="session.login = true">登录</button>
@@ -49,8 +68,8 @@ watch([() => route.fullPath, () => session.user?.id], () => (panel.value = ''))
     </div>
   </header>
   <template v-if="panel">
-    <div class="outside" @click="panel = ''"></div>
-    <div id="panel" @keydown.esc="panel = ''" tabindex="-1" v-focus>
+    <div class="outside" @click="dismiss"></div>
+    <div id="panel" @keydown.esc="dismiss" tabindex="-1" v-focus>
       <template v-if="panel === '主题'">
         <button
           class="suggest-item"
@@ -60,7 +79,7 @@ watch([() => route.fullPath, () => session.user?.id], () => (panel.value = ''))
           @click="
             () => {
               theme.select(key)
-              panel = ''
+              dismiss()
             }
           "
         >
