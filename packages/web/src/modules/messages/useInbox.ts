@@ -20,13 +20,16 @@ export function useInbox(personal: boolean, refresh: () => void) {
   function failed(e: unknown) {
     if (signal.aborted) return
     error.value = errorMessage(e)
-    if (e instanceof ApiError && personal) {
+    if (e instanceof ApiError && (personal || e.code === 'CURSOR_INVALID')) {
       if (e.status === 401) session.requireLogin()
       if (e.status === 404 || e.code === 'CURSOR_INVALID') {
+        // 公告和个人消息都必须丢弃已失效的续页位置。重试从首屏读取。
         notes.value = []
+        reports.value.clear()
+        snapshot.value = ''
         cursor.value = ''
-        error.value = '消息已变化，请刷新'
-        refresh()
+        error.value = personal ? '消息已变化，请刷新' : '公告已变化，请刷新'
+        if (personal) refresh()
       }
     }
   }
