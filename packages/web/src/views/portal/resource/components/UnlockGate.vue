@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import AppIcon from '@/components/AppIcon.vue'
 import { useUnlockBalance } from '../composables/useUnlockBalance'
 import { useSiteStore } from '@/stores/site'
 const site = useSiteStore()
@@ -30,7 +31,10 @@ function accept() {
       {{ site.config?.site.insufficientPointsText || '积分不足，赚取积分后可返回此页确认。' }}
     </p>
     <div class="resource-actions">
-      <button v-if="!signedIn" class="primary" @click="emit('login')">登录后查看</button>
+      <button v-if="!signedIn" class="primary" @click="emit('login')">
+        <AppIcon name="user" :size="18" />
+        登录后查看链接
+      </button>
       <button v-else-if="needsPoints" class="primary" @click="emit('points')">去赚积分</button>
       <template v-else-if="failure">
         <p role="alert">{{ failure }}</p>

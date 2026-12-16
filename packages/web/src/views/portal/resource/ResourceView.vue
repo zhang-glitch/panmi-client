@@ -35,10 +35,25 @@ function back() {
           <span v-if="item.isUnlocked" class="status">已解锁</span>
         </div>
         <div class="resource-meta">
-          <span class="provider-name">{{ site.driveLabel(item.type) }}</span>
-          <time>{{ formatDate(item.publishedAt) }}</time>
-          <span>来源：{{ item.source }}</span>
-          {{ formatBytes(item.sizeBytes) }}
+          <span>
+            <AppIcon name="source" :size="18" />
+            {{ item.source }}
+          </span>
+          <time v-if="item.publishedAt">
+            <AppIcon name="calendar" :size="18" />
+            {{ formatDate(item.publishedAt) }}
+          </time>
+          <span v-if="item.sizeBytes != null">
+            <AppIcon name="size" :size="18" />
+            {{ formatBytes(item.sizeBytes) }}
+          </span>
+        </div>
+        <div class="provider">
+          网盘服务
+          <span class="provider-name">
+            <AppIcon name="cloud" :size="18" />
+            {{ site.driveLabel(item.type) }}
+          </span>
         </div>
         <ResourceAccess
           v-if="link && session.user"
@@ -64,6 +79,14 @@ function back() {
         {{ error }}
         <button class="link" @click="refresh">刷新详情</button>
       </p>
+    </section>
+    <section v-if="item" class="resource-note">
+      <h2>
+        <AppIcon name="info" :size="19" />
+        说明
+      </h2>
+      <p>在「个人中心」的「已解锁资源」中可以再次查看链接，无需重复扣分。</p>
+      <p>如链接失效、提取码错误或内容不符，可在解锁后提交举报。处理结果会发送到页顶消息。</p>
     </section>
   </div>
 </template>

@@ -3,7 +3,7 @@ import { test, expect } from '../fixtures/portal'
 test('余额不足去签到、兑换并返回，确认解锁后从个人中心复看', async ({ page, calls }, info) => {
   await page.goto('/resource/low')
   const button = (name: string) => page.getByRole('button', { name, exact: true })
-  await button('登录后查看').click()
+  await button('登录后查看链接').click()
   await button('去赚积分').click()
   await expect(page.locator('.balance-value')).toHaveText('0')
   await expect(page.getByText('暂无匹配的已解锁资源', { exact: false })).toBeVisible()
