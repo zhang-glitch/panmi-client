@@ -4,7 +4,7 @@ import { flushPromises } from '@vue/test-utils'
 import { setupWeb } from '../setup'
 import { adminPage, response } from '../mocks/admin'
 import { pendingResponse } from '../mocks/http'
-import { report, closed, inspected, stats } from '../fixtures/moderation'
+import { report, closed, inspected, stats, quality } from '../fixtures/moderation'
 setupWeb()
 async function openReport() {
   const page = await adminPage('reports', (call) => {
@@ -143,4 +143,32 @@ test.each(['inspect', 'resolve'])('切换页面清除核验状态并丢弃迟到
   await flushPromises()
   expect(calls).toHaveLength(count)
   expect(view.text()).not.toContain(inspected.url)
+})
+
+test('搜索质量沿用管理统计，筛选按版本联动日期，空记录和无补搜可区分', async () => {
+  let count = 0
+  const { view, click, calls } = await adminPage('stats', (call) => {
+    if (call.path === '/admin/stats') return response({ ...stats, quality: count++ ? quality : [] })
+  })
+  expect(view.text()).toContain('近 7 天暂无搜索质量记录')
+  await click('刷新')
+  const panel = view.get('.quality')
+  expect(panel.text()).toContain('17.5%')
+  await panel.get('[aria-label="统计日期"]').setValue('2026-12-16')
+  expect(panel.text()).toContain('30%')
+  await panel.get('[aria-label="配置版本"]').setValue('3')
+  expect(panel.text()).toContain('尚无补搜记录')
+  expect(panel.text()).toContain('测试频道')
+  expect(panel.text()).not.toContain('公开索引')
+  expect(panel.text()).not.toContain('2026-12-16')
+  expect(calls.filter((c) => c.path === '/admin/stats')).toHaveLength(2)
+})
+test('没有来源明细时仍能核对完整次数', async () => {
+  const { view } = await adminPage('stats', (call) =>
+    call.path === '/admin/stats'
+      ? response({ ...stats, quality: [{ ...quality[0], sources: [] }] })
+      : undefined,
+  )
+  expect(view.text()).toContain('暂无来源记录')
+  expect(view.get('.quality').text()).toContain('77%')
 })

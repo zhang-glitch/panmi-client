@@ -9,6 +9,7 @@ import {
   inspected,
   closed,
   stats,
+  quality,
 } from '../../tests/fixtures/moderation'
 
 async function prepare(page: Page) {
@@ -152,4 +153,43 @@ test('查看统计与举报，手动核验，结案后移除核验入口', async
   await expect(page.getByRole('button', { name: '处理', exact: true })).toHaveCount(0)
   expect(inspections).toBe(1)
   expect(calls.some((x) => x.includes('unlock'))).toBe(false)
+})
+
+test('管理员按配置和日期核对来源超时与补搜效果', async ({ page, calls }, info) => {
+  await prepare(page)
+  await page.route('**/api/admin/stats', (r) => r.fulfill({ json: { ...stats, quality } }))
+  await page.goto('/admin/stats')
+  const panel = page.getByRole('region', { name: '搜索质量' })
+  await expect(panel).toContainText('17.5%')
+  await panel.getByLabel('配置版本').selectOption('4')
+  await panel.getByLabel('统计日期').selectOption('2026-12-16')
+  await expect(panel).toContainText('20%')
+  await expect(panel).toContainText('30%')
+  await expect(panel).toContainText('超时 7 次')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  // 先在正常视口核对最后一项可滚动到导航条上方，再扩展截图高度，防止固定导航遮住中段。
+  const last = panel.locator('.impact > div').last()
+  await last.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  expect(
+    await last.evaluate((el) => {
+      const rect = el.getBoundingClientRect()
+      return el.contains(
+        document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2),
+      )
+    }),
+  ).toBe(true)
+  if ([375, 1440].includes(page.viewportSize()!.width)) {
+    await page.setViewportSize({ width: page.viewportSize()!.width, height: 1600 })
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme })
+      await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
+      await panel.screenshot({
+        path: info.outputPath('quality-' + colorScheme + '.png'),
+        animations: 'disabled',
+      })
+    }
+  }
+  await panel.getByLabel('配置版本').selectOption('3')
+  await expect(panel).toContainText('尚无补搜记录')
+  expect(calls.some((c) => c.startsWith('POST /search'))).toBe(false)
 })

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import QualityPanel from './components/QualityPanel.vue'
 import MetricBars from './components/MetricBars.vue'
 import { useStats } from './composables/useStats'
 const { data, busy, error, refresh } = useStats()
@@ -46,6 +47,7 @@ const { data, busy, error, refresh } = useStats()
       </template>
     </section>
     <template v-if="data">
+      <QualityPanel v-if="data.quality" :rows="data.quality" />
       <MetricBars title="热门关键词" :rows="data.hot" />
       <MetricBars title="来源成功率" :rows="data.rates" />
     </template>
