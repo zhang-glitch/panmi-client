@@ -31,7 +31,7 @@ test('重新搜索和切换排序后，输入框显示本次查询词，未提�
   expect(calls).toContain('GET /search/suggest')
 })
 
-test('部分来源超时不误报无结果，键盘重试后保留筛选', async ({ page, calls }) => {
+test('部分来源超时不提示重搜，主动提交相同关键词仍保留筛选', async ({ page, calls }) => {
   const requests: string[] = []
   await page.route('**/api/search?*', (route) => {
     requests.push(route.request().url())
@@ -39,10 +39,12 @@ test('部分来源超时不误报无结果，键盘重试后保留筛选', async
   })
   await page.goto('/search?keyword=stars&range=week')
   const retry = page.getByRole('button', { name: '重新搜索' })
-  await expect(retry).toBeVisible()
+  await expect(page.locator('.end')).toContainText('暂未找到相关资料')
+  await expect(retry).toHaveCount(0)
+  await expect(page.locator('.search-update')).toHaveCount(0)
   expect(calls).toContain('GET /config/public')
-  await expect(page.locator('.end')).toBeEmpty()
-  await retry.press('Enter')
+  expect(requests).toHaveLength(1)
+  await page.getByRole('combobox', { name: '搜索资料' }).press('Enter')
   await expect(page.locator('.end')).toContainText('没有找到相关资料')
   await expect(page.getByRole('button', { name: '清空筛选' })).toBeVisible()
   await expect(retry).toHaveCount(0)

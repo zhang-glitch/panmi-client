@@ -9,7 +9,7 @@ import SearchView from '@/views/portal/search/SearchView.vue'
 enableAutoUnmount(afterEach)
 afterEach(() => localStorage.clear())
 
-test('部分来源超时且暂无结果时，保留重试，完整返回后才显示空状态', async () => {
+test('部分来源超时且暂无结果时，显示空状态和清空筛选，不提示重搜', async () => {
   const fetchMock = vi.fn<typeof fetch>()
     .mockResolvedValueOnce(Response.json({ items: [], partial: true }))
     .mockResolvedValueOnce(Response.json({ items: [], partial: false }))
@@ -24,8 +24,11 @@ test('部分来源超时且暂无结果时，保留重试，完整返回后才�
     { global: { plugins: [createPinia(), router] } },
   )
   await flushPromises()
-  expect(view.get('.end').text()).toBe('')
-  await view.get('.search-update button').trigger('click')
+  expect(view.get('.end').text()).toContain('暂未找到相关资料')
+  expect(view.find('.search-update').exists()).toBe(false)
+  expect(view.get('.end button').text()).toBe('清空筛选')
+  expect(fetchMock).toHaveBeenCalledTimes(1)
+  await view.get('form.query').trigger('submit')
   await flushPromises()
   expect(view.find('.search-update').exists()).toBe(false)
   expect(view.get('.end').text()).toContain('没有找到相关资料')
@@ -87,7 +90,7 @@ test('先提示后切换，过期时原列表仍能翻页，确认成功后从�
   vi.stubGlobal('scrollTo', scrollTo)
   vi.stubGlobal('IntersectionObserver', undefined)
   const partial = {
-    items: [{ id: '1', title: '上册' }],
+    items: [{ id: '1', title: '上册', type: 'drive' }],
     partial: true,
     nextCursor: 'old',
     supplement: 'ticket',
@@ -98,10 +101,10 @@ test('先提示后切换，过期时原列表仍能翻页，确认成功后从�
     partial,
     updated,
     null,
-    { items: [{ id: '2', title: '下册' }] },
+    { items: [{ id: '2', title: '下册', type: 'drive' }] },
     partial,
     updated,
-    { items: [{ id: '3', title: '新版' }] },
+    { items: [{ id: '3', title: '新版', type: 'drive' }] },
   ]) {
     fetchMock.mockResolvedValueOnce(Response.json(body, { status: body ? 200 : 400 }))
   }
@@ -110,7 +113,8 @@ test('先提示后切换，过期时原列表仍能翻页，确认成功后从�
     history: createMemoryHistory(),
     routes: [{ path: '/search', name: 'search', component: SearchView }],
   })
-  await router.push('/search?keyword=test')
+  const path = '/search?keyword=test&range=all&sort=latest'
+  await router.push(path)
   const view = mount(
     { render: () => h(KeepAlive, () => h(SearchView)) },
     { global: { plugins: [createPinia(), router] } },
@@ -127,12 +131,14 @@ test('先提示后切换，过期时原列表仍能翻页，确认成功后从�
   await click('.end')
   expect(view.findAll('.result')).toHaveLength(2)
   expect(String(fetchMock.mock.calls[3][0])).toContain('cursor=old')
-  await click('.search-update')
+  expect(view.find('.search-update button').exists()).toBe(false)
+  await view.get('form.query').trigger('submit')
+  await flushPromises()
   await click('.search-update')
   expect(view.get('.result h3').text()).toBe('新版')
   expect(scrollTo).toHaveBeenCalledWith(0, 0)
   expect(view.find('.search-update').exists()).toBe(false)
-  expect(router.currentRoute.value.fullPath).toBe('/search?keyword=test')
+  expect(router.currentRoute.value.fullPath).toBe(path)
 })
 
 test('离开缓存页面后，首搜迟到也不启动补搜', async () => {

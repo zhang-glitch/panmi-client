@@ -73,18 +73,15 @@ watch(() => [route.fullPath, session.user?.id], sync, { flush: 'post' })
       <SearchBox :key="lastKey" :keyword="query.keyword" @search="navigate({ keyword: $event })" />
     </div>
     <SearchFilters :query="query" @change="navigate" />
-    <div class="search-update" role="status" v-if="partial">
+    <!-- 单源失败不打断浏览。仅在实际补搜或用户查看更新时显示进度和反馈。 -->
+    <div class="search-update" role="status" v-if="partial && (added || checking || notice)">
       <template v-if="added">
         <span>找到 {{ added }} 条新结果</span>
         <button class="link" :disabled="loading || applying" @click="apply">
           {{ applying ? '更新中…' : '查看更新' }}
         </button>
       </template>
-      <span v-else-if="checking">部分来源暂未返回，正在补搜…</span>
-      <template v-else>
-        <span>{{ notice || '部分来源暂未返回，可稍后重试' }}</span>
-        <button class="link" @click="load(true)">重新搜索</button>
-      </template>
+      <span v-else>{{ checking ? '正在补搜…' : notice }}</span>
     </div>
     <section id="resultArea" aria-label="搜索结果">
       <SearchResultItem
@@ -106,11 +103,11 @@ watch(() => [route.fullPath, session.user?.id], sync, { flush: 'post' })
         <button class="link" @click="load(!cursor)">重试</button>
       </template>
       <button v-else-if="cursor" ref="sentinel" @click="load()">加载更多</button>
-      <!-- 来源尚未全部返回时，空列表只显示上方的重试或更新提示。 -->
-      <template v-else-if="!partial || rows.length">
-        {{ rows.length ? '没有更多了' : '没有找到相关资料，试试其他关键词或筛选条件' }}
+      <template v-else-if="rows.length">没有更多了</template>
+      <template v-else-if="!checking && !added">
+        {{ partial ? '暂未找到相关资料' : '没有找到相关资料' }}，试试其他关键词或筛选条件
         <button
-          v-if="!rows.length && (query.type.length || query.range !== 'all' || query.sort !== 'latest')"
+          v-if="query.type.length || query.range !== 'all' || query.sort !== 'latest'"
           class="link"
           @click="navigate({ type: [], range: 'all', sort: 'latest' })"
         >
