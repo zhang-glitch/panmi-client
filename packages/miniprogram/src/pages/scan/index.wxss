@@ -88,6 +88,12 @@ page {
   background: #306eaf;
   color: white;
 }
+.back {
+  margin: 56rpx auto;
+  padding: 18rpx;
+  color: #175ed5;
+  font-size: 30rpx;
+}
 .cancel {
   margin-top: 20rpx;
   color: #536984;

@@ -17,6 +17,8 @@
   "scripts": {
     "dev": "npm run dev -w @panmi/web",
     "dev:web": "npm run dev -w @panmi/web",
+    "dev:web:wechat": "npm run dev -w @panmi/web -- --mode wechat",
+    "dev:mini:wechat": "npm run dev -w @panmi/miniprogram -- --lan --wechat",
     "dev:mini:lan": "npm run dev:lan -w @panmi/miniprogram",
     "dev:mini": "npm run dev -w @panmi/miniprogram",
     "check": "npm run typecheck && npm run test:coverage",

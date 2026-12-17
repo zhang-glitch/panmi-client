@@ -9,4 +9,5 @@
     <button class="cancel" bindtap="cancel">取消</button>
   </block>
   <button wx:if="{{busy}}" class="primary" disabled loading>正在提交</button>
+  <navigator wx:if="{{!actionable && !busy}}" open-type="switchTab" url="/basic/search/index" class="back">进入搜索</navigator>
 </view>

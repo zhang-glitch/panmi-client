@@ -8,7 +8,7 @@ import {
   type Config,
   type Page,
 } from '@panmi/shared'
-import { apiBase, local } from '../config'
+import { apiBase, local, preview } from '../config'
 import { login } from '../api/scan'
 export { ApiError }
 export type Filter = { types: string[]; range: string; sort: string }
@@ -43,7 +43,8 @@ export function returnTo(id: string) {
 const send = client(async (path, opts) => {
   if (!apiBase) throw new Error(unavailable)
   const header = { ...opts.headers }
-  if (local?.pair) header['X-Panmi-Pair'] = local.pair
+  const pair = preview?.pair || local?.pair
+  if (pair) header['X-Panmi-Pair'] = pair
   if (token) header.Authorization = 'Bearer ' + token
   return new Promise<{ status: number; data: unknown }>((resolve, reject) => {
     wx.request({

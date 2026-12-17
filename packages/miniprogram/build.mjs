@@ -3,14 +3,15 @@ import { dirname, join, relative } from 'node:path'
 import ts from 'typescript'
 
 // 本机 HTTP 与临时配对仅允许在开发监听模式使用。
-const appid = process.env.WX_APP_ID?.trim()
+let appid = process.env.WX_APP_ID?.trim()
 let base = process.env.WX_API_BASE?.trim().replace(/\/+$/, '')
 const dev = process.argv.includes('--dev')
 const lan = dev && process.argv.includes('--lan')
-const mock = dev && (lan || !base || base === 'http://127.0.0.1:3300/api')
+const wechat = lan && process.argv.includes('--wechat')
+const mock = dev && !wechat && (lan || !base || base === 'http://127.0.0.1:3300/api')
 let pair = ''
 if (appid && !/^wx[a-zA-Z0-9]{16}$/.test(appid)) throw Error('请核对 WX_APP_ID')
-if (mock) {
+if (mock || wechat) {
   base = 'http://127.0.0.1:3300/api'
   if (lan) {
     try {
@@ -18,11 +19,15 @@ if (mock) {
       if (!/^http:\/\/(10\.\d+|192\.168|172\.(1[6-9]|2\d|3[01]))\.\d+\.\d+:3301\/api$/.test(link.base) ||
           new URL(link.base).href !== link.base || !/^[a-f0-9]{64}$/.test(link.token) ||
           !Number.isSafeInteger(link.pid) || link.pid <= 0) throw Error()
+      if (wechat) {
+        if (!/^wx[a-zA-Z0-9]{16}$/.test(link.appId ?? '')) throw Error()
+        appid = link.appId
+      } else if (link.appId) throw Error()
       process.kill(link.pid, 0)
       base = link.base
       pair = link.token
     } catch {
-      throw Error('请先在同级 panmi-server 运行 npm run dev:api:lan，保持窗口打开')
+      throw Error('请先在同级 panmi-server 运行 npm run dev:api:' + (wechat ? 'wechat' : 'lan') + '，保持窗口打开')
     }
   }
 } else if (Boolean(appid) !== Boolean(base)) throw Error('请同时设置 WX_APP_ID 和 WX_API_BASE')
@@ -63,6 +68,7 @@ for (const path of sources) {
   const source =
     path === 'config.ts'
       ? 'export const apiBase=' + JSON.stringify(base || '') + '; export const local=' + JSON.stringify(local)
+        + '; export const preview=' + JSON.stringify(wechat ? { pair } : null)
       : readFileSync(input, 'utf8')
   const { outputText, diagnostics } = ts.transpileModule(source, {
     fileName: path,
@@ -88,7 +94,7 @@ files.set(
       appid: appid || 'touristappid',
       compileType: 'miniprogram',
       miniprogramRoot: 'miniprogram/',
-      setting: { urlCheck: !mock, es6: true, compileHotReLoad: true },
+      setting: { urlCheck: !mock && !wechat, es6: true, compileHotReLoad: true },
     },
     null,
     2,
@@ -115,5 +121,5 @@ if (existsSync(manifest)) {
 const record = JSON.stringify(generated)
 if (!existsSync(manifest) || readFileSync(manifest, 'utf8') !== record) writeFileSync(manifest, record)
 console.log(
-  mock ? '已生成小程序模拟登录包 · ' + base : base ? '已生成盘觅小程序' : '已生成离线预览，微信登录未配置',
+  wechat ? '已生成微信真机联调包 · ' + base : mock ? '已生成小程序模拟登录包 · ' + base : base ? '已生成盘觅小程序' : '已生成离线预览，微信登录未配置',
 )

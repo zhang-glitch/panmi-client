@@ -288,7 +288,9 @@ Vue Router 使用 history 模式时，服务端需配置 fallback：`try_files $
 
 本机开发默认模拟登录。Web 从「登录」或「切换身份」选择测试账号，小程序在「我的」中选择。模拟器用 `dev:mini` 访问 http://127.0.0.1:3300/api。真机用 `dev:mini:lan`，自动读取相邻服务端的临时配对文件，预览时按需设置 `WX_APP_ID`，仅在可信内网使用。服务端整次重启后重新预览，禁止分享开发包。
 
-真实微信联调需要 Web 设置 `VITE_AUTH_MODE=wechat`，小程序在运行 `dev:mini` 的终端中同时设置 `WX_APP_ID` 和 `WX_API_BASE`。后者是已配置微信 request 合法域名的 HTTPS 接口地址，路径以 `/api` 结束。发布构建 `build:mini` 也需要这两个变量。构建时都留空会生成游客预览包，禁止提交登录。只设置一项、使用 HTTP 或在地址内填写凭据会使发布构建失败。
+本机微信真机预览先按服务端说明填写后端 .env，启动 dev:api:wechat 和 dev:search:wechat。客户端分别运行 `npm run dev:web:wechat`、`npm run dev:mini:wechat`，预览后在「我的 → 扫码登录网页版」扫码。仅限可信网络，不要分享配对包。
+
+已有 HTTPS 微信后端联调需要 Web 设置 `VITE_AUTH_MODE=wechat`，小程序在运行 `dev:mini` 的终端中同时设置 `WX_APP_ID` 和 `WX_API_BASE`。后者是已配置微信 request 合法域名的 HTTPS 接口地址，路径以 `/api` 结束。发布构建 `build:mini` 也需要这两个变量。构建时都留空会生成游客预览包，禁止提交登录。只设置一项、使用 HTTP 或在地址内填写凭据会使发布构建失败。
 
 扫码进入 `pages/scan/index` 后须手动确认或取消。浏览器轮询中断时会查询当前身份，无法恢复时可手动换码。登录成功后仍须本人确认解锁。小程序只接收临时场景号，AppSecret 仅配置在服务端。
 

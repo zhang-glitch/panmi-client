@@ -6,4 +6,5 @@ export const local: {
   switchLabel: string
   accounts: { account: string; label: string }[]
 } | null = null
+export const preview: { pair: string } | null = null
 export const apiBase: string = ''

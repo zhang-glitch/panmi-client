@@ -22,22 +22,25 @@ it.each(['confirm', 'cancel'] as const)(
   '原生页面手动 %s，互斥提交，失败后重新换取 code',
   async (action) => {
     vi.resetModules()
-    vi.doMock('../src/config', () => ({ apiBase: 'https://example.test/api', local: null }))
+    vi.doMock('../src/config', () => ({ apiBase: 'https://example.test/api', local: null, preview: action === 'confirm' ? { pair: 'paired' } : null }))
     const app = vi.fn()
     const page = vi.fn()
     const request = vi.fn<typeof wx.request>(() => ({ abort: vi.fn() }))
     const authorize = vi.fn<typeof wx.login>()
     vi.stubGlobal('App', app)
     vi.stubGlobal('Page', page)
-    vi.stubGlobal('wx', { login: authorize, request })
+    const switchTab = vi.fn()
+    vi.stubGlobal('wx', { login: authorize, request, switchTab })
     await import('../src/app')
     await import('../src/pages/scan/index')
     expect(app).toHaveBeenCalledOnce()
     const instance = Object.assign(page.mock.calls[0][0], { setData: vi.fn() })
     instance.onLoad({})
+    expect(switchTab).toHaveBeenCalledWith({ url: '/basic/search/index' })
     expect(instance.setData).toHaveBeenLastCalledWith(view('invalid'))
     instance.onUnload()
     instance.onLoad({ scene })
+    expect(switchTab).toHaveBeenCalledOnce()
     expect(instance.setData).toHaveBeenLastCalledWith(view('pending'))
     expect(authorize).not.toHaveBeenCalled()
     for (const code of ['first', 'second']) {
@@ -50,6 +53,7 @@ it.each(['confirm', 'cancel'] as const)(
       expect(op).toMatchObject({
         url: 'https://example.test/api/auth/miniprogram',
         method: 'POST',
+        header: action === 'confirm' ? { 'X-Panmi-Pair': 'paired' } : {},
         data: { scene, code, action },
       })
       if (code === 'first') {

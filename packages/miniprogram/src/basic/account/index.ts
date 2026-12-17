@@ -1,7 +1,8 @@
+import { preview } from '../../config'
 import { initial, accountModel } from './model'
 import type { Input } from '../state'
 Page({
-  data: initial,
+  data: { ...initial, canScan: !!preview },
   model: undefined as ReturnType<typeof accountModel> | undefined,
   onLoad() {
     this.model = accountModel((value) => this.setData(value))
@@ -41,6 +42,17 @@ Page({
   },
   resume() {
     wx.navigateTo({ url: '/basic/detail/index?id=' + encodeURIComponent(this.model!.resume()) })
+  },
+  scan() {
+    // 开发者工具预览包直接识别同一小程序的登录码。仅接受固定页面和场景号。
+    wx.scanCode({
+      onlyFromCamera: true,
+      success({ path }) {
+        const match = /^\/?pages\/scan\/index\?scene=([a-f0-9]{32})$/.exec(path ?? '')
+        if (!match) return wx.showToast({ title: '请扫描盘觅网页登录码', icon: 'none' })
+        wx.navigateTo({ url: '/pages/scan/index?scene=' + match[1] })
+      },
+    })
   },
   about() {
     wx.navigateTo({ url: '/basic/about/index' })

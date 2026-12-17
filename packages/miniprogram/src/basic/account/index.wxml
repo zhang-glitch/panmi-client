@@ -11,6 +11,7 @@
   <view class="notice" wx:if="{{notice && !panel}}">{{notice}}</view>
   <view class="card list">
     <button class="between" wx:if="{{logged}}" bindtap="open" disabled="{{busy}}">兑换码<text>›</text></button>
+    <button class="between" wx:if="{{canScan}}" bindtap="scan">扫码登录网页版<text>›</text></button>
     <button class="between" bindtap="about">关于我们<text>›</text></button>
   </view>
   <button wx:if="{{resume}}" class="soft full" bindtap="resume" disabled="{{busy}}">返回资源详情</button>
