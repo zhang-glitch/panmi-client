@@ -1,6 +1,6 @@
 # 盘觅（PanMi）· 前端
 
-本仓库用于开发盘觅 Web 与微信小程序。Web 已实现门户导航、主题、搜索、资源详情、积分与个人中心五个页签。工具库已接入组合筛选、收藏和投稿，GitHub 榜支持双来源和个人海报，消息支持业务跳转和公开公告。管理专区已接入配置、榜单、用户、兑换码、工具审核、数据统计、举报处理与站点内容。门户支持配置反馈目标和多二维码入口。原生小程序提供扫码确认包与 V1.1 基础版，待真机联调。下文列出完整目标功能、目录与联调约定。
+本仓库用于开发盘觅 Web 与微信小程序。Web 已实现门户导航、主题、搜索、资源详情、积分与个人中心五个页签。工具库已接入组合筛选、收藏和投稿，GitHub 榜支持双来源和个人海报，消息支持业务跳转和公开公告。管理专区已接入配置、榜单、用户、兑换码、工具审核、数据统计、举报处理与站点内容。门户支持配置反馈目标和多二维码入口。原生小程序统一提供日常使用和 Web 扫码确认，待真机联调。下文列出完整目标功能、目录与联调约定。
 
 ## 开发从哪里开始
 
@@ -27,7 +27,7 @@
 - 消息面板：页顶红点、四类消息、逐条与全部已读、公开公告
 - 管理专区（`/admin/*`）复用门户导航与主题，管理员身份确认后才加载管理数据，接口权限由服务端校验
 - 主题三档（亮 / 暗 / 跟随系统），顶栏消息入口，移动端底栏
-- 微信小程序：首发仅扫码确认登录；搜索 / 我的 / 详情 / 关于我们属第二期（V1.1）
+- 微信小程序：一个 AppID，搜索 / 我的 / 详情 / 关于我们 / Web 扫码确认
 
 > 广告奖励与关注公众号奖励默认关闭，待流量主与运营素材就绪后再启用。原型中的积分、身份与数据均为演示值，不可作为服务默认值。
 
@@ -163,14 +163,15 @@ Vitest 收集 `tests/**/*.test.ts`，需要 DOM 的用例在首行指定 `// @vi
 
 ```bash
 npm ci                  # 安装 workspace 依赖
-npm run dev             # 启动 Web，开发代理 /api 到本地 NestJS
+npm run dev:web         # http://127.0.0.1:5173，等同 npm run dev，支持 Vite 热更新
+npm run dev:mini        # 模拟器直连本机 3300，微信开发者工具导入 packages/miniprogram/dist
+npm run dev:mini:lan    # 真机调试，先启动同级 panmi-server 的 dev:api:lan
 npm run typecheck
 npm test
 npm run build
 ```
 
 ```bash
-npm run build:mini:basic # V1.1 基础版，导入 packages/miniprogram/dist-basic
 npm run build:mini      # 构建小程序，使用微信开发者工具导入 packages/miniprogram/dist
 ```
 
@@ -255,7 +256,7 @@ Vue Router 使用 history 模式时，服务端需配置 fallback：`try_files $
 
 ### 管理接口（需 `role=admin`，服务端强校验）
 
-`GET/PUT /api/admin/config/:key`（带 `If-Match` / `ETag`）、`GET /api/admin/audit`、`GET/POST /api/admin/search-catalog`、`GET /api/admin/tools`、`PUT /api/admin/tools/:id/review`、`PUT /api/admin/tools/:id/visibility`、`GET /api/admin/reports`、`GET /api/admin/reports/:id`、`PUT /api/admin/reports/:id/resolve`、`GET/POST /api/admin/redeem-codes`、`PUT /api/admin/redeem-codes/:id/disable`、`GET /api/admin/redeem-codes/:id/records`、`GET /api/admin/users`、`POST /api/admin/users/:id/points`、`PUT /api/admin/users/:id/status`、`GET /api/admin/stats`、`GET/POST /api/admin/notices`、`PUT /api/admin/notices/:id`、`POST /api/admin/qr-images`。
+`GET/PUT /api/admin/config/:key`（带 `If-Match` / `ETag`）、`GET /api/admin/audit`、`GET/POST /api/admin/search-catalog`、`GET /api/admin/tools`、`PUT /api/admin/tools/:id/review`、`PUT /api/admin/tools/:id/visibility`、`GET /api/admin/reports`、`GET /api/admin/reports/:id`、`PUT /api/admin/reports/:id/resolve`、`GET/POST /api/admin/redeem-codes`、`PUT /api/admin/redeem-codes/:id/disable`、`GET /api/admin/redeem-codes/:id/records`、`GET /api/admin/users`、`POST /api/admin/users/:id/points`、`PUT /api/admin/users/:id/status`、`PUT /api/admin/users/:id/role`（仅超级管理员）、`GET /api/admin/stats`、`GET/POST /api/admin/notices`、`PUT /api/admin/notices/:id`、`POST /api/admin/qr-images`。
 
 - 榜单配置与工具分类共用 `tool_config` 和版本校验。`POST /api/admin/github/preview` 试查单个草稿，不发布。
 - `GET/PUT /api/admin/github/:id/content` 查询与修订仓库用途、屏蔽或恢复。每条记录独立校验 revision，写冲突时保留输入并比对最新内容。
@@ -277,11 +278,17 @@ Vue Router 使用 history 模式时，服务端需配置 fallback：`try_files $
 - 配置类保存走 `If-Match` / `ETag` 并发校验，`VERSION_CONFLICT` 时保留草稿并加载新版本比对。
 - 统一错误码见私有文档库 `contracts/error-codes.md`：如 `LOGIN_REQUIRED`（登录后恢复原操作）、`POINTS_INSUFFICIENT`（展示赚分入口）、`PRICE_CHANGED`（重新报价）、`USER_BANNED`（清会话回游客）、`RATE_LIMITED`（按 `Retry-After` 等待）。
 
+## 账号和权限
+
+登录后个人中心显示完整用户 ID。管理员与超级管理员都能进入管理专区。只有超级管理员能在用户管理中授予或撤销管理员权限。操作须核对用户 ID、填写原因并确认。角色变化后目标用户需重新登录，服务端统一校验权限。
+
 ## 小程序扫码登录
 
-基础版保留扫码确认页，底部仅「搜索」和「我的」。游客可搜索，用户确认解锁才扣分。小程序与 Web 共享同一账号的余额、签到、兑换次数和授权。小程序使用独立 Bearer 凭证，退出只注销当前会话，进程结束后需重新登录。扫码不会自动登录小程序。
+正常打开进入搜索页，扫码直达确认页，底部仅「搜索」和「我的」。游客可搜索，用户确认解锁才扣分。小程序与 Web 共享同一账号的余额、签到、兑换次数和授权。小程序使用独立 Bearer 凭证，退出只注销当前会话，进程结束后需重新登录。扫码不会自动登录小程序。
 
-在运行上述任一小程序构建命令的终端中同时设置 `WX_APP_ID` 和 `WX_API_BASE`。后者是已配置微信 request 合法域名的 HTTPS 接口地址，路径以 `/api` 结束。构建脚本直接读取进程环境。两者都留空会生成游客预览包，禁止提交登录。只设置一项、使用 HTTP 或在地址内填写凭据会使构建失败。
+本机开发默认模拟登录。Web 从「登录」或「切换身份」选择测试账号，小程序在「我的」中选择。模拟器用 `dev:mini` 访问 http://127.0.0.1:3300/api。真机用 `dev:mini:lan`，自动读取相邻服务端的临时配对文件，预览时按需设置 `WX_APP_ID`，仅在可信内网使用。服务端整次重启后重新预览，禁止分享开发包。
+
+真实微信联调需要 Web 设置 `VITE_AUTH_MODE=wechat`，小程序在运行 `dev:mini` 的终端中同时设置 `WX_APP_ID` 和 `WX_API_BASE`。后者是已配置微信 request 合法域名的 HTTPS 接口地址，路径以 `/api` 结束。发布构建 `build:mini` 也需要这两个变量。构建时都留空会生成游客预览包，禁止提交登录。只设置一项、使用 HTTP 或在地址内填写凭据会使发布构建失败。
 
 扫码进入 `pages/scan/index` 后须手动确认或取消。浏览器轮询中断时会查询当前身份，无法恢复时可手动换码。登录成功后仍须本人确认解锁。小程序只接收临时场景号，AppSecret 仅配置在服务端。
 

@@ -88,6 +88,7 @@ const row = (id: number): Resource => ({
   isUnlocked: false,
 })
 const host = {
+  showActionSheet: vi.fn<typeof wx.showActionSheet>(),
   login: vi.fn<typeof wx.login>(),
   request: vi.fn<typeof wx.request>(),
   navigateTo: vi.fn(),
@@ -111,7 +112,7 @@ let intercept: (op: Request) => boolean
 beforeEach(() => {
   vi.resetModules()
   vi.clearAllMocks()
-  vi.doMock('../src/config', () => ({ apiBase: base }))
+  vi.doMock('../src/config', () => ({ apiBase: base, local: null }))
   vi.stubGlobal('Page', registry)
   vi.stubGlobal('wx', host)
   config = cfg()
@@ -158,6 +159,37 @@ beforeEach(() => {
     }
     return { abort: vi.fn() }
   })
+})
+it('本地身份选择支持取消、独立凭证、局域网配对和换人清理', async () => {
+  const local = {
+    path: '/dev/mini/login', pair: 'pair', label: '模拟登录', switchLabel: '切换测试身份',
+    accounts: [{ account: 'user2', label: '读者' }, { account: 'admin', label: '管理员' }],
+  }
+  vi.doMock('../src/config', () => ({ apiBase: base, local }))
+  const page = await mount('account')
+  const api = await import('../src/basic/api')
+  host.showActionSheet.mockImplementationOnce(o => o.fail())
+  await page.login()
+  expect(api.active()).toBe(false)
+  expect(host.request).not.toHaveBeenCalled()
+  let count = 0
+  host.showActionSheet.mockImplementation(o => o.success({ tapIndex: count }))
+  intercept = op => {
+    if (!op.url.endsWith(local.path)) return false
+    ok(op, { sessionToken: 'token' + ++count })
+    return true
+  }
+  await page.login()
+  expect(page.data.switchLabel).toBe('切换测试身份')
+  expect(calls('/dev/mini/login')[0].data).toEqual({ account: 'user2' })
+  api.remember('x', true)
+  await page.login()
+  expect(calls('/dev/mini/login')[1]).toMatchObject({
+    data: { account: 'admin' }, header: { 'X-Panmi-Pair': 'pair', Authorization: 'Bearer token1' },
+  })
+  expect(calls('/me').pop()?.header?.Authorization).toBe('Bearer token2')
+  expect(api.granted('x')).toBe(false)
+  expect(host.login).not.toHaveBeenCalled()
 })
 it('游客热词、组合筛选草稿、换词重置、20 条续页和返回定位', async () => {
   const p = await mount('search')
@@ -361,7 +393,7 @@ it('第25项登录、签到、涨价、兑换、确认、复制及退出，拒�
 })
 
 it('未配置预览、微信取消、登录和获取报价断线均可重试', async () => {
-  vi.doMock('../src/config', () => ({ apiBase: '' }))
+  vi.doMock('../src/config', () => ({ apiBase: '', local: null }))
   const d = await mount('detail')
   await d.onShow()
   expect(d.data.error).toContain('离线')

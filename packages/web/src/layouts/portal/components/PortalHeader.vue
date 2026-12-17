@@ -64,6 +64,7 @@ watch([() => route.fullPath, () => session.user?.id], () => (panel.value = ''))
           <AppIcon :name="theme.mode" />
         </button>
         <button v-if="!session.user" class="login" @click="session.login = true">登录</button>
+        <button v-else-if="session.localLogin" class="login" @click="session.login = true">切换身份</button>
       </div>
     </div>
   </header>

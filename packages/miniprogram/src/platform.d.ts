@@ -4,6 +4,7 @@ declare function Page<T extends { data: object }>(
   options: T & ThisType<T & { setData(data: Partial<T['data']>): void }>,
 ): void
 declare const wx: {
+  showActionSheet(options: { itemList: string[]; success(res: { tapIndex: number }): void; fail(): void }): void
   navigateTo(options: { url: string }): void
   switchTab(options: { url: string }): void
   pageScrollTo(options: { scrollTop: number; duration: number }): void

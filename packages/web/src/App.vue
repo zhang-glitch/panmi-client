@@ -4,8 +4,13 @@ import { defineAsyncComponent } from 'vue'
 import { useSiteStore } from '@/stores/site'
 import { useSessionStore } from '@/stores/session'
 
-const LoginDialog = defineAsyncComponent(() => import('@/modules/auth/LoginDialog.vue'))
 const session = useSessionStore()
+// 构建时静态消除模拟登录模块，避免生成模拟接口和账号清单。
+const LoginDialog = defineAsyncComponent(() =>
+  import.meta.env.DEV && session.localLogin
+    ? import('@/modules/auth/DevLogin.vue')
+    : import('@/modules/auth/LoginDialog.vue'),
+)
 useSiteStore().load()
 const generation = useSessionLifecycle()
 </script>

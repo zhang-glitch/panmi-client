@@ -17,7 +17,7 @@
       <view class="between row">本次解锁<text>{{cost}} 积分</text></view>
       <view wx:if="{{logged}}" class="between row">当前余额<text>{{balance}} 积分</text></view>
       <view wx:if="{{notice}}" class="notice">{{notice}}</view>
-      <button class="primary full" wx:if="{{!logged}}" bindtap="login" loading="{{busy}}" disabled="{{busy}}">微信登录后查看</button>
+      <button class="primary full" wx:if="{{!logged}}" bindtap="login" loading="{{busy}}" disabled="{{busy}}">{{loginLabel}}后查看</button>
       <button class="primary full" wx:elif="{{balance < cost}}" bindtap="credits">去签到或兑换</button>
       <button class="primary full" wx:else bindtap="unlock" disabled="{{busy}}" loading="{{busy}}">{{cost?'确认消耗 '+cost+' 积分解锁':'免费解锁'}}</button>
       <view class="note">{{logged && balance < cost?'积分不足，获取积分后再回来确认':'同一资源只需解锁一次'}}</view>

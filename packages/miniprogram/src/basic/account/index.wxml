@@ -6,7 +6,8 @@
     <view>积分余额<view class="amount">{{balance}}</view></view>
     <button class="primary" bindtap="sign" disabled="{{busy || signedToday}}" loading="{{busy}}">{{signedToday?'今日已签到':'签到 +'+points}}</button>
   </view>
-  <button wx:else class="primary full" bindtap="login" disabled="{{busy}}" loading="{{busy}}">微信登录</button>
+  <button wx:else class="primary full" bindtap="login" disabled="{{busy}}" loading="{{busy}}">{{loginLabel}}</button>
+  <button wx:if="{{switchLabel && (logged || error)}}" class="soft full" bindtap="login" disabled="{{busy}}">{{switchLabel}}</button>
   <view class="notice" wx:if="{{notice && !panel}}">{{notice}}</view>
   <view class="card list">
     <button class="between" wx:if="{{logged}}" bindtap="open" disabled="{{busy}}">兑换码<text>›</text></button>

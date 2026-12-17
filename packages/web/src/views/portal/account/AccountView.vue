@@ -44,6 +44,7 @@ function submitted() {
   <div class="wrap account">
     <h1>个人中心</h1>
     <template v-if="session.user" :key="session.user.id">
+      <small>用户 ID · {{ session.user.id }}</small>
       <PointsCard
         @changed="active.key === 'transactions' && revision++"
         @submit-tool="submitting = true"

@@ -8,7 +8,7 @@ import {
   type Config,
   type Page,
 } from '@panmi/shared'
-import { apiBase } from '../config'
+import { apiBase, local } from '../config'
 import { login } from '../api/scan'
 export { ApiError }
 export type Filter = { types: string[]; range: string; sort: string }
@@ -43,6 +43,7 @@ export function returnTo(id: string) {
 const send = client(async (path, opts) => {
   if (!apiBase) throw new Error(unavailable)
   const header = { ...opts.headers }
+  if (local?.pair) header['X-Panmi-Pair'] = local.pair
   if (token) header.Authorization = 'Bearer ' + token
   return new Promise<{ status: number; data: unknown }>((resolve, reject) => {
     wx.request({
@@ -72,12 +73,24 @@ async function request<T>(path: string, opts?: Parameters<typeof send>[1]) {
     throw error
   }
 }
-export async function signInWechat(current: () => boolean) {
+export async function signIn(current: () => boolean) {
   if (!apiBase) throw new Error(unavailable)
   const start = generation
-  const code = await login()
-  if (!current() || start !== generation) return
-  const value = await request<MiniSession>(sessionPath, { method: 'POST', body: { code } })
+  // 模拟身份与微信登录共用会话边界。取消选择时保留当前账号。
+  const accounts = local?.accounts
+  const input = accounts
+    ? await new Promise<string>((resolve) => {
+        wx.showActionSheet({
+          itemList: accounts.map(item => item.label),
+          success: ({ tapIndex }) => resolve(accounts[tapIndex].account),
+          fail: () => resolve(''),
+        })
+      })
+    : await login()
+  if (!input || !current() || start !== generation) return
+  const value = await request<MiniSession>(local?.path ?? sessionPath, {
+    method: 'POST', body: local ? { account: input } : { code: input },
+  })
   if (current()) change(value.sessionToken)
 }
 export async function logout() {

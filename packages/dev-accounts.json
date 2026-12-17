@@ -1,0 +1,7 @@
+[
+  { "account": "superadmin", "label": "超级管理员" },
+  { "account": "admin", "label": "管理员" },
+  { "account": "user0", "label": "普通用户 · 初始 0 分" },
+  { "account": "user2", "label": "普通用户 · 初始 2 分" },
+  { "account": "banned", "label": "已封禁用户" }
+]

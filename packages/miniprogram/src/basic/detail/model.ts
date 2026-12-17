@@ -1,7 +1,9 @@
 import * as api from '../api'
 import { attempt, copy, message, present, type Render } from '../state'
 import type { ResourceLink } from '@panmi/shared'
+import { local } from '../../config'
 export const initial = {
+  loginLabel: local?.label ?? '微信登录',
   item: null as ReturnType<typeof present> | null,
   link: null as ResourceLink | null,
   cost: 0,
@@ -60,7 +62,7 @@ export function detailModel(id: string, render: Render<typeof initial>) {
       const step = ++serial
       paint({ busy: true, notice: '' })
       try {
-        await api.signInWechat(() => step === serial)
+        await api.signIn(() => step === serial)
         if (step === serial) await read()
       } catch (error) {
         if (step === serial) paint({ busy: false, notice: message(error) })

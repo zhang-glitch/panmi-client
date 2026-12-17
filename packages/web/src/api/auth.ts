@@ -4,7 +4,7 @@ import { request } from './http'
 export interface User {
   id: string
   nickname: string
-  role: 'admin' | 'user'
+  role: 'admin' | 'user' | 'super_admin'
 }
 
 export const getCurrentUser = (signal?: AbortSignal) => request<User>('/me', { signal })

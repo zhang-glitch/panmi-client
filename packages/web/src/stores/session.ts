@@ -1,11 +1,13 @@
 import { ApiError } from '@panmi/shared'
 import { defineStore } from 'pinia'
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { getCurrentUser, logout, type User } from '@/api/auth'
 
 export const useSessionStore = defineStore('session', () => {
   const user = ref<User>()
+  const isAdmin = computed(() => user.value?.role === 'admin' || user.value?.role === 'super_admin')
   const login = ref(false)
+  const localLogin = import.meta.env.MODE === 'development' && import.meta.env.VITE_AUTH_MODE !== 'wechat'
   const lastAdmin = ref('/admin')
   // 个人中心写操作完成时通知常驻页头重新读取未读数。
   const inboxRevision = ref(0)
@@ -49,5 +51,5 @@ export const useSessionStore = defineStore('session', () => {
   function requireLogin() {
     expire(true)
   }
-  return { lastAdmin, user, login, inboxRevision, unlocked, identify, expire, signOut, requireLogin }
+  return { lastAdmin, isAdmin, localLogin, user, login, inboxRevision, unlocked, identify, expire, signOut, requireLogin }
 })

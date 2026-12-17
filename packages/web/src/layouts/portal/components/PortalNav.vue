@@ -19,7 +19,7 @@ const links = computed(() => [
     ? [{ url: '/github', icon: 'github', label: 'GitHub 榜' }]
     : []),
   { url: '/points', icon: 'user', label: '个人中心' },
-  ...(session.user?.role === 'admin' ? [{ url: session.lastAdmin, icon: 'admin', label: '管理' }] : []),
+  ...(session.isAdmin ? [{ url: session.lastAdmin, icon: 'admin', label: '管理' }] : []),
 ])
 const active = computed(() =>
   route.matched.some((r) => r.name === 'admin')

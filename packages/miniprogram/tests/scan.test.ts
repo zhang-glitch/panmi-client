@@ -22,7 +22,7 @@ it.each(['confirm', 'cancel'] as const)(
   '原生页面手动 %s，互斥提交，失败后重新换取 code',
   async (action) => {
     vi.resetModules()
-    vi.doMock('../src/config', () => ({ apiBase: 'https://example.test/api' }))
+    vi.doMock('../src/config', () => ({ apiBase: 'https://example.test/api', local: null }))
     const app = vi.fn()
     const page = vi.fn()
     const request = vi.fn<typeof wx.request>(() => ({ abort: vi.fn() }))

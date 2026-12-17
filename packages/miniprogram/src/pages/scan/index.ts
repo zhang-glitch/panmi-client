@@ -1,12 +1,12 @@
 import { scanFlow } from '../../scan/flow'
 import { view } from '../../scan/state'
-import { apiBase } from '../../config'
+import { apiBase, local } from '../../config'
 import * as api from '../../api/scan'
 Page({
   data: view('invalid'),
   flow: undefined as ReturnType<typeof scanFlow> | undefined,
   onLoad(options: { scene?: string }) {
-    this.flow = scanFlow(options.scene, !!apiBase, api, (data) => this.setData(data))
+    this.flow = scanFlow(options.scene, !!apiBase && !local, api, (data) => this.setData(data))
   },
   confirm() {
     return this.flow!.decide('confirm')

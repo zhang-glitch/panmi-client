@@ -5,6 +5,36 @@ import { setupWeb } from '../setup'
 import { adminPage, response } from '../mocks/admin'
 import { gift } from '../fixtures/admin'
 setupWeb()
+test('只有超级管理员可授予或撤销正常账号权限，提交前核对 ID 和原因', async () => {
+  let role = 'user'
+  const { view, session, buttons, click, fill, writes } = await adminPage('users', (call) => {
+    if (call.method === 'PUT') {
+      role = call.body.role
+      return response({})
+    }
+    if (call.path.includes('/users')) return response({ items: [
+      { id: 'root', nickname: '站长', status: 'active', role: 'super_admin', balance: 0 },
+      { id: 'blocked', nickname: '受限', status: 'banned', role: 'user', balance: 0 },
+      { id: 'uid', nickname: '成员', status: 'active', role, balance: 0 },
+    ] })
+  })
+  expect(buttons('授予管理员')).toHaveLength(0)
+  session.user!.role = 'super_admin'
+  await flushPromises()
+  for (const [label, expected] of [['授予管理员', 'admin'], ['撤销管理员', 'user']]) {
+    expect(buttons(label)).toHaveLength(1)
+    await click(label)
+    expect(view.get('dialog').text()).toContain('用户 ID · uid')
+    expect(view.get('dialog .primary').attributes('disabled')).toBeDefined()
+    await fill('textarea', '  交接  ')
+    await view.get('dialog form').trigger('submit')
+    await flushPromises()
+    expect(writes().at(-1)).toMatchObject({
+      path: '/admin/users/uid/role', method: 'PUT', body: { role: expected, reason: '交接' },
+    })
+    expect(view.text()).toContain('需重新登录')
+  }
+})
 test('同一原因和金额的调分重试带原键，改金额与身份动作分别处理', async () => {
   let attempts = 0
   const { click, view, fill, writes, confirm, calls } = await adminPage('users', (call) => {

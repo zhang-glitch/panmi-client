@@ -1,12 +1,32 @@
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, copyFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync, unlinkSync } from 'node:fs'
+import { dirname, join, relative } from 'node:path'
 import ts from 'typescript'
 
-// 只写入公开 AppID 和 HTTPS API 地址。未配置时生成可导入的离线预览，绝不生成假登录结果。
+// 本机 HTTP 与临时配对仅允许在开发监听模式使用。
 const appid = process.env.WX_APP_ID?.trim()
-const base = process.env.WX_API_BASE?.trim().replace(/\/+$/, '')
-if (Boolean(appid) !== Boolean(base)) throw Error('请同时设置 WX_APP_ID 和 WX_API_BASE')
-if (base) {
+let base = process.env.WX_API_BASE?.trim().replace(/\/+$/, '')
+const dev = process.argv.includes('--dev')
+const lan = dev && process.argv.includes('--lan')
+const mock = dev && (lan || !base || base === 'http://127.0.0.1:3300/api')
+let pair = ''
+if (appid && !/^wx[a-zA-Z0-9]{16}$/.test(appid)) throw Error('请核对 WX_APP_ID')
+if (mock) {
+  base = 'http://127.0.0.1:3300/api'
+  if (lan) {
+    try {
+      const link = JSON.parse(readFileSync('../../../panmi-server/.panmi-dev/mini-lan.json', 'utf8'))
+      if (!/^http:\/\/(10\.\d+|192\.168|172\.(1[6-9]|2\d|3[01]))\.\d+\.\d+:3301\/api$/.test(link.base) ||
+          new URL(link.base).href !== link.base || !/^[a-f0-9]{64}$/.test(link.token) ||
+          !Number.isSafeInteger(link.pid) || link.pid <= 0) throw Error()
+      process.kill(link.pid, 0)
+      base = link.base
+      pair = link.token
+    } catch {
+      throw Error('请先在同级 panmi-server 运行 npm run dev:api:lan，保持窗口打开')
+    }
+  }
+} else if (Boolean(appid) !== Boolean(base)) throw Error('请同时设置 WX_APP_ID 和 WX_API_BASE')
+else if (base) {
   const url = new URL(base)
   if (
     url.protocol !== 'https:' ||
@@ -17,43 +37,50 @@ if (base) {
     !url.pathname.endsWith('/api')
   )
     throw Error('WX_API_BASE 需为以 /api 结尾的 HTTPS 地址')
-  if (!/^wx[a-zA-Z0-9]{16}$/.test(appid)) throw Error('请核对 WX_APP_ID')
 }
-const basic = process.argv.includes('--basic')
-const dist = basic ? 'dist-basic' : 'dist'
+const local = mock ? {
+  pair, path: '/dev/mini/login', label: '模拟登录', switchLabel: '切换测试身份',
+  accounts: JSON.parse(readFileSync('../dev-accounts.json', 'utf8')),
+} : null
+const dist = 'dist'
 const root = join(dist, 'miniprogram')
 mkdirSync(root, { recursive: true })
-// 扫码包不携带基础版页面。微信宿主不能解析工作区包名，只转译 shared 的无依赖请求模块。
+// 保存时只写变更文件，避免开发者工具因工程配置重复写入而整包重载。
+const files = new Map()
+// 微信宿主不能解析工作区包名，只转译 shared 的无依赖请求模块。
 const sources = readdirSync('src', { recursive: true }).map((path) => path.replaceAll('\\', '/'))
-if (basic) sources.push('../shared/src/api/client.ts')
+sources.push('../shared/src/api/client.ts')
 for (const path of sources) {
-  if (!basic && path.startsWith('basic/')) continue
-  if (basic && path === 'app.json') continue
   if (path.endsWith('.d.ts') || !/\.(ts|wxml|wxss|json)$/.test(path)) continue
   const shared = path === '../shared/src/api/client.ts'
   const input = shared ? path : join('src', path)
-  const target = shared ? 'basic/client.ts' : path.replace(/^basic\/app\./, 'app.')
+  const target = shared ? 'basic/client.ts' : path
   const output = join(root, target.replace(/\.ts$/, '.js'))
-  mkdirSync(dirname(output), { recursive: true })
   if (!path.endsWith('.ts')) {
-    copyFileSync(input, output)
+    files.set(output, readFileSync(input, 'utf8'))
     continue
   }
   const source =
     path === 'config.ts'
-      ? 'export const apiBase=' + JSON.stringify(base || '')
+      ? 'export const apiBase=' + JSON.stringify(base || '') + '; export const local=' + JSON.stringify(local)
       : readFileSync(input, 'utf8')
-  const { outputText } = ts.transpileModule(source, {
+  const { outputText, diagnostics } = ts.transpileModule(source, {
+    fileName: path,
+    reportDiagnostics: true,
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2019 },
   })
+  if (diagnostics?.length) {
+    throw Error(path + ': ' + ts.flattenDiagnosticMessageText(diagnostics[0].messageText, '\n'))
+  }
   const js =
     path === 'basic/api.ts'
       ? outputText.replaceAll('require("@panmi/shared")', 'require("./client")')
       : outputText
   if (js.includes('@panmi/shared')) throw Error('未解析的共享依赖 ' + path)
-  writeFileSync(output, js)
+  files.set(output, js)
 }
-writeFileSync(
+const generated = [...files.keys()].map(file => relative(root, file))
+files.set(
   join(dist, 'project.config.json'),
   JSON.stringify(
     {
@@ -61,12 +88,32 @@ writeFileSync(
       appid: appid || 'touristappid',
       compileType: 'miniprogram',
       miniprogramRoot: 'miniprogram/',
-      setting: { urlCheck: true, es6: true },
+      setting: { urlCheck: !mock, es6: true, compileHotReLoad: true },
     },
     null,
     2,
   ),
 )
+for (const [file, content] of files) {
+  if (existsSync(file) && readFileSync(file, 'utf8') === content) continue
+  mkdirSync(dirname(file), { recursive: true })
+  writeFileSync(file, content)
+}
+// 仅清理本工具曾生成且源文件已移除的文件，保留开发者工具的私有设置。
+const manifest = join('node_modules', '.cache', 'panmi-generated.json')
+mkdirSync(dirname(manifest), { recursive: true })
+const legacy = join(dist, '.generated.json')
+if (existsSync(legacy) && !existsSync(manifest)) writeFileSync(manifest, readFileSync(legacy))
+if (existsSync(legacy)) unlinkSync(legacy)
+if (existsSync(manifest)) {
+  for (const name of JSON.parse(readFileSync(manifest, 'utf8'))) {
+    const file = join(root, name)
+    if (relative(root, file).startsWith('..') || files.has(file) || !/\.(js|json|wxml|wxss)$/.test(name)) continue
+    if (existsSync(file)) unlinkSync(file)
+  }
+}
+const record = JSON.stringify(generated)
+if (!existsSync(manifest) || readFileSync(manifest, 'utf8') !== record) writeFileSync(manifest, record)
 console.log(
-  base ? (basic ? '已生成小程序基础版' : '已生成微信扫码确认包') : '已生成离线预览，微信登录未配置',
+  mock ? '已生成小程序模拟登录包 · ' + base : base ? '已生成盘觅小程序' : '已生成离线预览，微信登录未配置',
 )

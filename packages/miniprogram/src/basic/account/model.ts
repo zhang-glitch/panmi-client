@@ -1,6 +1,9 @@
 import * as api from '../api'
 import { attempt, message, type Render } from '../state'
+import { local } from '../../config'
 export const initial = {
+  loginLabel: local?.label ?? '微信登录',
+  switchLabel: local?.switchLabel ?? '',
   nickname: '',
   logged: false,
   balance: 0,
@@ -52,7 +55,7 @@ export function accountModel(render: Render<typeof initial>) {
     paint({ busy: true, notice: '' })
     let notice = ''
     try {
-      if (kind === 'login') await api.signInWechat(() => step === serial)
+      if (kind === 'login') await api.signIn(() => step === serial)
       if (kind === 'logout') {
         claim.clear()
         sign.clear()

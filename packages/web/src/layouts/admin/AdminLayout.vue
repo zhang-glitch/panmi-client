@@ -8,7 +8,7 @@ const session = useSessionStore()
 <template>
   <PortalHeader />
   <main class="admin-shell">
-    <AdminWorkspace v-if="session.user?.role === 'admin'" :key="session.user.id" />
+    <AdminWorkspace v-if="session.user && session.isAdmin" :key="session.user.id" />
     <section v-else class="admin-sheet">
       <h1>管理专区</h1>
       <p v-if="session.user" role="alert">当前账号没有管理权限</p>

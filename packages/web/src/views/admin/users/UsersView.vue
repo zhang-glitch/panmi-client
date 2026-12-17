@@ -2,7 +2,12 @@
 import { useMembers } from './composables/useMembers'
 import PageStatus from '@/modules/admin/PageStatus.vue'
 import FormDialog from '@/modules/admin/FormDialog.vue'
+import { useSessionStore } from '@/stores/session'
+
+const session = useSessionStore()
+const roles = { user: '普通用户', admin: '管理员', super_admin: '超级管理员' }
 const {
+  changingRole,
   keyword,
   member,
   reason,
@@ -31,13 +36,20 @@ const { rows, loading, cursor, error: listError, next } = list
   <div v-for="row in rows" :key="row.id" class="admin-entry admin-row">
     <div class="grow">
       <strong>{{ row.nickname }}</strong>
-      · {{ row.status === 'active' ? '正常' : '已封禁' }}
+      · {{ roles[row.role] }} · {{ row.status === 'active' ? '正常' : '已封禁' }}
       <small>{{ row.id }}</small>
     </div>
     <strong>{{ row.balance }} 积分</strong>
     <button class="quiet" @click="open(row, '调整积分')">调整积分</button>
     <button
-      :disabled="row.role === 'admin'"
+      v-if="session.user?.role === 'super_admin' && row.role !== 'super_admin' && row.status === 'active'"
+      class="quiet"
+      @click="open(row, row.role === 'user' ? '授予管理员' : '撤销管理员')"
+    >
+      {{ row.role === 'user' ? '授予管理员' : '撤销管理员' }}
+    </button>
+    <button
+      :disabled="row.role === 'admin' || row.role === 'super_admin'"
       @click="open(row, row.status === 'active' ? '封禁' : '解封')"
     >
       {{ row.status === 'active' ? '封禁' : '解封' }}
@@ -60,9 +72,14 @@ const { rows, loading, cursor, error: listError, next } = list
           </label>
           <p>余额 {{ member.balance }} → {{ balance }}</p>
         </template>
+        <template v-if="changingRole">
+          <p>用户 ID · {{ member.id }}</p>
+          <p>{{ roles[member.role] }} → {{ member.role === 'user' ? '管理员' : '普通用户' }}</p>
+          <p>变更后，该用户的 Web 和小程序会话立即失效，需重新登录。</p>
+        </template>
         <label>
           操作原因
-          <textarea required v-model.trim="reason" />
+          <textarea required v-model.trim="reason" :maxlength="changingRole ? 200 : undefined" />
         </label>
         <p role="alert" v-if="error">{{ error }}</p>
         <button

@@ -3,7 +3,8 @@
   "name": "@panmi/miniprogram",
   "type": "module",
   "scripts": {
-    "build:basic": "tsc --noEmit && node build.mjs --basic",
+    "dev:lan": "node watch.mjs --lan",
+    "dev": "node watch.mjs",
     "build": "tsc --noEmit && node build.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
