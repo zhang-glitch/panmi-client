@@ -1,7 +1,7 @@
 .admin-shell {
   width: min(1080px, 92%);
   margin: 18px auto 0;
-  padding-bottom: 156px;
+  padding-bottom: 90px;
   color: var(--secondary);
   font-size: 14px;
   overflow-wrap: anywhere;
@@ -24,7 +24,7 @@
   flex-wrap: wrap;
 }
 .admin-heading {
-  margin-bottom: 22px;
+  margin-bottom: 10px;
 }
 .admin-heading .badge {
   margin-right: auto;
@@ -35,20 +35,19 @@
   font-size: 13px;
 }
 .admin-sheet,
-.admin-tabs,
 .admin-save {
   border: var(--edge);
   background: var(--surface);
   box-shadow: var(--soft);
-  border-radius: 22px;
+  border-radius: 14px;
 }
 .admin-tabs a {
   position: relative;
 }
 .dirty-dot {
   position: absolute;
-  right: 5px;
-  top: 4px;
+  right: 0;
+  top: 2px;
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -56,11 +55,13 @@
   box-shadow: 0 0 0 1px var(--surface);
 }
 .admin-tabs {
-  display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 5px;
-  padding: 6px;
-  margin-bottom: 22px;
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 14px;
 }
 .admin-tabs :is(a, button) {
   display: flex;
@@ -68,13 +69,15 @@
   justify-content: center;
   gap: 6px;
   font-weight: 500;
-  border-radius: 15px;
+  flex: 1 0 auto;
+  padding: 0 6px;
+  white-space: nowrap;
   min-height: 44px;
 }
 .admin-tabs :is(.router-link-active, .selected) {
-  background: var(--button);
-  color: white;
-  font-weight: 700;
+  box-shadow: inset 0 -2px var(--button);
+  color: var(--accent);
+  text-shadow: 0.025em 0 currentColor;
 }
 .admin-sheet {
   padding: 24px 30px;
@@ -281,15 +284,11 @@ body:has(.admin-dialog[open]) {
   .admin-tabs {
     margin-bottom: 14px;
   }
-  .admin-tabs,
   .admin-sheet,
   .admin-save {
     border-radius: 17px;
   }
-  .admin-tabs {
-    gap: 2px;
-    padding: 4px;
-  }
+
   .admin-sheet,
   .admin-dialog {
     padding: 15px 14px;
@@ -349,9 +348,6 @@ body:has(.admin-dialog[open]) {
   }
 }
 @media (max-width: 370px) {
-  .admin-tabs :is(a, button) {
-    font-size: 11px;
-  }
   .admin-sheet .chip {
     font-size: 12px;
     padding: 0 6px;
@@ -448,7 +444,7 @@ body:has(.admin-dialog[open]) {
 .admin-shell fieldset :is(input, textarea, button, [tabindex]) {
   scroll-margin-block: 85px 170px;
 }
-.admin-save .other-drafts {
+:is(.config-status, .admin-save) .other-drafts {
   display: inline-block;
   color: var(--accent);
   font-size: 13px;
@@ -473,5 +469,164 @@ body:has(.admin-dialog[open]) {
   .source-groups small {
     display: grid;
     gap: 2px;
+  }
+}
+
+.admin-nav {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  border-bottom: var(--edge);
+  margin-bottom: 16px;
+}
+.expand-tabs {
+  display: none;
+}
+.admin-tabs a:focus-visible {
+  outline-offset: -3px;
+}
+.config-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 10px;
+}
+.config-status .applied {
+  color: var(--accent);
+}
+.config-status .applied::before {
+  content: '✓ ';
+  font-weight: 700;
+}
+.config-status .grow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.config-status small {
+  margin-inline: 8px;
+}
+.admin-shell .admin-heading button {
+  min-height: 40px;
+}
+.admin-shell .pending-entry .link {
+  min-height: 36px;
+}
+.admin-shell .admin-dialog {
+  padding: 0 22px 18px;
+  scroll-padding-block: 80px 92px;
+  max-height: 90dvh;
+  overflow: auto;
+}
+.admin-dialog > .admin-row:first-child {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  padding: 12px 0;
+  background: var(--surface);
+  border-bottom: var(--edge);
+  flex-wrap: nowrap;
+}
+.admin-dialog > .admin-row:first-child h2 {
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+.admin-dialog > .admin-row:first-child button {
+  min-height: 40px;
+  padding: 0 6px;
+  color: var(--accent);
+}
+.admin-dialog form > fieldset > .dialog-actions {
+  position: sticky;
+  bottom: -18px;
+  z-index: 2;
+  background: var(--surface);
+  display: flex;
+  justify-content: flex-end;
+  border-top: var(--edge);
+  gap: 10px;
+  padding: 12px 0 18px;
+}
+.admin-dialog form > fieldset > .dialog-actions .primary {
+  min-width: 126px;
+}
+.admin-shell .admin-dialog label {
+  margin: 4px 0;
+}
+.admin-shell .admin-dialog button {
+  white-space: normal;
+}
+@media (max-width: 980px) {
+  .admin-shell {
+    margin-top: 6px;
+  }
+  .admin-heading .badge {
+    display: none;
+  }
+  .admin-shell .admin-heading {
+    margin-bottom: 2px;
+  }
+  .admin-heading h1 {
+    font-size: 21px;
+  }
+  .admin-tabs {
+    gap: 7px;
+  }
+  .admin-shell .admin-tabs a {
+    font-size: 14px;
+    min-height: 42px;
+    padding-inline: 5px;
+    flex: 0 0 auto;
+    flex-direction: row;
+    gap: 0;
+  }
+  .admin-tabs a svg {
+    display: none;
+  }
+  .admin-tabs.expanded {
+    flex-wrap: wrap;
+  }
+  .expand-tabs {
+    display: flex;
+    min-height: 42px;
+    gap: 3px;
+    font-size: 13px;
+    color: var(--accent);
+  }
+  .expand-tabs[aria-expanded='true'] svg {
+    transform: rotate(180deg);
+  }
+  .admin-nav {
+    margin-bottom: 12px;
+  }
+  .admin-shell .source-groups button {
+    border: 0;
+    padding: 6px 2px;
+    min-height: 56px;
+    border-radius: 10px;
+    background: var(--bg);
+  }
+  .admin-shell .source-groups button[aria-pressed='true'] {
+    background: var(--tint);
+    color: var(--accent);
+    box-shadow: none;
+  }
+  .admin-shell .source-groups small {
+    font-size: 0;
+    display: block;
+  }
+  .admin-shell .source-groups small span {
+    font-size: 12px;
+    display: block;
+  }
+  .admin-shell .admin-dialog {
+    padding: 0 15px calc(14px + env(safe-area-inset-bottom));
+  }
+  .admin-shell .admin-dialog form > fieldset > .dialog-actions {
+    bottom: calc(-14px - env(safe-area-inset-bottom));
+    padding-bottom: calc(14px + env(safe-area-inset-bottom));
   }
 }

@@ -12,7 +12,13 @@ const { draft, dirty, busy, error, stale, valid, label, submit } = useNoticeEdit
 )
 </script>
 <template>
-  <FormDialog :title="entry ? '编辑公告' : '新增公告'" :busy :dirty @close="emit('close')">
+  <FormDialog
+    v-slot="{ close: cancelDialog }"
+    :title="entry ? '编辑公告' : '新增公告'"
+    :busy
+    :dirty
+    @close="emit('close')"
+  >
     <form @submit.prevent="submit">
       <fieldset :disabled="busy || stale">
         <label>
@@ -36,7 +42,10 @@ const { draft, dirty, busy, error, stale, valid, label, submit } = useNoticeEdit
         </label>
         <p class="hint">公告单独保存，不会提交站点设置。</p>
         <p v-if="error" role="alert">{{ error }}</p>
-        <button class="primary" :disabled="!valid || !dirty">{{ label }}</button>
+        <div class="dialog-actions">
+          <button type="button" class="quiet" @click="cancelDialog">取消</button>
+          <button class="primary" :disabled="!valid || !dirty">{{ label }}</button>
+        </div>
       </fieldset>
     </form>
     <button v-if="stale" class="quiet" @click="emit('reload', '请核对最新公告')">

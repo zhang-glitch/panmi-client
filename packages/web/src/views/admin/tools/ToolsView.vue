@@ -2,15 +2,14 @@
 import AppInput from '@/components/AppInput.vue'
 import AppSwitch from '@/components/AppSwitch.vue'
 import { useConfirm } from '@/components/useConfirm'
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useSection } from '@/modules/admin/config/useDrafts'
 import ConfigPanel from '@/modules/admin/config/ConfigPanel.vue'
 import WordList from '@/modules/admin/config/WordList.vue'
 import OrderedList from '@/modules/admin/OrderedList.vue'
 const state = useSection('tools')
 const { value } = state
-const code = ref(''),
-  label = ref('')
+const { categoryCode: code, categoryName: label } = state
 const invalid = computed(() =>
   value.value?.suggestedTags.some((x) => x.length > 32) ? '建议标签最多 32 字' : '',
 )
@@ -77,13 +76,14 @@ const ask = useConfirm()
           </div>
         </template>
       </OrderedList>
-      <form class="admin-row" @submit.prevent="add">
+      <form class="admin-row pending-entry" @submit.prevent="add">
         <AppInput
           aria-label="分类标识"
           class="grow"
           required
           maxlength="32"
           pattern="[a-z0-9_\-]+"
+          validation-hint="请使用小写英文、数字、下划线或连字符"
           placeholder="分类标识（小写英文、数字、_ 或 -）"
           v-model.trim="code"
         />
@@ -99,6 +99,12 @@ const ask = useConfirm()
           :disabled="!code || !label || value.categories.some((x) => x.code === code)"
         >
           新增分类
+        </button>
+        <small role="alert" v-if="code && value.categories.some((x) => x.code === code)">
+          分类标识已存在
+        </small>
+        <button type="button" class="link" v-if="code || label" @click="code = label = ''">
+          清空输入
         </button>
       </form>
       <div class="admin-grid">

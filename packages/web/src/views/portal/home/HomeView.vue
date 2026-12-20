@@ -11,6 +11,7 @@ import { sky } from './orbit'
 const site = useSiteStore()
 const router = useRouter()
 const first = ref(!read('panmi-visited'))
+const expanded = ref(false)
 const words = useHotKeywords()
 function dismiss() {
   first.value = false
@@ -42,9 +43,22 @@ function navigate(keyword: string) {
       <h2>
         <AppIcon name="hot" />
         热词榜
+        <button
+          class="more-words"
+          v-if="words.length > 8"
+          :aria-expanded="expanded"
+          @click="expanded = !expanded"
+        >
+          {{ expanded ? '收起' : '全部热词' }}
+          <AppIcon name="down" :size="14" />
+        </button>
       </h2>
       <div class="words">
-        <button v-for="(word, i) in words" :key="word" @click="navigate(word)">
+        <button
+          v-for="(word, i) in expanded ? words : words.slice(0, 8)"
+          :key="word"
+          @click="navigate(word)"
+        >
           <em>{{ String(i + 1).padStart(2, '0') }}</em>
           {{ word }}
           <AppIcon name="jump" :size="15" />

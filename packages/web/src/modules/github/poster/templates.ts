@@ -26,3 +26,8 @@ export const scenes = {
   code: 'code',
   office: 'office',
 } as const
+
+export function sceneUrl(id: Scene) {
+  const file = ['grove', 'pier', 'observatory'].includes(id) ? id : 'scene-' + id
+  return '/ranking-art/github-' + file + '.png?v=20261215'
+}

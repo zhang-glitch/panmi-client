@@ -50,7 +50,7 @@ function submit() {
 }
 </script>
 <template>
-  <FormDialog title="创建兑换码" :busy :dirty @close="emit('close')">
+  <FormDialog v-slot="{ close: cancelDialog }" title="创建兑换码" :busy :dirty @close="emit('close')">
     <template v-if="receipt">
       <p>完整码仅此一次，请立即保存</p>
       <output>{{ receipt }}</output>
@@ -59,7 +59,13 @@ function submit() {
       <fieldset :disabled="busy">
         <label>
           码值（留空随机生成）
-          <AppInput v-model.trim="code" pattern="[A-Za-z0-9\-]+" maxlength="50" autocomplete="off" />
+          <AppInput
+            v-model.trim="code"
+            pattern="[A-Za-z0-9\-]+"
+            validation-hint="码值只能含英文、数字和连字符"
+            maxlength="50"
+            autocomplete="off"
+          />
         </label>
         <label>
           积分
@@ -93,7 +99,10 @@ function submit() {
           />
         </label>
         <p v-if="error" role="alert">{{ error }}</p>
-        <button class="primary">确认创建</button>
+        <div class="dialog-actions">
+          <button type="button" class="quiet" @click="cancelDialog">取消</button>
+          <button class="primary">确认创建</button>
+        </div>
       </fieldset>
     </form>
   </FormDialog>

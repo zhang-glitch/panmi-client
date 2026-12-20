@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useConfirm } from '@/components/useConfirm'
-import { watch, provide, ref, onScopeDispose } from 'vue'
+import { watch, provide, ref, onScopeDispose, nextTick, onMounted } from 'vue'
 import { useRoute, onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
 import { draftKey, createDrafts } from '@/modules/admin/config/useDrafts'
 import AppIcon from '@/components/AppIcon.vue'
@@ -28,6 +28,18 @@ watch(
   { immediate: true },
 )
 const audit = ref(false)
+const expanded = ref(false)
+const links = ref<HTMLElement>()
+async function showActive() {
+  expanded.value = false
+  await nextTick()
+  const el = links.value
+  const active = el?.querySelector<HTMLElement>('.selected,.router-link-active')
+  if (el && active && el.scrollWidth > el.clientWidth)
+    el.scrollLeft = active.offsetLeft - (el.clientWidth - active.offsetWidth) / 2
+}
+onMounted(showActive)
+watch(() => route.path, showActive)
 const workspace = createDrafts()
 provide(draftKey, workspace)
 const { changed, busy } = workspace
@@ -60,21 +72,33 @@ defineExpose({ canLeave })
       改动记录
     </button>
   </div>
-  <div class="admin-tabs" aria-label="管理栏目">
-    <template v-for="[path, label, icon] in tabs" :key="path">
-      <RouterLink
-        :to="'/admin/' + path"
-        :class="{
-          selected:
-            (path === 'tools' && ['/admin/rankings', '/admin/review'].includes(route.path)) ||
-            (path === 'stats' && route.path === '/admin/reports'),
-        }"
-      >
-        <AppIcon :name="icon" :size="17" />
-        {{ label }}
-        <i v-if="pending(path)" class="dirty-dot" role="img" aria-label="有未保存修改" />
-      </RouterLink>
-    </template>
+  <div class="admin-nav">
+    <div class="admin-tabs" :class="{ expanded }" ref="links" id="admin-links" aria-label="管理栏目">
+      <template v-for="[path, label, icon] in tabs" :key="path">
+        <RouterLink
+          :to="'/admin/' + path"
+          :class="{
+            selected:
+              (path === 'tools' && ['/admin/rankings', '/admin/review'].includes(route.path)) ||
+              (path === 'stats' && route.path === '/admin/reports'),
+          }"
+        >
+          <AppIcon :name="icon" :size="17" />
+          {{ label }}
+          <i v-if="pending(path)" class="dirty-dot" role="img" aria-label="有未保存修改" />
+        </RouterLink>
+      </template>
+    </div>
+    <button
+      type="button"
+      class="expand-tabs"
+      aria-controls="admin-links"
+      :aria-expanded="expanded"
+      @click="expanded = !expanded"
+    >
+      {{ expanded ? '收起' : '更多' }}
+      <AppIcon name="down" :size="14" />
+    </button>
   </div>
   <RouterLink v-if="route.path === '/admin/review'" class="admin-back" to="/admin/tools">
     <AppIcon name="back" :size="16" />

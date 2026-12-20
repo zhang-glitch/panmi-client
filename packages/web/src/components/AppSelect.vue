@@ -42,6 +42,7 @@ onMounted(() => {
     no-data-text="暂无选项"
     @change="emit('change', $event)"
   >
+    <template v-if="$slots.prefix" #prefix><slot name="prefix" /></template>
     <ElOption
       v-for="item in items"
       :key="String(item.value)"

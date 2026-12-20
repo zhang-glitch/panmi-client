@@ -9,6 +9,9 @@ import { setupWeb } from '../setup'
 import { config } from '../fixtures/portal'
 import { sheet } from '../fixtures/ranking'
 import { mockHttp } from '../mocks/http'
+vi.mock('@/modules/github/poster/renderer', () => ({
+  renderPoster: async () => document.createElement('canvas'),
+}))
 setupWeb()
 async function open(legacy = false) {
   const router = createRouter({
@@ -30,7 +33,7 @@ async function open(legacy = false) {
   }
   const http = mockHttp()
   http.reply({ ...sheet, stale: true })
-  const view = mount(GithubView, { global: { plugins: [router], stubs: { RankingPoster: true } } })
+  const view = mount(GithubView, { global: { plugins: [router] } })
   await flushPromises()
   return { view, router, ...http }
 }
@@ -51,8 +54,11 @@ test('榜单切换条件与视图同步地址，模板不请求数据，停用�
   expect(request(2).path).toContain('period=monthly')
   await view.findAll('.quiet')[0].trigger('click')
   await flushPromises()
-  expect(view.find('ranking-poster-stub').exists()).toBe(true)
+  expect(view.find('.poster canvas').exists()).toBe(true)
   await view.findAll('.quiet')[1].trigger('click')
+  await flushPromises()
+  expect(view.find('[aria-label=海报模板]').exists()).toBe(false)
+  await view.findAll('.quiet')[0].trigger('click')
   await flushPromises()
   vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
     throw Error()

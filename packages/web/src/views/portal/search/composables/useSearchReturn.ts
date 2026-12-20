@@ -37,7 +37,7 @@ export function useSearchReturn(results: ReturnType<typeof useSearchResults>) {
       window.scrollTo(0, anchor.top)
       button.focus({ preventScroll: true })
       const rect = button.getBoundingClientRect()
-      if (rect.top < 90 || rect.bottom > window.innerHeight - 80)
+      if (rect.top < 150 || rect.bottom > window.innerHeight - 80)
         button.scrollIntoView({ block: 'center' })
     }
     history.replaceState({ ...history.state, searchAnchor: null }, '')

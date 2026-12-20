@@ -24,6 +24,6 @@ const ask = useConfirm()
       </h2>
       <button type="button" :disabled="busy" aria-label="关闭" @click="close">关闭</button>
     </div>
-    <slot />
+    <slot :close="close" />
   </dialog>
 </template>

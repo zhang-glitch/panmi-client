@@ -13,7 +13,13 @@ const { busy, error, stale, reason, action, link, inspect, submit } = useResolut
 )
 </script>
 <template>
-  <FormDialog title="处理举报" :busy :dirty="!!reason || !!action" @close="emit('close')">
+  <FormDialog
+    v-slot="{ close: cancelDialog }"
+    title="处理举报"
+    :busy
+    :dirty="!!reason || !!action"
+    @close="emit('close')"
+  >
     <ReportSummary :report />
     <form @submit.prevent="submit">
       <fieldset :disabled="busy || stale">
@@ -45,9 +51,12 @@ const { busy, error, stale, reason, action, link, inspect, submit } = useResolut
           />
         </label>
         <p v-if="error" role="alert">{{ error }}</p>
-        <button class="primary" :disabled="!action || !reason">
-          {{ action ? '确认' + actions[action] : '确认处理' }}
-        </button>
+        <div class="dialog-actions">
+          <button type="button" class="quiet" @click="cancelDialog">取消</button>
+          <button class="primary" :disabled="!action || !reason">
+            {{ action ? '确认' + actions[action] : '确认处理' }}
+          </button>
+        </div>
       </fieldset>
     </form>
     <button v-if="stale" class="quiet" @click="emit('reload', '请核对最新举报状态')">

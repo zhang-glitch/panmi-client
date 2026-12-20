@@ -10,7 +10,7 @@ async function prepare(page: Page, role = 'admin') {
       ...searchConfig,
       channels: [
         ...searchConfig.channels,
-        ...Array.from({ length: 9 }, (_, i) => ({
+        ...Array.from({ length: 24 }, (_, i) => ({
           id: 'library_' + (i + 1),
           name: '学习资料频道 ' + (i + 1),
           enabled: false,
@@ -89,11 +89,12 @@ test('管理员从门户进入，跨页保存仅提交本页，键盘与序号�
   await page.getByLabel(/搜索窗口/).fill('3500')
   const save = page.getByRole('button', { name: '保存并生效' })
   await save.click()
-  await expect(save).toBeDisabled()
+  await expect(save).toHaveCount(0)
+  await expect(page.locator('.config-status .other-drafts')).toBeVisible()
   await page.getByRole('link', { name: '来源' }).click()
   await expect(page.getByText('有未保存修改')).toBeVisible()
   await save.click()
-  await expect(save).toBeDisabled()
+  await expect(save).toHaveCount(0)
   await expect.poll(() => writes.length).toBe(2)
   expect(writes[0].body.value.panTypes).toEqual(searchConfig.panTypes)
   expect(writes[1].body.value.panTypes[0].enabled).toBe(false)
@@ -130,4 +131,22 @@ test('草稿模板试查、未发布退出确认和一次性码值', async ({ pa
   expect(writes).toHaveLength(2)
   await expect(page.getByText('＋ 创建兑换码')).toBeFocused()
   expect(calls).toContain('GET /config/public')
+})
+
+test('管理页回到顶部不丢失输入', async ({ page }) => {
+  const writes = await prepare(page)
+  await page.goto('/admin/sources')
+  await page.getByRole('button', { name: /新增频道/ }).click()
+  await expect(page.locator('.source-pages')).toContainText('1 / 2 页')
+  const channel = page.getByLabel('频道标识', { exact: true })
+  await channel.fill('draft')
+  await channel.blur()
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  const up = page.getByRole('button', { name: '回到顶部' })
+  await expect(up).toBeVisible()
+  await up.click()
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+  await expect(up).toBeHidden()
+  await expect(channel).toHaveValue('draft')
+  expect(writes).toHaveLength(0)
 })

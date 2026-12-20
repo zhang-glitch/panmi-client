@@ -13,7 +13,8 @@ defineEmits<{ details: [title: boolean] }>()
       <h3>
         <button
           type="button"
-          class="result-title"
+          class="result-title detail"
+          :aria-label="'查看详情 · ' + resource.title"
           :data-resource="resource.id"
           @click="$emit('details', true)"
         >
@@ -29,10 +30,7 @@ defineEmits<{ details: [title: boolean] }>()
     </div>
     <div class="actions">
       <small v-if="unlocked">已解锁</small>
-      <button :data-resource="resource.id" class="detail" @click="$emit('details', false)">
-        查看详情
-        <AppIcon name="arrow" :size="16" />
-      </button>
+      <AppIcon name="arrow" :size="17" aria-hidden="true" />
     </div>
   </article>
 </template>

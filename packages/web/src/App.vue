@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BackToTop from './components/BackToTop.vue'
 import { useSessionLifecycle } from '@/modules/auth/useSessionLifecycle'
 import { defineAsyncComponent } from 'vue'
 import { useSiteStore } from '@/stores/site'
@@ -17,6 +18,7 @@ const generation = useSessionLifecycle()
 
 <template>
   <RouterView :key="generation" />
+  <BackToTop />
   <LoginDialog v-if="session.login" />
 </template>
 

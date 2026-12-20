@@ -1,6 +1,18 @@
 * {
   box-sizing: border-box;
 }
+/* 长短页来回切换时，为传统滚动条保留相同的布局宽度。 */
+html {
+  scrollbar-gutter: stable;
+}
+@supports not (scrollbar-gutter: stable) {
+  html {
+    overflow-y: scroll;
+  }
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+}
 body {
   margin: 0;
   background: var(--bg);
@@ -42,16 +54,12 @@ button {
   transition:
     color 0.16s,
     background-color 0.16s,
-    box-shadow 0.16s,
-    transform 0.16s;
+    box-shadow 0.16s;
 }
 button:hover,
 .link,
 a:hover {
   color: var(--accent);
-}
-button:active {
-  transform: translateY(1px);
 }
 button:disabled {
   opacity: 0.62;
@@ -65,12 +73,18 @@ textarea {
   min-width: 0;
   outline: 0;
 }
-:focus-visible {
-  outline: 3px solid var(--teal);
-  outline-offset: 3px;
+:focus-visible:not(input, textarea, select) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
-input:focus-visible {
-  outline: none;
+:is(.primary, .login, .go, [aria-pressed='true'].chip):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -5px;
+}
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid Highlight !important;
+  }
 }
 input::placeholder,
 textarea::placeholder {

@@ -16,40 +16,12 @@
   width: 32px;
   height: 32px;
 }
-.hot h2 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 18px;
-  font-weight: 700;
-}
-.hot h2 svg {
-  color: var(--accent);
-}
-.words button {
-  min-height: 47px;
-  gap: 15px;
-  font-size: 16px;
-}
-.words button em {
-  font: 600 italic 16px Georgia;
-  color: var(--muted);
-}
-.words button svg {
-  margin-left: auto;
-  color: var(--muted);
-  transition: transform 0.2s;
-}
-.words button:hover svg {
-  transform: translate(2px, -2px);
-  color: var(--accent);
-}
 :root .landing {
+  position: relative;
+  isolation: isolate;
   background:
-    radial-gradient(ellipse 48% 58% at 54% 41%, #effbff 5%, #d6effcaa 61%, transparent 100%),
-    radial-gradient(ellipse 55% 78% at 13% 100%, #95e6e4, transparent 88%),
-    radial-gradient(ellipse 66% 65% at 99% 20%, #a6c3fa, transparent 84%),
-    linear-gradient(135deg, #bad9f9, #f2f7ff 54%, #aecff8);
+    radial-gradient(85% 57% at 92% -20%, #dbf6ff, transparent),
+    linear-gradient(173deg, #f5f9ff 5%, #fff 64%, #f6fbff 99%);
   overflow-x: clip;
 }
 :root[data-theme='dark'] .landing {
@@ -74,6 +46,7 @@
   top: 92px;
 }
 .orbits {
+  opacity: 0.23;
   position: absolute;
   inset: 0;
   width: 100%;
@@ -84,14 +57,14 @@
 .space {
   position: relative;
   text-align: center;
-  width: min(720px, 86%);
-  margin: 86px 0 108px;
+  width: min(656px, 88%);
+  margin: 72px auto 40px;
 }
 .space h1 {
   position: relative;
   display: inline-block;
   font:
-    800 clamp(80px, 8vw, 126px)/1.1 'Segoe UI',
+    800 clamp(60px, 7vw, 90px)/1.1 'Segoe UI',
     sans-serif;
   letter-spacing: -0.045em;
   color: #204477;
@@ -118,200 +91,86 @@
 .orbit-title p {
   font-size: 18px;
   color: var(--secondary);
-  letter-spacing: 0.22em;
-  margin: 16px auto 0;
+  letter-spacing: 0.12em;
+  margin: 12px auto 30px;
 }
+
 .space .bar {
-  border-radius: 48px;
-  height: 78px;
-  border: 1px solid #ffffff85;
-  box-shadow:
-    0 0 0 7px #ffffff47,
-    0 20px 66px #24569c29;
-  padding: 9px 10px 9px 28px;
-}
-.space .bar:focus-within {
-  box-shadow:
-    0 0 0 7px #3dbbb058,
-    0 14px 66px #24569c29;
-}
-[data-theme='dark'] .space .bar {
-  border-color: #7bd9f099;
-  background: #132745;
-  box-shadow:
-    0 0 0 7px #bbebfe15,
-    0 0 70px #2580ce59;
+  height: 60px;
+  border-radius: 19px;
+  padding: 6px 7px 6px 18px;
+  box-shadow: 0 6px 24px #1e54910d;
 }
 .space .go {
-  border-radius: 50%;
-  padding: 0;
-  aspect-ratio: 1;
-}
-.space .hot {
-  max-width: 490px;
-  margin: 35px auto 0;
-}
-.orbit-title {
-  max-height: 270px;
-  opacity: 1;
-  transition:
-    max-height 0.36s,
-    opacity 0.2s;
-}
-.orbit-title p {
-  padding-bottom: 40px;
-  margin-bottom: 0;
-}
-.space .hot h2 {
-  justify-content: center;
-  font:
-    500 14px 'Microsoft YaHei',
-    sans-serif;
-  color: var(--secondary);
-  margin-bottom: 14px;
-}
-.space .words {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  justify-content: center;
-}
-.space .words button {
-  background: color-mix(in srgb, var(--surface) 59%, transparent);
-  border: 1px solid #ffffff60;
-  border-radius: 40px;
-  padding: 0 19px;
-  min-height: 38px;
-  font-size: 14px;
-}
-.space .words button:hover {
-  background: var(--surface);
-  transform: translateY(-2px);
-}
-.space .words em,
-.space .words svg {
-  display: none;
-}
-@media (max-width: 980px) {
-  .space {
-    margin: 82px auto;
-  }
-}
-@media (max-width: 720px) {
-  #firstTip {
-    gap: 5px;
-    font-size: 12px;
-  }
-  #firstTip .plain {
-    width: 26px;
-  }
-  .hot h2 {
-    font-size: 16px;
-  }
-  .words button em {
-    font-size: 14px;
-  }
-  .words button svg {
-    width: 13px;
-  }
-  :root #firstTip {
-    top: 66px;
-  }
-  .space {
-    width: 88%;
-    margin: 88px auto 64px;
-  }
-  .space h1 {
-    font-size: 76px;
-  }
-  .space .orbit-title p {
-    font-size: 15px;
-    margin: 12px auto 0;
-    padding-bottom: 32px;
-  }
-  .space .go {
-    padding: 0;
-  }
-  .space .words {
-    gap: 8px;
-    max-width: 350px;
-    margin: auto;
-  }
-  .space .words button {
-    font-size: 13px;
-    padding: 0 13px;
-    min-height: 39px;
-  }
-  .space .hot {
-    margin-top: 30px;
-  }
-}
-@media (max-width: 480px) {
-  .space .words button {
-    padding: 0 14px;
-  }
-  .space .words button:nth-child(5) {
-    order: 1;
-  }
-  .space .words button:nth-child(8) {
-    order: 2;
-  }
-}
-@media (max-width: 370px) {
-  .words button svg {
-    display: none;
-  }
-}
-:root .landing #main {
-  position: static;
-}
-.landing .space .bar {
-  padding-right: 9px;
-}
-.landing .space .go {
   aspect-ratio: auto;
   padding: 0 30px;
-  border-radius: 40px;
+  border-radius: 14px;
 }
-.landing .space .go {
-  padding: 0 38px;
+.space .hot {
+  max-width: 620px;
+  margin: 32px auto 0;
 }
-.space .bar:focus-within {
-  outline: 2px solid var(--teal);
+.hot h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  min-height: 38px;
+  margin-bottom: 6px;
 }
-@media (max-width: 720px) {
-  .landing .space .go {
-    padding: 0 20px;
-  }
-  .landing .space .bar {
-    padding-right: 6px;
-  }
+.hot h2 svg {
+  color: var(--accent);
 }
-@media (max-width: 370px) {
-  .landing .space .go {
-    padding: 0 13px;
-  }
-  .landing .bar .app-input.is-embedded {
-    font-size: 14px;
-  }
+.more-words {
+  margin-left: auto;
+  color: var(--muted);
+  min-height: 38px;
+  font-size: 13px;
+  font-weight: 400;
 }
-:root .landing .space {
-  margin: 76px auto 54px;
+.more-words[aria-expanded='true'] svg {
+  transform: rotate(180deg);
 }
-
-@media (max-width: 720px) {
-  .space .bar {
-    height: 57px;
-    padding: 5px 6px 5px 15px;
-  }
+.space .words {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 22px;
+  align-items: start;
 }
 .words button {
-  max-width: 100%;
+  padding: 8px 4px;
+  min-height: 42px;
+  text-align: left;
   white-space: normal;
   overflow-wrap: anywhere;
-  text-align: left;
+  justify-content: flex-start;
+  align-items: baseline;
+  gap: 0;
+  font-size: 15px;
+  border-radius: 7px;
 }
-
+.words button:hover {
+  background: var(--weak);
+}
+.words em {
+  flex: none;
+  width: 24px;
+  color: var(--muted);
+  font:
+    500 12px/1.25 'Segoe UI',
+    sans-serif;
+}
+.words button:nth-child(-n + 3) em {
+  color: var(--accent);
+  font-weight: 750;
+}
+.words button svg {
+  visibility: hidden;
+  margin-left: auto;
+}
+.words button:is(:focus-visible, :hover) svg {
+  visibility: visible;
+}
 #firstTip span,
 .orbit-title p {
   overflow-wrap: anywhere;
@@ -320,7 +179,36 @@
   max-height: 3em;
   overflow: auto;
 }
-.orbit-title p {
-  max-height: 6.8em;
-  overflow: auto;
+@media (max-width: 720px) {
+  :root #firstTip {
+    top: 66px;
+    font-size: 12px;
+    gap: 5px;
+  }
+  .space .orbit-title p {
+    font-size: 15px;
+  }
+  .space .bar {
+    height: 57px;
+    padding: 5px 6px 5px 15px;
+  }
+  .space .go {
+    padding: 0 20px;
+    font-size: 15px;
+  }
+  .words button {
+    font-size: 14px;
+    padding-inline: 2px;
+  }
+  .words button svg {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  .space .go {
+    padding: 0 13px;
+  }
+  .landing .bar .app-input.is-embedded {
+    font-size: 14px;
+  }
 }

@@ -17,6 +17,7 @@ const sort = computed({
   set: (sort: SearchQuery['sort']) => emit('change', { sort }),
 })
 const menu = ref(false)
+const mobile = ref(false)
 const trigger = ref<HTMLButtonElement>()
 const choices = ref<HTMLElement>()
 const draft = ref<string[]>([])
@@ -26,7 +27,14 @@ watch(
   (open, _, cleanup) => {
     if (!open) return
     const panel = choices.value!
-    panel.querySelector('button')!.focus()
+    if (panel instanceof HTMLDialogElement) panel.showModal()
+    const first =
+      panel.querySelector<HTMLElement>('.disk-chip') ?? panel.querySelector<HTMLElement>('.clear-drives')
+    first?.focus()
+    if (mobile.value) {
+      cleanup(() => (panel as HTMLDialogElement).close())
+      return
+    }
     function outside(event: Event) {
       const target = event.target as Node
       if (!panel.contains(target) && !trigger.value!.contains(target)) menu.value = false
@@ -44,8 +52,10 @@ onDeactivated(() => (menu.value = false))
 
 function closeMenu() {
   if (!menu.value) return
+  // 先解除原生模态框对外部元素的焦点限制，再还焦。
+  if (choices.value instanceof HTMLDialogElement) choices.value.close()
   menu.value = false
-  trigger.value!.focus()
+  trigger.value?.focus({ preventScroll: true })
 }
 watch(
   () => props.query.type,
@@ -53,6 +63,7 @@ watch(
 )
 // 网盘多选先写入草稿，确认时才修改路由。Esc 关闭后丢弃草稿。
 function toggleMenu() {
+  mobile.value = window.matchMedia?.('(max-width: 720px)').matches ?? false
   draft.value = [...props.query.type]
   menu.value = !menu.value
 }
@@ -70,7 +81,13 @@ function apply(type: string[]) {
 </script>
 <template>
   <div class="filters" @keydown.esc="closeMenu">
-    <button id="diskBtn" ref="trigger" :aria-expanded="menu" @click="toggleMenu">
+    <button
+      id="diskBtn"
+      ref="trigger"
+      :aria-controls="menu ? 'diskMenu' : undefined"
+      :aria-expanded="menu"
+      @click="toggleMenu"
+    >
       网盘类型
       <AppIcon name="down" :size="15" />
     </button>
@@ -82,20 +99,38 @@ function apply(type: string[]) {
 
     <AppSelect aria-label="排序" v-model="sort" :options="{ latest: '最新', relevance: '相关度' }" />
 
-    <div v-if="menu" id="diskMenu" ref="choices">
-      <button
-        v-for="drive in site.drives"
-        :key="drive.code"
-        class="disk-chip"
-        :class="{ active: draft.includes(drive.code) }"
-        :aria-pressed="draft.includes(drive.code)"
-        @click="toggleDrive(drive.code)"
-      >
-        {{ drive.label }}
-      </button>
-      <button @click="draft = []">清空</button>
-      <button class="primary" @click="apply(draft)">确定</button>
-    </div>
+    <component
+      :is="mobile ? 'dialog' : 'div'"
+      v-if="menu"
+      id="diskMenu"
+      ref="choices"
+      aria-label="网盘类型"
+      @cancel.prevent="closeMenu"
+      @click.self="closeMenu"
+    >
+      <div class="drive-panel">
+        <header>
+          <strong>网盘类型</strong>
+          <button class="clear-drives link" type="button" @click="draft = []">清空</button>
+        </header>
+        <div class="drive-list">
+          <button
+            v-for="drive in site.drives"
+            :key="drive.code"
+            class="disk-chip"
+            :class="{ active: draft.includes(drive.code) }"
+            :aria-pressed="draft.includes(drive.code)"
+            @click="toggleDrive(drive.code)"
+          >
+            {{ drive.label }}
+          </button>
+        </div>
+        <footer>
+          <button class="quiet" @click="closeMenu">取消</button>
+          <button class="primary" @click="apply(draft)">确定</button>
+        </footer>
+      </div>
+    </component>
   </div>
   <div id="chosen">
     <button

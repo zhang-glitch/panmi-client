@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import AppInput from '@/components/AppInput.vue'
 import AppSwitch from '@/components/AppSwitch.vue'
-import { ref } from 'vue'
+import { ref, watch, computed, nextTick } from 'vue'
 import { useSection } from '@/modules/admin/config/useDrafts'
 import ConfigPanel from '@/modules/admin/config/ConfigPanel.vue'
 import OrderedList from '@/modules/admin/OrderedList.vue'
@@ -11,7 +11,7 @@ import PluginOptions from './components/PluginOptions.vue'
 import { useSources, groups, idOf, nameOf } from './composables/useSources'
 const state = useSection('sources')
 const { value } = state
-const adding = ref(false)
+const adding = ref(!!state.pending.value)
 const copiedVersion = ref('')
 const manualVersion = ref('')
 async function copyVersion(version: string) {
@@ -49,10 +49,31 @@ const {
   batch,
   targetsFor,
 } = useSources(value)
+const page = ref(1)
+const toolbar = ref<HTMLElement>()
+const pageSize = 16
+const totalPages = computed(() => Math.max(1, Math.ceil(rows.value.length / pageSize)))
+const visible = computed(() => rows.value.slice((page.value - 1) * pageSize, page.value * pageSize))
+watch([query, filter, group], () => (page.value = 1), { flush: 'sync' })
+watch(totalPages, (n) => (page.value = Math.min(n, page.value)))
+watch(group, () => {
+  if (channel.value) adding.value = true
+})
+async function turn(n: number) {
+  page.value = n
+  await nextTick()
+  toolbar.value?.scrollIntoView?.({ block: 'start' })
+}
 const icons = { channels: 'layers', plugins: 'admin', panTypes: 'tools' }
+function cancelAdd() {
+  channel.value = ''
+  adding.value = false
+}
 function addChannel() {
+  group.value = 'channels'
   add()
   adding.value = false
+  if (totalPages.value > 1) void turn(totalPages.value)
 }
 </script>
 <template>
@@ -63,8 +84,9 @@ function addChannel() {
         <button
           v-if="group === 'channels'"
           class="quiet"
-          :disabled="!preview?.currentVersion"
           @click="adding = !adding"
+          :aria-expanded="adding || !!channel"
+          :disabled="!!channel || !preview?.currentVersion"
         >
           ＋ 新增频道
         </button>
@@ -83,7 +105,7 @@ function addChannel() {
         <span v-else>待同步</span>
         　
         <button class="link" :disabled="busy || blocked" @click="check(true)">检查更新</button>
-        <span v-if="blocked">请先保存或撤销来源与搜索行为修改</span>
+        <span v-if="blocked" class="blocked-note">更新前请先保存或撤销来源与搜索行为修改</span>
       </small>
       <p
         v-if="manualVersion && manualVersion === preview?.currentVersion"
@@ -94,16 +116,18 @@ function addChannel() {
       </p>
       <p v-if="error" role="alert">{{ error }}</p>
       <template v-if="preview">
-        <form v-if="adding && group === 'channels'" class="admin-row" @submit.prevent="addChannel">
+        <form v-if="adding || channel" class="admin-row pending-entry" @submit.prevent="addChannel">
           <AppInput
             required
             pattern="[A-Za-z0-9_]{1,64}"
+            validation-hint="请使用英文、数字或下划线"
             maxlength="64"
             placeholder="频道标识，不带 @"
             aria-label="频道标识"
             v-model.trim="channel"
           />
           <button class="quiet" :disabled="!channel || duplicate">添加到草稿</button>
+          <button type="button" class="link" @click="cancelAdd">取消添加</button>
           <span v-if="duplicate">标识已存在</span>
         </form>
         <div class="source-groups">
@@ -116,14 +140,14 @@ function addChannel() {
             <AppIcon :name="icons[key]" />
             <span>
               {{ label }}
-              <small>
+              <small :aria-label="key === 'panTypes' ? '已启用数量与总数' : '参与搜索数量与总数'">
                 <span>{{ count(key) }} / {{ value[key].length }}</span>
                 {{ key === 'panTypes' ? '已启用' : '参与搜索' }}
               </small>
             </span>
           </button>
         </div>
-        <div class="admin-row">
+        <div class="admin-row source-toolbar" ref="toolbar">
           <AppInput
             class="filter"
             type="search"
@@ -173,7 +197,7 @@ function addChannel() {
           </template>
         </OrderedList>
         <div v-else class="source-rows">
-          <div class="admin-row admin-entry" v-for="row in rows" :key="idOf(row)">
+          <div class="admin-row admin-entry" v-for="row in visible" :key="idOf(row)">
             <div class="grow">
               <strong>{{ nameOf(row) }}</strong>
               <small v-if="nameOf(row) !== idOf(row)">{{ idOf(row) }}</small>
@@ -203,6 +227,12 @@ function addChannel() {
             </label>
           </div>
         </div>
+        <p v-if="!rows.length">没有匹配的来源</p>
+        <div class="admin-row source-pages" v-if="group !== 'panTypes' && totalPages > 1">
+          <button class="quiet" :disabled="page === 1" @click="turn(page - 1)">上一页</button>
+          <span role="status">{{ page }} / {{ totalPages }} 页</span>
+          <button class="quiet" :disabled="page === totalPages" @click="turn(page + 1)">下一页</button>
+        </div>
         <CatalogDialog
           v-if="dialog"
           :preview
@@ -218,6 +248,33 @@ function addChannel() {
 </template>
 
 <style scoped>
+.blocked-note {
+  display: block;
+  margin-top: 4px;
+}
+
+.source-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--surface);
+  padding: 6px 0;
+  gap: 4px;
+}
+.source-pages {
+  padding-top: 10px;
+}
+.source-toolbar .chip {
+  font-size: 13px;
+  min-height: 34px;
+}
+.source-toolbar .filter :deep(.el-input__wrapper) {
+  border-radius: 10px;
+}
+.source-rows :deep(.admin-entry) {
+  scroll-margin-block: 105px 170px;
+}
+
 .bulk {
   gap: 12px;
 }

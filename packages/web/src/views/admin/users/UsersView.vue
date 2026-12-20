@@ -61,6 +61,7 @@ const { rows, loading, cursor, error: listError, next } = list
   </div>
   <PageStatus :loading :cursor :error="listError" :empty="!rows.length" @next="next" />
   <FormDialog
+    v-slot="{ close: cancelDialog }"
     v-if="member"
     :title="action + ' · ' + member.nickname"
     :busy
@@ -86,12 +87,15 @@ const { rows, loading, cursor, error: listError, next } = list
           <AppTextarea required v-model.trim="reason" :maxlength="changingRole ? 200 : undefined" />
         </label>
         <p role="alert" v-if="error">{{ error }}</p>
-        <button
-          class="primary"
-          :disabled="!reason || (action === '调整积分' && (!delta || balance < 0))"
-        >
-          确认{{ action }}
-        </button>
+        <div class="dialog-actions">
+          <button type="button" class="quiet" @click="cancelDialog">取消</button>
+          <button
+            class="primary"
+            :disabled="!reason || (action === '调整积分' && (!delta || balance < 0))"
+          >
+            确认{{ action }}
+          </button>
+        </div>
       </fieldset>
     </form>
   </FormDialog>

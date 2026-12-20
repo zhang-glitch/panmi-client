@@ -27,8 +27,10 @@ test('重新搜索和切换排序后，输入框显示本次查询词，筛选�
   await expect(box).toHaveValue('')
   await choose(page, '排序', 'relevance')
   await expect(box).toHaveValue('')
+  await expect(page.locator('.pending-filters')).toBeVisible()
   await box.fill('另一个词')
-  await choose(page, '排序', 'relevance')
+  await box.press('Enter')
+  await expect(page).toHaveURL(/sort=relevance/)
   await expect(box).toHaveValue('另一个词')
   await expect(page.locator('.result h3')).toHaveText('另一个词')
   await box.fill('星空')
@@ -90,7 +92,9 @@ test('组合筛选，吸顶和第 25 条详情返回，刷新后分批重查到�
   await expect(rows).toHaveCount(40)
   const target = rows.nth(24).locator('.detail')
   await target.evaluate((el) => el.scrollIntoView({ block: 'center' }))
-  await expect.poll(() => page.locator('.find').evaluate((el) => el.getBoundingClientRect().top)).toBe(0)
+  await expect
+    .poll(() => page.locator('.search-toolbar').evaluate((el) => el.getBoundingClientRect().top))
+    .toBe(0)
   const top = await page.evaluate(() => scrollY)
   const count = searches.length
   for (const reload of [false, true]) {
@@ -108,6 +112,10 @@ test('组合筛选，吸顶和第 25 条详情返回，刷新后分批重查到�
   await page.locator('.end').scrollIntoViewIfNeeded()
   await expect(rows).toHaveCount(41)
   await expect(page.locator('.end')).toHaveText('没有更多了')
+  const up = page.getByRole('button', { name: '回到顶部' })
+  await up.click()
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+  await expect(up).toBeHidden()
   expect(searches.slice(-3).map((p) => p.get('cursor'))).toEqual([null, '20', '40'])
   for (const p of searches.slice(-3)) {
     expect(p.getAll('type')).toEqual(['drive', 'cloud'])

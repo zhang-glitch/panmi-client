@@ -24,7 +24,13 @@ const tips = {
 }
 </script>
 <template>
-  <FormDialog :title="actions[action] + '工具'" :dirty :busy @close="emit('close')">
+  <FormDialog
+    v-slot="{ close: cancelDialog }"
+    :title="actions[action] + '工具'"
+    :dirty
+    :busy
+    @close="emit('close')"
+  >
     <p>{{ entry.submitterName }} 提交 · 版本 {{ entry.revision }}</p>
     <form :novalidate="action === 'edit'" @submit.prevent="submit">
       <fieldset :disabled="busy || stale">
@@ -47,7 +53,12 @@ const tips = {
           <AppTextarea class="record-reason" v-model.trim="reason" required />
         </label>
         <p v-if="error" role="alert">{{ error }}</p>
-        <button class="primary" :disabled="requiresReason && !reason">确认{{ actions[action] }}</button>
+        <div class="dialog-actions">
+          <button type="button" class="quiet" @click="cancelDialog">取消</button>
+          <button class="primary" :disabled="requiresReason && !reason">
+            确认{{ actions[action] }}
+          </button>
+        </div>
       </fieldset>
     </form>
     <button v-if="stale" class="quiet" @click="emit('reload', '已刷新列表，请核对最新版本后重新操作')">

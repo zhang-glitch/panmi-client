@@ -1,11 +1,15 @@
 <script setup lang="ts">
+import { ref } from 'vue'
+import AppIcon from '@/components/AppIcon.vue'
+import { scenes, sceneUrl } from '@/modules/github/poster/templates'
+import type { Template } from '@/modules/github/ranking'
 import AppSelect from '@/components/AppSelect.vue'
 import { templates, languages, modes, periods } from '@/modules/github/ranking'
 import type { filters } from '../filters'
-defineProps<{
+const props = defineProps<{
   filter: ReturnType<typeof filters>
   view: string
-  selected: string
+  selected: Template
   personal: string
   defaultTheme: string
   temporary: boolean
@@ -13,95 +17,253 @@ defineProps<{
 const emit = defineEmits<{ choose: [value: string]; change: [patch: Record<string, string>] }>()
 function select(value: string | number | boolean) {
   emit('choose', String(value))
-  emit('change', { view: 'poster' })
+}
+const expanded = ref(false)
+const themes = Object.keys(templates) as Template[]
+function step(offset: number) {
+  select(themes[(themes.indexOf(props.selected) + offset + themes.length) % themes.length])
 }
 </script>
 <template>
   <section class="ranking-controls">
-    <div class="buttonrow">
-      <AppSelect
-        v-if="filter.available.length > 1"
-        aria-label="排行方式"
-        :model-value="filter.mode"
-        @change="emit('change', { mode: String($event), period: '' })"
-        :options="filter.available.map((value) => ({ value, label: modes[value] }))"
-      />
-      <AppSelect
-        aria-label="统计周期"
-        :model-value="filter.period"
-        @change="emit('change', { period: String($event) })"
-        :options="filter.ranges.map((value) => ({ value, label: periods[value] }))"
-      />
-      <AppSelect
-        v-if="filter.mode === 'trend'"
-        aria-label="编程语言"
-        :model-value="filter.language"
-        @change="emit('change', { language: String($event) })"
-        :options="languages"
-      />
-      <div class="switcher">
+    <div class="view-row">
+      <div class="switcher" role="group" aria-label="显示方式">
         <button
+          v-for="(label, key) in { poster: '海报', list: '列表' }"
+          :key="key"
           class="quiet"
-          :aria-pressed="view === 'poster'"
-          @click="emit('change', { view: 'poster' })"
+          :aria-pressed="view === key"
+          @click="emit('change', { view: key })"
         >
-          海报
-        </button>
-        <button class="quiet" :aria-pressed="view === 'list'" @click="emit('change', { view: 'list' })">
-          列表
+          <AppIcon :name="key" :size="17" />
+          {{ label }}
         </button>
       </div>
+      <button
+        class="show-settings"
+        :aria-expanded="expanded"
+        aria-controls="rank-settings"
+        @click="expanded = !expanded"
+      >
+        {{ view === 'poster' ? '筛选与模板' : '榜单筛选' }}
+        <AppIcon name="down" :size="16" />
+      </button>
     </div>
-    <div class="buttonrow">
-      <AppSelect
-        aria-label="海报模板"
-        :model-value="selected"
-        @change="select"
-        :options="
-          Object.entries(templates).map(([value, name]) => ({
-            value,
-            label: name + (value === defaultTheme ? '（默认）' : ''),
-          }))
-        "
-      />
-      <button class="link" :disabled="!personal" @click="emit('choose', '')">恢复默认</button>
-      <span v-if="temporary">本次选择仅在当前页面有效</span>
+    <div id="rank-settings" :class="{ expanded }">
+      <div class="filters">
+        <div v-if="filter.available.length > 1">
+          <span>排行方式</span>
+          <AppSelect
+            aria-label="排行方式"
+            :model-value="filter.mode"
+            @change="emit('change', { mode: String($event), period: '' })"
+            :options="filter.available.map((value) => ({ value, label: modes[value] }))"
+          />
+        </div>
+        <div v-if="filter.ranges.length > 1">
+          <span>统计周期</span>
+          <AppSelect
+            aria-label="统计周期"
+            :model-value="filter.period"
+            @change="emit('change', { period: String($event) })"
+            :options="filter.ranges.map((value) => ({ value, label: periods[value] }))"
+          />
+        </div>
+        <div v-if="filter.mode === 'trend'">
+          <span>编程语言</span>
+          <AppSelect
+            aria-label="编程语言"
+            :model-value="filter.language"
+            @change="emit('change', { language: String($event) })"
+            :options="languages"
+          />
+        </div>
+      </div>
+      <div v-if="view === 'poster'" class="themes">
+        <div class="theme-label">
+          <span>海报模板</span>
+          <span class="default-theme" v-if="selected === defaultTheme">默认</span>
+          <button v-else-if="personal" class="link" @click="emit('choose', '')">恢复默认</button>
+        </div>
+        <div class="theme-picker">
+          <AppSelect aria-label="海报模板" :model-value="selected" @change="select" :options="templates">
+            <template #prefix>
+              <img :src="sceneUrl(scenes[selected])" alt="" crossorigin="anonymous" />
+            </template>
+          </AppSelect>
+          <div class="steps">
+            <button aria-label="上一个模板" title="上一个模板" @click="step(-1)">
+              <AppIcon name="down" :size="17" />
+            </button>
+            <button aria-label="下一个模板" title="下一个模板" @click="step(1)">
+              <AppIcon name="down" :size="17" />
+            </button>
+          </div>
+        </div>
+        <small v-if="temporary">本次选择仅在当前页面有效</small>
+      </div>
     </div>
   </section>
 </template>
 <style scoped>
-.ranking-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 20px;
-  justify-content: space-between;
+.ranking-controls,
+#rank-settings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
 }
-.ranking-controls .app-select {
-  width: 136px;
+.show-settings {
+  display: none;
 }
-.ranking-controls .buttonrow:last-child .app-select {
-  width: 180px;
+.default-theme {
+  font-size: 12px;
+  color: var(--muted);
+}
+.switcher,
+.filters,
+.theme-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }
 .switcher {
-  display: flex;
-  align-items: center;
-  background: var(--surface);
-  border-radius: 16px;
-  padding: 3px;
+  background: var(--weak);
+  border-radius: 12px;
+  padding: 4px;
+  gap: 4px;
 }
 .switcher .quiet {
   min-height: 36px;
+  border-radius: 9px;
+  color: var(--muted);
   background: transparent;
-  border-radius: 13px;
-  padding: 0 12px;
+  box-shadow: none;
+}
+.switcher .quiet:hover {
+  color: var(--ink);
 }
 .switcher .quiet[aria-pressed='true'] {
-  background: var(--button);
-  color: white;
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 2px 6px #06152d19;
 }
-@media (max-width: 500px) {
+.filters > div:only-child {
+  grid-column: 1/-1;
+}
+.filters span,
+.theme-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 22px;
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.theme-label button {
+  min-height: 34px;
+  padding-inline: 4px;
+}
+.theme-picker {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+.ranking-controls .app-select.el-select {
+  width: 100%;
+}
+.ranking-controls :deep(.el-select__wrapper) {
+  padding-inline: 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--weak) 65%, var(--surface));
+  box-shadow: none;
+}
+.ranking-controls :deep(.el-select__wrapper:hover) {
+  background: var(--weak);
+}
+.ranking-controls :deep(.el-select__wrapper.is-focused) {
+  box-shadow: inset 0 0 0 1px var(--blue);
+}
+.theme-picker img {
+  width: 28px;
+  height: 26px;
+  object-fit: cover;
+  object-position: bottom;
+  border-radius: 5px;
+}
+.steps {
+  display: flex;
+  align-items: center;
+  background: color-mix(in srgb, var(--weak) 65%, var(--surface));
+  border-radius: 10px;
+}
+.steps button {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+}
+.steps button:hover {
+  background: var(--tint);
+}
+.steps button:first-child svg {
+  transform: rotate(90deg);
+}
+.steps button:last-child svg {
+  transform: rotate(-90deg);
+}
+.steps::before {
+  content: '';
+  width: 1px;
+  height: 16px;
+  background: var(--line);
+  order: 1;
+}
+.steps button:last-child {
+  order: 2;
+}
+@media (max-width: 900px) {
+  .view-row {
+    display: grid;
+    align-items: center;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+  }
   .switcher .quiet {
-    padding: 0 8px;
+    padding: 0 4px;
+    gap: 5px;
+  }
+  .show-settings {
+    display: flex;
+    min-height: 44px;
+    font-size: 14px;
+    color: var(--accent);
+    padding: 0 4px;
+  }
+  .show-settings[aria-expanded='true'] svg {
+    transform: rotate(180deg);
+  }
+  #rank-settings:not(.expanded) {
+    display: none;
+  }
+  .ranking-controls,
+  #rank-settings {
+    gap: 10px;
+  }
+  .filters span,
+  .theme-label {
+    margin-bottom: 3px;
+  }
+}
+@media (max-width: 380px) {
+  .ranking-controls :deep(.el-select__wrapper) {
+    padding-inline: 8px;
+    gap: 5px;
+  }
+  .theme-picker img {
+    width: 22px;
+    height: 22px;
+  }
+  .steps button {
+    width: 38px;
   }
 }
 </style>

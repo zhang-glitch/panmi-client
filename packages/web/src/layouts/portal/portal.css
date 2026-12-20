@@ -56,7 +56,7 @@ nav button {
 }
 nav button[aria-current] {
   color: var(--accent);
-  font-weight: 700;
+  text-shadow: 0.025em 0 currentColor;
 }
 .topbar nav button {
   height: 100%;

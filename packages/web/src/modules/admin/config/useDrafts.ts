@@ -23,18 +23,36 @@ export function createDrafts() {
   const edits = shallowReactive(new Map<Section, object>())
   const conflicts = shallowReactive(new Map<Section, Base>())
   const { run, busy, error } = useAction()
+  // 尚未点“添加”的输入只在本次管理员工作区存活，不能混入提交载荷。
+  const channel = ref('')
+  const categoryCode = ref('')
+  const categoryName = ref('')
+  function pending(page: Section) {
+    if (page === 'sources' && channel.value) return '频道尚未添加'
+    if (page === 'tools' && (categoryCode.value || categoryName.value)) return '分类尚未添加'
+    return ''
+  }
+  function clearPending(page: Section) {
+    if (page === 'sources') channel.value = ''
+    if (page === 'tools') categoryCode.value = categoryName.value = ''
+  }
   function dirty(page: Section) {
+    return !!pending(page) || modified(page)
+  }
+  function modified(page: Section) {
     return (
       edits.has(page) &&
       JSON.stringify(edits.get(page)) !== JSON.stringify(pick(page, base.get(keys[page])!.data))
     )
   }
-  const changed = computed(() => [...edits.keys()].some(dirty))
+  // 保存同一配置下的其他栏目会刷新 edits，尚未添加的输入仍需参与离开提醒。
+  const drafts = computed(() => (Object.keys(keys) as Section[]).filter(dirty))
+  const changed = computed(() => drafts.value.length > 0)
   function install(snapshot: Base, page?: Section) {
     const key = snapshot.data.key
     for (const other of edits.keys()) {
       if (keys[other] !== key) continue
-      if (page === other || !dirty(other)) {
+      if (page === other || !modified(other)) {
         edits.delete(other)
         conflicts.delete(other)
       } else if (
@@ -48,7 +66,24 @@ export function createDrafts() {
     install(snapshot, page)
     site.load()
   }
-  return { base, edits, conflicts, dirty, changed, install, publish, busy, error, run }
+  return {
+    channel,
+    categoryCode,
+    categoryName,
+    pending,
+    clearPending,
+    base,
+    edits,
+    conflicts,
+    dirty,
+    drafts,
+    changed,
+    install,
+    publish,
+    busy,
+    error,
+    run,
+  }
 }
 
 export function useSection<S extends Section>(page: S) {
@@ -58,11 +93,13 @@ export function useSection<S extends Section>(page: S) {
   const key = keys[page]
   const current = computed(() => base.get(key))
   const conflict = computed(() => conflicts.get(page))
+  const pending = computed(() => store.pending(page))
   const dirty = computed(() => store.dirty(page))
-  const otherDrafts = computed(() => [...edits.keys()].filter((key) => key !== page && store.dirty(key)))
+  const otherDrafts = computed(() => store.drafts.value.filter((key) => key !== page))
   const revision = ref(0)
   function reset() {
     error.value = ''
+    store.clearPending(page)
     edits.delete(page)
     conflicts.delete(page)
     revision.value++
@@ -80,6 +117,7 @@ export function useSection<S extends Section>(page: S) {
     return run(async (signal) => install(await readConfig(key, signal)))
   }
   async function save() {
+    if (pending.value) return
     const draft = value.value!
     if (
       'githubBoards' in draft &&
@@ -106,6 +144,9 @@ export function useSection<S extends Section>(page: S) {
   if (!current.value) refresh()
   return {
     value,
+    categoryCode: store.categoryCode,
+    categoryName: store.categoryName,
+    pending,
     current,
     revision,
     dirty,

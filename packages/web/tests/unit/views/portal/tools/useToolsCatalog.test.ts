@@ -39,7 +39,7 @@ test.each([200, 503])(
 )
 test('过期游标清空旧页，重试时仅携带筛选条件', async () => {
   vi.useFakeTimers()
-  const { reply, request } = mockHttp()
+  const { reply, request, fetchMock } = mockHttp()
   reply({ items: [{}], nextCursor: 'old' })
   const { state } = mountLogic(useToolsCatalog)
   state.tag.value = 'tag'
@@ -50,7 +50,13 @@ test('过期游标清空旧页，重试时仅携带筛选条件', async () => {
   reply({ items: [] })
   await state.load()
   expect(request(2).path).toBe('/api/tools?tag=tag')
+  const refresh = pendingResponse()
+  fetchMock.mockReturnValueOnce(refresh.promise)
   state.refresh()
   await vi.advanceTimersByTimeAsync(1)
+  expect(request(3).path).toBe('/api/tools?tag=tag')
   expect(state.loading.value).toBe(true)
+  refresh.reply({ items: [] })
+  await vi.advanceTimersByTimeAsync(1)
+  expect(state.loading.value).toBe(false)
 })

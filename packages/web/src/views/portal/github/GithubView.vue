@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import BrandLoading from '@/components/BrandLoading.vue'
-import { computed } from 'vue'
-import { posterLabels } from '@/modules/github/ranking'
+import { computed, ref, useTemplateRef } from 'vue'
 import RankingPoster from '@/modules/github/RankingPoster.vue'
 import RankingControls from './components/RankingControls.vue'
 import RankingList from './components/RankingList.vue'
@@ -10,33 +9,47 @@ import { useGithubRanking } from './composables/useGithubRanking'
 import { useTemplate } from './composables/useTemplate'
 const { boards, board, view, filter, change, unavailable, result, loading, warning, error, retry } =
   useGithubRanking()
+const expanded = ref(false)
+function selectBoard(board: string) {
+  expanded.value = false
+  change({ board })
+}
 const defaultTheme = computed(() => board.value?.template ?? result.value?.template ?? 'paper')
 const { personal, selected, choose, temporary } = useTemplate(
   computed(() => board.value?.id),
   defaultTheme,
 )
 const sheet = computed(() => result.value && { ...result.value, template: selected.value })
-const clock = new Intl.DateTimeFormat('zh-CN', {
-  timeZone: 'Asia/Shanghai',
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  hour12: false,
-})
+const poster = useTemplateRef<InstanceType<typeof RankingPoster>>('poster')
+const showPoster = computed(
+  () => view.value === 'poster' && (loading.value || !!sheet.value?.items.length),
+)
+const showInfo = computed(() => !showPoster.value || poster.value?.ready)
 </script>
 <template>
   <div class="wrap stack github">
     <h1>GitHub 榜</h1>
     <template v-if="board">
-      <div class="boards">
+      <div class="board-picker">
         <button
-          class="chip"
-          v-for="item in boards"
-          :key="item.id"
-          :aria-pressed="board.id === item.id"
-          @click="change({ board: item.id })"
+          class="all-boards link"
+          v-if="boards.length > 3"
+          :aria-expanded="expanded"
+          @click="expanded = !expanded"
         >
-          {{ item.name }}
+          {{ expanded ? '收起' : '全部榜单' }} {{ expanded ? '⌃' : '⌄' }}
         </button>
+        <div class="boards" :class="{ collapsed: boards.length > 3 && !expanded }">
+          <button
+            class="chip"
+            v-for="item in boards"
+            :key="item.id"
+            :aria-pressed="board.id === item.id"
+            @click="selectBoard(item.id)"
+          >
+            {{ item.name }}
+          </button>
+        </div>
       </div>
       <p v-if="unavailable">原榜单已停用，已显示首个公开榜单</p>
       <div class="rank-stage">
@@ -51,33 +64,18 @@ const clock = new Intl.DateTimeFormat('zh-CN', {
             @choose="choose"
             @change="change"
           />
-          <p v-if="warning">
+          <p v-if="warning && showInfo">
             {{ warning }}
             <button class="link" @click="retry">重试</button>
           </p>
-          <div v-if="sheet" class="rank-info">
-            <p class="meta">
-              {{
-                sheet.mode === 'trend'
-                  ? 'GitHub Trending · 来源原序'
-                  : sheet.mode === 'active'
-                    ? 'GitHub Search · 按推送时间筛选'
-                    : sheet.period === 'all'
-                      ? 'GitHub Search'
-                      : 'GitHub Search · 按创建时间筛选'
-              }}
-              · {{ posterLabels(sheet).column }} · {{ posterLabels(sheet).date }}
-              <span>获取于 {{ clock.format(new Date(sheet.fetchedAt)) }}（北京时间）</span>
-            </p>
+          <div v-if="sheet && showInfo" class="rank-info">
             <RankingActions :data="sheet" />
           </div>
         </aside>
         <div class="rank-output">
-          <template v-if="sheet && sheet.items.length">
-            <RankingPoster v-if="view === 'poster'" :data="sheet" />
-            <RankingList v-else :data="sheet" />
-          </template>
-          <div class="end" role="status">
+          <RankingPoster v-if="showPoster" ref="poster" :data="sheet" />
+          <RankingList v-else-if="sheet?.items.length" :data="sheet" />
+          <div v-else class="end" role="status">
             <template v-if="loading"><BrandLoading /></template>
             <template v-else-if="error">
               {{ error }}
@@ -100,7 +98,7 @@ const clock = new Intl.DateTimeFormat('zh-CN', {
 <style scoped>
 .github {
   grid-template-columns: minmax(0, 1fr);
-  width: min(974px, calc(100% - 48px));
+  width: min(1010px, calc(100% - 48px));
   padding-top: 20px;
 }
 .github h1 {
@@ -112,7 +110,7 @@ const clock = new Intl.DateTimeFormat('zh-CN', {
 }
 .rank-stage {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 304px;
+  grid-template-columns: minmax(0, 1fr) 340px;
   gap: 28px;
   align-items: start;
 }
@@ -120,23 +118,34 @@ const clock = new Intl.DateTimeFormat('zh-CN', {
   grid-area: 1/1;
   min-width: 0;
 }
+.rank-output:has(.brand-loading) {
+  min-height: max(180px, calc(100svh - 200px));
+}
 .rank-controls {
   position: sticky;
   top: 24px;
   background: var(--surface);
-  border: var(--edge);
   border-radius: 20px;
   box-shadow: var(--soft);
-  padding: 20px;
+  padding: 22px;
 }
 .rank-controls,
 .rank-info {
   display: grid;
-  gap: 12px;
+  gap: 20px;
   grid-template-columns: minmax(0, 1fr);
 }
-.rank-controls :deep(.buttonrow button) {
-  padding-inline: 10px;
+@media (min-width: 901px) {
+  .rank-controls {
+    max-height: calc(100dvh - 48px);
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+}
+@media (min-width: 901px) and (max-width: 980px) {
+  .rank-controls {
+    max-height: calc(100dvh - 115px - env(safe-area-inset-bottom));
+  }
 }
 @media (max-width: 900px) {
   .github {
@@ -150,17 +159,55 @@ const clock = new Intl.DateTimeFormat('zh-CN', {
     gap: 12px;
   }
   .rank-controls {
-    display: contents;
+    position: static;
+    padding: 14px;
+    gap: 10px;
+    border-radius: 16px;
   }
   .rank-info {
-    order: 2;
+    gap: 10px;
   }
 }
 .boards {
   display: flex;
-  overflow-x: auto;
+  flex-wrap: wrap;
   gap: 8px;
   padding: 5px 0;
+}
+.all-boards {
+  display: none;
+}
+.boards .chip {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 720px) {
+  .board-picker {
+    display: flex;
+    align-items: flex-start;
+    gap: 5px;
+  }
+  .all-boards {
+    display: inline-flex;
+    order: 2;
+    min-height: 44px;
+    font-size: 13px;
+    padding: 0 4px;
+  }
+  .boards {
+    flex: 1;
+    min-width: 0;
+    gap: 3px;
+    padding: 0;
+  }
+  .boards .chip {
+    padding: 0 9px;
+    font-size: 13px;
+  }
+  .boards.collapsed .chip:nth-child(n + 3):not([aria-pressed='true']) {
+    display: none;
+  }
 }
 .boards .chip[aria-pressed='true'] {
   color: white;
@@ -168,16 +215,5 @@ const clock = new Intl.DateTimeFormat('zh-CN', {
 }
 .github :deep(.app-textarea .el-textarea__inner) {
   min-height: 150px;
-}
-
-.meta span {
-  display: inline-block;
-}
-.meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  font-size: 14px;
-  color: var(--muted);
 }
 </style>

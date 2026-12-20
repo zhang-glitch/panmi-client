@@ -1,3 +1,4 @@
+import { sceneUrl } from './templates'
 import { drawArtwork } from './artwork'
 import { posterGeometry, type Sheet } from './geometry'
 
@@ -29,9 +30,8 @@ function art(name: string) {
 export async function renderPoster(data: Sheet) {
   const geo = posterGeometry(data)
   const { id, start, step, size, center, height } = geo
-  const file = ['grove', 'pier', 'observatory'].includes(id) ? id : 'scene-' + id
   const [paper, sheet, avatars] = await Promise.all([
-    art(file),
+    image(sceneUrl(id)),
     art('ink'),
     Promise.all(data.items.map((item) => image(item.avatarUrl))),
     document.fonts.ready,

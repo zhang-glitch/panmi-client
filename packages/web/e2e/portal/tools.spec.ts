@@ -8,11 +8,9 @@ test('游客筛选与扫码收藏，个人中心取消，重复投稿留在原�
     await page.screenshot({ path: info.outputPath('tools.png') })
   await button('设计').click()
   await page.getByLabel('搜索工具').fill('样例')
-  if (page.viewportSize()!.width <= 720) {
-    await expect(button('# 设计')).toBeHidden()
-    await page.getByRole('button', { name: /全部筛选/ }).click()
-  }
+  await expect(page.locator('.filter-row .toggle:visible')).toHaveCount(0)
   await button('# 设计').click()
+  await expect(page.locator('.catalog-empty')).toContainText('样例')
   await button('清空搜索和筛选').click()
   await expect(page.getByLabel('搜索工具')).toHaveValue('')
   await button('收藏工具').click()
@@ -67,4 +65,41 @@ test('关于弹窗公开公告与消息正文一致，查看公告不发已读',
   await expect(page.locator('.inbox p')).toHaveText('消息正文')
   expect(calls.filter((x) => x === 'GET /notices')).toHaveLength(2)
   expect(calls.some((x) => x.startsWith('PUT'))).toBe(false)
+})
+
+test('分类和标签按实测宽度分别折叠，保留当前选中项和导航位置', async ({ page, calls }) => {
+  await page.route('**/api/config/public', (route) =>
+    route.fulfill({
+      json: {
+        site: { siteName: '盘觅', hotKeywords: [], qrCodes: [] },
+        panTypes: [],
+        points: {},
+        tools: {
+          categories: Array.from({ length: 9 }, (_, i) => ({ code: 'cat' + i, label: '设计工具' + i })),
+          suggestedTags: ['免费', '开源', '免登录', '浏览器插件', '国内可用', 'AI 驱动'],
+          githubBoards: [],
+        },
+      },
+    }),
+  )
+  await page.setViewportSize({ width: 375, height: 740 })
+  await page.goto('/tools')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await button('展开分类').click()
+  await expect(button('展开标签')).toBeVisible()
+  await button('设计工具8').click()
+  await button('收起分类').click()
+  await expect(button('设计工具8')).toHaveAttribute('aria-pressed', 'true')
+  await expect(button('设计工具7')).toBeHidden()
+  await button('展开标签').click()
+  await button('# AI 驱动').click()
+  await button('收起标签').click()
+  await expect(button('# AI 驱动')).toBeVisible()
+  await page.setViewportSize({ width: 1440, height: 740 })
+  await expect(page.locator('.filter-row .toggle:visible')).toHaveCount(0)
+  const nav = page.locator('.topbar nav')
+  const before = await nav.boundingBox()
+  await page.evaluate(() => (document.body.style.minHeight = '200vh'))
+  expect(await nav.boundingBox()).toEqual(before)
+  expect(calls).toContain('GET /tools')
 })

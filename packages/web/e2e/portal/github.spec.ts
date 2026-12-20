@@ -5,15 +5,32 @@ test('趋势与搜索按模式展示，视图和个人模板共享结果，下�
   await page.goto('/github?view=list')
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   await expect(page.locator('li.content-card').first()).toContainText('+7')
+  if (page.viewportSize()!.width <= 900) {
+    await expect(page.locator('#rank-settings')).toBeHidden()
+    await button('榜单筛选').click()
+  }
   await choose(page, '编程语言', 'go')
   await expect(page).toHaveURL(/language=go/)
   await expect(page.getByText('查询 API')).toHaveCount(0)
+  if (!(await button('开发工具榜').isVisible()))
+    await page.getByRole('button', { name: /全部榜单/ }).click()
   await button('开发工具榜').click()
   await choose(page, '排行方式', 'fork')
   await expect(page.locator('li.content-card').first()).toContainText(/31\s*Fork 数/)
+  const details = page.locator('.rank-info summary')
+  await details.click()
+  await expect(page.getByText('查询 API')).toBeVisible()
   await expect(page.getByText('查询 API')).toHaveAttribute('target', '_blank')
   await expect(page.getByText('查询 API')).toHaveAttribute('href', /C%2B%2B/)
+  await details.click()
+  await expect(page.getByText('查询 API')).toBeHidden()
+  await expect(page.getByLabel('海报模板')).toHaveCount(0)
+  await button('海报').click()
   const before = calls.length
+  await button('下一个模板').click()
+  await expect(button('恢复默认')).toBeVisible()
+  await button('上一个模板').click()
+  await expect(button('恢复默认')).toHaveCount(0)
   await choose(page, '海报模板', 'forest')
   await expect(page.locator('.poster canvas')).toHaveAttribute('height', '3690')
   await expect(page.locator('.poster canvas')).toHaveAttribute('width', '1620')
@@ -23,7 +40,7 @@ test('趋势与搜索按模式展示，视图和个人模板共享结果，下�
     const poster = (await page.locator('.poster').boundingBox())!
     const actions = (await page.locator('.rank-info').boundingBox())!
     if (target > 900) expect(actions.x).toBeGreaterThan(poster.x + poster.width)
-    else expect(actions.y).toBeGreaterThan(poster.y + poster.height)
+    else expect(actions.y + actions.height).toBeLessThan(poster.y)
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   if ([375, 1440].includes(page.viewportSize()!.width))
@@ -37,7 +54,48 @@ test('趋势与搜索按模式展示，视图和个人模板共享结果，下�
   expect(file.suggestedFilename()).toContain('林间阅读')
   const png = await readFile(await file.path())
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1620, 3690])
+  if (width <= 900) {
+    await button('筛选与模板').click()
+    await expect(page.locator('#rank-settings')).toBeHidden()
+    await button('筛选与模板').click()
+  }
   await button('恢复默认').click()
   await expect(page.locator('.poster canvas')).toHaveAttribute('height', '3570')
   expect(calls).toHaveLength(before)
+})
+
+test('请求和绘制期间同一个 Logo 原位显示，画布完成后才允许导出', async ({ page, calls }) => {
+  let releaseData!: () => void
+  let releaseArt!: () => void
+  const data = new Promise<void>((resolve) => {
+    releaseData = resolve
+  })
+  const art = new Promise<void>((resolve) => {
+    releaseArt = resolve
+  })
+  await page.route('**/api/github/rankings/weekly/results*', async (route) => {
+    await data
+    await route.fallback()
+  })
+  await page.route('**/ranking-art/github-ink.png*', async (route) => {
+    await art
+    await route.fallback()
+  })
+  await page.goto('/github', { waitUntil: 'domcontentloaded' })
+  const logo = page.locator('.github .brand-loading')
+  await expect(logo).toHaveCount(1)
+  const first = await logo.elementHandle()
+  const position = await logo.boundingBox()
+  releaseData()
+  await expect(page.locator('.poster')).toBeAttached()
+  await expect(page.locator('.poster')).toBeHidden()
+  await expect(logo).toHaveCount(1)
+  expect(await logo.evaluate((el, original) => el === original, first)).toBe(true)
+  expect(await logo.boundingBox()).toEqual(position)
+  await expect(page.locator('.rank-info')).toBeHidden()
+  releaseArt()
+  await expect(page.locator('.poster canvas')).toBeVisible()
+  await expect(logo).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '保存 PNG' })).toBeEnabled()
+  expect(calls).toContain('GET /github/rankings/weekly/results')
 })

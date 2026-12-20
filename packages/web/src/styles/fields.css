@@ -50,9 +50,7 @@ dialog:not(.admin-dialog) label .app-select {
 .app-textarea .el-textarea__inner:focus,
 .app-select .el-select__wrapper.is-focused,
 .app-date .el-input__wrapper.is-focus {
-  box-shadow:
-    inset 0 0 0 1px var(--blue),
-    0 0 0 3px color-mix(in srgb, var(--blue) 17%, transparent);
+  box-shadow: inset 0 0 0 1px var(--blue);
 }
 fieldset:disabled :is(.app-select, .app-date, .app-switch, .app-input, .app-textarea) {
   pointer-events: none;
@@ -164,14 +162,18 @@ dialog:not(.admin-dialog) label > :is(.app-input, .app-textarea) {
   line-height: 1.6;
   border-radius: 12px;
 }
-.app-input .el-input__wrapper:has(:user-invalid),
-.app-textarea .el-textarea__inner:user-invalid {
-  box-shadow:
-    inset 0 0 0 1px var(--error),
-    0 0 0 3px color-mix(in srgb, var(--error) 12%, transparent);
+.input-problem {
+  display: block;
+  color: var(--error);
+  font-size: 13px;
+  font-weight: 500;
+}
+.app-input .el-input__wrapper:has([aria-invalid='true']),
+.app-textarea .el-textarea__inner[aria-invalid='true'] {
+  box-shadow: inset 0 0 0 1px var(--error);
 }
 .app-input.filter .el-input__wrapper {
-  border-radius: 24px;
+  border-radius: 12px;
 }
 /* 站内搜索栏由外层统一绘制图标、焦点框和操作按钮。 */
 .app-input.is-embedded {
@@ -193,7 +195,7 @@ dialog:not(.admin-dialog) label > :is(.app-input, .app-textarea) {
 }
 .app-switch:has(:focus-visible) .el-switch__core,
 .app-radio-group .el-radio:has(:focus-visible) {
-  outline: 2px solid var(--teal);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 .app-radio-group.el-radio-group {

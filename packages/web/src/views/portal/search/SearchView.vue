@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import BrandLoading from '@/components/BrandLoading.vue'
 import { useSearchReturn } from './composables/useSearchReturn'
-import { reactive, ref, useTemplateRef, watch, onActivated, onDeactivated } from 'vue'
+import { computed, reactive, ref, useTemplateRef, watch, onActivated, onDeactivated } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import type { SearchQuery } from '@/api/search'
 import AppIcon from '@/components/AppIcon.vue'
@@ -30,9 +30,14 @@ function details(id: string, title: boolean) {
 }
 let active = false
 const box = useTemplateRef<InstanceType<typeof SearchBox>>('box')
+// 关键词清空时，筛选先保存在本页，避免将旧结果伪装成新查询。
+const pendingFilters = ref<Partial<SearchQuery>>({})
+const selectedFilters = computed(() => ({ ...query, ...pendingFilters.value }))
+const pending = computed(() => Object.keys(pendingFilters.value).length > 0)
 function filter(patch: Partial<SearchQuery>) {
   const keyword = box.value?.keywordDraft()
   if (!keyword) {
+    pendingFilters.value = { ...pendingFilters.value, ...patch }
     box.value?.focus()
     return
   }
@@ -43,7 +48,8 @@ const lastKey = ref('')
 
 function navigate(patch: Partial<SearchQuery>) {
   cancel()
-  const target = { name: 'search', query: { ...query, ...patch } }
+  const target = { name: 'search', query: { ...selectedFilters.value, ...patch } }
+  pendingFilters.value = {}
   if (router.resolve(target).fullPath === route.fullPath) load(true)
   else router.push(target)
 }
@@ -58,6 +64,7 @@ function sync() {
     return
   }
   const refresh = key !== lastKey.value
+  if (refresh) pendingFilters.value = {}
   lastKey.value = key
   write('panmi-visited', '1')
   Object.assign(query, next)
@@ -76,18 +83,24 @@ watch(() => [route.fullPath, session.user?.id], sync, { flush: 'post' })
 
 <template>
   <div class="results wrap">
-    <div class="find stuck">
-      <button class="plain" @click="router.push('/')" aria-label="返回首页">
-        <AppIcon name="back" />
-      </button>
-      <SearchBox
-        ref="box"
-        :key="lastKey"
-        :keyword="query.keyword"
-        @search="navigate({ keyword: $event })"
-      />
+    <div class="search-toolbar">
+      <div class="find stuck">
+        <button class="plain" @click="router.push('/')" aria-label="返回首页">
+          <AppIcon name="back" />
+        </button>
+        <SearchBox
+          ref="box"
+          :key="lastKey"
+          :keyword="query.keyword"
+          @search="navigate({ keyword: $event })"
+        />
+      </div>
+      <SearchFilters :query="selectedFilters" @change="filter" />
+      <p v-if="pending" class="pending-filters" role="status">
+        筛选将在下次搜索时生效。当前结果来自「{{ query.keyword }}」。
+        <button class="link" @click="pendingFilters = {}">撤销筛选</button>
+      </p>
     </div>
-    <SearchFilters :query="query" @change="filter" />
     <!-- 单源失败不打断浏览。仅在实际补搜或用户查看更新时显示进度和反馈。 -->
     <div class="search-update" role="status" v-if="partial && !loading && (added || checking || notice)">
       <template v-if="added">

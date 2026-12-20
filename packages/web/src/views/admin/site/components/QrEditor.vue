@@ -15,7 +15,13 @@ const { draft, pending, src, busy, dirty, error, valid, clear, select, submit } 
 )
 </script>
 <template>
-  <FormDialog :title="entry.imageKey ? '编辑二维码' : '新增二维码'" :busy :dirty @close="emit('close')">
+  <FormDialog
+    v-slot="{ close: cancelDialog }"
+    :title="entry.imageKey ? '编辑二维码' : '新增二维码'"
+    :busy
+    :dirty
+    @close="emit('close')"
+  >
     <form @submit.prevent="submit">
       <fieldset :disabled="busy">
         <label>
@@ -43,9 +49,12 @@ const { draft, pending, src, busy, dirty, error, valid, clear, select, submit } 
         <QrPreview v-if="src" :src :name="draft.name" :description="draft.description" />
         <button v-if="pending" type="button" @click="clear">取消选图</button>
         <p v-if="error" role="alert">{{ error }}</p>
-        <button class="primary" :disabled="!dirty || !valid">
-          {{ busy ? '处理中…' : '应用到草稿' }}
-        </button>
+        <div class="dialog-actions">
+          <button type="button" class="quiet" @click="cancelDialog">取消</button>
+          <button class="primary" :disabled="!dirty || !valid">
+            {{ busy ? '处理中…' : '应用到草稿' }}
+          </button>
+        </div>
       </fieldset>
     </form>
   </FormDialog>

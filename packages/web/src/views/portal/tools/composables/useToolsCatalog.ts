@@ -5,7 +5,7 @@ import { ApiError } from '@panmi/shared'
 import { useSessionStore } from '@/stores/session'
 import { useSiteStore } from '@/stores/site'
 
-/** 关键词、分类和标签共用防抖窗口。同一次筛选的所有分页共用取消信号。 */
+/** 只有连续输入关键词时防抖。同一次筛选的所有分页共用取消信号。 */
 export function useToolsCatalog() {
   const site = useSiteStore()
   const session = useSessionStore()
@@ -19,6 +19,7 @@ export function useToolsCatalog() {
   const category = ref('')
   const rows = ref<Tool[]>([])
   const loading = ref(false)
+  const showProgress = ref(false)
   const error = ref('')
   const cursor = ref('')
   const warning = ref('')
@@ -26,12 +27,16 @@ export function useToolsCatalog() {
   let controller: AbortController
   watch(
     [revision, keyword, category, tag, () => session.user?.id],
-    (_, __, cleanup) => {
+    (current, previous, cleanup) => {
       controller = new AbortController()
-      rows.value = []
+      const initial = !previous?.length
+      const switched = !initial && (current[2] !== previous[2] || current[3] !== previous[3])
+      const typing = !initial && !switched && current[1] !== previous[1]
+      if (current[4] !== previous?.[4]) rows.value = []
       cursor.value = error.value = warning.value = ''
       loading.value = true
-      const timer = setTimeout(fetchPage, 200)
+      showProgress.value = !typing
+      const timer = setTimeout(() => fetchPage(switched), typing ? 200 : 0)
       cleanup(() => {
         controller.abort()
         clearTimeout(timer)
@@ -42,14 +47,25 @@ export function useToolsCatalog() {
   function load() {
     if (!loading.value) return fetchPage()
   }
-  async function fetchPage() {
+  async function fetchPage(switched = false) {
     const { signal } = controller
+    const more = !!cursor.value
+    const spinner = showProgress.value
+      ? undefined
+      : setTimeout(() => {
+          if (!signal.aborted) showProgress.value = true
+        }, 250)
     loading.value = true
     error.value = ''
     try {
-      const page = await getTools(keyword.value, category.value, tag.value, cursor.value, signal)
+      const request = getTools(keyword.value, category.value, tag.value, cursor.value, signal)
+      // 切换筛选时立即请求，给本地缓存命中也留一小段可见反馈，避免 Logo 闪烁。
+      const page = switched
+        ? (await Promise.all([request, new Promise((resolve) => setTimeout(resolve, 180))]))[0]
+        : await request
       if (signal.aborted) return
-      rows.value.push(...page.items)
+      if (more) rows.value.push(...page.items)
+      else rows.value = page.items
       cursor.value = page.nextCursor || ''
       if (page.partial) warning.value = '仅显示部分结果'
     } catch (e) {
@@ -58,9 +74,14 @@ export function useToolsCatalog() {
         rows.value = []
         cursor.value = warning.value = ''
       }
-      error.value = errorMessage(e)
+      error.value =
+        !more && rows.value.length ? '更新失败，仍显示上次结果。' + errorMessage(e) : errorMessage(e)
     } finally {
-      if (!signal.aborted) loading.value = false
+      clearTimeout(spinner)
+      if (!signal.aborted) {
+        loading.value = false
+        showProgress.value = false
+      }
     }
   }
 
@@ -77,6 +98,7 @@ export function useToolsCatalog() {
     category,
     rows,
     loading,
+    showProgress,
     warning,
     error,
     cursor,

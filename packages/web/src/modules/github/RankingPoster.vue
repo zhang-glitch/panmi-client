@@ -4,51 +4,66 @@ import { computed, ref, watch } from 'vue'
 import { posterGeometry, type Sheet } from './poster/geometry'
 import { renderPoster } from './poster/renderer'
 import { detail, count } from './ranking'
-const props = defineProps<{ data: Sheet }>()
-const geo = computed(() => posterGeometry(props.data))
+// 请求期间也保持组件挂载，直到第一张画布可展示才结束同一次加载。
+const props = defineProps<{ data: Sheet | undefined }>()
+const geo = computed(() => props.data && posterGeometry(props.data))
 const host = ref<HTMLElement>()
 const attempt = ref(0)
-const state = ref('')
-// 预览仅替换自己的画布。切换模板时丢弃未完成的旧图。
+const ready = ref(false)
+const drawing = ref(false)
+const failed = ref(false)
+defineExpose({ ready })
 watch(
   [() => props.data, attempt],
   async ([data], _, cleanup) => {
+    failed.value = false
+    if (!data) {
+      ready.value = false
+      drawing.value = false
+      return
+    }
     let active = true
     cleanup(() => {
       active = false
     })
-    state.value = '绘制中…'
-    // 绘制成功后再原子替换，等待期间保留上次的画布并禁用链接。
+    drawing.value = true
     try {
       const canvas = await renderPoster(data)
       if (!active) return
+      // 换模板时保留原图，绘制完成再一起切换画面和链接。
       host.value!.replaceChildren(canvas)
-      state.value = ''
+      ready.value = true
     } catch {
-      if (active) {
-        host.value?.replaceChildren()
-        state.value = '海报素材加载失败，请重试或切换到列表'
-      }
+      if (!active) return
+      host.value?.replaceChildren()
+      ready.value = false
+      failed.value = true
+    } finally {
+      if (active) drawing.value = false
     }
   },
   { immediate: true },
 )
 </script>
 <template>
+  <div v-if="!ready" class="end">
+    <div v-if="failed" role="alert">
+      海报素材加载失败
+      <button class="link" @click="attempt++">重试</button>
+    </div>
+    <BrandLoading v-else />
+  </div>
   <article
+    v-if="data && geo"
+    v-show="ready"
     class="poster"
-    :aria-busy="state === '绘制中…'"
+    :aria-busy="drawing"
     :style="{ aspectRatio: '1080/' + geo.height }"
   >
     <div ref="host" aria-hidden="true"></div>
-    <p v-if="state" role="status">
-      <BrandLoading v-if="state === '绘制中…'">{{ state }}</BrandLoading>
-      <template v-else>{{ state }}</template>
-      <button v-if="state !== '绘制中…'" class="link" @click="attempt++">重试</button>
-    </p>
     <a
       v-for="(repo, i) in data.items"
-      :inert="!!state"
+      :inert="drawing"
       :key="repo.url"
       :href="repo.url"
       :title="detail(repo)"
@@ -82,14 +97,6 @@ watch(
 }
 .poster[aria-busy='true'] :deep(canvas) {
   opacity: 0.45;
-}
-p {
-  position: absolute;
-  inset: 10% 5% auto;
-  border-radius: 16px;
-  background: var(--surface);
-  text-align: center;
-  padding: 20px;
 }
 a {
   position: absolute;

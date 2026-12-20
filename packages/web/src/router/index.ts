@@ -5,7 +5,9 @@ import { portalRoute } from './portal'
 export const router = createRouter({
   history: createWebHistory(),
   routes: [portalRoute, adminRoute, { path: '/:pathMatch(.*)*', redirect: '/' }],
-  scrollBehavior(_to, _from, saved) {
-    return saved || { top: 0 }
+  scrollBehavior(to, from, saved) {
+    if (saved) return saved
+    if (to.path === from.path && (to.name === 'account' || to.name === 'github')) return false
+    return { top: 0 }
   },
 })

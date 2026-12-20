@@ -16,10 +16,9 @@
   color: var(--accent);
   transition: box-shadow 0.2s;
 }
-.bar:focus-within {
-  box-shadow:
-    0 0 0 3px #3dbbb056,
-    0 14px 40px #215e9517;
+.bar:has(input:focus) {
+  border-color: var(--blue);
+  box-shadow: 0 5px 20px #20588f0d;
 }
 .bar .app-input.is-embedded {
   font-size: 17px;

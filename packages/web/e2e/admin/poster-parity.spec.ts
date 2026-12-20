@@ -49,6 +49,7 @@ test('同一榜单十套模板的门户、下载及管理草稿画面逐一相�
   }
   await page.route('**/api/github/rankings/weekly/results*', (r) => r.fulfill({ json: data }))
   await page.goto('/github')
+  if (viewport!.width <= 900) await page.getByRole('button', { name: '筛选与模板' }).click()
   const pngs = new Map<string, number[]>()
   for (const [template, full] of Object.entries(heights)) {
     await choose(page, '海报模板', template)

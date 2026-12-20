@@ -1,15 +1,19 @@
 <script setup lang="ts">
+import { useFieldValidation } from './useFieldValidation'
 import { ref } from 'vue'
 import { ElInput } from 'element-plus'
 
 // v-model 及其 trim、number 修饰符直接交给 ElInput，避免重复处理中文输入法事件。
-defineProps<{ embedded?: boolean }>()
+defineOptions({ inheritAttrs: false })
+const props = defineProps<{ embedded?: boolean; validationHint?: string }>()
 const field = ref<InstanceType<typeof ElInput>>()
+const { problem, errorId } = useFieldValidation(field, props.validationHint)
 defineExpose({
   focus: () => field.value!.focus(),
   blur: () => field.value!.blur(),
 })
 </script>
 <template>
-  <ElInput ref="field" class="app-input" :class="{ 'is-embedded': embedded }" />
+  <ElInput ref="field" v-bind="$attrs" class="app-input" :class="{ 'is-embedded': embedded }" />
+  <span class="input-problem" :id="errorId" v-if="problem" role="alert">{{ problem }}</span>
 </template>

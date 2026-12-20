@@ -26,7 +26,7 @@ export function useSources(value: Ref<Sources | undefined>) {
   const catalog = shallowRef<Snapshot<Catalog>>()
   const dialog = ref(false),
     reason = ref(''),
-    channel = ref('')
+    channel = store.channel
   const { busy, error, run } = useAction()
   const preview = computed(() => catalog.value?.data)
   const blocked = computed(() => store.dirty('sources') || store.dirty('search'))
@@ -67,7 +67,7 @@ export function useSources(value: Ref<Sources | undefined>) {
     return value.value![key].filter((row) => row.enabled && !unavailable(row, key)).length
   }
   const rows = computed(() =>
-    value.value![group.value].filter((row) => {
+    (value.value?.[group.value] ?? []).filter((row) => {
       const match = (idOf(row) + ' ' + nameOf(row)).toLowerCase().includes(query.value.toLowerCase())
       if (filter.value === '不可用') return match && unavailable(row)
       if (filter.value === '已停用') return match && !row.enabled
@@ -111,7 +111,7 @@ export function useSources(value: Ref<Sources | undefined>) {
     if (
       targets.length &&
       (await ask(
-        `将${action}当前筛选中的 ${targets.length} 个${groups[group.value]}，保存后生效。`,
+        `将${action}全部匹配结果中的 ${targets.length} 个${groups[group.value]}，保存后生效。`,
         `${action} ${targets.length} 项`,
       ))
     ) {

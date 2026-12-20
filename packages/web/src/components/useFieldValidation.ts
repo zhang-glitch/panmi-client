@@ -1,0 +1,56 @@
+import { onMounted, onBeforeUnmount, ref, useId, type Ref } from 'vue'
+import type { ElInput } from 'element-plus'
+type Field = HTMLInputElement | HTMLTextAreaElement
+function message(input: Field, hint?: string) {
+  const state = input.validity
+  if (state.valid) return ''
+  if (state.badInput) return '请输入有效数字'
+  if (state.valueMissing) return '请填写此项'
+  if (state.patternMismatch) return hint || '请按要求填写，不能只输入空格'
+  if (input instanceof HTMLInputElement) {
+    if (state.rangeOverflow || state.rangeUnderflow) {
+      if (input.min && input.max) return '请输入 ' + input.min + ' 至 ' + input.max + ' 之间的数值'
+      return state.rangeUnderflow ? '数值不能小于 ' + input.min : '数值不能大于 ' + input.max
+    }
+    if (state.stepMismatch) return '请输入符合步长要求的数值'
+    if (input.type === 'url') return '请填写完整网址，例如 https://example.com'
+    if (input.type === 'email') return '请填写有效的邮箱地址'
+  }
+  return '请检查输入内容'
+}
+// 使用原有的 min、max、required 等约束，把浏览器气泡替换为关联到字段的中文错误。
+export function useFieldValidation(field: Ref<InstanceType<typeof ElInput> | undefined>, hint?: string) {
+  const problem = ref('')
+  const errorId = useId()
+  let input: Field | undefined
+  function update() {
+    if (!input) return
+    problem.value = message(input, hint)
+    if (problem.value) {
+      input.setAttribute('aria-invalid', 'true')
+      input.setAttribute('aria-errormessage', errorId)
+    } else {
+      input.removeAttribute('aria-invalid')
+      input.removeAttribute('aria-errormessage')
+    }
+  }
+  function clear() {
+    if (problem.value) update()
+  }
+  function invalid(event: Event) {
+    event.preventDefault()
+    update()
+    const form = input?.form
+    if (form && form.querySelector('input:invalid,textarea:invalid') === input) input.focus()
+  }
+  onMounted(() => {
+    input = field.value?.input ?? field.value?.textarea
+    input?.addEventListener('invalid', invalid)
+    input?.addEventListener('input', clear)
+  })
+  onBeforeUnmount(() => {
+    input?.removeEventListener('invalid', invalid)
+    input?.removeEventListener('input', clear)
+  })
+  return { problem, errorId }
+}

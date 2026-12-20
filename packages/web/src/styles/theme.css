@@ -1,7 +1,7 @@
 :root {
   --blue: #306eaf;
   --teal: #3dbbb0;
-  --bg: #f4f8ff;
+  --bg: #f6f8fc;
   --surface: #fff;
   --ink: #112b53;
   --secondary: #445e76;
@@ -11,8 +11,8 @@
   --accent: #255d9d;
   --button: #265caa;
   --tint: #e3edff;
-  --soft: 0 12px 46px #14477712;
-  --radius: 26px;
+  --soft: 0 4px 18px #1447770a;
+  --radius: 16px;
   --title: 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
   color-scheme: light;
   --stars: #fff;
@@ -31,7 +31,7 @@
   --accent: #a1d4ff;
   --button: #306eaf;
   --tint: #203755;
-  --soft: 0 16px 50px #01071540;
+  --soft: 0 4px 18px #01071525;
   color-scheme: dark;
   --error: #ffaac0;
 }
