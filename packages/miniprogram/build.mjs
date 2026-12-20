@@ -56,13 +56,13 @@ const files = new Map()
 const sources = readdirSync('src', { recursive: true }).map((path) => path.replaceAll('\\', '/'))
 sources.push('../shared/src/api/client.ts')
 for (const path of sources) {
-  if (path.endsWith('.d.ts') || !/\.(ts|wxml|wxss|json)$/.test(path)) continue
+  if (path.endsWith('.d.ts') || !/\.(ts|wxml|wxss|json|png)$/.test(path)) continue
   const shared = path === '../shared/src/api/client.ts'
   const input = shared ? path : join('src', path)
   const target = shared ? 'basic/client.ts' : path
   const output = join(root, target.replace(/\.ts$/, '.js'))
   if (!path.endsWith('.ts')) {
-    files.set(output, readFileSync(input, 'utf8'))
+    files.set(output, readFileSync(input))
     continue
   }
   const source =
@@ -101,7 +101,7 @@ files.set(
   ),
 )
 for (const [file, content] of files) {
-  if (existsSync(file) && readFileSync(file, 'utf8') === content) continue
+  if (existsSync(file) && readFileSync(file).equals(Buffer.from(content))) continue
   mkdirSync(dirname(file), { recursive: true })
   writeFileSync(file, content)
 }
@@ -114,7 +114,7 @@ if (existsSync(legacy)) unlinkSync(legacy)
 if (existsSync(manifest)) {
   for (const name of JSON.parse(readFileSync(manifest, 'utf8'))) {
     const file = join(root, name)
-    if (relative(root, file).startsWith('..') || files.has(file) || !/\.(js|json|wxml|wxss)$/.test(name)) continue
+    if (relative(root, file).startsWith('..') || files.has(file) || !/\.(js|json|wxml|wxss|png)$/.test(name)) continue
     if (existsSync(file)) unlinkSync(file)
   }
 }

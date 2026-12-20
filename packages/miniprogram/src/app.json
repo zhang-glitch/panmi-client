@@ -18,8 +18,18 @@
     "backgroundColor": "#ffffff",
     "borderStyle": "white",
     "list": [
-      { "pagePath": "basic/search/index", "text": "搜索" },
-      { "pagePath": "basic/account/index", "text": "我的" }
+      {
+        "pagePath": "basic/search/index",
+        "text": "搜索",
+        "iconPath": "icons/search.png",
+        "selectedIconPath": "icons/search-active.png"
+      },
+      {
+        "pagePath": "basic/account/index",
+        "text": "我的",
+        "iconPath": "icons/account.png",
+        "selectedIconPath": "icons/account-active.png"
+      }
     ]
   },
   "style": "v2"
