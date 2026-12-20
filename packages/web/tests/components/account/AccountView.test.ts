@@ -46,7 +46,7 @@ test('游客登录、余额失败恢复、设置反馈、退出重试和身份�
   reply({ message: '余额不可用' }, 503)
   session.user = user
   await flushPromises()
-  expect(view.get('[role=status]').text()).toBe('余额不可用')
+  expect(view.get('[role=alert]').text()).toBe('余额不可用')
   reply(balance)
   await view.get('.earn-actions button').trigger('click')
   await flushPromises()

@@ -29,8 +29,7 @@ const labels = { pending: '待审核', approved: '已通过', rejected: '已拒�
     <button class="link" :disabled="deleting" @click="editing = entry">编辑</button>
     <button :disabled="deleting" @click="remove(entry)">删除</button>
   </article>
-  <RecordFooter :loading :error :cursor :empty="!rows.length" @next="next">
-    还没有提交工具
+  <RecordFooter title="还没有提交工具" :loading :error :cursor :empty="!rows.length" @next="next">
     <RouterLink class="link" to="/tools">去工具库</RouterLink>
   </RecordFooter>
   <SubmissionDialog v-if="editing" :entry="editing" @saved="saved" @close="editing = undefined" />

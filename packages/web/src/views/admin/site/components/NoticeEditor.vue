@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import ActionButton from '@/components/ActionButton.vue'
+import { ref } from 'vue'
 import AppInput from '@/components/AppInput.vue'
 import AppTextarea from '@/components/AppTextarea.vue'
 import AppSelect from '@/components/AppSelect.vue'
 import FormDialog from '@/modules/admin/FormDialog.vue'
 import type { AdminNotice } from '@/api/admin/site'
 import { useNoticeEditor } from '../composables/useNoticeEditor'
+const preview = ref(false)
 const props = defineProps<{ entry?: AdminNotice }>()
 const emit = defineEmits<{ close: []; reload: [text: string] }>()
 const { draft, dirty, busy, error, stale, valid, label, submit } = useNoticeEditor(props.entry, (text) =>
@@ -21,11 +24,15 @@ const { draft, dirty, busy, error, stale, valid, label, submit } = useNoticeEdit
   >
     <form @submit.prevent="submit">
       <fieldset :disabled="busy || stale">
-        <label>
+        <article v-if="preview" class="notice-preview">
+          <h3>{{ draft.title }}</h3>
+          <p>{{ draft.body }}</p>
+        </article>
+        <label v-show="!preview">
           公告标题
           <AppInput v-model.trim="draft.title" maxlength="200" required />
         </label>
-        <label>
+        <label v-show="!preview">
           公告正文
           <AppTextarea v-model.trim="draft.body" :rows="7" maxlength="4000" required />
         </label>
@@ -44,7 +51,10 @@ const { draft, dirty, busy, error, stale, valid, label, submit } = useNoticeEdit
         <p v-if="error" role="alert">{{ error }}</p>
         <div class="dialog-actions">
           <button type="button" class="quiet" @click="cancelDialog">取消</button>
-          <button class="primary" :disabled="!valid || !dirty">{{ label }}</button>
+          <button type="button" :disabled="!valid" @click="preview = !preview">
+            {{ preview ? '返回编辑' : '预览' }}
+          </button>
+          <ActionButton :busy class="primary" :disabled="!valid || !dirty">{{ label }}</ActionButton>
         </div>
       </fieldset>
     </form>
@@ -53,3 +63,18 @@ const { draft, dirty, busy, error, stale, valid, label, submit } = useNoticeEdit
     </button>
   </FormDialog>
 </template>
+<style scoped>
+.notice-preview {
+  overflow-wrap: anywhere;
+  max-height: 40dvh;
+  overflow: auto;
+  padding: 16px;
+  background: var(--surface);
+  border-radius: 12px;
+}
+.notice-preview p {
+  white-space: pre-wrap;
+  line-height: 1.8;
+  margin-top: 12px;
+}
+</style>

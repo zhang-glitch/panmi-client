@@ -36,7 +36,7 @@ test('站点字段、排序和删除汇入一个草稿，公告编辑不提交�
   await fill('input[maxlength="100"]', '新标语')
   await fill('.site-fields .app-select', 'dark')
   await fill('textarea[maxlength="2000"]', '新的免责声明')
-  await fill('.words textarea[rows="3"]', '插画,摄影，插画')
+  await fill('.words textarea[placeholder="用逗号或换行分隔"]', '插画,摄影，插画')
   await fill('input[maxlength="200"]', '欢迎')
   await fill('input[maxlength="500"]:not([placeholder])', '去赚积分')
   await fill('input[maxlength="500"][placeholder]', 'http://bad.test')
@@ -127,7 +127,7 @@ test('公告列表分页、独立草稿与重试幂等，冲突保留输入，�
   await click('新增公告')
   await click('关闭')
 })
-test('迟到的公告响应不能更新新页面的红点，最多二十个入口', async () => {
+test('公告提交期间禁止切走，完成后允许导航，最多二十个入口', async () => {
   const { view, click, fill, go, submit, session } = await sitePage(20)
   expect(view.findAll('.ordered-item')).toHaveLength(20)
   expect(view.get('.admin-sheet button.quiet').attributes('disabled')).toBeDefined()
@@ -138,9 +138,12 @@ test('迟到的公告响应不能更新新页面的红点，最多二十个入�
   vi.mocked(fetch).mockReturnValueOnce(wait.promise)
   await submit()
   await go('users')
+  expect(view.find('dialog').exists()).toBe(true)
   wait.reply(notice)
   await flushPromises()
-  expect(session.inboxRevision).toBe(0)
+  expect(session.inboxRevision).toBe(0) // 纯草稿不触发消息刷新
+  await go('users')
+  expect(view.text()).toContain('用户管理')
 })
 
 test('站点读取失败不阻塞公告管理，上传引用失效时保留草稿', async () => {
@@ -167,4 +170,21 @@ test('站点读取失败不阻塞公告管理，上传引用失效时保留草�
   expect(view.get<HTMLInputElement>('input[maxlength="32"]').element.value).toBe('待保存')
   await click('撤销修改')
   expect(view.get<HTMLInputElement>('input[maxlength="32"]').element.value).toBe(siteConfig.siteName)
+})
+
+test('编辑公告时切页确认保护草稿，取消公开发布不写入', async () => {
+  const { view, click, fill, go, confirm, writes, submit } = await sitePage()
+  await view.get('[data-panel=notices] .el-collapse-item__header').trigger('click')
+  await click('新增公告')
+  await fill('dialog input', '保留标题')
+  await fill('dialog textarea', '正文')
+  confirm.mockReturnValueOnce(false)
+  await go('users')
+  expect(view.get<HTMLInputElement>('dialog input').element.value).toBe('保留标题')
+  await choose(view, true, 0, 'dialog')
+  confirm.mockReturnValueOnce(false)
+  await submit()
+  expect(writes()).toHaveLength(0)
+  await go('users')
+  expect(view.find('dialog').exists()).toBe(false)
 })

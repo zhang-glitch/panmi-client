@@ -24,7 +24,7 @@ onUnmounted(() => document.body.classList.remove('landing'))
   <main id="main" :class="{ 'with-codes': desktop }">
     <!-- 缓存只属于门户，切出门户布局时一并销毁。 -->
     <RouterView v-slot="{ Component, route }">
-      <KeepAlive include="HomeView,SearchView">
+      <KeepAlive include="HomeView,SearchView,ToolsView">
         <component :is="Component" :key="route.path" />
       </KeepAlive>
     </RouterView>

@@ -1,11 +1,18 @@
 <script setup lang="ts">
+import { ref } from 'vue'
+import ActionButton from '@/components/ActionButton.vue'
 import AppInput from '@/components/AppInput.vue'
 import type { Catalog } from '@/api/admin/config'
 import FormDialog from '@/modules/admin/FormDialog.vue'
 import { groups } from '../composables/useSources'
 defineProps<{ preview: Catalog; busy: boolean; error: string }>()
 const reason = defineModel<string>({ required: true })
-defineEmits<{ close: []; action: [name: string] }>()
+const emit = defineEmits<{ close: []; action: [name: string] }>()
+const pending = ref('')
+function apply(name: string) {
+  pending.value = name
+  emit('action', name)
+}
 const kinds: Record<string, string> = {
   added: '新增',
   changed: '更名',
@@ -16,7 +23,7 @@ const kinds: Record<string, string> = {
 }
 </script>
 <template>
-  <FormDialog title="检查更新" :busy @close="$emit('close')">
+  <FormDialog title="检查更新" :dirty="!!reason" :busy @close="$emit('close')">
     <p>{{ preview.currentVersion || '尚未同步' }} → {{ preview.catalog.upstreamVersion }}</p>
     <small>上次同步 {{ preview.syncedAt || '暂无' }} · 上次新增 {{ preview.lastAdded.length }} 项</small>
     <p v-for="entry in preview.changes" :key="entry.group + entry.id">
@@ -33,20 +40,22 @@ const kinds: Record<string, string> = {
     </label>
     <p v-if="error" role="alert">{{ error }}</p>
     <div class="admin-row">
-      <button
+      <ActionButton
+        :busy="busy && pending === 'rollback'"
         class="quiet"
         :disabled="!preview.canRollback || !reason || busy"
-        @click="$emit('action', 'rollback')"
+        @click="apply('rollback')"
       >
         回退
-      </button>
-      <button
+      </ActionButton>
+      <ActionButton
+        :busy="busy && pending === 'sync'"
         class="primary"
         :disabled="!preview.pending || !reason || busy"
-        @click="$emit('action', 'sync')"
+        @click="apply('sync')"
       >
         确认同步
-      </button>
+      </ActionButton>
     </div>
   </FormDialog>
 </template>

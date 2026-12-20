@@ -21,12 +21,42 @@ const route = useRoute()
 const router = useRouter()
 const vFocus = { mounted: (el: HTMLElement) => el.focus() }
 const modes = { light: '亮色', dark: '暗色', system: '跟随系统' }
+const popup = ref<HTMLElement>()
 const panel = ref('')
 const { unread, refresh } = useUnreadCount()
 let opener: HTMLButtonElement
 function open(key: string, event: MouseEvent) {
   opener = event.currentTarget as HTMLButtonElement
   panel.value = panel.value === key ? '' : key
+}
+
+// 点击其他操作时直接交给目标处理，切换两个面板只需一次点击。
+watch(panel, (key, _, cleanup) => {
+  if (!key) return
+  function outside(event: Event) {
+    const target = event.target
+    if (target instanceof Node && !popup.value?.contains(target) && !opener.contains(target))
+      panel.value = ''
+  }
+  document.addEventListener('pointerdown', outside)
+  document.addEventListener('focusin', outside)
+  cleanup(() => {
+    document.removeEventListener('pointerdown', outside)
+    document.removeEventListener('focusin', outside)
+  })
+})
+function cycle(event: KeyboardEvent) {
+  const items = Array.from(
+    popup.value!.querySelectorAll<HTMLElement>(
+      'button:enabled,summary,a[href],input:enabled,[tabindex="0"]',
+    ),
+  ).filter((el) => el.getClientRects().length)
+  const index = items.indexOf(document.activeElement as HTMLElement)
+  if (!items.length || (event.shiftKey ? index <= 0 : index === items.length - 1)) {
+    event.preventDefault()
+    const target = event.shiftKey ? items.at(-1) : items[0]
+    target?.focus()
+  }
 }
 
 // 只在主动关闭时还焦，路由和身份变化时由新页面决定焦点。
@@ -73,9 +103,11 @@ watch([() => route.fullPath, () => session.user?.id], () => (panel.value = ''))
     </div>
   </header>
   <template v-if="panel">
-    <div class="outside" @click="dismiss"></div>
     <div
       id="panel"
+      ref="popup"
+      :key="panel"
+      @keydown.tab="cycle"
       :class="panel === '主题' ? 'theme-panel' : 'message-panel'"
       @keydown.esc="dismiss"
       tabindex="-1"

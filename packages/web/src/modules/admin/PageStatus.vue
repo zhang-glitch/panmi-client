@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from '@/components/EmptyState.vue'
 import BrandLoading from '@/components/BrandLoading.vue'
 defineProps<{ loading: boolean; error: string; cursor: string; empty: boolean }>()
 defineEmits<{ next: [] }>()
@@ -10,6 +11,6 @@ defineEmits<{ next: [] }>()
     <button v-else-if="cursor || error" type="button" class="quiet" @click="$emit('next')">
       {{ error ? '重试' : '加载更多' }}
     </button>
-    <span v-else-if="empty">暂无记录</span>
+    <EmptyState v-else-if="empty" title="暂无记录"><slot /></EmptyState>
   </div>
 </template>

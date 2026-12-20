@@ -20,9 +20,6 @@ export const nameOf = (row: Row) => ('name' in row ? row.name : row.label)
 export function useSources(value: Ref<Sources | undefined>) {
   const ask = useConfirm()
   const store = inject(draftKey)!
-  const group = ref<Group>('channels'),
-    query = ref(''),
-    filter = ref('全部')
   const catalog = shallowRef<Snapshot<Catalog>>()
   const dialog = ref(false),
     reason = ref(''),
@@ -30,12 +27,15 @@ export function useSources(value: Ref<Sources | undefined>) {
   const { busy, error, run } = useAction()
   const preview = computed(() => catalog.value?.data)
   const blocked = computed(() => store.dirty('sources') || store.dirty('search'))
-  function check(open: boolean) {
+  const checking = ref(false)
+  async function check(open: boolean) {
+    if (busy.value) return
+    checking.value = open
     return run(async (signal) => {
       const result = await previewCatalog(signal)
       catalog.value = result
       dialog.value = open
-    })
+    }).finally(() => (checking.value = false))
   }
   watch(
     () => store.base.get('search_config'),
@@ -60,26 +60,12 @@ export function useSources(value: Ref<Sources | undefined>) {
       store.publish(updated, 'sources')
     })
   }
-  function unavailable(row: Row, key: Group = group.value) {
+  function unavailable(row: Row, key: Group) {
     return !!preview.value?.unavailable.includes(key + ':' + idOf(row))
   }
   function count(key: Group) {
     return value.value![key].filter((row) => row.enabled && !unavailable(row, key)).length
   }
-  const rows = computed(() =>
-    (value.value?.[group.value] ?? []).filter((row) => {
-      const match = (idOf(row) + ' ' + nameOf(row)).toLowerCase().includes(query.value.toLowerCase())
-      if (filter.value === '不可用') return match && unavailable(row)
-      if (filter.value === '已停用') return match && !row.enabled
-      return match && (filter.value === '全部' || (row.enabled && !unavailable(row)))
-    }),
-  )
-  const drives = computed(() => rows.value as Category[])
-  const filtered = computed(() => !!query.value || filter.value !== '全部')
-  watch(group, () => {
-    query.value = ''
-    filter.value = '全部'
-  })
   const duplicate = computed(() =>
     [...value.value!.channels, ...value.value!.plugins].some(
       (row) => row.id.toLowerCase() === channel.value.toLowerCase(),
@@ -88,8 +74,6 @@ export function useSources(value: Ref<Sources | undefined>) {
   function add() {
     value.value!.channels.push({ id: channel.value, name: channel.value, enabled: false })
     channel.value = ''
-    query.value = ''
-    filter.value = '全部'
   }
   async function remove(row: Row) {
     if (await ask('删除频道 ' + idOf(row) + '？保存后生效。', '删除频道'))
@@ -101,39 +85,17 @@ export function useSources(value: Ref<Sources | undefined>) {
       !store.base.get('search_config')!.data.channels!.some((x) => x.id === idOf(row))
     )
   }
-  // 先确定范围，再一次修改草稿，避免状态筛选在迭代中改变目标集合。
-  function targetsFor(enabled: boolean) {
-    return rows.value.filter((row) => row.enabled !== enabled && (!enabled || !unavailable(row)))
-  }
-  async function batch(enabled: boolean) {
-    const targets = targetsFor(enabled)
-    const action = enabled ? '启用' : '停用'
-    if (
-      targets.length &&
-      (await ask(
-        `将${action}全部匹配结果中的 ${targets.length} 个${groups[group.value]}，保存后生效。`,
-        `${action} ${targets.length} 项`,
-      ))
-    ) {
-      for (const row of targets) row.enabled = enabled
-    }
-  }
+
   return {
-    targetsFor,
-    group,
-    query,
-    filter,
     channel,
     duplicate,
     preview,
+    checking,
     busy,
     error,
     dialog,
     reason,
     blocked,
-    rows,
-    drives,
-    filtered,
     check,
     sync,
     count,
@@ -141,6 +103,44 @@ export function useSources(value: Ref<Sources | undefined>) {
     add,
     remove,
     custom,
-    batch,
   }
+}
+
+export function useSourceGroup(
+  value: Ref<Sources>,
+  group: Group,
+  unavailable: ReturnType<typeof useSources>['unavailable'],
+) {
+  const ask = useConfirm()
+  const query = ref(''),
+    filter = ref('全部')
+  const rows = computed(() =>
+    value.value[group].filter((row) => {
+      const match = (idOf(row) + ' ' + nameOf(row)).toLowerCase().includes(query.value.toLowerCase())
+      if (filter.value === '不可用') return match && unavailable(row, group)
+      if (filter.value === '已停用') return match && !row.enabled
+      return match && (filter.value === '全部' || (row.enabled && !unavailable(row, group)))
+    }),
+  )
+  const drives = computed(() => rows.value as Category[])
+  const filtered = computed(() => !!query.value || filter.value !== '全部')
+  // 先确定范围，再一次修改草稿，避免状态筛选在迭代中改变目标集合。
+  function targetsFor(enabled: boolean) {
+    return rows.value.filter((row) => row.enabled !== enabled && (!enabled || !unavailable(row, group)))
+  }
+  async function batch(enabled: boolean) {
+    const targets = targetsFor(enabled)
+    const action = enabled ? '启用' : '停用'
+    if (
+      targets.length &&
+      (await ask(
+        `将${action}全部匹配结果中的 ${targets.length} 个${groups[group]}，保存后生效。`,
+        `${action} ${targets.length} 项`,
+      ))
+    ) {
+      for (const row of targets) row.enabled = enabled
+    }
+  }
+
+  return { query, filter, rows, drives, filtered, targetsFor, batch }
 }

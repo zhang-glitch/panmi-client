@@ -21,18 +21,24 @@ const session = useSessionStore()
 const route = useRoute()
 const router = useRouter()
 const active = computed(() => tabs.find((tab) => tab.key === route.query.tab) ?? tabs[0])
+const unlockedKeyword = ref('')
 const revision = ref(0)
 const submitting = ref(false)
 watch(
   () => session.user?.id,
   () => {
+    unlockedKeyword.value = ''
     submitting.value = false
   },
 )
 // 页签只替换本条历史记录。返回目标由浏览器保存，不接受外部传入的跳转地址。
 const fromResource = history.state?.back?.startsWith('/resource/')
 function select(tab: string) {
-  router.replace({ path: '/points', query: { tab } })
+  if (active.value.key === tab) return
+  router.replace({
+    path: '/points',
+    query: { tab, keyword: tab === 'unlocked' ? unlockedKeyword.value || undefined : undefined },
+  })
 }
 function submitted() {
   submitting.value = false
@@ -61,7 +67,8 @@ function submitted() {
           {{ tab.name }}
         </button>
       </div>
-      <component :is="active.panel" :key="revision" />
+      <UnlockedPanel v-if="active.key === 'unlocked'" @keyword="unlockedKeyword = $event" />
+      <component v-else :is="active.panel" :key="revision" />
       <SubmissionDialog v-if="submitting" @close="submitting = false" @saved="submitted" />
     </template>
     <button v-else class="primary login-account" @click="session.login = true">登录查看个人中心</button>

@@ -2,16 +2,76 @@
 import AppInput from '@/components/AppInput.vue'
 import AppSwitch from '@/components/AppSwitch.vue'
 import { useConfirm } from '@/components/useConfirm'
-import { computed } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
+import AppIcon from '@/components/AppIcon.vue'
+import type { Category } from '@/api/admin/config'
 import { useSection } from '@/modules/admin/config/useDrafts'
 import ConfigPanel from '@/modules/admin/config/ConfigPanel.vue'
-import WordList from '@/modules/admin/config/WordList.vue'
+import SubmissionSettings from './SubmissionSettings.vue'
 import OrderedList from '@/modules/admin/OrderedList.vue'
 const state = useSection('tools')
-const { value } = state
+const { value, changed } = state
 const { categoryCode: code, categoryName: label } = state
-const invalid = computed(() =>
-  value.value?.suggestedTags.some((x) => x.length > 32) ? '建议标签最多 32 字' : '',
+const settings = ref(false)
+const submissionDirty = computed(() =>
+  changed((v) => [v.dailySubmitLimit, v.suggestedTags, v.urlBlacklist]),
+)
+const adding = ref(!!state.pending.value)
+const entry = ref<InstanceType<typeof AppInput>>()
+const list = ref<HTMLElement>()
+const editing = ref('')
+let original = ''
+const duplicate = computed(() => value.value?.categories.some((row) => row.code === code.value))
+function cancelAdd() {
+  code.value = label.value = ''
+  adding.value = false
+}
+async function startAdd() {
+  adding.value = true
+  await nextTick()
+  entry.value?.focus()
+}
+async function rename(row: Category) {
+  if (editing.value === row.code) return
+  if (editing.value && !value.value?.categories.find((c) => c.code === editing.value)?.label) {
+    list.value?.querySelector<HTMLInputElement>('.rename input')?.focus()
+    return
+  }
+  original = row.label
+  editing.value = row.code
+  await nextTick()
+  list.value?.querySelector<HTMLInputElement>('.rename input')?.select()
+}
+async function finish(row: Category, cancel = false) {
+  if (cancel) row.label = original
+  if (!row.label) {
+    list.value?.querySelector<HTMLInputElement>('.rename input')?.reportValidity()
+    return
+  }
+  editing.value = ''
+  await nextTick()
+  list.value
+    ?.querySelectorAll<HTMLButtonElement>('.rename-start')
+    [value.value!.categories.indexOf(row)]?.focus({ preventScroll: true })
+}
+function handleRename(event: KeyboardEvent, row: Category) {
+  if (event.isComposing) return
+  event.preventDefault()
+  void finish(row, event.key === 'Escape')
+}
+// 返回工具库时，空名称仍需保持可编辑，避免草稿绕过必填校验。
+watch(
+  value,
+  (draft) => {
+    const incomplete = draft?.categories.find((row) => !row.label)
+    editing.value = incomplete?.code ?? ''
+    if (incomplete)
+      original =
+        state.current.value?.data.categories?.find((row) => row.code === incomplete.code)?.label ??
+        incomplete.code
+    adding.value = !!state.pending.value
+  },
+  { immediate: true },
 )
 async function remove(index: number) {
   if (
@@ -19,120 +79,337 @@ async function remove(index: number) {
       '从草稿移除“' + value.value!.categories[index].label + '”？保存后生效。有引用时请改为停用。',
       '删除分类',
     )
-  )
-    value.value!.categories.splice(index, 1)
+  ) {
+    const rows = value.value!.categories
+    if (rows[index].code === editing.value) editing.value = ''
+    rows.splice(index, 1)
+    rows.forEach((row, i) => (row.order = i + 1))
+  }
 }
-function add() {
+async function add() {
+  if (!label.value || !code.value || duplicate.value) return
   const rows = value.value!.categories
   rows.push({
     code: code.value,
     label: label.value,
     enabled: true,
-    order: Math.max(...rows.map((x) => x.order)) + 1,
+    order: rows.length + 1,
   })
-  code.value = label.value = ''
+  cancelAdd()
+  await nextTick()
+  list.value?.querySelector<HTMLElement>('.ordered-item:last-child .handle')?.focus()
 }
 const ask = useConfirm()
 </script>
 <template>
-  <ConfigPanel :state :invalid>
-    <template v-if="value">
-      <div class="admin-row">
-        <h2>工具库配置</h2>
-        <div class="admin-row">
-          <RouterLink class="quiet" to="/admin/rankings">GitHub 榜单</RouterLink>
-          <RouterLink class="quiet" to="/admin/review">工具审核 →</RouterLink>
+  <ConfigPanel title="工具库配置" :state>
+    <template #actions>
+      <RouterLink to="/admin/rankings">
+        <AppIcon name="github" :size="16" />
+        GitHub 榜单
+      </RouterLink>
+      <RouterLink to="/admin/review">
+        工具审核
+        <AppIcon name="arrow" :size="16" />
+      </RouterLink>
+    </template>
+    <template #default>
+      <div v-if="value" class="categories" ref="list">
+        <div class="admin-row category-tools">
+          <div>
+            <h3>工具分类</h3>
+            <small>
+              已启用 {{ value.categories.filter((row) => row.enabled).length }} /
+              {{ value.categories.length }} · 拖动或选择序号排序
+            </small>
+          </div>
+          <div class="admin-row">
+            <button class="quiet" @click="settings = true">
+              <AppIcon name="admin" :size="16" />
+              投稿设置
+              <span v-if="submissionDirty">· 未保存</span>
+            </button>
+            <button v-if="!adding" class="primary" @click="startAdd">
+              <AppIcon name="plus" :size="16" />
+              新增分类
+            </button>
+          </div>
         </div>
-      </div>
-      <h3>工具分类</h3>
-      <OrderedList
-        :items="value.categories"
-        :identify="(x) => x.code"
-        @change="value.categories = $event"
-      >
-        <template #default="{ row, index }">
-          <div class="admin-row grow">
-            <label class="grow">
-              {{ row.code }}
+        <form v-if="adding" class="pending-entry" @keydown.esc.prevent="cancelAdd" @submit.prevent="add">
+          <AppInput
+            ref="entry"
+            aria-label="分类标识"
+            class="grow"
+            required
+            maxlength="32"
+            pattern="[a-z0-9_\-]+"
+            validation-hint="请使用小写英文、数字、下划线或连字符"
+            placeholder="分类标识（小写英文、数字、_ 或 -）"
+            v-model.trim="code"
+          />
+          <AppInput
+            aria-label="分类名称"
+            required
+            maxlength="32"
+            placeholder="分类名称"
+            v-model.trim="label"
+          />
+          <button class="quiet" :disabled="!code || !label || duplicate">添加到草稿</button>
+          <small role="alert" v-if="code && duplicate">分类标识已存在</small>
+          <button type="button" class="link" @click="cancelAdd">取消</button>
+        </form>
+
+        <div class="category-labels" aria-hidden="true">
+          <span>排序</span>
+          <span>分类名称</span>
+          <span>标识</span>
+          <span>启用</span>
+          <span>操作</span>
+        </div>
+        <OrderedList
+          :items="value.categories"
+          :identify="(x) => x.code"
+          @change="value.categories = $event"
+        >
+          <template #default="{ row, index }">
+            <div class="category-info">
               <AppInput
+                v-if="editing === row.code"
+                class="rename"
                 :aria-label="'名称 ' + row.code"
                 required
                 pattern=".*\S.*"
                 maxlength="32"
                 v-model.trim="row.label"
+                @keydown.enter.esc="handleRename($event, row)"
               />
-            </label>
-            <label class="switch">
-              <AppSwitch v-model="row.enabled" :aria-label="'启用分类 ' + row.label" />
-              启用
-            </label>
-            <button
-              class="remove-category danger"
-              :disabled="value.categories.length === 1"
-              @click="remove(index)"
-            >
-              删除
-            </button>
-          </div>
-        </template>
-      </OrderedList>
-      <form class="admin-row pending-entry" @submit.prevent="add">
-        <AppInput
-          aria-label="分类标识"
-          class="grow"
-          required
-          maxlength="32"
-          pattern="[a-z0-9_\-]+"
-          validation-hint="请使用小写英文、数字、下划线或连字符"
-          placeholder="分类标识（小写英文、数字、_ 或 -）"
-          v-model.trim="code"
-        />
-        <AppInput
-          aria-label="分类名称"
-          required
-          maxlength="32"
-          placeholder="分类名称"
-          v-model.trim="label"
-        />
-        <button
-          class="quiet"
-          :disabled="!code || !label || value.categories.some((x) => x.code === code)"
-        >
-          新增分类
-        </button>
-        <small role="alert" v-if="code && value.categories.some((x) => x.code === code)">
-          分类标识已存在
-        </small>
-        <button type="button" class="link" v-if="code || label" @click="code = label = ''">
-          清空输入
-        </button>
-      </form>
-      <div class="admin-grid">
-        <label>
-          每日投稿上限
-          <AppInput type="number" required min="1" max="100" v-model.number="value.dailySubmitLimit" />
-        </label>
-        <WordList label="建议标签" v-model="value.suggestedTags" />
-        <WordList label="网址黑名单" v-model="value.urlBlacklist" />
+              <strong v-else :class="{ muted: !row.enabled }">{{ row.label }}</strong>
+              <code>{{ row.code }}</code>
+            </div>
+            <AppSwitch v-model="row.enabled" :aria-label="'启用分类 ' + row.label" />
+            <div class="category-actions">
+              <template v-if="editing === row.code">
+                <button type="button" aria-label="完成编辑" title="完成编辑" @click="finish(row)">
+                  <AppIcon name="check" :size="18" />
+                </button>
+                <button type="button" aria-label="取消编辑" title="取消编辑" @click="finish(row, true)">
+                  <AppIcon name="close" :size="17" />
+                </button>
+              </template>
+              <template v-else>
+                <button
+                  class="rename-start"
+                  type="button"
+                  :aria-label="'编辑 ' + row.label"
+                  title="编辑名称"
+                  @click="rename(row)"
+                >
+                  <AppIcon name="edit" :size="17" />
+                </button>
+                <button
+                  class="remove-category"
+                  type="button"
+                  :aria-label="'删除 ' + row.label"
+                  title="删除分类"
+                  :disabled="value.categories.length === 1"
+                  @click="remove(index)"
+                >
+                  <AppIcon name="trash" :size="17" />
+                </button>
+              </template>
+            </div>
+          </template>
+        </OrderedList>
       </div>
+      <SubmissionSettings v-if="value && settings" :data="value" @close="settings = false" />
     </template>
   </ConfigPanel>
 </template>
-
 <style scoped>
-.remove-category {
-  margin-left: 8px;
-  color: var(--error);
-  padding: 0 10px;
-  min-height: 40px;
-  border-left: var(--edge);
+.categories {
+  --sort: 92px;
+  --switch: 70px;
+  --actions: 84px;
+  --gap: 12px;
 }
-@media (max-width: 520px) {
-  .admin-row:has(> .remove-category) > .grow {
-    flex-basis: 100%;
+.category-tools {
+  margin-bottom: 14px;
+}
+.category-tools h3 {
+  font-size: 16px;
+  margin: 0 0 4px;
+}
+.category-tools small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.category-tools button {
+  gap: 5px;
+}
+@media (max-width: 550px) {
+  .category-tools .admin-row {
+    width: 100%;
+    gap: 8px;
   }
-  .remove-category {
-    margin-left: auto;
+  .category-tools button {
+    flex: 1;
+    padding: 0 6px;
+    font-size: 13px;
+  }
+}
+
+.pending-entry {
+  display: grid;
+  align-items: start;
+  grid-template-columns: 1.4fr 1fr auto auto;
+  gap: 10px;
+  background: var(--bg);
+  padding: 14px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+}
+.pending-entry small {
+  grid-column: 1/-1;
+}
+.pending-entry button {
+  min-height: 42px;
+}
+.category-labels,
+.categories :deep(.ordered-item) {
+  display: grid;
+  align-items: center;
+  gap: var(--gap);
+}
+.category-labels {
+  grid-template-columns: var(--sort) 1.4fr 1fr var(--switch) var(--actions);
+  padding: 9px 0;
+  color: var(--muted);
+  font-size: 13px;
+  background: var(--bg);
+  border-radius: 9px;
+}
+.category-labels span:first-child,
+.category-labels span:nth-last-child(-n + 2) {
+  text-align: center;
+}
+.categories :deep(.ordered-item) {
+  grid-template-columns: 28px calc(var(--sort) - 28px - var(--gap)) minmax(0, 1fr) var(--switch) var(
+      --actions
+    );
+  padding: 7px 0;
+}
+.categories :deep(.ordered-item:first-child) {
+  border: 0;
+}
+.categories :deep(.ordered-item > .app-select) {
+  width: 100%;
+}
+.categories :deep(.ordered-item .el-select__wrapper:not(:hover, :focus-within)) {
+  box-shadow: none;
+  background: transparent;
+}
+.categories :deep(.handle) {
+  font-size: 21px;
+  color: var(--muted);
+}
+.categories :deep(.app-switch) {
+  justify-self: center;
+}
+.category-info {
+  min-width: 0;
+  display: grid;
+  align-items: center;
+  gap: var(--gap);
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+}
+.category-info code {
+  font-family: Consolas, monospace;
+  color: var(--muted);
+  font-size: 13px;
+}
+.category-info strong {
+  font-weight: 550;
+}
+.category-info .muted {
+  color: var(--muted);
+}
+.category-actions {
+  display: flex;
+  justify-content: center;
+}
+.category-actions button {
+  width: 40px;
+  height: 40px;
+  color: var(--muted);
+  border-radius: 10px;
+}
+.category-actions button:hover {
+  background: var(--tint);
+  color: var(--accent);
+}
+.category-actions .remove-category:enabled:hover {
+  color: var(--error);
+  background: color-mix(in srgb, var(--error) 8%, transparent);
+}
+@media (max-width: 680px) {
+  .categories {
+    --sort: 74px;
+    --gap: 5px;
+    --switch: 46px;
+    --actions: 76px;
+  }
+  .category-labels {
+    display: none;
+  }
+  .category-info {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .category-info code {
+    font-size: 12px;
+  }
+  .category-actions button {
+    width: 38px;
+  }
+
+  .category-tools .primary {
+    padding: 0 8px;
+    font-size: 13px;
+  }
+  .pending-entry {
+    grid-template-columns: 1fr auto;
+  }
+  .pending-entry :deep(.app-input) {
+    grid-column: 1/-1;
+  }
+  .categories :deep(.ordered-item:has(.rename)) {
+    grid-template-columns: 28px 42px 1fr 76px;
+  }
+  .categories :deep(.ordered-item:has(.rename) .category-info) {
+    grid-area: 1/1/2/-1;
+  }
+  .categories :deep(.ordered-item:has(.rename) .app-switch) {
+    grid-column: 3;
+    grid-row: 2;
+    justify-self: end;
+  }
+  .categories :deep(.ordered-item:has(.rename) .category-actions) {
+    grid-column: 4;
+    grid-row: 2;
+  }
+}
+@media (max-width: 390px) {
+  .categories :deep(.ordered-item:not(:has(.rename))) {
+    grid-template-columns: 28px 44px 1fr 76px;
+    row-gap: 0;
+  }
+  .categories :deep(.ordered-item:not(:has(.rename)) .category-info) {
+    grid-area: 1/1/2/-1;
+    display: flex;
+    gap: 12px;
+  }
+  .categories :deep(.ordered-item:not(:has(.rename)) .app-switch) {
+    justify-self: end;
   }
 }
 </style>

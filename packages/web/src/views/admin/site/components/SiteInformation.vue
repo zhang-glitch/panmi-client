@@ -4,15 +4,24 @@ import AppTextarea from '@/components/AppTextarea.vue'
 import AppSelect from '@/components/AppSelect.vue'
 import type { SiteFields } from '@/api/admin/site'
 import WordList from '@/modules/admin/config/WordList.vue'
-defineProps<{ data: SiteFields }>()
+import type { siteIssues } from '../validation'
+defineProps<{ data: SiteFields; guidance?: boolean; issues: ReturnType<typeof siteIssues> }>()
 </script>
 <template>
-  <section class="admin-sheet">
-    <h2>站点信息</h2>
+  <section v-if="!guidance">
     <div class="site-fields">
       <label>
         站点名称
-        <AppInput v-model.trim="data.siteName" required maxlength="32" />
+        <AppInput
+          v-model.trim="data.siteName"
+          required
+          maxlength="32"
+          :aria-invalid="issues.siteName ? 'true' : undefined"
+          :aria-describedby="issues.siteName ? 'siteName-error' : undefined"
+        />
+        <span v-if="issues.siteName" class="input-problem" id="siteName-error">
+          {{ issues.siteName }}
+        </span>
       </label>
       <label>
         站点标语
@@ -33,13 +42,27 @@ defineProps<{ data: SiteFields }>()
           免责声明
           <small>{{ data.disclaimer.length }} / 2000</small>
         </span>
-        <AppTextarea :rows="4" v-model.trim="data.disclaimer" required maxlength="2000" />
+        <AppTextarea
+          :rows="4"
+          v-model.trim="data.disclaimer"
+          required
+          maxlength="2000"
+          :aria-invalid="issues.disclaimer ? 'true' : undefined"
+          :aria-describedby="issues.disclaimer ? 'disclaimer-error' : undefined"
+        />
+        <span v-if="issues.disclaimer" class="input-problem" id="disclaimer-error">
+          {{ issues.disclaimer }}
+        </span>
       </label>
-      <WordList v-model="data.hotKeywords" label="种子热词（逗号分隔）" />
+      <WordList
+        :rows="4"
+        :problem="issues.hotKeywords"
+        v-model="data.hotKeywords"
+        label="种子热词（逗号分隔）"
+      />
     </div>
   </section>
-  <section class="admin-sheet">
-    <h2>引导与提示</h2>
+  <section v-else>
     <div class="site-fields">
       <label>
         首次使用提示
@@ -55,7 +78,12 @@ defineProps<{ data: SiteFields }>()
           v-model.trim="data.feedbackTarget"
           maxlength="500"
           placeholder="邮箱或 https:// 地址"
+          :aria-invalid="issues.feedbackTarget ? 'true' : undefined"
+          :aria-describedby="issues.feedbackTarget ? 'feedbackTarget-error' : undefined"
         />
+        <span v-if="issues.feedbackTarget" class="input-problem" id="feedbackTarget-error">
+          {{ issues.feedbackTarget }}
+        </span>
       </label>
     </div>
   </section>
@@ -64,10 +92,11 @@ defineProps<{ data: SiteFields }>()
 .site-fields {
   display: grid;
   gap: 16px;
+  align-items: start;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin-top: 18px;
 }
 .words {
+  margin-top: 18px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .words :deep(textarea) {

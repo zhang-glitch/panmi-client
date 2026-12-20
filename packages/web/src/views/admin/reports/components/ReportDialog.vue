@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ref } from 'vue'
+import ActionButton from '@/components/ActionButton.vue'
 import AppTextarea from '@/components/AppTextarea.vue'
 import AppSelect from '@/components/AppSelect.vue'
 import ReportSummary from './ReportSummary.vue'
@@ -11,6 +13,15 @@ const { busy, error, stale, reason, action, link, inspect, submit } = useResolut
   props.report,
   (message) => emit('reload', message),
 )
+const inspecting = ref(false)
+async function checkLink() {
+  inspecting.value = true
+  try {
+    await inspect()
+  } finally {
+    inspecting.value = false
+  }
+}
 </script>
 <template>
   <FormDialog
@@ -24,7 +35,15 @@ const { busy, error, stale, reason, action, link, inspect, submit } = useResolut
     <form @submit.prevent="submit">
       <fieldset :disabled="busy || stale">
         <div v-if="!stale">
-          <button v-if="!link" type="button" class="quiet" @click="inspect">查看链接</button>
+          <ActionButton
+            v-if="!link"
+            type="button"
+            class="quiet"
+            :busy="busy && inspecting"
+            @click="checkLink"
+          >
+            查看链接
+          </ActionButton>
           <template v-else-if="link.available">
             <p class="inspection">{{ link.url }}</p>
             <p v-if="link.extractionCode">提取码 {{ link.extractionCode }}</p>
@@ -53,9 +72,9 @@ const { busy, error, stale, reason, action, link, inspect, submit } = useResolut
         <p v-if="error" role="alert">{{ error }}</p>
         <div class="dialog-actions">
           <button type="button" class="quiet" @click="cancelDialog">取消</button>
-          <button class="primary" :disabled="!action || !reason">
+          <ActionButton :busy="busy && !inspecting" class="primary" :disabled="!action || !reason">
             {{ action ? '确认' + actions[action] : '确认处理' }}
-          </button>
+          </ActionButton>
         </div>
       </fieldset>
     </form>

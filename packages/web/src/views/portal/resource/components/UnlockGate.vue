@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import BrandLoading from '@/components/BrandLoading.vue'
+import ActionButton from '@/components/ActionButton.vue'
 import { useConfirm } from '@/components/useConfirm'
 import AppIcon from '@/components/AppIcon.vue'
 import { useUnlockBalance } from '../composables/useUnlockBalance'
@@ -44,10 +44,9 @@ async function accept() {
         <button class="quiet" @click="attempt++">刷新余额</button>
       </template>
       <template v-else>
-        <button class="primary" :disabled="busy || balance === undefined" @click="accept">
-          <BrandLoading compact v-if="busy" />
-          <template v-else>解锁链接</template>
-        </button>
+        <ActionButton class="primary" :busy="busy" :disabled="balance === undefined" @click="accept">
+          解锁链接
+        </ActionButton>
         <button class="quiet" @click="emit('points')">查看积分</button>
       </template>
     </div>

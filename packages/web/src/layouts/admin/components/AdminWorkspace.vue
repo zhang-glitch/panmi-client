@@ -108,7 +108,13 @@ defineExpose({ canLeave })
     <AppIcon name="back" :size="16" />
     返回数据统计
   </RouterLink>
-  <section :class="{ 'admin-sheet': !['/admin/stats', '/admin/site'].includes(route.path) }">
+  <section
+    :class="{
+      'admin-sheet': ['/admin/users', '/admin/review', '/admin/reports', '/admin/codes'].includes(
+        route.path,
+      ),
+    }"
+  >
     <RouterView />
   </section>
   <AuditDialog v-if="audit" @close="audit = false" />

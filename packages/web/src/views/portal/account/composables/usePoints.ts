@@ -65,8 +65,10 @@ export function usePoints(userId: () => string | undefined) {
       }
       // 以写入成功为准通知流水和消息，即使后续余额查询失败也不重做交易。
       if (action) revision.value++
-      points.value = undefined
-      const balance = await getBalance()
+      const balance = await getBalance().catch((e) => {
+        if (current === generation) points.value = undefined
+        throw e
+      })
       if (current === generation) points.value = balance
     } catch (e) {
       if (current !== generation) return

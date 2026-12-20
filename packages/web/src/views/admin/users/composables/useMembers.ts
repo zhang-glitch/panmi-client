@@ -19,7 +19,7 @@ export function useMembers() {
   const balance = computed(() => member.value!.balance + Number(delta.value))
   function search() {
     query = keyword.value
-    list.reset()
+    list.refilter()
   }
   function open(row: Member, name: Action) {
     member.value = row
@@ -46,7 +46,7 @@ export function useMembers() {
       }
       member.value = undefined
       // 交易回执可能来自幂等重放，当前余额须重新查询。
-      list.reset()
+      list.refilter()
     })
   }
   return {

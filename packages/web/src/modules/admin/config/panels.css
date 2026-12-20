@@ -1,0 +1,195 @@
+.config-head {
+  margin: 0 0 14px;
+  min-height: 40px;
+}
+.config-page .admin-save > button,
+.config-page .admin-save button.link {
+  min-height: 40px;
+}
+.config-head h2 {
+  margin-right: auto;
+}
+.config-actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.config-actions :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--accent);
+}
+.config-actions .panel-toggle {
+  color: var(--secondary);
+  font-size: 13px;
+}
+.config-actions .flipped {
+  transform: rotate(180deg);
+}
+.config-actions :is(a, button):hover {
+  color: var(--blue);
+}
+.config-panels.el-collapse {
+  border: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  --el-collapse-content-text-color: var(--secondary);
+  --el-collapse-content-bg-color: transparent;
+  --el-collapse-header-bg-color: transparent;
+  --el-collapse-border-color: var(--line);
+}
+.config-panels .el-collapse-item.admin-sheet {
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  --inset: 24px;
+}
+.config-panels .el-collapse-item__header {
+  min-height: 68px;
+  height: auto;
+  line-height: 1.4;
+  cursor: pointer;
+  padding: 10px var(--inset);
+  border: 0;
+  border-radius: inherit;
+  color: var(--ink);
+}
+.config-panels .el-collapse-item__header:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--tint) 38%, transparent);
+}
+.config-panels .el-collapse-item__header:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--blue);
+}
+.config-panels .el-collapse-item__title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+.config-panels .el-collapse-item__arrow {
+  margin: 0 0 0 16px;
+  color: var(--muted);
+  font-size: 16px;
+}
+.config-panels .el-collapse-item__wrap {
+  border: 0;
+  overflow: visible;
+  border-radius: 0 0 14px 14px;
+}
+.config-panels .el-collapse-item__content {
+  margin: 0 var(--inset);
+  padding: 18px 0 22px;
+  border-top: var(--edge);
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--secondary);
+}
+.config-panels .group-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  color: var(--accent);
+  background: var(--tint);
+}
+.config-panels .group-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin-right: auto;
+}
+.config-panels .group-meta {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.config-panels .group-dirty {
+  font-size: 12px;
+  color: var(--accent);
+  border-radius: 8px;
+  padding: 3px 7px;
+  background: var(--tint);
+  white-space: nowrap;
+}
+.config-panels .config-fields > .admin-grid {
+  margin: 0;
+}
+.config-panels .hint {
+  padding: 0;
+}
+@media (max-width: 720px) {
+  .config-head {
+    gap: 4px 12px;
+    margin-bottom: 10px;
+  }
+  .config-actions {
+    gap: 12px;
+  }
+  .config-actions :is(a, button) {
+    font-size: 13px;
+    gap: 3px;
+  }
+  .config-panels .el-collapse-item.admin-sheet {
+    --inset: 14px;
+  }
+  .config-panels .el-collapse-item__header {
+    min-height: 58px;
+  }
+  .config-panels .el-collapse-item__title {
+    gap: 7px;
+  }
+  .config-panels .group-title {
+    font-size: 15px;
+  }
+  .config-panels .group-meta {
+    font-size: 12px;
+  }
+  .config-panels .el-collapse-item__arrow {
+    margin-left: 7px;
+  }
+  .config-panels .group-icon {
+    width: 28px;
+    height: 28px;
+  }
+  .config-panels .el-collapse-item__content {
+    padding: 14px 0 16px;
+  }
+}
+@media (max-width: 380px) {
+  .config-panels .group-dirty + .group-meta {
+    display: none;
+  }
+}
+
+.config-page .config-body .config-fields > .admin-grid {
+  margin: 0;
+  align-items: start;
+}
+.config-body .config-fields > .hint {
+  padding: 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.config-body .config-fields > h3 {
+  font-size: 16px;
+  margin: 0 0 4px;
+}
+.config-body .config-fields > h3:not(:first-child) {
+  border-top: var(--edge);
+  margin-top: 10px;
+  padding-top: 20px;
+}
+.config-body .config-fields label small {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 400;
+}

@@ -2,7 +2,8 @@
 import AppSelect from '@/components/AppSelect.vue'
 import AppInput from '@/components/AppInput.vue'
 import { computed, ref, watch } from 'vue'
-import type { SearchQuality } from '@/api/admin/stats'
+import SourceSegments from '@/modules/admin/SourceSegments.vue'
+import type { SearchQuality, SourceKind } from '@/api/admin/stats'
 import { qualitySummary } from '../quality'
 const props = defineProps<{ rows: SearchQuality[] }>()
 const version = ref(0)
@@ -18,9 +19,26 @@ const order = ref('issues')
 const page = ref(1)
 const pageSize = 8
 const healthHeading = ref<HTMLElement>()
-const issues = computed(() => summary.value.health.filter((row) => row.failures || row.timeouts))
+const kind = ref<SourceKind | 'all'>('all')
+const labels = { all: '全部', plugin: '插件', channel: '频道', unknown: '未分类' }
+const options = computed(() => {
+  const counts = { all: summary.value.health.length, plugin: 0, channel: 0, unknown: 0 }
+  for (const row of summary.value.health) counts[row.kind ?? 'unknown']++
+  return (Object.keys(labels) as (keyof typeof labels)[])
+    .filter((key) => key !== 'unknown' || counts.unknown > 0)
+    .map((value) => ({ value, label: labels[value], count: counts[value] }))
+})
+watch(options, (items) => {
+  if (!items.some((item) => item.value === kind.value)) kind.value = 'all'
+})
+const scoped = computed(() =>
+  summary.value.health.filter((row) => kind.value === 'all' || row.kind === kind.value),
+)
+const hasIssue = (row: { failures: number; timeouts: number }) => row.failures > 0 || row.timeouts > 0
+const totalIssues = computed(() => summary.value.health.filter(hasIssue).length)
+const issues = computed(() => scoped.value.filter(hasIssue))
 const matches = computed(() => {
-  const rows = order.value === 'issues' ? issues.value : summary.value.health
+  const rows = order.value === 'issues' ? issues.value : scoped.value
   const key = keyword.value.toLowerCase()
   const hits = rows.filter((row) => row.name.toLowerCase().includes(key))
   if (order.value === 'issues')
@@ -32,10 +50,12 @@ const pages = computed(() => Math.ceil(matches.value.length / pageSize))
 const visible = computed(() => matches.value.slice((page.value - 1) * pageSize, page.value * pageSize))
 watch(matches, () => (page.value = 1))
 function showAll() {
+  if (!scoped.value.length) kind.value = 'all'
   keyword.value = ''
   order.value = 'asc'
 }
 function showIssues() {
+  kind.value = 'all'
   order.value = 'issues'
   keyword.value = ''
   page.value = 1
@@ -51,9 +71,7 @@ function turn(delta: number) {
   <section class="admin-sheet quality" aria-label="搜索质量">
     <div class="admin-row">
       <h2>搜索质量</h2>
-      <button v-if="issues.length" class="link" @click="showIssues">
-        异常来源 {{ issues.length }} ↓
-      </button>
+      <button v-if="totalIssues" class="link" @click="showIssues">异常来源 {{ totalIssues }} ↓</button>
       <template v-if="rows.length">
         <AppSelect
           aria-label="配置版本"
@@ -106,6 +124,7 @@ function turn(delta: number) {
       <h3 ref="healthHeading" tabindex="-1">来源健康度</h3>
       <template v-if="summary.health.length">
         <div class="health-filters">
+          <SourceSegments v-model="kind" :options aria-label="来源类型" />
           <AppInput
             v-model.trim="keyword"
             type="search"
@@ -123,15 +142,23 @@ function turn(delta: number) {
             }"
           />
         </div>
-        <p>共 {{ summary.health.length }} 个来源，{{ issues.length }} 个出现超时或失败</p>
+        <p aria-live="polite" v-if="scoped.length">
+          共 {{ scoped.length }} 个来源，{{ issues.length }} 个出现超时或失败
+          <span v-if="keyword">，匹配 {{ matches.length }} 个</span>
+        </p>
         <p v-if="!matches.length">
-          {{ keyword ? '没有匹配的来源' : '暂无异常来源' }}
-          <button class="link" @click="showAll">查看全部</button>
+          {{ !scoped.length ? '暂无该类型的来源记录' : keyword ? '没有匹配的来源' : '暂无异常来源' }}
+          <button class="link" @click="showAll">
+            {{ scoped.length && kind !== 'all' ? '查看全部' + labels[kind] : '查看全部' }}
+          </button>
         </p>
       </template>
       <p v-if="!summary.health.length">暂无来源记录</p>
-      <div class="health" v-for="src in visible" :key="src.name">
-        <b>{{ src.name }}</b>
+      <div class="health" v-for="src in visible" :key="src.kind + ':' + src.name">
+        <b>
+          {{ src.name }}
+          <small v-if="kind === 'all'">{{ labels[src.kind ?? 'unknown'] }}</small>
+        </b>
         <div>
           成功率
           <strong>{{ src.successRate }}</strong>
@@ -294,7 +321,8 @@ small {
 }
 .health-filters {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(180px, 240px);
+  grid-template-columns: auto minmax(0, 1fr) 210px;
+  align-items: center;
   gap: 12px;
 }
 .pagination {
@@ -306,6 +334,24 @@ small {
 }
 h3 {
   scroll-margin-top: 20px;
+}
+.health b small {
+  font-weight: 400;
+  font-size: 12px;
+  display: inline-block;
+  color: var(--muted);
+  margin-left: 5px;
+}
+.health-filters :deep(.app-select) {
+  width: 100%;
+}
+@media (max-width: 850px) {
+  .health-filters {
+    grid-template-columns: minmax(0, 1fr) 210px;
+  }
+  .health-filters .source-segments {
+    grid-column: 1/-1;
+  }
 }
 @media (max-width: 550px) {
   .health-filters {

@@ -1,4 +1,4 @@
-import { ref, watch, type Ref } from 'vue'
+import { onDeactivated, ref, watch, type Ref } from 'vue'
 import { ApiError } from '@panmi/shared'
 import { useSessionStore } from '@/stores/session'
 import { setFavorite, type Tool } from '@/api/tools'
@@ -10,6 +10,18 @@ export function useToolActions(rows: Ref<Tool[]>, refresh: () => void) {
   const pending = ref(new Set<string>())
   const failure = ref('')
   let intent: 'submit' | { id: string } | undefined
+  onDeactivated(() => {
+    intent = undefined
+    submitting.value = false
+    failure.value = ''
+  })
+  watch(
+    () => session.removedFavorite,
+    (event) => {
+      const tool = rows.value.find((row) => row.id === event?.id)
+      if (tool) tool.isFavorite = false
+    },
+  )
   // 登录成功后恢复本次动作。关闭扫码框即丢弃意图，换账号不继承草稿或在途结果。
   watch(
     () => session.user?.id,

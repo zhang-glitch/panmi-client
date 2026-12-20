@@ -1,19 +1,12 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { useCopy } from '@/components/useCopy'
+import AppIcon from '@/components/AppIcon.vue'
 import type { ResourceLink, ResourceSummary } from '@panmi/shared'
 import ReportDialog from './ReportDialog.vue'
 
 defineProps<{ resourceId: string; link: ResourceLink; status: ResourceSummary['reportStatus'] }>()
 defineEmits<{ refresh: [] }>()
-const copied = ref('')
-async function copy(s: string) {
-  try {
-    await navigator.clipboard.writeText(s)
-    copied.value = '已复制'
-  } catch {
-    copied.value = '请选中文字手动复制'
-  }
-}
+const { copy, copied, manual } = useCopy()
 </script>
 <template>
   <div class="access">
@@ -28,12 +21,18 @@ async function copy(s: string) {
       >
         打开网盘
       </a>
-      <button class="quiet" @click="copy(link.url)">复制链接</button>
-      <button class="quiet" v-if="link.extractionCode" @click="copy(link.extractionCode)">
+      <button class="quiet" @click="copy(link.url, 'url')">
+        <AppIcon :name="copied === 'url' ? 'check' : 'copy'" :size="16" />
+        复制链接
+      </button>
+      <button class="quiet" v-if="link.extractionCode" @click="copy(link.extractionCode, 'code')">
+        <AppIcon :name="copied === 'code' ? 'check' : 'copy'" :size="16" />
         复制提取码 {{ link.extractionCode }}
       </button>
     </div>
-    <p role="status">{{ copied }}</p>
+    <p role="status" :class="{ 'visually-hidden': !manual }">
+      {{ manual ? '请选中文字手动复制' : copied ? '已复制' : '' }}
+    </p>
     <ReportDialog @refresh="$emit('refresh')" :resource-id="resourceId" :status="status" />
   </div>
 </template>

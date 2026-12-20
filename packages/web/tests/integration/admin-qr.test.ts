@@ -133,7 +133,7 @@ test('新增需填写名称短名以及选图，关闭可取消，新条目追�
   })
 })
 test.each(['decode', 'upload'])('离开管理页后丢弃迟到的 %s 结果，释放预览', async (step) => {
-  const { click, choose, submit, revoke, decode, go, view } = await open()
+  const { click, choose, submit, revoke, decode, go, session, view } = await open()
   await click('编辑')
   const wait = pendingResponse()
   if (step === 'decode') decode.mockReturnValueOnce(wait.promise)
@@ -143,9 +143,17 @@ test.each(['decode', 'upload'])('离开管理页后丢弃迟到的 %s 结果，�
     await submit()
   }
   await go('users')
+  expect(view.find('dialog').exists()).toBe(true)
+  // 提交期间常规导航被拦截，但会话到期必须能销毁弹窗并丢弃晚到响应。
+  const actor = session.user
+  session.expire(false)
+  await flushPromises()
+  expect(view.find('dialog').exists()).toBe(false)
   wait.reply({ imageKey: 'late.png' })
   await flushPromises()
   expect(revoke).toHaveBeenCalledWith('blob:test')
+  session.user = actor
+  await flushPromises()
   await go('site')
   await click('预览')
   expect(view.get('dialog img').attributes('src')).toContain('code0.png')

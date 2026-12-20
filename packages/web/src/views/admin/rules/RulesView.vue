@@ -4,19 +4,37 @@ import { useSection } from '@/modules/admin/config/useDrafts'
 import ConfigPanel from '@/modules/admin/config/ConfigPanel.vue'
 const state = useSection('rules')
 const { value } = state
-const labels = { signin: '每日签到奖励', toolApproved: '工具采纳奖励', detailUnlockCost: '查看详情消耗' }
 </script>
 <template>
-  <ConfigPanel :state>
-    <template v-if="value">
-      <h2>积分规则</h2>
-      <div class="admin-grid">
-        <label v-for="(label, key) in labels" :key="key">
-          {{ label }}
-          <AppInput type="number" min="0" max="1000" required v-model.number="value.rules[key]" />
-        </label>
-      </div>
-      <p class="hint">每项可设 0–1000 积分。调整仅影响之后的操作。</p>
-    </template>
+  <ConfigPanel title="积分规则" :state>
+    <div v-if="value" class="admin-grid rules">
+      <label>
+        每日签到奖励
+        <AppInput type="number" min="0" max="1000" required v-model.number="value.rules.signin" />
+      </label>
+      <label>
+        工具采纳奖励
+        <AppInput type="number" min="0" max="1000" required v-model.number="value.rules.toolApproved" />
+      </label>
+      <label>
+        查看详情消耗
+        <AppInput
+          type="number"
+          min="0"
+          max="1000"
+          required
+          v-model.number="value.rules.detailUnlockCost"
+        />
+      </label>
+    </div>
+    <p class="hint">每项可设 0–1000 积分，调整仅影响之后的操作。</p>
   </ConfigPanel>
 </template>
+
+<style scoped>
+@media (min-width: 761px) {
+  .admin-sheet .admin-grid.rules {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+</style>

@@ -1,10 +1,29 @@
 <script setup lang="ts">
+import { ElCollapse, ElCollapseItem } from 'element-plus'
+import AppIcon from '@/components/AppIcon.vue'
+import { useSessionStore } from '@/stores/session'
+import { read, write } from '@/utils/storage'
+import SuccessFeedback from '@/components/SuccessFeedback.vue'
+import ActionButton from '@/components/ActionButton.vue'
 import BrandLoading from '@/components/BrandLoading.vue'
 import { ref, watch, nextTick, computed, onMounted, onScopeDispose } from 'vue'
 import { pick } from './fields'
 import type { Section } from '@/api/admin/config'
 import type { useSection } from './useDrafts'
-const props = defineProps<{ state: ReturnType<typeof useSection<Section>>; invalid?: string }>()
+type Group = {
+  name: string
+  title: string
+  icon: string
+  meta?: string
+  dirty?: boolean
+  independent?: boolean
+}
+const props = defineProps<{
+  state: Omit<ReturnType<typeof useSection<Section>>, 'changed'>
+  title: string
+  groups?: Group[]
+  invalid?: string
+}>()
 const {
   page,
   pending,
@@ -21,28 +40,49 @@ const {
   keep,
   value,
 } = props.state
-const form = ref<HTMLFieldSetElement>()
+const emit = defineEmits<{ reveal: [field: HTMLElement] }>()
+const form = ref<HTMLElement>()
+const key = 'panmi-admin-panels:' + useSessionStore().user?.id + ':' + page
+const names = computed(() => props.groups?.map((g) => g.name) ?? [])
+function initial(): string[] {
+  try {
+    const saved: unknown = JSON.parse(read(key) || 'null')
+    if (Array.isArray(saved)) return names.value.filter((name) => saved.includes(name))
+  } catch {
+    /* 忽略失效的本地偏好 */
+  }
+  return names.value.slice(0, 1)
+}
+const expanded = ref(initial())
+watch(expanded, (keys) => write(key, JSON.stringify(keys)))
+const allOpen = computed(() => names.value.every((name) => expanded.value.includes(name)))
 const bar = ref<HTMLElement>()
-const floating = computed(
-  () => !!(dirty.value || busy.value || conflict.value || error.value || props.invalid),
+const floating = computed(() => dirty.value || !!conflict.value)
+const recheckRequired = computed(
+  () => current.value?.data.key === 'search_config' && !current.value.applied,
 )
-watch(
-  floating,
-  (active) => {
-    if (active && document.activeElement && form.value?.contains(document.activeElement)) onFocus()
-  },
-  { flush: 'post' },
-)
-async function returnToEntry() {
+async function reveal(field?: HTMLElement | null) {
+  if (!field) return
+  const group = field.closest<HTMLElement>('[data-panel]')?.dataset.panel
+  if (group && !expanded.value.includes(group)) expanded.value = [...expanded.value, group]
+  emit('reveal', field)
+  const details = field.closest('details')
+  if (details) details.open = true
   await nextTick()
-  const input = form.value?.querySelector<HTMLElement>('.pending-entry input')
-  input?.focus()
-  input?.scrollIntoView?.({ block: 'center' })
+  field.focus({ preventScroll: true })
+  field.scrollIntoView?.({ block: 'center' })
+}
+function returnToEntry() {
+  return reveal(form.value?.querySelector<HTMLElement>('.pending-entry input'))
+}
+function locate() {
+  return reveal(form.value?.querySelector<HTMLElement>('[aria-invalid="true"]:not(dialog *, form *)'))
 }
 // 固定保存栏和软键盘不会减少布局视口的高度，键盘聚焦时核对实际可见范围。
 function revealField() {
   const field = document.activeElement
   if (
+    !floating.value ||
     !bar.value ||
     !(field instanceof HTMLElement) ||
     !form.value?.contains(field) ||
@@ -65,82 +105,147 @@ function onFocus() {
 onMounted(() => window.visualViewport?.addEventListener('resize', onFocus))
 onScopeDispose(() => window.visualViewport?.removeEventListener('resize', onFocus))
 const latest = computed(() => conflict.value && pick(page, conflict.value.data))
-function submit() {
+const refreshing = ref(false)
+async function recheck() {
+  refreshing.value = true
+  try {
+    await refresh()
+  } finally {
+    refreshing.value = false
+  }
+}
+const feedback = ref('')
+async function submit() {
   if (pending.value) return
-  for (const item of form.value!.elements) {
+  for (const item of form.value!.querySelectorAll('.config-fields input, .config-fields textarea')) {
     if (
       (item instanceof HTMLInputElement || item instanceof HTMLTextAreaElement) &&
       !item.closest('form,dialog') &&
       !item.checkValidity()
     ) {
-      item.focus()
-      item.scrollIntoView?.({ block: 'center' })
+      await reveal(item)
       return
     }
   }
-  save()
+  await save()
+  if (!error.value && !dirty.value && !conflict.value)
+    feedback.value = current.value?.applied ? '配置已生效' : '配置已保存'
 }
 </script>
 <template>
-  <template v-if="current">
-    <div ref="bar" :class="floating ? 'admin-save' : 'config-status'">
-      <div class="grow">
-        <details v-if="conflict" open>
-          <summary>版本冲突，请对照后再保存</summary>
-          <strong>最新配置</strong>
-          <pre>{{ latest }}</pre>
-          <strong>本页输入</strong>
-          <pre>{{ value }}</pre>
-          <button @click="reset">载入最新</button>
-          <button @click="keep">保留本页输入</button>
-        </details>
-        <span
-          v-else
-          class="save-state"
-          :class="{ applied: current.applied && !dirty && !busy }"
-          role="status"
-        >
-          <BrandLoading compact v-if="busy">处理中…</BrandLoading>
-          <button v-else-if="pending" type="button" class="link" @click="returnToEntry">
-            {{ pending }} · 去添加
-          </button>
-          <template v-else>
-            {{
-              dirty
-                ? '有未保存修改'
-                : (otherDrafts.length ? '本栏' : '') + (current.applied ? '已生效' : '已保存')
-            }}
-          </template>
-        </span>
-        <RouterLink v-if="otherDrafts.length" class="other-drafts" :to="'/admin/' + otherDrafts[0]">
-          另有 {{ otherDrafts.length }} 处草稿 →
-        </RouterLink>
-        <small v-else-if="current.data.version">v{{ current.data.version }}</small>
+  <section class="config-page">
+    <header class="config-head admin-row">
+      <h2>{{ title }}</h2>
+      <div class="config-actions">
+        <slot name="actions" />
         <button
-          v-if="!dirty && current.data.key === 'search_config' && !current.applied"
-          class="link"
-          @click="refresh"
-          :disabled="busy"
+          v-if="current && names.length > 1"
+          class="panel-toggle"
+          @click="expanded = allOpen ? [] : names"
         >
-          重新确认
+          <AppIcon name="down" :size="15" :class="{ flipped: allOpen }" />
+          {{ allOpen ? '全部收起' : '全部展开' }}
         </button>
-        <p v-if="error || invalid" role="alert">{{ error || invalid }}</p>
       </div>
-      <button v-if="dirty" :disabled="busy" @click="reset">撤销修改</button>
-      <button
-        v-if="dirty && !pending"
-        class="primary"
-        :disabled="!dirty || busy || !!invalid || !!conflict"
-        @click="submit"
+    </header>
+    <template v-if="current">
+      <SuccessFeedback v-model="feedback" />
+      <div
+        v-if="floating || otherDrafts.length || recheckRequired || error || invalid"
+        ref="bar"
+        :class="floating ? 'admin-save' : 'config-status'"
       >
-        保存并生效
-      </button>
+        <div class="grow">
+          <details v-if="conflict" open>
+            <summary>版本冲突，请对照后再保存</summary>
+            <strong>最新配置</strong>
+            <pre>{{ latest }}</pre>
+            <strong>本页输入</strong>
+            <pre>{{ value }}</pre>
+            <button @click="reset">载入最新</button>
+            <button @click="keep">保留本页输入</button>
+          </details>
+          <span
+            v-else
+            class="save-state"
+            :class="{ applied: current.applied && !dirty && !busy }"
+            role="status"
+          >
+            <button v-if="pending" type="button" class="link" @click="returnToEntry">
+              {{ pending }} · 去添加
+            </button>
+            <template v-else>
+              {{
+                dirty
+                  ? '有未保存修改'
+                  : (otherDrafts.length ? '本栏' : '') + (current.applied ? '已生效' : '已保存')
+              }}
+            </template>
+          </span>
+          <RouterLink v-if="otherDrafts.length" class="other-drafts" :to="'/admin/' + otherDrafts[0]">
+            另有 {{ otherDrafts.length }} 处草稿 →
+          </RouterLink>
+          <small v-else-if="current.data.version">v{{ current.data.version }}</small>
+          <ActionButton
+            :busy="refreshing"
+            v-if="!dirty && recheckRequired"
+            class="link"
+            @click="recheck"
+            :disabled="busy"
+          >
+            重新确认
+          </ActionButton>
+          <p v-if="error || invalid" role="alert">
+            {{ error || invalid }}
+            <button v-if="invalid && !error" type="button" class="link" @click="locate">定位问题</button>
+          </p>
+        </div>
+        <button v-if="dirty" :disabled="busy" @click="reset">撤销修改</button>
+        <ActionButton
+          :busy
+          v-if="dirty && !pending"
+          class="primary"
+          :disabled="!dirty || busy || !!invalid || !!conflict"
+          @click="submit"
+        >
+          保存并生效
+        </ActionButton>
+      </div>
+    </template>
+    <div v-else-if="error" role="alert" class="admin-sheet">
+      {{ error }}
+      <button @click="refresh">重试</button>
     </div>
-    <fieldset :key="revision" ref="form" :disabled="busy" @focusin="onFocus"><slot /></fieldset>
-  </template>
-  <div v-else-if="error" role="alert">
-    {{ error }}
-    <button @click="refresh">重试</button>
-  </div>
-  <p v-else><BrandLoading>正在加载配置…</BrandLoading></p>
+    <p v-else class="end"><BrandLoading>正在加载配置…</BrandLoading></p>
+    <div ref="form" @focusin="onFocus">
+      <slot name="intro" v-if="current" />
+      <ElCollapse v-if="groups" v-model="expanded" class="config-panels">
+        <template v-for="group of groups" :key="group.name">
+          <ElCollapseItem
+            v-if="current || group.independent"
+            :name="group.name"
+            :data-panel="group.name"
+            class="admin-sheet"
+          >
+            <template #title>
+              <span class="group-icon"><AppIcon :name="group.icon" :size="18" /></span>
+              <span class="group-title">{{ group.title }}</span>
+              <span v-if="group.dirty" class="group-dirty">未保存</span>
+              <span v-if="group.meta" class="group-meta">{{ group.meta }}</span>
+            </template>
+            <slot v-if="group.independent" :name="group.name" />
+            <fieldset v-else class="config-fields" :key="revision" :disabled="busy">
+              <slot :name="group.name" />
+            </fieldset>
+          </ElCollapseItem>
+        </template>
+      </ElCollapse>
+      <div v-else-if="current" class="admin-sheet config-body">
+        <fieldset class="config-fields" :key="revision" :disabled="busy"><slot /></fieldset>
+      </div>
+    </div>
+  </section>
 </template>
+<style>
+@import './panels.css';
+</style>

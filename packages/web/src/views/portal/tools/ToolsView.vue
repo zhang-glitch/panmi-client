@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from '@/components/EmptyState.vue'
 import { computed } from 'vue'
 import AppInput from '@/components/AppInput.vue'
 import BrandLoading from '@/components/BrandLoading.vue'
@@ -70,9 +71,18 @@ function saved() {
     </div>
     <p v-if="warning">{{ warning }}</p>
     <p v-if="failure" role="alert">{{ failure }}</p>
+    <div v-if="error && rows.length && !cursor" role="alert">
+      {{ error }}
+      <button class="link" @click="load">重试</button>
+    </div>
     <div class="catalog-results" :aria-busy="loading">
       <div v-if="replacing" class="catalog-loading"><BrandLoading /></div>
-      <div v-if="rows.length" class="grid" :class="{ updating: replacing }">
+      <div
+        v-if="rows.length"
+        class="grid"
+        :inert="loading && !cursor"
+        :class="{ updating: loading && !cursor }"
+      >
         <ToolCard
           v-for="tool in rows"
           :key="tool.id"
@@ -83,18 +93,18 @@ function saved() {
       </div>
       <div v-if="!replacing" role="status" class="end">
         <template v-if="loading"><BrandLoading v-if="showProgress" compact /></template>
-        <template v-else-if="error">
+        <template v-else-if="error && (!rows.length || cursor)">
           {{ error }}
           <button @click="load">重试</button>
         </template>
         <button v-else-if="cursor" @click="load">加载更多</button>
-        <div v-else-if="noMatches" class="catalog-empty">
-          <span class="empty-symbol" aria-hidden="true">
-            <AppIcon :name="filtered ? 'search' : 'tools'" :size="29" />
-            <AppIcon name="spark" :size="17" />
-          </span>
+        <EmptyState
+          v-else-if="noMatches"
+          class="catalog-empty"
+          :icon="filtered ? 'search' : 'tools'"
+          :title="filtered ? emptyTitle : '还没有工具，欢迎提交第一个'"
+        >
           <template v-if="filtered">
-            <h2>{{ emptyTitle }}</h2>
             <p v-if="keyword && (category || tag)">试试其他关键词，或减少筛选条件。</p>
             <p v-else-if="keyword">换个更简短的关键词试试。</p>
             <p v-else-if="category && !tag">试试其他分类，或提交你常用的工具。</p>
@@ -103,8 +113,7 @@ function saved() {
               {{ keyword && (category || tag) ? '清空搜索和筛选' : '查看全部工具' }}
             </button>
           </template>
-          <h2 v-else>还没有工具，欢迎提交第一个</h2>
-        </div>
+        </EmptyState>
       </div>
     </div>
     <SubmissionDialog v-if="submitting" @saved="saved" @close="submitting = false" />
@@ -115,43 +124,11 @@ function saved() {
   grid-template-columns: minmax(0, 1fr);
 }
 .catalog-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  justify-content: center;
-  padding: 8px 12px;
   min-height: var(--feedback-height);
-}
-.empty-symbol {
-  display: grid;
-  place-items: center;
-  position: relative;
-  width: 62px;
-  height: 62px;
-  border-radius: 50%;
-  color: var(--accent);
-  background: var(--tint);
-  margin-bottom: 8px;
-}
-.empty-symbol svg:last-child {
-  position: absolute;
-  top: 2px;
-  right: 1px;
-  color: var(--teal);
-}
-.catalog-empty h2 {
-  max-width: 32em;
-  overflow-wrap: anywhere;
-  font-size: 18px;
-  line-height: 1.55;
-  color: var(--ink);
-}
-.catalog-empty p {
-  font-size: 14px;
+  padding: 8px 12px;
 }
 .catalog-empty button {
-  margin-top: 12px;
+  margin-top: 10px;
 }
 label {
   display: flex;
@@ -191,6 +168,9 @@ label:focus-within {
   grid-area: 1/1;
 }
 .catalog-loading {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
   display: grid;
   place-items: center;
   min-height: var(--feedback-height);
@@ -200,7 +180,7 @@ label:focus-within {
   padding: 0;
 }
 .grid.updating {
-  visibility: hidden;
+  opacity: 0.25;
 }
 @media (max-height: 650px) and (max-width: 720px) {
   .catalog-results {
@@ -209,17 +189,6 @@ label:focus-within {
   .catalog-empty {
     gap: 5px;
     padding: 4px;
-  }
-  .catalog-empty h2 {
-    font-size: 16px;
-  }
-  .empty-symbol {
-    width: 46px;
-    height: 46px;
-    margin-bottom: 2px;
-  }
-  .catalog-empty button {
-    margin-top: 5px;
   }
 }
 </style>

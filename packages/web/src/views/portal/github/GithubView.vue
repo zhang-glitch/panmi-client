@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from '@/components/EmptyState.vue'
 import BrandLoading from '@/components/BrandLoading.vue'
 import { computed, ref, useTemplateRef } from 'vue'
 import RankingPoster from '@/modules/github/RankingPoster.vue'
@@ -81,18 +82,16 @@ const showInfo = computed(() => !showPoster.value || poster.value?.ready)
               {{ error }}
               <button @click="retry">重试</button>
             </template>
-            <template v-else-if="!sheet?.items.length">
-              暂无结果
+            <EmptyState v-else-if="!sheet?.items.length" title="暂无结果">
               <button class="link" @click="change({ board: board.id })">重置筛选</button>
-            </template>
+            </EmptyState>
           </div>
         </div>
       </div>
     </template>
-    <p v-else>
-      暂无公开榜单
+    <EmptyState v-else title="暂无公开榜单">
       <RouterLink to="/" class="link">返回首页</RouterLink>
-    </p>
+    </EmptyState>
   </div>
 </template>
 <style scoped>

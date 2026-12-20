@@ -6,7 +6,6 @@ export function useStats() {
   const { run, busy, error } = useAction()
   const data = shallowRef<ReturnType<typeof summarize>>()
   function refresh() {
-    data.value = undefined
     return run(async (signal) => {
       const stats = await getStats(signal)
       if (!signal.aborted) data.value = summarize(stats)

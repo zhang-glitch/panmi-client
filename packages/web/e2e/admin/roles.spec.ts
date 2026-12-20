@@ -22,7 +22,8 @@ test('超级管理员在用户管理中授予和撤销权限', async ({ page, ca
     ['授予管理员', 'admin'],
     ['撤销管理员', 'user'],
   ]) {
-    await page.getByRole('button', { name: action, exact: true }).click()
+    await page.getByRole('button', { name: /更多操作/ }).click()
+    await page.getByRole('menuitem', { name: action, exact: true }).click()
     const modal = page.getByRole('dialog')
     await expect(modal).toContainText(id)
     await modal.locator('textarea').fill('值班交接')

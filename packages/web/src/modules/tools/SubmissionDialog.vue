@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import BrandLoading from '@/components/BrandLoading.vue'
+import ActionButton from '@/components/ActionButton.vue'
 import { onMounted, ref, computed, useTemplateRef } from 'vue'
 import type { Submission } from '@/api/tools'
 import { useSiteStore } from '@/stores/site'
@@ -54,10 +54,9 @@ async function cancel() {
       </fieldset>
       <div class="buttonrow">
         <button type="button" :disabled="busy" @click="cancel">取消</button>
-        <button type="submit" class="primary" :disabled="busy || !!latest">
-          <BrandLoading compact v-if="busy" />
-          <template v-else>{{ entry ? '提交重审' : '提交审核' }}</template>
-        </button>
+        <ActionButton type="submit" class="primary" :busy="busy" :disabled="!!latest">
+          {{ entry ? '提交重审' : '提交审核' }}
+        </ActionButton>
       </div>
     </form>
   </dialog>

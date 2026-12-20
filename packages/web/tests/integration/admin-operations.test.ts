@@ -8,7 +8,7 @@ import { gift } from '../fixtures/admin'
 setupWeb()
 test('只有超级管理员可授予或撤销正常账号权限，提交前核对 ID 和原因', async () => {
   let role = 'user'
-  const { view, session, buttons, click, fill, writes } = await adminPage('users', (call) => {
+  const { view, session, fill, writes } = await adminPage('users', (call) => {
     if (call.method === 'PUT') {
       role = call.body.role
       return response({})
@@ -22,15 +22,17 @@ test('只有超级管理员可授予或撤销正常账号权限，提交前核�
         ],
       })
   })
-  expect(buttons('授予管理员')).toHaveLength(0)
+  const menu = (name: string) => view.findAll('[role=menuitem]').filter((item) => item.text() === name)
+  expect(menu('授予管理员')).toHaveLength(0)
   session.user!.role = 'super_admin'
   await flushPromises()
   for (const [label, expected] of [
     ['授予管理员', 'admin'],
     ['撤销管理员', 'user'],
   ]) {
-    expect(buttons(label)).toHaveLength(1)
-    await click(label)
+    expect(menu(label)).toHaveLength(1)
+    await menu(label)[0].trigger('click')
+    await flushPromises()
     expect(view.get('dialog').text()).toContain('用户 ID · uid')
     expect(view.get('dialog .primary').attributes('disabled')).toBeDefined()
     await fill('textarea', '  交接  ')
@@ -57,7 +59,7 @@ test('同一原因和金额的调分重试带原键，改金额与身份动作�
       return response({
         items: [
           { id: 'id/a', nickname: '测试人', status: 'active', role: 'user', balance: 3 },
-          { id: 'b', nickname: '乙', status: 'banned', balance: 0 },
+          { id: 'b', nickname: '乙', role: 'user', status: 'banned', balance: 0 },
         ],
       })
   })
@@ -87,11 +89,19 @@ test('同一原因和金额的调分重试带原键，改金额与身份动作�
   expect(keys[1]).not.toBe(keys[2])
   expect(writes()[0].path).toContain('id%2Fa')
   expect(view.text()).toContain('交易后余额 5')
-  await click('封禁')
+  await view
+    .findAll('[role=menuitem]')
+    .find((item) => item.text() === '封禁')!
+    .trigger('click')
+  await flushPromises()
   await fill('textarea', '违规')
   await submit()
   expect(writes()[3].body.status).toBe('banned')
-  await click('解封')
+  await view
+    .findAll('[role=menuitem]')
+    .find((item) => item.text() === '解封')!
+    .trigger('click')
+  await flushPromises()
   await fill('textarea', '复核通过')
   await submit()
   expect(writes()[4].body.status).toBe('active')

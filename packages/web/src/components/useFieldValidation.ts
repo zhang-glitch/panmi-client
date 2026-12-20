@@ -24,7 +24,7 @@ export function useFieldValidation(field: Ref<InstanceType<typeof ElInput> | und
   const errorId = useId()
   let input: Field | undefined
   function update() {
-    if (!input) return
+    if (!input || (input.getAttribute('aria-invalid') === 'true' && !problem.value)) return
     problem.value = message(input, hint)
     if (problem.value) {
       input.setAttribute('aria-invalid', 'true')
@@ -46,10 +46,12 @@ export function useFieldValidation(field: Ref<InstanceType<typeof ElInput> | und
   onMounted(() => {
     input = field.value?.input ?? field.value?.textarea
     input?.addEventListener('invalid', invalid)
+    input?.addEventListener('blur', update)
     input?.addEventListener('input', clear)
   })
   onBeforeUnmount(() => {
     input?.removeEventListener('invalid', invalid)
+    input?.removeEventListener('blur', update)
     input?.removeEventListener('input', clear)
   })
   return { problem, errorId }

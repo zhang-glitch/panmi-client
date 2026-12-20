@@ -23,7 +23,7 @@ export function useGithubRanking() {
     const next = boards.value.find((b) => b.id === id)!
     const input = patch.board ? {} : { ...route.query, ...patch }
     const f = filters(v2.value, next.source === 'trending', input)
-    router.push({
+    router.replace({
       path: '/github',
       query: {
         board: id,

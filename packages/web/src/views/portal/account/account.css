@@ -30,6 +30,7 @@
   gap: 8px;
 }
 .earn-actions {
+  min-height: 42px;
   justify-content: flex-end;
 }
 .earn-actions .quiet {
@@ -43,7 +44,7 @@
   font-size: 14px;
 }
 .reward,
-.account [role='status'],
+.account > [role='status']:not(.success-feedback),
 .account [role='alert'] {
   margin-top: 12px;
   color: var(--secondary);
@@ -64,6 +65,7 @@
   padding: 0 13px;
 }
 .unlocked-search {
+  z-index: 2;
   display: flex;
   position: sticky;
   top: 12px;

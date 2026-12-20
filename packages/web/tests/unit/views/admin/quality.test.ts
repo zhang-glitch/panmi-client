@@ -16,3 +16,12 @@ test('无样本不伪造成功率或改善收益', () => {
   expect(empty.latency.every((t) => t.width === 0 && t.percent === '—')).toBe(true)
   expect(empty.impact.map((m) => m[1])).toEqual(['—', '—', '—'])
 })
+
+test('同名插件和频道分别汇总，未标注类型的旧数据保留', () => {
+  const src = quality[0].sources[0]
+  const { health } = qualitySummary([
+    { ...quality[0], sources: [src, { ...src, kind: 'channel' }, { ...src, kind: undefined }] },
+  ])
+  expect(health.map((row) => row.kind).sort()).toEqual(['channel', 'plugin', 'unknown'])
+  expect(health.every((row) => row.attempts === src.attempts)).toBe(true)
+})

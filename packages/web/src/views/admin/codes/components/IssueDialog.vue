@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionButton from '@/components/ActionButton.vue'
 import AppInput from '@/components/AppInput.vue'
 import AppDatePicker from '@/components/AppDatePicker.vue'
 import AppSelect from '@/components/AppSelect.vue'
@@ -101,7 +102,7 @@ function submit() {
         <p v-if="error" role="alert">{{ error }}</p>
         <div class="dialog-actions">
           <button type="button" class="quiet" @click="cancelDialog">取消</button>
-          <button class="primary">确认创建</button>
+          <ActionButton :busy class="primary">确认创建</ActionButton>
         </div>
       </fieldset>
     </form>

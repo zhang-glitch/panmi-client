@@ -15,10 +15,10 @@ export function useSearchReturn(results: ReturnType<typeof useSearchResults>) {
     history.replaceState({ ...history.state, searchAnchor: anchor }, '')
   }
 
-  async function restore(refresh: boolean) {
+  async function restore(refresh: boolean, retain = false) {
     const current = ++revision
     const anchor = history.state?.searchAnchor
-    if (refresh || expired()) await load(true)
+    if (refresh || expired()) await load(true, retain)
     if (!anchor) return
     // 详情刷新或身份改变后，按原批次有界重查。切换筛选立即停止，不抢新页面焦点。
     while (current === revision && !error.value && cursor.value && rows.value.length < anchor.count) {

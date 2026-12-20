@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BrandLoading from '@/components/BrandLoading.vue'
+import SuccessFeedback from '@/components/SuccessFeedback.vue'
 import AppInput from '@/components/AppInput.vue'
 import AppSelect from '@/components/AppSelect.vue'
 import { useReviewList } from './composables/useReviewList'
@@ -8,7 +10,7 @@ import PageStatus from '@/modules/admin/PageStatus.vue'
 const tabs = { '': '全部', pending: '待审', approved: '已通过', rejected: '已拒绝' }
 const { keyword, status, visible, list, search, selected, notice, choose, reload, filter } =
   useReviewList()
-const { rows, error, cursor, loading, next } = list
+const { replacing, rows, error, cursor, loading, next } = list
 </script>
 <template>
   <div class="review-toolbar">
@@ -41,9 +43,18 @@ const { rows, error, cursor, loading, next } = list
       :options="{ '': '全部展示状态', true: '展示中', false: '未展示' }"
     />
   </div>
-  <p role="status">{{ notice }}</p>
-  <ReviewEntry v-for="row in rows" :entry="row" :key="row.id" @choose="choose(row, $event)" />
-  <PageStatus :loading :error :cursor :empty="!rows.length" @next="next" />
+  <SuccessFeedback v-model="notice" />
+  <div class="refresh-region" :aria-busy="replacing">
+    <BrandLoading v-if="replacing" class="refresh-progress" />
+    <ReviewEntry
+      v-for="row in rows"
+      :inert="replacing"
+      :entry="row"
+      :key="row.id"
+      @choose="choose(row, $event)"
+    />
+  </div>
+  <PageStatus v-if="!replacing" :loading :error :cursor :empty="!rows.length" @next="next" />
   <DecisionDialog
     v-if="selected"
     :entry="selected.entry"
@@ -86,6 +97,9 @@ h2 {
   justify-self: end;
 }
 @media (max-width: 720px) {
+  .review-search .quiet {
+    padding-inline: 12px;
+  }
   .review-toolbar {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: 'title visibility' 'search search' 'tabs tabs';

@@ -129,7 +129,7 @@ test.each([closed, { ...closed, id: report.id }])(
   },
 )
 test.each(['inspect', 'resolve'])('切换页面清除核验状态并丢弃迟到的 %s 响应', async (kind) => {
-  const { view, click, go, fill, submit, calls } = await openReport()
+  const { view, click, go, session, fill, submit, calls } = await openReport()
   const wait = pendingResponse()
   vi.mocked(fetch).mockReturnValueOnce(wait.promise)
   if (kind === 'inspect') await click('查看链接')
@@ -139,6 +139,11 @@ test.each(['inspect', 'resolve'])('切换页面清除核验状态并丢弃迟到
     await submit()
   }
   await go('review')
+  expect(view.find('dialog').exists()).toBe(true)
+  // 提交期间常规导航被拦截，但会话到期必须能销毁弹窗并丢弃晚到响应。
+  session.expire(false)
+  await flushPromises()
+  expect(view.find('dialog').exists()).toBe(false)
   const count = calls.length
   wait.reply(kind === 'inspect' ? inspected : closed)
   await flushPromises()

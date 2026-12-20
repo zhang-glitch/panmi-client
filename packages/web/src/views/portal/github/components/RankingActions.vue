@@ -1,19 +1,19 @@
 <script setup lang="ts">
+import ActionButton from '@/components/ActionButton.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import AppTextarea from '@/components/AppTextarea.vue'
-import BrandLoading from '@/components/BrandLoading.vue'
-import { ref, computed, onUnmounted } from 'vue'
+import { useCopy } from '@/components/useCopy'
+import { ref, computed, watch } from 'vue'
 import { renderPoster } from '@/modules/github/poster/renderer'
 import { download } from '@/modules/github/poster/export'
 import type { Sheet } from '@/modules/github/poster/geometry'
 import { posterLabels, rankingText, publicLink } from '@/modules/github/ranking'
 const props = defineProps<{ data: Sheet }>()
 const saving = ref(false)
-const manual = ref('')
+
 const error = ref('')
-const copied = ref(false)
-let resetCopy: ReturnType<typeof setTimeout>
-onUnmounted(() => clearTimeout(resetCopy))
+const { copied, manual, copy: copyText, reset } = useCopy()
+watch(() => props.data, reset)
 const trend = computed(() => props.data.mode === 'trend')
 const web = computed(() => publicLink(props.data.links?.web, trend.value ? 'trend' : 'search'))
 const api = computed(() => !trend.value && publicLink(props.data.links?.api, 'api'))
@@ -30,18 +30,9 @@ async function save() {
     saving.value = false
   }
 }
-async function copy() {
-  const text = rankingText(props.data)
-  manual.value = error.value = ''
-  try {
-    await navigator.clipboard.writeText(text)
-    copied.value = true
-    clearTimeout(resetCopy)
-    resetCopy = setTimeout(() => (copied.value = false), 1500)
-  } catch {
-    copied.value = false
-    manual.value = text
-  }
+function copy() {
+  error.value = ''
+  return copyText(rankingText(props.data))
 }
 const clock = new Intl.DateTimeFormat('zh-CN', {
   timeZone: 'Asia/Shanghai',
@@ -59,13 +50,15 @@ const labels = computed(() => posterLabels(props.data))
 </script>
 <template>
   <div class="exports">
-    <button class="primary" :disabled="saving || data.partial || !data.items.length" @click="save">
-      <BrandLoading compact v-if="saving">正在生成…</BrandLoading>
-      <template v-else>
-        <AppIcon name="download" :size="17" />
-        保存 PNG
-      </template>
-    </button>
+    <ActionButton
+      class="primary"
+      :busy="saving"
+      :disabled="data.partial || !data.items.length"
+      @click="save"
+    >
+      <AppIcon name="download" :size="17" />
+      保存 PNG
+    </ActionButton>
     <button
       class="quiet"
       :aria-label="copied ? '复制文案，已复制' : '复制文案'"

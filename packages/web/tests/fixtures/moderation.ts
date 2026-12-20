@@ -94,8 +94,24 @@ export const quality = [
     aborted: 1,
     errors: 1,
     sources: [
-      { name: '公开索引', attempts: 100, successes: 90, empty: 9, timeouts: 7, failures: 3 },
-      { name: '备用来源', attempts: 10, successes: 0, empty: 0, timeouts: 8, failures: 2 },
+      {
+        name: '公开索引',
+        kind: 'plugin' as const,
+        attempts: 100,
+        successes: 90,
+        empty: 9,
+        timeouts: 7,
+        failures: 3,
+      },
+      {
+        name: '备用来源',
+        kind: 'channel' as const,
+        attempts: 10,
+        successes: 0,
+        empty: 0,
+        timeouts: 8,
+        failures: 2,
+      },
     ],
   },
   {
@@ -118,7 +134,17 @@ export const quality = [
     newUnique: 0,
     aborted: 0,
     errors: 0,
-    sources: [{ name: '公开索引', attempts: 10, successes: 10, empty: 1, timeouts: 0, failures: 0 }],
+    sources: [
+      {
+        name: '公开索引',
+        kind: 'plugin' as const,
+        attempts: 10,
+        successes: 10,
+        empty: 1,
+        timeouts: 0,
+        failures: 0,
+      },
+    ],
   },
   {
     date: '2026-12-14',
@@ -140,6 +166,16 @@ export const quality = [
     newUnique: 0,
     aborted: 0,
     errors: 0,
-    sources: [{ name: '测试频道', attempts: 10, successes: 9, empty: 0, timeouts: 0, failures: 1 }],
+    sources: [
+      {
+        name: '测试频道',
+        kind: 'channel' as const,
+        attempts: 10,
+        successes: 9,
+        empty: 0,
+        timeouts: 0,
+        failures: 1,
+      },
+    ],
   },
 ]

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 defineProps<{ name: string; size?: number }>()
 const paths: Record<string, string> = {
+  edit: 'M15 5l4 4M4 20l4-1L21 6l-4-4L4 15zM13 20h8',
+  trash: 'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
   poster: 'M5 3h14v18H5zM5 16l5-5 4 4 2-2 3 3M14.5 8a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0',
   list: 'M8 6h12M8 12h12M8 18h12M3 6h.5M3 12h.5M3 18h.5',
   download: 'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',

@@ -5,6 +5,7 @@ import { read, write } from '@/utils/storage'
 
 export function useHomeNotice() {
   const session = useSessionStore()
+  let seen: { key: string; id?: string } | undefined
   const latest = ref<HomeNotice | null>()
   const dismissed = ref('')
   // 首页被 KeepAlive 缓存，切去其他页面后停止轮询，返回时立即重查。
@@ -40,7 +41,11 @@ export function useHomeNotice() {
         const { signal } = pending
         try {
           const result = await getLatestNotice(AbortSignal.any([signal, AbortSignal.timeout(10000)]))
-          if (!signal.aborted) latest.value = result.notice
+          if (signal.aborted) return
+          // 首屏由页头查询计数，仅公告发生变化时再静默同步。
+          if (session.user && seen?.key === key && seen.id !== result.notice?.id) session.inboxRevision++
+          seen = { key, id: result.notice?.id }
+          latest.value = result.notice
         } catch {
           // 公告服务暂时不可用时保留已有内容，不阻塞搜索或首次访问提示。
           if (!signal.aborted && latest.value === undefined) latest.value = null

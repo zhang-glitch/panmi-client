@@ -66,7 +66,6 @@ watch(
       :inert="drawing"
       :key="repo.url"
       :href="repo.url"
-      :title="detail(repo)"
       target="_blank"
       rel="noopener noreferrer"
       :style="{
@@ -104,9 +103,7 @@ a {
   width: 90%;
   border-radius: 10px;
 }
-a:hover,
 a:focus-visible {
-  background: #3dbbb018;
   outline: 2px solid var(--teal);
 }
 a > span {

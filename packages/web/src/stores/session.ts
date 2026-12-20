@@ -7,9 +7,11 @@ export const useSessionStore = defineStore('session', () => {
   const user = ref<User>()
   const isAdmin = computed(() => user.value?.role === 'admin' || user.value?.role === 'super_admin')
   const login = ref(false)
-  const localLogin = import.meta.env.MODE === 'development' && import.meta.env.VITE_AUTH_MODE !== 'wechat'
+  const localLogin =
+    import.meta.env.MODE === 'development' && import.meta.env.VITE_AUTH_MODE !== 'wechat'
   const lastAdmin = ref('/admin')
   // 个人中心写操作完成时通知常驻页头重新读取未读数。
+  const removedFavorite = ref<{ id: string }>()
   const inboxRevision = ref(0)
   // 详情解锁后同步已缓存的搜索列表，切换身份时清空。
   const unlocked = ref(new Set<string>())
@@ -17,6 +19,7 @@ export const useSessionStore = defineStore('session', () => {
     () => user.value?.id,
     () => {
       inboxRevision.value = 0
+      removedFavorite.value = undefined
       unlocked.value.clear()
       lastAdmin.value = '/admin'
     },
@@ -51,5 +54,18 @@ export const useSessionStore = defineStore('session', () => {
   function requireLogin() {
     expire(true)
   }
-  return { lastAdmin, isAdmin, localLogin, user, login, inboxRevision, unlocked, identify, expire, signOut, requireLogin }
+  return {
+    removedFavorite,
+    lastAdmin,
+    isAdmin,
+    localLogin,
+    user,
+    login,
+    inboxRevision,
+    unlocked,
+    identify,
+    expire,
+    signOut,
+    requireLogin,
+  }
 })

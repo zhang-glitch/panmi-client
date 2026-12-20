@@ -1,5 +1,7 @@
 import { request } from '../http'
+export type SourceKind = 'plugin' | 'channel' | 'unknown'
 export interface SourceHealth {
+  kind?: SourceKind
   name: string
   attempts: number
   successes: number

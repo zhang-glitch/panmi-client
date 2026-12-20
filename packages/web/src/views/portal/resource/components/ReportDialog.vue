@@ -1,7 +1,7 @@
 <script setup lang="ts">
+import ActionButton from '@/components/ActionButton.vue'
 import AppTextarea from '@/components/AppTextarea.vue'
 import AppRadioGroup from '@/components/AppRadioGroup.vue'
-import BrandLoading from '@/components/BrandLoading.vue'
 import { ref } from 'vue'
 import type { ResourceSummary } from '@panmi/shared'
 import { useReport } from '../composables/useReport'
@@ -45,10 +45,9 @@ const { busy, sent, error, reason, description, submit } = useReport(
         <p v-if="error" role="alert">{{ error }}</p>
         <div class="buttonrow">
           <button type="button" :disabled="busy" @click="modal?.close()">取消</button>
-          <button class="primary" :disabled="busy || (reason === 'other' && !description)">
-            <BrandLoading compact v-if="busy" />
-            <template v-else>提交举报</template>
-          </button>
+          <ActionButton class="primary" :busy="busy" :disabled="reason === 'other' && !description">
+            提交举报
+          </ActionButton>
         </div>
       </form>
     </dialog>

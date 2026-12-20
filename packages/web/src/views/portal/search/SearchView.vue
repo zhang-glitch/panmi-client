@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from '@/components/EmptyState.vue'
 import BrandLoading from '@/components/BrandLoading.vue'
 import { useSearchReturn } from './composables/useSearchReturn'
 import { computed, reactive, ref, useTemplateRef, watch, onActivated, onDeactivated } from 'vue'
@@ -44,13 +45,15 @@ function filter(patch: Partial<SearchQuery>) {
   navigate({ ...patch, keyword })
 }
 
+let owner = session.user?.id
+const replacing = computed(() => loading.value && !cursor.value && !!rows.value.length)
 const lastKey = ref('')
 
 function navigate(patch: Partial<SearchQuery>) {
   cancel()
   const target = { name: 'search', query: { ...selectedFilters.value, ...patch } }
   pendingFilters.value = {}
-  if (router.resolve(target).fullPath === route.fullPath) load(true)
+  if (router.resolve(target).fullPath === route.fullPath) load(true, true)
   else router.push(target)
 }
 
@@ -67,8 +70,10 @@ function sync() {
   if (refresh) pendingFilters.value = {}
   lastKey.value = key
   write('panmi-visited', '1')
+  const retain = owner === session.user?.id && next.keyword === query.keyword
+  owner = session.user?.id
   Object.assign(query, next)
-  restore(refresh)
+  restore(refresh, retain)
 }
 onActivated(() => {
   active = true
@@ -115,17 +120,27 @@ watch(() => [route.fullPath, session.user?.id], sync, { flush: 'post' })
         <template v-else>{{ notice }}</template>
       </span>
     </div>
-    <section v-if="rows.length" id="resultArea" aria-label="搜索结果">
-      <SearchResultItem
-        v-for="row in rows"
-        :key="row.id"
-        :resource="row"
-        :drive="site.driveLabel(row.type)"
-        :unlocked="!!session.user && (row.isUnlocked || session.unlocked.has(row.id))"
-        @details="details(row.id, $event)"
-      />
-    </section>
-    <div class="end" :class="{ 'initial-search': loading && !rows.length }" role="status">
+    <div v-if="rows.length" class="refresh-region" :aria-busy="replacing">
+      <BrandLoading class="refresh-progress" v-if="replacing">
+        {{ slow ? '仍在等待来源返回…' : '正在搜索…' }}
+      </BrandLoading>
+      <section :inert="replacing" id="resultArea" aria-label="搜索结果">
+        <SearchResultItem
+          v-for="row in rows"
+          :key="row.id"
+          :resource="row"
+          :drive="site.driveLabel(row.type)"
+          :unlocked="!!session.user && (row.isUnlocked || session.unlocked.has(row.id))"
+          @details="details(row.id, $event)"
+        />
+      </section>
+    </div>
+    <div
+      v-if="!replacing"
+      class="end"
+      :class="{ 'initial-search': loading && !rows.length }"
+      role="status"
+    >
       <template v-if="loading">
         <BrandLoading :compact="!!rows.length">
           {{ slow ? '仍在等待来源返回…' : rows.length ? '加载更多…' : '正在搜索…' }}
@@ -137,8 +152,11 @@ watch(() => [route.fullPath, session.user?.id], sync, { flush: 'post' })
       </template>
       <button v-else-if="cursor" ref="sentinel" @click="load()">加载更多</button>
       <template v-else-if="rows.length">没有更多了</template>
-      <template v-else-if="!checking && !added">
-        {{ partial ? '暂未找到相关资料' : '没有找到相关资料' }}，试试其他关键词或筛选条件
+      <EmptyState
+        v-else-if="!checking && !added"
+        :title="partial ? '暂未找到相关资料' : '没有找到相关资料'"
+        detail="试试其他关键词或筛选条件"
+      >
         <button
           v-if="query.type.length || query.range !== 'all' || query.sort !== 'latest'"
           class="link"
@@ -146,7 +164,7 @@ watch(() => [route.fullPath, session.user?.id], sync, { flush: 'post' })
         >
           清空筛选
         </button>
-      </template>
+      </EmptyState>
     </div>
   </div>
 </template>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BrandLoading from '@/components/BrandLoading.vue'
+import ActionButton from '@/components/ActionButton.vue'
 import AppInput from '@/components/AppInput.vue'
 import AppFilePicker from '@/components/AppFilePicker.vue'
 import AppSelect from '@/components/AppSelect.vue'
@@ -43,7 +45,8 @@ const { draft, pending, src, busy, dirty, error, valid, clear, select, submit } 
           <AppInput v-model.trim="draft.description" maxlength="50" />
         </label>
         <AppFilePicker accept="image/png,image/jpeg,image/webp" :disabled="busy" @select="select">
-          {{ entry.imageKey ? '替换图片' : '选择图片' }}
+          <BrandLoading v-if="busy && !pending" compact>校验图片</BrandLoading>
+          <template v-else>{{ entry.imageKey ? '替换图片' : '选择图片' }}</template>
         </AppFilePicker>
         <small>PNG、JPEG 或 WebP，最多 2 MiB，宽高各 256–2048 像素。</small>
         <QrPreview v-if="src" :src :name="draft.name" :description="draft.description" />
@@ -51,9 +54,9 @@ const { draft, pending, src, busy, dirty, error, valid, clear, select, submit } 
         <p v-if="error" role="alert">{{ error }}</p>
         <div class="dialog-actions">
           <button type="button" class="quiet" @click="cancelDialog">取消</button>
-          <button class="primary" :disabled="!dirty || !valid">
-            {{ busy ? '处理中…' : '应用到草稿' }}
-          </button>
+          <ActionButton :busy="busy && !!pending" class="primary" :disabled="!dirty || !valid">
+            应用到草稿
+          </ActionButton>
         </div>
       </fieldset>
     </form>

@@ -27,11 +27,11 @@ export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTML
   let controller: AbortController | undefined
   onBeforeUnmount(() => controller?.abort())
   // 换条件时取消旧请求。续页失败保留已有结果，游标失效时重试从首页开始。
-  async function load(reset = false) {
+  async function load(reset = false, retain = false) {
     if (reset) {
       updates.stop()
       controller?.abort()
-      rows.value = []
+      if (!retain) rows.value = []
       cursor.value = ''
       partial.value = false
     } else if (loading.value || updates.applying.value) return
@@ -48,6 +48,7 @@ export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTML
     // 配置允许的最长聚合窗口为 30 秒，再预留传输时间。超时仍可原游标重试。
     const deadline = setTimeout(() => {
       current.abort()
+      if (reset) rows.value = []
       loading.value = false
       error.value = '搜索超时，请重试'
     }, 35000)
@@ -64,11 +65,13 @@ export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTML
         fetchedAt = Date.now()
         if (page.supplement) void updates.check(page.supplement)
       }
-      rows.value.push(...page.items)
+      if (reset) rows.value = page.items
+      else rows.value.push(...page.items)
       partial.value ||= !!page.partial
       cursor.value = page.nextCursor || ''
     } catch (e) {
       if (!signal.aborted) {
+        if (reset) rows.value = []
         error.value = errorMessage(e)
         if (e instanceof ApiError && e.code === 'CURSOR_INVALID') cursor.value = ''
       }

@@ -74,10 +74,13 @@ function preview() {
         <button class="primary" :disabled="!!invalid" @click="emit('apply', draft)">应用到草稿</button>
       </div>
     </fieldset>
-    <template v-if="sheet">
+    <RankingPoster
+      v-if="busy || (sheet && !sheet.partial && sheet.items.length)"
+      :data="busy ? undefined : sheet"
+    />
+    <template v-else-if="sheet">
       <p v-if="sheet.partial">上游结果不完整</p>
       <p v-else-if="!sheet.items.length">暂无匹配仓库</p>
-      <RankingPoster v-else :data="sheet" />
     </template>
   </FormDialog>
 </template>

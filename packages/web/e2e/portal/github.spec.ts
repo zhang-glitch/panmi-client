@@ -27,6 +27,11 @@ test('趋势与搜索按模式展示，视图和个人模板共享结果，下�
   await expect(page.getByLabel('海报模板')).toHaveCount(0)
   await button('海报').click()
   const before = calls.length
+  const hotspot = page.locator('.poster a').first()
+  await hotspot.hover()
+  await expect(hotspot).not.toHaveAttribute('title')
+  await expect(hotspot).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  await expect(hotspot).toHaveCSS('outline-style', 'none')
   await button('下一个模板').click()
   await expect(button('恢复默认')).toBeVisible()
   await button('上一个模板').click()

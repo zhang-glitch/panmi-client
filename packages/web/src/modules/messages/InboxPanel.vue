@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmptyState from '@/components/EmptyState.vue'
 import { computed, ref, watch } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import AppSwitch from '@/components/AppSwitch.vue'
@@ -104,12 +105,15 @@ function toggle(event: Event, note: Note) {
     >
       {{ error ? '重试' : onlyUnread && !visible.length ? '继续查找更早的未读消息' : '加载更多' }}
     </button>
-    <div v-else-if="!visible.length && !error" class="empty">
-      <span><AppIcon :name="onlyUnread ? 'check' : 'bell'" :size="23" /></span>
-      <strong>{{ onlyUnread ? '暂无未读消息' : personal ? '暂无消息' : '暂无公告' }}</strong>
-      <small v-if="onlyUnread">已读消息可在全部消息中查看</small>
-      <small v-else-if="personal">系统公告和操作结果会显示在这里</small>
-    </div>
+    <EmptyState
+      class="empty"
+      v-else-if="!visible.length && !error"
+      :icon="onlyUnread ? 'check' : 'bell'"
+      :title="onlyUnread ? '暂无未读消息' : personal ? '暂无消息' : '暂无公告'"
+      :detail="
+        onlyUnread ? '已读消息可在全部消息中查看' : personal ? '系统公告和操作结果会显示在这里' : ''
+      "
+    />
   </section>
 </template>
 <style scoped>
@@ -251,16 +255,6 @@ details a {
   gap: 4px;
   padding: 30px 12px 34px;
   text-align: center;
-}
-.empty span {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  background: var(--tint);
-  color: var(--accent);
-  border-radius: 50%;
-  margin-bottom: 8px;
 }
 .more {
   width: 100%;

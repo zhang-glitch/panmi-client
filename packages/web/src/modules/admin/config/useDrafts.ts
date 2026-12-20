@@ -113,6 +113,14 @@ export function useSection<S extends Section>(page: S) {
     { immediate: true },
   )
   const value = computed(() => edits.get(page) as Sections[S] | undefined)
+  const original = computed(() => current.value && pick(page, current.value.data))
+  function changed(select: (data: Sections[S]) => unknown) {
+    return !!(
+      value.value &&
+      original.value &&
+      JSON.stringify(select(value.value)) !== JSON.stringify(select(original.value))
+    )
+  }
   function refresh() {
     return run(async (signal) => install(await readConfig(key, signal)))
   }
@@ -144,6 +152,7 @@ export function useSection<S extends Section>(page: S) {
   if (!current.value) refresh()
   return {
     value,
+    changed,
     categoryCode: store.categoryCode,
     categoryName: store.categoryName,
     pending,

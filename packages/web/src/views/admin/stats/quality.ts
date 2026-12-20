@@ -15,7 +15,10 @@ export function qualitySummary(rows: SearchQuality[]) {
   const sources = new Map<string, SourceHealth>()
   for (const row of rows) {
     for (const source of row.sources) {
-      const item = sources.get(source.name) ?? {
+      const kind = source.kind ?? 'unknown'
+      const id = kind + ':' + source.name
+      const item = sources.get(id) ?? {
+        kind,
         name: source.name,
         attempts: 0,
         successes: 0,
@@ -25,7 +28,7 @@ export function qualitySummary(rows: SearchQuality[]) {
       }
       for (const key of ['attempts', 'successes', 'empty', 'failures', 'timeouts'] as const)
         item[key] += source[key]
-      sources.set(item.name, item)
+      sources.set(id, item)
     }
   }
   const health = [...sources.values()]

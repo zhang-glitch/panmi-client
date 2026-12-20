@@ -29,5 +29,12 @@ const clock = new Intl.DateTimeFormat('zh-CN', {
     <b :class="{ credit: entry.delta > 0 }">{{ entry.delta > 0 ? '+' : '' }}{{ entry.delta }}</b>
     <span>余额 {{ entry.balance }}</span>
   </article>
-  <RecordFooter :loading :error :cursor :empty="!rows.length" @next="next">暂无积分流水</RecordFooter>
+  <RecordFooter
+    title="暂无积分流水"
+    :loading
+    :error
+    :cursor
+    :empty="!rows.length"
+    @next="next"
+  ></RecordFooter>
 </template>

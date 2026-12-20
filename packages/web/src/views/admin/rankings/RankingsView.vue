@@ -30,20 +30,24 @@ async function remove(index: number) {
 const ask = useConfirm()
 </script>
 <template>
-  <ConfigPanel :state>
-    <template v-if="value">
-      <RouterLink to="/admin/tools">‹ 工具库配置</RouterLink>
-      <div class="admin-row">
-        <h2>GitHub 榜单</h2>
-        <button class="quiet" :disabled="boards.length >= 20" @click="editing = newBoard(boards)">
-          ＋ 新增榜单
-        </button>
-      </div>
-      <p class="hint">最多 20 项。默认模板用于首次访问，内容维护独立保存。</p>
-      <OrderedList :items="boards" :identify="(x) => x.id" @change="value.githubBoards = $event">
-        <template #default="{ row, index }">
-          <div class="admin-row grow">
-            <div class="grow">
+  <ConfigPanel :state title="GitHub 榜单">
+    <template #actions><RouterLink to="/admin/tools">返回工具库配置</RouterLink></template>
+    <template #default>
+      <template v-if="value">
+        <div class="admin-row">
+          <p class="hint">已有 {{ boards.length }} / 20 个榜单 · 内容维护独立保存</p>
+          <button class="primary" :disabled="boards.length >= 20" @click="editing = newBoard(boards)">
+            ＋ 新增榜单
+          </button>
+        </div>
+        <OrderedList
+          class="boards"
+          :items="boards"
+          :identify="(x) => x.id"
+          @change="value.githubBoards = $event"
+        >
+          <template #default="{ row, index }">
+            <div class="board-title">
               <strong>{{ row.name }}</strong>
               <small>{{ templates[row.template as Template] }}</small>
             </div>
@@ -51,25 +55,90 @@ const ask = useConfirm()
               <AppSwitch v-model="row.enabled" :aria-label="'显示榜单 ' + row.name" />
               显示
             </label>
-            <button @click="editing = row">编辑</button>
-            <button
-              :disabled="!current!.data.githubBoards?.some((b) => b.id === row.id)"
-              @click="content = row.id"
-            >
-              内容维护
-            </button>
-            <button v-if="row.source !== 'trending'" @click="remove(index)">删除</button>
-          </div>
-        </template>
-      </OrderedList>
-      <BoardDialog
-        v-if="editing"
-        :board="editing"
-        :others="boards.filter((b) => b.id !== editing!.id)"
-        @close="editing = undefined"
-        @apply="apply"
-      />
-      <ContentDialog v-if="content" :board="content" @close="content = ''" />
+            <div class="board-actions">
+              <button @click="editing = row">编辑</button>
+              <button
+                :disabled="!current!.data.githubBoards?.some((b) => b.id === row.id)"
+                @click="content = row.id"
+              >
+                内容维护
+              </button>
+              <button class="remove" v-if="row.source !== 'trending'" @click="remove(index)">
+                删除
+              </button>
+            </div>
+          </template>
+        </OrderedList>
+        <BoardDialog
+          v-if="editing"
+          :board="editing"
+          :others="boards.filter((b) => b.id !== editing!.id)"
+          @close="editing = undefined"
+          @apply="apply"
+        />
+        <ContentDialog v-if="content" :board="content" @close="content = ''" />
+      </template>
     </template>
   </ConfigPanel>
 </template>
+
+<style scoped>
+.boards :deep(.ordered-item) {
+  gap: 12px;
+}
+.boards :deep(.el-select__wrapper:not(:hover, :focus-within)) {
+  box-shadow: none;
+  background: transparent;
+}
+.board-title {
+  flex: 1;
+  min-width: 0;
+}
+.board-title small {
+  color: var(--muted);
+}
+.board-actions {
+  display: grid;
+  grid-template-columns: 52px 76px 52px;
+  align-items: center;
+}
+.board-actions button {
+  min-height: 40px;
+}
+.board-actions .remove:enabled {
+  color: var(--error);
+}
+@media (max-width: 768px) {
+  .boards :deep(.ordered-item) {
+    display: grid;
+    grid-template-columns: 26px 50px minmax(0, 1fr) auto;
+    gap: 4px 8px;
+  }
+  .boards .switch {
+    grid-area: 1/4/2/5;
+    white-space: nowrap;
+    flex-direction: row-reverse;
+    gap: 7px;
+    font-size: 13px;
+  }
+  .board-title {
+    grid-area: 1/1/2/4;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .board-title small {
+    margin: 0;
+  }
+  .board-actions {
+    grid-area: 2/3/3/-1;
+    display: flex;
+    justify-content: flex-end;
+    gap: 14px;
+  }
+  .board-actions button {
+    font-size: 13px;
+  }
+}
+</style>

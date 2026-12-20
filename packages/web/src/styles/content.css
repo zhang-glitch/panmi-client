@@ -81,3 +81,42 @@
     padding: 0 12px;
   }
 }
+
+.visually-hidden {
+  position: absolute;
+  overflow: hidden;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+}
+.refresh-region {
+  position: relative;
+  min-width: 0;
+}
+.refresh-region[aria-busy='true'] > [inert] {
+  opacity: 0.25;
+  pointer-events: none;
+}
+.refresh-region .refresh-progress {
+  position: absolute;
+  z-index: 1;
+  top: min(80px, 50%);
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  white-space: nowrap;
+}
+@media (max-width: 720px), (pointer: coarse) {
+  .admin-entry summary,
+  .rank-info summary,
+  .inbox-heading label {
+    min-height: 40px;
+    line-height: 40px;
+  }
+  body :is(button.link, a.link, .admin-back, .inbox-heading button, button.reward, .record-footer a) {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}

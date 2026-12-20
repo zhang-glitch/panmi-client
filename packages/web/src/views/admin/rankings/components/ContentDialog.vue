@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionButton from '@/components/ActionButton.vue'
 import AppInput from '@/components/AppInput.vue'
 import { useContent } from '../composables/useContent'
 import FormDialog from '@/modules/admin/FormDialog.vue'
@@ -51,7 +52,9 @@ const { rows: loaded, loading, error: listError, cursor, next } = list
       <p v-if="error" role="alert">{{ error }}</p>
       <div class="admin-row">
         <button :disabled="busy" @click="draft = undefined">取消</button>
-        <button class="primary" :disabled="busy || !!latest" @click="save">独立保存</button>
+        <ActionButton :busy class="primary" :disabled="busy || !!latest" @click="save">
+          独立保存
+        </ActionButton>
       </div>
     </template>
     <template v-else>

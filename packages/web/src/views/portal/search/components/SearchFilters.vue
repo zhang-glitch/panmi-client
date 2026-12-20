@@ -16,6 +16,10 @@ const sort = computed({
   get: () => props.query.sort,
   set: (sort: SearchQuery['sort']) => emit('change', { sort }),
 })
+const expanded = ref(false)
+const chosen = ref<HTMLElement>()
+const visible = ref(Infinity)
+const overflowing = ref(false)
 const menu = ref(false)
 const mobile = ref(false)
 const trigger = ref<HTMLButtonElement>()
@@ -50,6 +54,34 @@ watch(
 )
 onDeactivated(() => (menu.value = false))
 
+watch(
+  [chosen, () => props.query.type],
+  ([row], _, cleanup) => {
+    expanded.value = false
+    if (!row || typeof ResizeObserver === 'undefined') return
+    function measure() {
+      if (!row?.clientWidth) return
+      const chips = Array.from(row.children) as HTMLElement[]
+      visible.value = chips.filter((chip) => chip.offsetTop === chips[0].offsetTop).length
+      const width = chips.reduce((n, item) => n + item.getBoundingClientRect().width + 6, 0)
+      // 以不包含展开按钮的可用宽度判断，避免出现按钮后反复重排。
+      const parent = row.parentElement!
+      overflowing.value = width > parent.clientWidth - parent.lastElementChild!.clientWidth - 6
+      if (!overflowing.value) expanded.value = false
+    }
+    const observer = new ResizeObserver(measure)
+    observer.observe(row)
+    observer.observe(row.parentElement!)
+    for (const chip of row.children) observer.observe(chip)
+    cleanup(() => observer.disconnect())
+    measure()
+  },
+  { flush: 'post' },
+)
+
+watch(expanded, (open) => {
+  if (!open && chosen.value) chosen.value.scrollTop = 0
+})
 function closeMenu() {
   if (!menu.value) return
   // 先解除原生模态框对外部元素的焦点限制，再还焦。
@@ -88,7 +120,7 @@ function apply(type: string[]) {
       :aria-expanded="menu"
       @click="toggleMenu"
     >
-      网盘类型
+      网盘类型{{ query.type.length ? ' (' + query.type.length + ')' : '' }}
       <AppIcon name="down" :size="15" />
     </button>
     <AppSelect
@@ -132,13 +164,26 @@ function apply(type: string[]) {
       </div>
     </component>
   </div>
-  <div id="chosen">
+  <div v-if="query.type.length" class="selected-drives">
+    <div ref="chosen" id="chosen" :class="{ expanded }">
+      <button
+        v-for="(code, i) in query.type"
+        :inert="!expanded && i >= visible"
+        :key="code"
+        @click="apply(query.type.filter((value) => value !== code))"
+      >
+        {{ site.driveLabel(code) }} ×
+      </button>
+    </div>
     <button
-      v-for="code in query.type"
-      :key="code"
-      @click="apply(query.type.filter((value) => value !== code))"
+      class="link"
+      v-if="overflowing"
+      aria-controls="chosen"
+      :aria-expanded="expanded"
+      @click="expanded = !expanded"
     >
-      {{ site.driveLabel(code) }} ×
+      {{ expanded ? '收起' : '展开' }}
     </button>
+    <button class="link" aria-label="清空已选网盘" @click="apply([])">清空</button>
   </div>
 </template>

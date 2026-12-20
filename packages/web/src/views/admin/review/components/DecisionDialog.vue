@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionButton from '@/components/ActionButton.vue'
 import AppTextarea from '@/components/AppTextarea.vue'
 import { useTemplateRef } from 'vue'
 import type { ReviewItem } from '@/api/admin/review'
@@ -55,9 +56,9 @@ const tips = {
         <p v-if="error" role="alert">{{ error }}</p>
         <div class="dialog-actions">
           <button type="button" class="quiet" @click="cancelDialog">取消</button>
-          <button class="primary" :disabled="requiresReason && !reason">
+          <ActionButton :busy class="primary" :disabled="requiresReason && !reason">
             确认{{ actions[action] }}
-          </button>
+          </ActionButton>
         </div>
       </fieldset>
     </form>

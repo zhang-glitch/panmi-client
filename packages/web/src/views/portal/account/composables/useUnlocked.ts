@@ -15,7 +15,7 @@ export function useUnlocked() {
     const timer = setTimeout(() => {
       router.replace({ path: '/points', query: { tab: 'unlocked', keyword: value || undefined } })
       appliedKeyword = value
-      records.reset()
+      records.refilter()
     }, 250)
     cleanup(() => clearTimeout(timer))
   })

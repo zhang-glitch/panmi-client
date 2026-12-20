@@ -1,4 +1,11 @@
 <script setup lang="ts">
+import AppIcon from '@/components/AppIcon.vue'
+import { ElDropdown, ElDropdownMenu, ElDropdownItem } from 'element-plus'
+import { useCopy } from '@/components/useCopy'
+import type { Member } from '@/api/admin/users'
+import BrandLoading from '@/components/BrandLoading.vue'
+import SuccessFeedback from '@/components/SuccessFeedback.vue'
+import ActionButton from '@/components/ActionButton.vue'
 import AppInput from '@/components/AppInput.vue'
 import AppTextarea from '@/components/AppTextarea.vue'
 import { useMembers } from './composables/useMembers'
@@ -6,6 +13,7 @@ import PageStatus from '@/modules/admin/PageStatus.vue'
 import FormDialog from '@/modules/admin/FormDialog.vue'
 import { useSessionStore } from '@/stores/session'
 
+const { copied, copy, manual } = useCopy()
 const session = useSessionStore()
 const roles = { user: '普通用户', admin: '管理员', super_admin: '超级管理员' }
 const {
@@ -24,42 +32,97 @@ const {
   error,
   busy,
 } = useMembers()
-const { rows, loading, cursor, error: listError, next } = list
+const { replacing, rows, loading, cursor, error: listError, next } = list
+function canChangeRole(row: Member) {
+  return session.user?.role === 'super_admin' && row.role !== 'super_admin' && row.status === 'active'
+}
+function clear() {
+  keyword.value = ''
+  search()
+}
 </script>
 <template>
-  <div class="admin-row">
+  <div class="members-head">
     <h2>用户管理</h2>
-    <form class="admin-row" @submit.prevent="search">
-      <AppInput class="filter" placeholder="昵称或用户 ID" v-model.trim="keyword" type="search" />
-      <button class="quiet">查询</button>
+    <form class="member-search" @submit.prevent="search">
+      <AppInput
+        placeholder="搜索昵称或用户 ID"
+        aria-label="昵称或用户 ID"
+        v-model.trim="keyword"
+        clearable
+        @clear="clear"
+        type="text"
+      />
+      <button class="primary">查询</button>
     </form>
   </div>
-  <p role="status">{{ notice }}</p>
-  <div v-for="row in rows" :key="row.id" class="admin-entry admin-row">
-    <div class="grow">
-      <strong>{{ row.nickname }}</strong>
-      · {{ roles[row.role] }} · {{ row.status === 'active' ? '正常' : '已封禁' }}
-      <small>{{ row.id }}</small>
+  <SuccessFeedback v-model="notice" />
+  <div class="refresh-region members" :aria-busy="replacing">
+    <BrandLoading v-if="replacing" class="refresh-progress" />
+    <div v-if="rows.length" class="member-row member-head" aria-hidden="true">
+      <span>用户信息</span>
+      <span>角色</span>
+      <span>账号状态</span>
+      <span>积分余额</span>
+      <span>操作</span>
     </div>
-    <strong>{{ row.balance }} 积分</strong>
-    <button class="quiet" @click="open(row, '调整积分')">调整积分</button>
-    <button
-      v-if="
-        session.user?.role === 'super_admin' && row.role !== 'super_admin' && row.status === 'active'
-      "
-      class="quiet"
-      @click="open(row, row.role === 'user' ? '授予管理员' : '撤销管理员')"
-    >
-      {{ row.role === 'user' ? '授予管理员' : '撤销管理员' }}
-    </button>
-    <button
-      :disabled="row.role === 'admin' || row.role === 'super_admin'"
-      @click="open(row, row.status === 'active' ? '封禁' : '解封')"
-    >
-      {{ row.status === 'active' ? '封禁' : '解封' }}
-    </button>
+    <article v-for="row in rows" :inert="replacing" :key="row.id" class="member-row">
+      <div class="person">
+        <span class="avatar" aria-hidden="true">{{ Array.from(row.nickname || '用')[0] }}</span>
+        <div>
+          <strong>{{ row.nickname }}</strong>
+          <button class="member-id" :aria-label="'复制用户 ID ' + row.id" @click="copy(row.id)">
+            <span>{{ row.id }}</span>
+            <AppIcon :name="copied === row.id ? 'check' : 'copy'" :size="14" />
+          </button>
+          <small v-if="manual === row.id" role="status">请手动复制 {{ row.id }}</small>
+        </div>
+      </div>
+      <span class="member-role" :class="{ privileged: row.role !== 'user' }">{{ roles[row.role] }}</span>
+      <span class="member-state" :class="{ banned: row.status !== 'active' }">
+        {{ row.status === 'active' ? '正常' : '已封禁' }}
+      </span>
+      <strong class="member-points">
+        {{ row.balance.toLocaleString('zh-CN') }}
+        <small>积分</small>
+      </strong>
+      <div class="member-actions">
+        <button class="adjust" @click="open(row, '调整积分')">调整积分</button>
+        <ElDropdown
+          v-if="canChangeRole(row) || row.role === 'user'"
+          trigger="click"
+          placement="bottom-end"
+          popper-class="member-menu"
+          :teleported="false"
+          :persistent="true"
+        >
+          <button class="more-actions" type="button" :aria-label="'更多操作 ' + row.nickname">
+            <AppIcon name="more" />
+          </button>
+          <template #dropdown>
+            <ElDropdownMenu>
+              <ElDropdownItem
+                v-if="canChangeRole(row)"
+                @click="open(row, row.role === 'user' ? '授予管理员' : '撤销管理员')"
+              >
+                {{ row.role === 'user' ? '授予管理员' : '撤销管理员' }}
+              </ElDropdownItem>
+              <ElDropdownItem
+                v-if="row.role === 'user'"
+                :class="{ 'ban-action': row.status === 'active' }"
+                @click="open(row, row.status === 'active' ? '封禁' : '解封')"
+              >
+                {{ row.status === 'active' ? '封禁' : '解封' }}
+              </ElDropdownItem>
+            </ElDropdownMenu>
+          </template>
+        </ElDropdown>
+      </div>
+    </article>
   </div>
-  <PageStatus :loading :cursor :error="listError" :empty="!rows.length" @next="next" />
+  <PageStatus v-if="!replacing" :loading :cursor :error="listError" :empty="!rows.length" @next="next">
+    <button v-if="keyword" class="link" @click="clear">查看全部用户</button>
+  </PageStatus>
   <FormDialog
     v-slot="{ close: cancelDialog }"
     v-if="member"
@@ -89,14 +152,235 @@ const { rows, loading, cursor, error: listError, next } = list
         <p role="alert" v-if="error">{{ error }}</p>
         <div class="dialog-actions">
           <button type="button" class="quiet" @click="cancelDialog">取消</button>
-          <button
+          <ActionButton
+            :busy
             class="primary"
             :disabled="!reason || (action === '调整积分' && (!delta || balance < 0))"
           >
             确认{{ action }}
-          </button>
+          </ActionButton>
         </div>
       </fieldset>
     </form>
   </FormDialog>
 </template>
+
+<style scoped>
+.members-head,
+.member-search,
+.person,
+.member-state,
+.member-actions {
+  display: flex;
+  align-items: center;
+}
+.members-head {
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.member-search {
+  gap: 10px;
+  width: min(365px, 100%);
+}
+.member-search .app-input {
+  min-width: 0;
+  flex: 1;
+}
+.member-search .primary {
+  flex: none;
+}
+.member-row {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 2.2fr) 1fr 1fr 1fr 136px;
+  gap: 14px;
+  padding: 14px;
+  border-bottom: var(--edge);
+}
+.member-row:last-child {
+  border: 0;
+  padding-bottom: 0;
+}
+.member-head {
+  font-size: 13px;
+  background: var(--bg);
+  border: 0;
+  border-radius: 10px;
+  padding-block: 12px;
+  color: var(--muted);
+}
+.member-head span:last-child {
+  padding-left: 13px;
+}
+.person {
+  gap: 12px;
+}
+.person > div {
+  min-width: 0;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--tint);
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 16px;
+}
+.person strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+}
+.members .person .member-id {
+  display: flex;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 26px;
+  color: var(--muted);
+  font-size: 12px;
+  justify-content: flex-start;
+}
+.member-id span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.member-id svg {
+  flex: none;
+}
+.members .person .member-id:hover,
+.privileged {
+  color: var(--accent);
+}
+.member-state {
+  gap: 7px;
+  color: var(--secondary);
+  font-size: 13px;
+}
+.member-state::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #20af85;
+}
+.member-state.banned {
+  color: var(--error);
+}
+.member-state.banned::before {
+  background: currentColor;
+}
+.member-points {
+  font-weight: 600;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.member-points small {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 12px;
+  display: none;
+}
+.member-actions {
+  gap: 6px;
+}
+.member-actions .adjust,
+.member-actions .more-actions {
+  min-height: 40px;
+  border-radius: 10px;
+}
+.member-actions .adjust {
+  padding-inline: 12px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.member-actions .more-actions {
+  width: 40px;
+  color: var(--secondary);
+}
+.member-actions button:hover,
+.member-actions .more-actions[aria-expanded='true'] {
+  background: var(--tint);
+  color: var(--accent);
+}
+.member-actions :deep(.member-menu) {
+  --el-bg-color-overlay: var(--surface);
+  --el-border-color-light: var(--line);
+  --el-border-color-lighter: var(--line);
+  --el-text-color-regular: var(--ink);
+  --el-color-primary-light-9: var(--tint);
+  --el-color-primary: var(--accent);
+  border-radius: 12px;
+}
+.member-actions :deep(.el-dropdown-menu) {
+  border-radius: 12px;
+  padding: 5px;
+}
+.member-actions :deep(.el-dropdown-menu__item) {
+  min-height: 40px;
+  border-radius: 8px;
+  min-width: 116px;
+}
+.member-actions :deep(.ban-action) {
+  color: var(--error);
+}
+@media (max-width: 820px) {
+  .members-head {
+    margin-bottom: 12px;
+  }
+  .member-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'user user' 'role state' 'points actions';
+    gap: 6px 10px;
+    padding: 15px 0;
+  }
+  .member-head {
+    display: none;
+  }
+  .person {
+    grid-area: user;
+    gap: 9px;
+  }
+  .member-role {
+    grid-area: role;
+    font-size: 13px;
+  }
+  .member-state {
+    grid-area: state;
+    justify-self: end;
+  }
+  .member-points {
+    grid-area: points;
+  }
+  .member-points small {
+    display: inline;
+  }
+  .member-actions {
+    grid-area: actions;
+    justify-self: end;
+  }
+  .members .person .member-id {
+    min-height: 34px;
+  }
+  .member-actions .adjust {
+    background: var(--tint);
+  }
+  .member-row {
+    padding: 14px;
+    border: var(--edge);
+    border-radius: 14px;
+    background: var(--surface);
+    margin-top: 12px;
+  }
+  .member-row:last-child {
+    border: var(--edge);
+    padding-bottom: 14px;
+  }
+}
+</style>

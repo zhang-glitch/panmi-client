@@ -147,7 +147,7 @@ test('编辑已发布内容不混入候选，网址判重定位与可恢复失�
   })
 })
 test.each([200, 409])('无已发布版本时编辑候选稿，离开后写入返回 %i 不刷新旧列表', async (status) => {
-  const { view, click, go, calls } = await adminPage('review', () =>
+  const { view, click, go, session, calls } = await adminPage('review', () =>
     response({ items: [{ ...reviewItem, approved: undefined }] }),
   )
   await click('编辑')
@@ -156,6 +156,11 @@ test.each([200, 409])('无已发布版本时编辑候选稿，离开后写入返
   vi.mocked(fetch).mockReturnValueOnce(wait.promise)
   await view.get('dialog form').trigger('submit')
   await go('users')
+  expect(view.find('dialog').exists()).toBe(true)
+  // 提交期间常规导航被拦截，但会话到期必须能销毁弹窗并丢弃晚到响应。
+  session.expire(false)
+  await flushPromises()
+  expect(view.find('dialog').exists()).toBe(false)
   const count = calls.length
   wait.reply(status === 409 ? { code: 'TOOL_DUPLICATE' } : reviewItem, status)
   await flushPromises()

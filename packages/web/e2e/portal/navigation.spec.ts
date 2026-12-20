@@ -61,3 +61,75 @@ test('已读业务通知分别跳到本人投稿、积分流水和可用资源',
   expect(calls.filter((call) => call.startsWith('PUT /messages/'))).toEqual([])
   expect(calls).not.toContain('POST /resource/alpha/unlock')
 })
+
+test('消息与主题一次切换，键盘循环后还焦，工具筛选和个人搜索保留', async ({ page, calls }) => {
+  await page.goto('/tools')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const nav = page.getByRole('navigation')
+  await button('登录').click()
+  await expect(button('登录')).toHaveCount(0)
+  await button('消息').click()
+  await expect(page.locator('.inbox')).toBeVisible()
+  const theme = page.locator('.theme-toggle')
+  await theme.click()
+  await expect(button('跟随系统')).toBeVisible()
+  await page.keyboard.press('Shift+Tab')
+  await expect(button('跟随系统')).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(button('亮色')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(theme).toBeFocused()
+  await button('设计').click()
+  await page.getByLabel('搜索工具').fill('样例')
+  await button('# 设计').click()
+  await expect(page.locator('.catalog-empty')).toBeVisible()
+  await nav.getByText('GitHub 榜').click()
+  await button('开发工具榜').click()
+  await expect(page).toHaveURL(/board=dev/)
+  await page.goBack()
+  await expect(page.getByLabel('搜索工具')).toHaveValue('样例')
+  await expect(button('设计')).toHaveAttribute('aria-pressed', 'true')
+  await expect(button('# 设计')).toHaveAttribute('aria-pressed', 'true')
+  await nav.getByText('个人中心').click()
+  const keyword = page.getByLabel('搜索已解锁资源')
+  await keyword.fill('教程')
+  await button('积分流水').click()
+  await button('已解锁资源').click()
+  await expect(keyword).toHaveValue('教程')
+  expect(calls).toContain('GET /tools')
+})
+
+test('首页收到新公告时同步未读红点，不用打开消息面板', async ({ page, calls }) => {
+  let published = false
+  await page.route('**/api/notices/latest', (r) =>
+    r.fulfill({
+      json: {
+        notice: published
+          ? {
+              id: 'fresh',
+              title: '新公告',
+              body: '新正文',
+              publishedAt: '2026-12-20T09:30:00.000Z',
+            }
+          : null,
+      },
+    }),
+  )
+  await page.route('**/api/messages/unread-count', (r) =>
+    r.fulfill({ json: { count: published ? 1 : 0 } }),
+  )
+  await page.goto('/')
+  await expect(page.locator('#firstTip')).toBeVisible()
+  const latest = page.waitForResponse('**/api/notices/latest')
+  await page.getByRole('button', { name: '登录', exact: true }).click()
+  await latest
+  await expect(page.getByRole('button', { name: '登录', exact: true })).toHaveCount(0)
+  await expect(page.locator('#msgBtn i')).toHaveCount(0)
+  published = true
+  await page.evaluate(() =>
+    window.dispatchEvent(new StorageEvent('storage', { key: 'panmi-notices-updated' })),
+  )
+  await expect(page.getByRole('complementary', { name: '最新公告' })).toContainText('新公告')
+  await expect(page.locator('#msgBtn i')).toHaveCount(1)
+  expect(calls.some((key) => key.endsWith('/read'))).toBe(false)
+})

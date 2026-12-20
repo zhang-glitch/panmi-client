@@ -1,11 +1,16 @@
 <script setup lang="ts">
-import { shallowRef, ref } from 'vue'
+import SuccessFeedback from '@/components/SuccessFeedback.vue'
+import { shallowRef, ref, watchEffect } from 'vue'
 import { adminNotices, type AdminNotice } from '@/api/admin/site'
 import { formatDateTime } from '@/utils/format'
 import { useRecords } from '@/modules/records/useRecords'
 import PageStatus from '@/modules/admin/PageStatus.vue'
 import NoticeEditor from './NoticeEditor.vue'
 const { rows, cursor, error, loading, next, reset } = useRecords(adminNotices)
+const emit = defineEmits<{ count: [value: string] }>()
+watchEffect(() =>
+  emit('count', loading.value || error.value ? '' : rows.value.length + (cursor.value ? '+ 条' : ' 条')),
+)
 const editing = shallowRef<{ entry?: AdminNotice }>()
 const notice = ref('')
 function reload(text: string) {
@@ -15,13 +20,12 @@ function reload(text: string) {
 }
 </script>
 <template>
-  <section class="admin-sheet">
+  <section>
     <div class="admin-row">
-      <h2>站点公告</h2>
+      <p class="hint">公告独立保存，发布或下线不会提交站点草稿。</p>
       <button class="quiet" @click="editing = {}">新增公告</button>
     </div>
-    <p class="hint">公告独立保存，发布或下线不会提交站点草稿。</p>
-    <p role="status">{{ notice }}</p>
+    <SuccessFeedback v-model="notice" />
     <article v-for="row in rows" :key="row.id" class="admin-row admin-entry">
       <div class="record-info">
         <strong>{{ row.title }}</strong>

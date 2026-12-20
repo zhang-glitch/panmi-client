@@ -9,7 +9,7 @@ export function useReports() {
   function reload(message: string) {
     selected.value = undefined
     notice.value = message
-    list.reset()
+    list.refilter()
   }
   watch(status, () => reload(''))
   return { list, status, selected, notice, reload }

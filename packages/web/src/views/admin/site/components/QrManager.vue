@@ -24,14 +24,13 @@ async function remove(index: number) {
 const ask = useConfirm()
 </script>
 <template>
-  <section class="admin-sheet">
+  <section>
     <div class="admin-row">
-      <h2>二维码入口</h2>
+      <p class="hint">最多 20 个入口，拖动手柄或选择序号调整顺序。</p>
       <button class="quiet" :disabled="rows.length >= 20" @click="editing = newCode(rows)">
         ＋ 新增二维码
       </button>
     </div>
-    <p class="hint">{{ rows.length }} / 20　拖动手柄或选择序号，保存站点配置后生效。</p>
     <OrderedList :items="rows" :identify="(row) => row.id" @change="rows = $event">
       <template #default="{ row, index }">
         <div class="grow admin-row">
