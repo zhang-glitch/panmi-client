@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { choose, mockConfirm } from '../fields'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import { expect, test, vi } from 'vitest'
@@ -132,7 +133,7 @@ test('热词进入搜索，切换排序后复看详情，返回保留列表', as
   expect(view.text()).not.toContain('重新搜索')
   await view.get('form.query').trigger('submit')
   await flushPromises()
-  await navigateByClick(() => view.get('select[aria-label=排序]').setValue('relevance'))
+  await navigateByClick(() => choose(view, 'relevance', 1))
   expect(router.currentRoute.value.query.sort).toBe('relevance')
   await navigateByClick(() => view.get('.detail').trigger('click'))
   expect(view.find('.url').exists()).toBe(true)
@@ -269,12 +270,12 @@ test('工具库投稿离开保护和成功跳转，返回个人中心重新读�
   await view.get('.library .primary').trigger('click')
   const form = view.get('.library form')
   await form.get('input').setValue('画笔')
-  vi.spyOn(window, 'confirm').mockReturnValue(false)
+  mockConfirm().mockReturnValue(false)
   await router.push('/points')
   expect(router.currentRoute.value.path).toBe('/tools')
   await form.get('input[type=url]').setValue('https://example.test/pencil')
   await form.get('textarea').setValue('绘图')
-  await form.get('select').setValue('pic')
+  await choose(form, 'pic')
   await navigateByClick(() => form.trigger('submit'))
   expect(router.currentRoute.value.fullPath).toBe('/points?tab=submissions')
   expect(

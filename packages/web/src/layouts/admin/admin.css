@@ -88,14 +88,6 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 11px;
 }
-.admin-sheet :is(input:not([type='checkbox']), textarea, select) {
-  border: var(--edge);
-  border-radius: 13px;
-  background: var(--bg);
-  padding: 10px 13px;
-  max-width: 100%;
-  min-height: 42px;
-}
 .admin-sheet label:not(.switch) {
   display: grid;
   gap: 7px;
@@ -103,13 +95,7 @@
   color: var(--ink);
   font-weight: 600;
 }
-.admin-sheet :is(input, select, textarea) {
-  font-weight: 400;
-}
-.admin-sheet :is(label input:not([type='checkbox']), textarea, label select) {
-  width: 100%;
-}
-.admin-sheet input.filter:not([type='checkbox']) {
+.admin-sheet .app-input.filter {
   border-radius: 25px;
   width: min(400px, 100%);
 }
@@ -134,33 +120,6 @@
   align-items: center;
   font-size: 13px;
 }
-.admin-sheet .switch input {
-  appearance: none;
-  border-radius: 20px;
-  background: var(--muted);
-  height: 25px;
-  width: 44px;
-  cursor: pointer;
-  padding: 3px;
-  margin: 0;
-}
-.admin-sheet .switch input:before {
-  content: '';
-  display: block;
-  background: var(--surface);
-  width: 19px;
-  height: 19px;
-  border-radius: 50%;
-}
-.admin-sheet .switch input:checked {
-  background: var(--accent);
-}
-.admin-sheet .switch input:checked:before {
-  margin-left: auto;
-}
-.admin-sheet input:disabled {
-  opacity: 0.58;
-}
 .admin-sheet :is(.quiet, .primary) {
   display: inline-flex;
   align-items: center;
@@ -169,7 +128,8 @@
   min-height: 40px;
   padding: 0 15px;
 }
-.admin-sheet button:not(.quiet, .primary, .chip, .source-groups button) {
+.admin-sheet
+  button:not(.el-button, .el-picker-panel button, .quiet, .primary, .chip, .source-groups button) {
   min-height: 32px;
   color: var(--accent);
 }
@@ -374,9 +334,6 @@ body:has(.admin-dialog[open]) {
     font-size: 11px;
     gap: 4px;
   }
-  .admin-sheet .switch input {
-    transform: scale(0.9);
-  }
   .admin-dialog {
     position: fixed;
     inset: auto 0 0;
@@ -385,9 +342,6 @@ body:has(.admin-dialog[open]) {
     max-width: 100%;
     border-radius: 22px 22px 0 0;
     padding-bottom: calc(20px + env(safe-area-inset-bottom));
-  }
-  .admin-sheet :is(input, select, textarea) {
-    font-size: 16px;
   }
   .admin-save .primary {
     padding: 0 10px;
@@ -470,7 +424,7 @@ body:has(.admin-dialog[open]) {
   gap: 12px;
   flex-wrap: wrap;
 }
-.admin-dialog .record-reason {
+.admin-dialog .record-reason .el-textarea__inner {
   min-height: 90px;
   resize: vertical;
 }
@@ -485,5 +439,39 @@ body:has(.admin-dialog[open]) {
   .admin-shell .record-actions .quiet {
     padding-inline: 12px;
     min-height: 36px;
+  }
+}
+
+.admin-shell:has(.admin-save) {
+  padding-bottom: calc(220px + env(safe-area-inset-bottom));
+}
+.admin-shell fieldset :is(input, textarea, button, [tabindex]) {
+  scroll-margin-block: 85px 170px;
+}
+.admin-save .other-drafts {
+  display: inline-block;
+  color: var(--accent);
+  font-size: 13px;
+  padding: 6px 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 480px) {
+  .admin-save:has(.other-drafts) .grow {
+    flex-basis: 100%;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .admin-save:has(.other-drafts) .primary {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 380px) {
+  .source-groups small {
+    display: grid;
+    gap: 2px;
   }
 }

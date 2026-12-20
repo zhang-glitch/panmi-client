@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppSelect from '@/components/AppSelect.vue'
 import { ref } from 'vue'
 import FormDialog from '@/modules/admin/FormDialog.vue'
 import { audit } from '@/api/admin/config'
@@ -12,13 +13,18 @@ const { rows, reset, error, loading, cursor, next } = useRecords((cursor, signal
 </script>
 <template>
   <FormDialog title="改动记录" @close="$emit('close')">
-    <select v-model="key" aria-label="记录类型" @change="reset">
-      <option value="">全部</option>
-      <option value="search_config">来源与搜索</option>
-      <option value="tool_config">工具与榜单</option>
-      <option value="points_config">积分规则</option>
-      <option value="site_config">站点内容</option>
-    </select>
+    <AppSelect
+      v-model="key"
+      aria-label="记录类型"
+      @change="reset"
+      :options="{
+        '': '全部',
+        search_config: '来源与搜索',
+        tool_config: '工具与榜单',
+        points_config: '积分规则',
+        site_config: '站点内容',
+      }"
+    />
     <details v-for="row in rows" :key="row.id">
       <summary>{{ row.createdAt }} · {{ row.adminId }} · {{ row.action }}</summary>
       <p>{{ row.reason }}</p>

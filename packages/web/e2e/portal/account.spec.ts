@@ -1,3 +1,4 @@
+import { choose } from '../fixtures/fields'
 import { test, expect } from '../fixtures/portal'
 
 test('余额不足去签到、兑换并返回，确认解锁后从个人中心复看', async ({ page, calls }, info) => {
@@ -54,7 +55,7 @@ test('暗色主题下管理收藏、提交工具、访问设置并退出', async
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('工具名称').fill('配色板')
   await dialog.getByLabel('工具网址').fill('https://example.test/colors')
-  await dialog.getByLabel('分类').selectOption('design')
+  await choose(page, '分类', 'design')
   await dialog.getByLabel('简介').fill('提取图片颜色')
   await dialog.getByLabel('标签').fill('设计，配色')
   await button('提交审核').click()

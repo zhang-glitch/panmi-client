@@ -7,6 +7,14 @@ export function setupWeb() {
   enableAutoUnmount(afterEach)
   beforeEach(() => {
     setActivePinia(createPinia())
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    )
     document.documentElement.dataset.mode = 'system'
     window.setTheme = vi.fn()
   })

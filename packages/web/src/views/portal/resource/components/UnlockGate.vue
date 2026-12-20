@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import BrandLoading from '@/components/BrandLoading.vue'
+import { useConfirm } from '@/components/useConfirm'
 import AppIcon from '@/components/AppIcon.vue'
 import { useUnlockBalance } from '../composables/useUnlockBalance'
 import { useSiteStore } from '@/stores/site'
@@ -12,11 +13,13 @@ const props = defineProps<{
   busy: boolean
 }>()
 const emit = defineEmits<{ login: []; points: []; unlock: [] }>()
-const confirm = ref<HTMLDialogElement>()
+const ask = useConfirm()
 const { balance, failure, attempt, needsPoints } = useUnlockBalance(props)
-function accept() {
-  confirm.value?.close()
-  emit('unlock')
+async function accept() {
+  const cost = props.cost
+  if (await ask(`确认使用 ${cost} 积分查看分享链接？`, '确认解锁')) {
+    if (props.cost === cost && props.signedIn && !props.busy) emit('unlock')
+  }
 }
 </script>
 <template>
@@ -41,19 +44,12 @@ function accept() {
         <button class="quiet" @click="attempt++">刷新余额</button>
       </template>
       <template v-else>
-        <button class="primary" :disabled="busy || balance === undefined" @click="confirm?.showModal()">
-          解锁链接
+        <button class="primary" :disabled="busy || balance === undefined" @click="accept">
+          <BrandLoading compact v-if="busy" />
+          <template v-else>解锁链接</template>
         </button>
         <button class="quiet" @click="emit('points')">查看积分</button>
       </template>
     </div>
   </div>
-  <dialog ref="confirm">
-    <h2>确认解锁</h2>
-    <p>确认使用 {{ cost }} 积分查看分享链接？</p>
-    <div class="buttonrow">
-      <button class="quiet" @click="confirm?.close()">取消</button>
-      <button class="primary" :disabled="busy" @click="accept">确认解锁</button>
-    </div>
-  </dialog>
 </template>

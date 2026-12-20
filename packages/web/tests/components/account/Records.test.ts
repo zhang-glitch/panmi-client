@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { mockConfirm } from '../../fields'
 import { mount, flushPromises } from '@vue/test-utils'
 import { test, expect, vi, beforeEach } from 'vitest'
 import { setupWeb, stubDialogs } from '../../setup'
@@ -91,7 +92,7 @@ test('投稿编辑优先回填候选，重审带版本号，删除需确认并�
     body: { name: '新版', revision: 4 },
   })
   expect(view.text()).toContain('展示中')
-  vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true)
+  mockConfirm().mockReturnValueOnce(false).mockReturnValue(true)
   const button = view.findAll('button').find((item) => item.text() === '删除')!
   await button.trigger('click')
   expect(fetchMock).toHaveBeenCalledTimes(3)

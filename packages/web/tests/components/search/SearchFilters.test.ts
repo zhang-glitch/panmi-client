@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { choose } from '../../fields'
 import { mount } from '@vue/test-utils'
 import { test, expect } from 'vitest'
 import SearchFilters from '@/views/portal/search/components/SearchFilters.vue'
@@ -22,10 +23,10 @@ test('打开后可直接选网盘，外部指针和键盘移出均收起菜单',
   await view.get('.disk-chip').trigger('keydown', { key: 'Escape' })
   expect(document.activeElement).toBe(trigger.element)
   await trigger.trigger('click')
-  await view.get('select').trigger('focusin')
+  await view.get('.app-select').trigger('focusin')
   expect(view.find('#diskMenu').exists()).toBe(false)
   await trigger.trigger('click')
-  await view.get('select').trigger('pointerdown')
+  await view.get('.app-select').trigger('pointerdown')
   expect(view.find('#diskMenu').exists()).toBe(false)
 })
 
@@ -45,8 +46,8 @@ test('网盘筛选支持撤销、清空、确认与移除，时间和排序只�
   await view.get('.disk-chip').trigger('click')
   await view.get('#diskMenu .primary').trigger('click')
   await view.get('#chosen button').trigger('click')
-  await view.get('select[aria-label=时间范围]').setValue('week')
-  await view.get('select[aria-label=排序]').setValue('relevance')
+  await choose(view, 'week')
+  await choose(view, 'relevance', 1)
   expect(view.emitted('change')).toEqual([
     [{ type: ['a'] }],
     [{ type: [] }],

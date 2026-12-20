@@ -1,19 +1,20 @@
+import { choose } from '../fixtures/fields'
 import { readFile } from 'node:fs/promises'
 import { test, expect } from '../fixtures/portal'
 test('趋势与搜索按模式展示，视图和个人模板共享结果，下载高清海报', async ({ page, calls }, info) => {
   await page.goto('/github?view=list')
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   await expect(page.locator('li.content-card').first()).toContainText('+7')
-  await page.getByLabel('编程语言').selectOption('go')
+  await choose(page, '编程语言', 'go')
   await expect(page).toHaveURL(/language=go/)
   await expect(page.getByText('查询 API')).toHaveCount(0)
   await button('开发工具榜').click()
-  await page.getByLabel('排行方式').selectOption('fork')
+  await choose(page, '排行方式', 'fork')
   await expect(page.locator('li.content-card').first()).toContainText(/31\s*Fork 数/)
   await expect(page.getByText('查询 API')).toHaveAttribute('target', '_blank')
   await expect(page.getByText('查询 API')).toHaveAttribute('href', /C%2B%2B/)
   const before = calls.length
-  await page.getByLabel('海报模板').selectOption('forest')
+  await choose(page, '海报模板', 'forest')
   await expect(page.locator('.poster canvas')).toHaveAttribute('height', '3690')
   await expect(page.locator('.poster canvas')).toHaveAttribute('width', '1620')
   const width = page.viewportSize()!.width

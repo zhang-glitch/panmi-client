@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BrandLoading from '@/components/BrandLoading.vue'
 import { useSessionStore } from '@/stores/session'
 import { useInbox } from './useInbox'
 const props = defineProps<{ publicOnly?: boolean }>()
@@ -48,7 +49,7 @@ const { notes, snapshot, cursor, busy, error, reports, load, mark, expand } = us
       </RouterLink>
     </details>
     <p v-if="error" role="alert">{{ error }}</p>
-    <p v-if="busy">加载中…</p>
+    <p v-if="busy"><BrandLoading /></p>
     <button v-else-if="cursor || (error && !notes.length)" @click="load">
       {{ error ? '重试' : '加载更多' }}
     </button>

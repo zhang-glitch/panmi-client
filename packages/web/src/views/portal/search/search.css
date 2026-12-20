@@ -33,7 +33,6 @@
   position: relative;
   padding-bottom: 16px;
 }
-.filters label,
 #diskBtn {
   display: flex;
   align-items: center;
@@ -45,21 +44,8 @@
   font-size: 14px;
   min-height: 42px;
 }
-.filters label svg {
-  position: absolute;
-  right: 14px;
-  pointer-events: none;
-}
-.filters select {
-  appearance: none;
-  padding: 0 38px 0 15px;
-  height: 40px;
-}
 #diskBtn {
   padding: 0 15px;
-}
-.filters label:last-of-type {
-  margin-left: auto;
 }
 #diskMenu {
   position: absolute;
@@ -134,19 +120,6 @@
 .actions small {
   color: var(--accent);
 }
-.skeleton {
-  background: linear-gradient(100deg, var(--weak) 30%, var(--surface), var(--weak) 70%);
-  background-size: 250% 100%;
-  height: 78px;
-  margin: 14px 0;
-  border-radius: var(--radius);
-  animation: loading 1.3s linear infinite;
-}
-@keyframes loading {
-  to {
-    background-position: -180% 0;
-  }
-}
 :root .result {
   border: 1px solid var(--line);
   padding: 22px 26px;
@@ -179,19 +152,12 @@
   .filters {
     gap: 5px;
   }
-  .filters label,
   #diskBtn {
     font-size: 13px;
   }
   #diskBtn {
     padding: 0 10px;
     gap: 5px;
-  }
-  .filters select {
-    padding: 0 26px 0 10px;
-  }
-  .filters label svg {
-    right: 7px;
   }
   .result,
   :root .result {
@@ -221,7 +187,6 @@
   }
 }
 @media (max-width: 370px) {
-  .filters label,
   #diskBtn {
     font-size: 12px;
   }
@@ -301,9 +266,6 @@
 #resultArea > p {
   padding: 20px 0;
   color: var(--muted);
-}
-#resultArea .skeleton {
-  margin: 20px 0;
 }
 :root .result {
   margin: 0;
@@ -414,4 +376,53 @@
 .search-update .link {
   flex-shrink: 0;
   font-weight: 600;
+}
+
+.filters .app-select {
+  width: 115px;
+}
+.filters .app-select + .app-select {
+  margin-left: auto;
+  width: 98px;
+}
+.filters .el-select__wrapper {
+  border-radius: 24px;
+}
+@media (max-width: 500px) {
+  .filters .app-select {
+    width: 96px;
+  }
+  .filters .app-select + .app-select {
+    width: 78px;
+  }
+  .filters .el-select__wrapper {
+    padding-inline: 8px;
+    font-size: 13px;
+    gap: 3px;
+  }
+}
+
+.results .end.initial-search {
+  display: grid;
+  place-items: center;
+  min-height: clamp(160px, 32vh, 300px);
+  padding: 0;
+}
+.result h3 .result-title {
+  display: block;
+  padding: 0;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  overflow-wrap: anywhere;
+  scroll-margin-block: 100px;
+}
+.result h3 .result-title:is(:hover, :focus-visible) {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#diskMenu .primary {
+  position: sticky;
+  bottom: 0;
 }

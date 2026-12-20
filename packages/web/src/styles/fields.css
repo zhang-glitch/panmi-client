@@ -1,0 +1,277 @@
+:root body {
+  --el-color-primary: var(--accent);
+  --el-color-primary-light-9: var(--tint);
+  --el-color-primary-light-8: var(--weak);
+  --el-bg-color: var(--surface);
+  --el-bg-color-overlay: var(--surface);
+  --el-fill-color-blank: var(--surface);
+  --el-fill-color-light: var(--weak);
+  --el-fill-color: var(--weak);
+  --el-text-color-primary: var(--ink);
+  --el-text-color-regular: var(--ink);
+  --el-text-color-secondary: var(--secondary);
+  --el-text-color-placeholder: var(--muted);
+  --el-border: 1px solid var(--line);
+  --el-border-color: var(--line);
+  --el-border-color-light: var(--line);
+  --el-border-color-lighter: var(--line);
+  --el-border-radius-base: 12px;
+  --el-disabled-bg-color: var(--weak);
+  --el-disabled-border-color: var(--line);
+  --el-disabled-text-color: var(--muted);
+}
+.app-select.el-select {
+  width: 158px;
+  max-width: 100%;
+  min-width: 0;
+  font-weight: 400;
+}
+label .app-select.el-select,
+.app-date,
+.app-date .el-date-editor.el-input {
+  display: block;
+  width: 100%;
+}
+dialog:not(.admin-dialog) label .app-select {
+  margin-top: 6px;
+}
+.app-input:not(.is-embedded) .el-input__wrapper,
+.app-select .el-select__wrapper,
+.app-date .el-input__wrapper {
+  min-height: 42px;
+  padding-inline: 13px;
+  border-radius: 12px;
+  width: 100%;
+}
+.app-date .el-date-editor.el-input {
+  height: 42px;
+}
+.app-input:not(.is-embedded) .el-input__wrapper.is-focus,
+.app-textarea .el-textarea__inner:focus,
+.app-select .el-select__wrapper.is-focused,
+.app-date .el-input__wrapper.is-focus {
+  box-shadow:
+    inset 0 0 0 1px var(--blue),
+    0 0 0 3px color-mix(in srgb, var(--blue) 17%, transparent);
+}
+fieldset:disabled :is(.app-select, .app-date, .app-switch, .app-input, .app-textarea) {
+  pointer-events: none;
+  opacity: 0.6;
+}
+.app-picker.el-popper {
+  border-radius: 14px;
+  box-shadow: 0 12px 36px #081e4230;
+  max-width: 96vw;
+}
+.app-picker .el-select-dropdown__item {
+  border-radius: 9px;
+  margin: 2px 6px;
+  height: 38px;
+  line-height: 38px;
+  padding: 0 14px;
+}
+.app-picker .el-select-dropdown__item.is-selected {
+  background: var(--tint);
+}
+.app-picker .el-date-picker {
+  max-width: 94vw;
+}
+.app-picker .el-date-picker .el-picker-panel__content {
+  width: auto;
+  margin: 10px;
+}
+.app-picker .el-date-table td.current:not(.disabled) .el-date-table-cell__text {
+  background: var(--button);
+}
+.app-confirm.el-message-box {
+  width: min(380px, 90vw);
+  padding: 22px;
+  border-radius: 20px;
+  box-shadow: var(--soft);
+}
+.app-confirm .el-message-box__btns {
+  padding-top: 20px;
+}
+.app-confirm .el-button {
+  min-height: 38px;
+  padding-inline: 20px;
+}
+.app-confirm .el-button--primary {
+  --el-button-bg-color: var(--button);
+  --el-button-border-color: var(--button);
+}
+
+.admin-dialog > .el-overlay,
+.admin-dialog > .app-picker {
+  margin-top: 0;
+}
+.app-confirm .el-message-box__message p {
+  margin: 0;
+  color: var(--secondary);
+}
+.app-confirm .el-button--primary:is(:hover, :focus-visible) {
+  background: var(--blue);
+  color: white;
+}
+.app-picker .el-date-table td.disabled .el-date-table-cell {
+  background: var(--weak);
+  color: var(--muted);
+  opacity: 0.65;
+}
+
+dialog form .buttonrow {
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: var(--edge);
+}
+dialog form .buttonrow > button:not(.primary, .quiet) {
+  padding-inline: 16px;
+  min-height: 40px;
+  color: var(--secondary);
+  background: var(--weak);
+  border-radius: 12px;
+}
+dialog form .buttonrow .primary {
+  border-radius: 12px;
+}
+dialog form .buttonrow > button:not(.primary):hover {
+  background: var(--tint);
+  color: var(--accent);
+}
+
+:is(dialog, .admin-sheet) label:not(.switch, .el-radio) {
+  color: var(--secondary);
+  font-size: 14px;
+  font-weight: 600;
+}
+.app-input.el-input,
+.app-textarea.el-textarea {
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 400;
+  --el-input-hover-border-color: var(--muted);
+}
+.app-input .el-input__inner,
+.app-textarea .el-textarea__inner {
+  font: inherit;
+}
+dialog:not(.admin-dialog) label > :is(.app-input, .app-textarea) {
+  margin-top: 6px;
+}
+.app-textarea .el-textarea__inner {
+  padding: 10px 13px;
+  line-height: 1.6;
+  border-radius: 12px;
+}
+.app-input .el-input__wrapper:has(:user-invalid),
+.app-textarea .el-textarea__inner:user-invalid {
+  box-shadow:
+    inset 0 0 0 1px var(--error),
+    0 0 0 3px color-mix(in srgb, var(--error) 12%, transparent);
+}
+.app-input.filter .el-input__wrapper {
+  border-radius: 24px;
+}
+/* 站内搜索栏由外层统一绘制图标、焦点框和操作按钮。 */
+.app-input.is-embedded {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+.app-input.is-embedded .el-input__wrapper {
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.app-input.is-embedded .el-input__inner {
+  height: 100%;
+}
+.app-switch.el-switch {
+  --el-switch-on-color: var(--button);
+  --el-switch-off-color: var(--muted);
+}
+.app-switch:has(:focus-visible) .el-switch__core,
+.app-radio-group .el-radio:has(:focus-visible) {
+  outline: 2px solid var(--teal);
+  outline-offset: 3px;
+}
+.app-radio-group.el-radio-group {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.app-radio-group .el-radio.is-bordered {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0 12px;
+  height: 44px;
+  border-radius: 12px;
+}
+.app-radio-group .el-radio__label {
+  padding-left: 8px;
+}
+.app-radio-group .el-radio.is-checked {
+  background: var(--tint);
+}
+.app-radio-group .el-radio__input.is-checked .el-radio__inner {
+  background: var(--button);
+  border-color: var(--button);
+}
+.app-file-picker {
+  margin: 14px 0 6px;
+}
+.app-file-picker .el-button {
+  min-height: 40px;
+  background: var(--tint);
+  color: var(--accent);
+}
+@media (max-width: 720px) {
+  .app-input.el-input,
+  .app-textarea.el-textarea {
+    font-size: 16px;
+  }
+  .app-radio-group .el-radio.is-bordered {
+    padding-inline: 8px;
+  }
+  .app-radio-group .el-radio__label {
+    font-size: 13px;
+    padding-left: 5px;
+  }
+}
+
+.admin-row > .app-input:not(.grow) {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.app-radio-group .el-radio.is-bordered:not(.is-checked):hover {
+  border-color: var(--blue);
+  background: var(--weak);
+}
+
+.app-confirm.destructive .el-button--primary {
+  --el-button-bg-color: #b43143;
+  --el-button-border-color: #b43143;
+  --el-button-text-color: #fff;
+}
+.app-confirm.destructive .el-button--primary:is(:hover, :focus-visible) {
+  background: #992638;
+  border-color: #992638;
+}
+.app-confirm .el-message-box__btns {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.app-confirm .el-message-box__btns button {
+  margin: 0;
+  padding-inline: 14px;
+}
+@media (max-width: 380px) {
+  .app-confirm.el-message-box {
+    padding: 16px;
+  }
+  .app-confirm .el-message-box__btns button {
+    padding-inline: 10px;
+  }
+}

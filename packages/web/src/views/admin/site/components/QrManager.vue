@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import AppSwitch from '@/components/AppSwitch.vue'
+import { useConfirm } from '@/components/useConfirm'
 import { shallowRef } from 'vue'
 import { qrUrl, type QrEntry } from '@/api/admin/site'
 import OrderedList from '@/modules/admin/OrderedList.vue'
@@ -15,10 +17,11 @@ function save(row: QrEntry) {
   else rows.value[index] = row
   editing.value = undefined
 }
-function remove(index: number) {
-  if (confirm('从站点草稿中删除该二维码？保存后生效。'))
+async function remove(index: number) {
+  if (await ask('从站点草稿中删除该二维码？保存后生效。', '删除二维码'))
     rows.value = rows.value.filter((_, i) => i !== index).map((item, i) => ({ ...item, order: i + 1 }))
 }
+const ask = useConfirm()
 </script>
 <template>
   <section class="admin-sheet">
@@ -39,7 +42,7 @@ function remove(index: number) {
           <div class="record-actions">
             <button @click="preview = row">预览</button>
             <label class="switch">
-              <input type="checkbox" v-model="row.enabled" :aria-label="'启用 ' + row.name" />
+              <AppSwitch v-model="row.enabled" :aria-label="'启用 ' + row.name" />
             </label>
             <button @click="editing = row">编辑</button>
             <button class="danger" @click="remove(index)">删除</button>

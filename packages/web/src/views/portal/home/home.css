@@ -291,7 +291,7 @@
   .landing .space .go {
     padding: 0 13px;
   }
-  .landing .bar input {
+  .landing .bar .app-input.is-embedded {
     font-size: 14px;
   }
 }

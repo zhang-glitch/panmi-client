@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import AppInput from '@/components/AppInput.vue'
+import AppSwitch from '@/components/AppSwitch.vue'
+import { useConfirm } from '@/components/useConfirm'
 import { computed, ref } from 'vue'
 import { useSection } from '@/modules/admin/config/useDrafts'
 import ConfigPanel from '@/modules/admin/config/ConfigPanel.vue'
@@ -11,8 +14,14 @@ const code = ref(''),
 const invalid = computed(() =>
   value.value?.suggestedTags.some((x) => x.length > 32) ? '建议标签最多 32 字' : '',
 )
-function remove(index: number) {
-  if (confirm('删除该分类？有引用时请改为停用。')) value.value!.categories.splice(index, 1)
+async function remove(index: number) {
+  if (
+    await ask(
+      '从草稿移除“' + value.value!.categories[index].label + '”？保存后生效。有引用时请改为停用。',
+      '删除分类',
+    )
+  )
+    value.value!.categories.splice(index, 1)
 }
 function add() {
   const rows = value.value!.categories
@@ -24,6 +33,7 @@ function add() {
   })
   code.value = label.value = ''
 }
+const ask = useConfirm()
 </script>
 <template>
   <ConfigPanel :state :invalid>
@@ -45,7 +55,7 @@ function add() {
           <div class="admin-row grow">
             <label class="grow">
               {{ row.code }}
-              <input
+              <AppInput
                 :aria-label="'名称 ' + row.code"
                 required
                 pattern=".*\S.*"
@@ -54,15 +64,21 @@ function add() {
               />
             </label>
             <label class="switch">
-              <input type="checkbox" v-model="row.enabled" />
+              <AppSwitch v-model="row.enabled" :aria-label="'启用分类 ' + row.label" />
               启用
             </label>
-            <button :disabled="value.categories.length === 1" @click="remove(index)">删除</button>
+            <button
+              class="remove-category danger"
+              :disabled="value.categories.length === 1"
+              @click="remove(index)"
+            >
+              删除
+            </button>
           </div>
         </template>
       </OrderedList>
       <form class="admin-row" @submit.prevent="add">
-        <input
+        <AppInput
           aria-label="分类标识"
           class="grow"
           required
@@ -71,7 +87,7 @@ function add() {
           placeholder="分类标识（小写英文、数字、_ 或 -）"
           v-model.trim="code"
         />
-        <input
+        <AppInput
           aria-label="分类名称"
           required
           maxlength="32"
@@ -88,7 +104,7 @@ function add() {
       <div class="admin-grid">
         <label>
           每日投稿上限
-          <input type="number" required min="1" max="100" v-model.number="value.dailySubmitLimit" />
+          <AppInput type="number" required min="1" max="100" v-model.number="value.dailySubmitLimit" />
         </label>
         <WordList label="建议标签" v-model="value.suggestedTags" />
         <WordList label="网址黑名单" v-model="value.urlBlacklist" />
@@ -96,3 +112,21 @@ function add() {
     </template>
   </ConfigPanel>
 </template>
+
+<style scoped>
+.remove-category {
+  margin-left: 8px;
+  color: var(--error);
+  padding: 0 10px;
+  min-height: 40px;
+  border-left: var(--edge);
+}
+@media (max-width: 520px) {
+  .admin-row:has(> .remove-category) > .grow {
+    flex-basis: 100%;
+  }
+  .remove-category {
+    margin-left: auto;
+  }
+}
+</style>

@@ -104,24 +104,6 @@ dialog label {
   margin: 12px 0;
   font-size: 14px;
 }
-dialog input:not([type='radio']),
-dialog textarea,
-dialog select {
-  border-radius: 10px;
-  width: 100%;
-  padding: 10px;
-  background: var(--weak);
-  border: 1px solid var(--line);
-  margin-top: 6px;
-  font-size: 15px;
-}
-dialog input:not([type='radio']):focus {
-  outline: 2px solid var(--teal);
-}
-dialog textarea {
-  resize: vertical;
-  min-height: 80px;
-}
 .buttonrow {
   margin-top: 22px;
 }

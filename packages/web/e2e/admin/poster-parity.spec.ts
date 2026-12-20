@@ -1,3 +1,4 @@
+import { choose } from '../fixtures/fields'
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import type { Locator } from '@playwright/test'
@@ -19,6 +20,9 @@ const heights = {
   office: 3510,
 }
 async function digest(canvas: Locator, height: number) {
+  await expect(canvas.locator('..').locator('..')).toHaveAttribute('aria-busy', 'false', {
+    timeout: 20000,
+  })
   await expect(canvas).toHaveAttribute('width', '1620')
   await expect(canvas).toHaveAttribute('height', String(height))
   return canvas.evaluate(async (el) => {
@@ -47,7 +51,7 @@ test('同一榜单十套模板的门户、下载及管理草稿画面逐一相�
   await page.goto('/github')
   const pngs = new Map<string, number[]>()
   for (const [template, full] of Object.entries(heights)) {
-    await page.getByLabel('海报模板').selectOption(template)
+    await choose(page, '海报模板', template)
     const height = full - (10 - count) * 210
     const png = await digest(page.locator('.poster canvas'), height)
     const download = page.waitForEvent('download')
@@ -65,10 +69,10 @@ test('同一榜单十套模板的门户、下载及管理草稿画面逐一相�
   await page.route('**/api/admin/**/preview', (r) => r.fulfill({ json: data }))
   await page.goto('/admin/rankings')
   await page.getByRole('button', { name: '编辑', exact: true }).first().click()
-  await expect(page.getByLabel('默认模板')).toHaveValue('launch')
+  await expect(page.locator('dialog .app-select')).toContainText('朝霞发射场')
   await page.getByRole('button', { name: '试查预览' }).click()
   for (const [template, full] of Object.entries(heights)) {
-    await page.getByLabel('默认模板').selectOption(template)
+    await choose(page, '默认模板', template)
     expect(await digest(page.locator('dialog canvas'), full - (10 - count) * 210), template).toEqual(
       pngs.get(template),
     )

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import AppInput from '@/components/AppInput.vue'
+import AppSelect from '@/components/AppSelect.vue'
 import type { Source } from '@/api/admin/config'
 const { plugin } = defineProps<{ plugin: Source }>()
 const tokens = { cookie: 'env:PANMI_PLUGIN_AIPAN_COOKIE', proxy: 'env:PANMI_PLUGIN_AIPAN_PROXY' }
@@ -16,41 +18,40 @@ function update(name: string, value: string) {
       <small>仅引用服务器环境变量，原有掩码保留，选择移除才清除。</small>
       <label v-for="(token, key) in tokens" :key="key">
         {{ key }}
-        <select
-          :value="plugin.options?.[key]"
-          @change="update(key, ($event.target as HTMLSelectElement).value)"
-        >
-          <option value="">移除</option>
-          <option v-if="plugin.options?.[key] === '***'" value="***">保留原值</option>
-          <option :value="token">使用环境引用</option>
-        </select>
+        <AppSelect
+          :model-value="plugin.options?.[key] ?? ''"
+          @change="update(key, String($event))"
+          :aria-label="key"
+          :options="
+            plugin.options?.[key] === '***'
+              ? { '': '移除', '***': '保留原值', [token]: '使用环境引用' }
+              : { '': '移除', [token]: '使用环境引用' }
+          "
+        />
       </label>
     </template>
     <template v-else>
       <label v-for="(title, key) in fields" :key="key">
         {{ title }}
-        <select
+        <AppSelect
           v-if="key === 'order' || key === 'order_by'"
-          :value="plugin.options?.[key]"
-          @change="update(key, ($event.target as HTMLSelectElement).value)"
-        >
-          <option value="">默认</option>
-          <option
-            v-for="item in key === 'order'
-              ? ['asc', 'desc']
-              : ['date', 'modified', 'relevance', 'title']"
-            :key="item"
-          >
-            {{ item }}
-          </option>
-        </select>
-        <input
+          :model-value="plugin.options?.[key] ?? ''"
+          @change="update(key, String($event))"
+          :aria-label="title"
+          :options="[
+            { value: '', label: '默认' },
+            ...(key === 'order' ? ['asc', 'desc'] : ['date', 'modified', 'relevance', 'title']).map(
+              (value) => ({ value, label: value }),
+            ),
+          ]"
+        />
+        <AppInput
           v-else
           type="number"
           min="1"
           :max="key === 'page' ? 1000 : 100"
-          :value="plugin.options?.[key]"
-          @input="update(key, ($event.target as HTMLInputElement).value)"
+          :model-value="plugin.options?.[key]"
+          @input="update(key, $event)"
         />
       </label>
     </template>

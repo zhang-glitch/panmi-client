@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { choose } from '../fields'
 import { test, expect, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { setupWeb } from '../setup'
@@ -36,7 +37,8 @@ test('同键草稿隔离，保存后一页沿用新版本，撤销不写库，�
     version: undefined,
     search: { windowMs: 3200, cacheTTL: 0, keywordBlacklist: ['甲', '乙'], keywordWhitelist: ['乙'] },
   })
-  expect(view.text()).toContain('已生效')
+  expect(view.text()).toContain('本栏已生效')
+  expect(view.get('.other-drafts').attributes('href')).toBe('/admin/sources')
   await go('sources')
   expect((view.get('[aria-label="main"]').element as HTMLInputElement).checked).toBe(false)
   expect(buttons('检查更新')[0].attributes()).toHaveProperty('disabled')
@@ -138,7 +140,7 @@ test('审计按键重新查询并续页，明细显示前后值', async () => {
       })
   })
   await click('改动记录')
-  await fill('dialog select', 'tool_config')
+  await fill('dialog .app-select', 'tool_config')
   await click('加载更多')
   expect(calls.at(-1)!.path).toBe('/admin/audit?key=tool_config&cursor=next')
   expect(view.text()).toContain('operator')
@@ -160,7 +162,7 @@ test('分类调整与榜单分别提交，保留未保存分类和二期字段',
   await fill('textarea', 'a'.repeat(33))
   expect(view.text()).toContain('最多 32 字')
   await fill('textarea', '标签')
-  await fill('[aria-label="序号 art"]', '0')
+  await choose(view, 0, '序号 art')
   await go('rankings')
   await fill('.switch input', false)
   await click('保存并生效')

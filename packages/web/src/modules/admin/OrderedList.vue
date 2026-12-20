@@ -1,7 +1,9 @@
 <script setup lang="ts" generic="T extends { order: number }">
-import { ref, nextTick } from 'vue'
+import AppSelect from '@/components/AppSelect.vue'
+import { ref, nextTick, computed } from 'vue'
 const props = defineProps<{ items: T[]; identify: (row: T) => string; disabled?: boolean }>()
 const emit = defineEmits<{ change: [items: T[]] }>()
+const positions = computed(() => props.items.map((_, value) => ({ value, label: String(value + 1) })))
 const host = ref<HTMLElement>()
 const drag = ref(-1)
 const destination = ref(-1)
@@ -66,14 +68,13 @@ function drop(event: PointerEvent) {
       >
         ⠿
       </button>
-      <select
+      <AppSelect
         :aria-label="'序号 ' + identify(row)"
         :disabled
-        :value="i"
-        @change="move(i, Number(($event.target as HTMLSelectElement).value))"
-      >
-        <option v-for="n in items.length" :key="n" :value="n - 1">{{ n }}</option>
-      </select>
+        :model-value="i"
+        @change="move(i, Number($event))"
+        :options="positions"
+      />
       <slot :row :index="i" />
     </div>
   </div>
@@ -100,17 +101,21 @@ function drop(event: PointerEvent) {
 .dragging {
   background: var(--tint);
 }
-.ordered-item > select {
+.ordered-item > .app-select {
   width: 63px;
-  padding: 6px;
+  flex-shrink: 0;
 }
 @media (max-width: 680px) {
   .ordered-item {
     gap: 5px;
   }
-  .ordered-item > select {
+  .ordered-item > .app-select {
     width: 47px;
-    padding: 3px;
+    flex-shrink: 0;
   }
+}
+.ordered-item :deep(.el-select__wrapper) {
+  padding: 4px;
+  gap: 1px;
 }
 </style>

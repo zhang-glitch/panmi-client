@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import AppInput from '@/components/AppInput.vue'
+import AppDatePicker from '@/components/AppDatePicker.vue'
+import AppSelect from '@/components/AppSelect.vue'
 import { computed, ref } from 'vue'
 import FormDialog from '@/modules/admin/FormDialog.vue'
 import { useAction } from '@/modules/admin/useAction'
@@ -16,6 +19,14 @@ const { busy, error, run, idempotency } = useAction()
 const dirty = computed(
   () => !receipt.value && !!(code.value || date.value || points.value !== 1 || type.value === 'limited'),
 )
+function past(day: Date) {
+  const key = [
+    day.getFullYear(),
+    String(day.getMonth() + 1).padStart(2, '0'),
+    String(day.getDate()).padStart(2, '0'),
+  ].join('-')
+  return Date.parse(expiry(key)) <= Date.now()
+}
 function submit() {
   const limited = type.value === 'limited'
   const input = {
@@ -26,7 +37,7 @@ function submit() {
     perUser: limited ? perUser.value : 1,
     expiresAt: expiry(date.value),
   }
-  if (Date.parse(input.expiresAt) <= Date.now()) {
+  if (!date.value || Date.parse(input.expiresAt) <= Date.now()) {
     error.value = '请选择今天或之后的日期'
     return
   }
@@ -48,32 +59,38 @@ function submit() {
       <fieldset :disabled="busy">
         <label>
           码值（留空随机生成）
-          <input v-model.trim="code" pattern="[A-Za-z0-9\-]+" maxlength="50" autocomplete="off" />
+          <AppInput v-model.trim="code" pattern="[A-Za-z0-9\-]+" maxlength="50" autocomplete="off" />
         </label>
         <label>
           积分
-          <input required type="number" min="1" v-model.number="points" />
+          <AppInput required type="number" min="1" v-model.number="points" />
         </label>
         <label>
           领取限制
-          <select v-model="type">
-            <option value="single">单次</option>
-            <option value="limited">限量多次</option>
-          </select>
+          <AppSelect
+            v-model="type"
+            aria-label="领取限制"
+            :options="{ single: '单次', limited: '限量多次' }"
+          />
         </label>
         <div v-if="type === 'limited'" class="admin-grid">
           <label>
             总次数
-            <input required min="1" type="number" v-model.number="maxUses" />
+            <AppInput required min="1" type="number" v-model.number="maxUses" />
           </label>
           <label>
             每人次数
-            <input required min="1" :max="maxUses" type="number" v-model.number="perUser" />
+            <AppInput required min="1" :max="maxUses" type="number" v-model.number="perUser" />
           </label>
         </div>
         <label>
           有效至（含当日，北京时间）
-          <input required type="date" v-model="date" />
+          <AppDatePicker
+            ariaLabel="有效至（含当日，北京时间）"
+            v-model="date"
+            :disabled="busy"
+            :disabled-date="past"
+          />
         </label>
         <p v-if="error" role="alert">{{ error }}</p>
         <button class="primary">确认创建</button>

@@ -9,9 +9,9 @@ export function useSearchReturn(results: ReturnType<typeof useSearchResults>) {
   }
   onScopeDispose(cancel)
 
-  function remember(id: string) {
+  function remember(id: string, title = false) {
     // 当前历史条目只留公开资源定位信息。列表和游标仅存在 KeepAlive 内存中。
-    const anchor = { id, count: rows.value.length, top: window.scrollY }
+    const anchor = { id, title, count: rows.value.length, top: window.scrollY }
     history.replaceState({ ...history.state, searchAnchor: anchor }, '')
   }
 
@@ -29,7 +29,9 @@ export function useSearchReturn(results: ReturnType<typeof useSearchResults>) {
     await nextTick()
     if (current !== revision || error.value) return
     const button = Array.from(
-      document.querySelectorAll<HTMLButtonElement>('.detail[data-resource]'),
+      document.querySelectorAll<HTMLButtonElement>(
+        anchor.title ? '.result-title[data-resource]' : '.detail[data-resource]',
+      ),
     ).find((el) => el.dataset.resource === anchor.id)
     if (button) {
       window.scrollTo(0, anchor.top)

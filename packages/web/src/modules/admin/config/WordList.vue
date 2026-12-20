@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppTextarea from '@/components/AppTextarea.vue'
 import { words } from './fields'
 defineProps<{ label: string }>()
 const model = defineModel<string[]>({ required: true })
@@ -7,12 +8,12 @@ const model = defineModel<string[]>({ required: true })
 <template>
   <label>
     {{ label }}
-    <textarea
-      rows="3"
-      :value="model.join('，')"
+    <AppTextarea
+      :rows="3"
+      :model-value="model.join('，')"
       placeholder="用逗号或换行分隔"
-      @input="model = ($event.target as HTMLTextAreaElement).value.split('，')"
-      @change="model = words(($event.target as HTMLTextAreaElement).value)"
+      @input="model = $event.split('，')"
+      @change="model = words($event)"
     />
   </label>
 </template>

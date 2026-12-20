@@ -1,3 +1,4 @@
+import { choose } from '../fixtures/fields'
 import { test, expect } from '../fixtures/portal'
 test('游客筛选与扫码收藏，个人中心取消，重复投稿留在原表单', async ({ page, calls }, info) => {
   await page.goto('/tools')
@@ -7,6 +8,10 @@ test('游客筛选与扫码收藏，个人中心取消，重复投稿留在原�
     await page.screenshot({ path: info.outputPath('tools.png') })
   await button('设计').click()
   await page.getByLabel('搜索工具').fill('样例')
+  if (page.viewportSize()!.width <= 720) {
+    await expect(button('# 设计')).toBeHidden()
+    await page.getByRole('button', { name: /全部筛选/ }).click()
+  }
   await button('# 设计').click()
   await button('清空搜索和筛选').click()
   await expect(page.getByLabel('搜索工具')).toHaveValue('')
@@ -21,10 +26,24 @@ test('游客筛选与扫码收藏，个人中心取消，重复投稿留在原�
   await expect(button('收藏工具')).toBeVisible()
   await button('提交工具').click()
   const dialog = page.getByRole('dialog')
+  await button('提交审核').click()
+  await expect(dialog.getByRole('alert')).toHaveCount(4)
+  await expect(dialog.getByLabel('工具名称')).toBeFocused()
   await dialog.getByLabel('工具名称').fill('样例工具')
+  await dialog.getByRole('button', { name: '取消', exact: true }).click()
+  await expect(button('继续编辑')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.app-confirm')).toHaveCount(0)
+  await expect(dialog.getByLabel('工具名称')).toHaveValue('样例工具')
   const url = dialog.getByLabel('工具网址')
   await url.fill('https://example.org/tool')
-  await dialog.getByLabel('分类').selectOption('design')
+  await expect(dialog.locator('.app-select')).toContainText('选择分类')
+  await dialog.locator('.app-select').click()
+  await expect(dialog.locator('.el-popper.app-picker:visible')).toBeVisible()
+  await page.screenshot({ path: info.outputPath('categories.png'), animations: 'disabled' })
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeVisible()
+  await choose(page, '分类', 'design')
   await dialog.getByLabel('简介').fill('编辑')
   await dialog.getByText('# 开源').click()
   expect(calls.filter((x) => x === 'POST /tools')).toHaveLength(0)

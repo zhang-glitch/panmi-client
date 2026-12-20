@@ -1,12 +1,26 @@
 <script setup lang="ts">
+import { computed, ref, watch } from 'vue'
 import type { Metric } from '../stats'
-defineProps<{ title: string; rows: Metric[] }>()
+const props = defineProps<{ title: string; rows: Metric[] }>()
+const page = ref(1)
+const heading = ref<HTMLElement>()
+const pageSize = 10
+const pages = computed(() => Math.ceil(props.rows.length / pageSize))
+const visible = computed(() => props.rows.slice((page.value - 1) * pageSize, page.value * pageSize))
+watch(
+  () => props.rows,
+  () => (page.value = 1),
+)
+function turn(delta: number) {
+  page.value += delta
+  heading.value?.scrollIntoView({ block: 'start' })
+}
 </script>
 <template>
   <section class="admin-sheet">
-    <h2>{{ title }}</h2>
+    <h2 ref="heading">{{ title }}</h2>
     <p v-if="!rows.length">暂无数据</p>
-    <div v-for="row in rows" :key="row.name" class="metric">
+    <div v-for="row in visible" :key="row.name" class="metric">
       <div class="admin-row">
         <span>{{ row.name }}</span>
         <strong>{{ row.value }}</strong>
@@ -14,9 +28,18 @@ defineProps<{ title: string; rows: Metric[] }>()
       <div class="track" aria-hidden="true"><div :style="{ width: row.percent + '%' }" /></div>
       <small v-if="row.detail">{{ row.detail }}</small>
     </div>
+    <div class="admin-row pages" v-if="pages > 1">
+      <button class="quiet" :disabled="page === 1" @click="turn(-1)">上一页</button>
+      <small>{{ page }} / {{ pages }} 页</small>
+      <button class="quiet" :disabled="page === pages" @click="turn(1)">下一页</button>
+    </div>
   </section>
 </template>
 <style scoped>
+.pages {
+  margin-top: 16px;
+  justify-content: space-between;
+}
 .metric {
   margin-top: 18px;
   font-variant-numeric: tabular-nums;

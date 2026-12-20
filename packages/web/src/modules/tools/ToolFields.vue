@@ -1,12 +1,26 @@
 <script setup lang="ts">
-import { useTemplateRef } from 'vue'
+import AppInput from '@/components/AppInput.vue'
+import AppTextarea from '@/components/AppTextarea.vue'
+import AppSelect from '@/components/AppSelect.vue'
+import { computed, nextTick, useTemplateRef } from 'vue'
 import { useSiteStore } from '@/stores/site'
 import type { useToolDraft } from './useToolDraft'
 const { model, urlError } = defineProps<{ model: ReturnType<typeof useToolDraft>; urlError: string }>()
-const { draft, tags, toggle } = model
+const { draft, tags, toggle, submitted, issues } = model
+const errors = computed(() => (submitted.value ? issues.value : undefined))
+const nameLabel = useTemplateRef<HTMLLabelElement>('nameLabel')
 const site = useSiteStore()
-const urlInput = useTemplateRef<HTMLInputElement>('urlInput')
-defineExpose({ focusUrl: () => urlInput.value?.focus() })
+const urlInput = useTemplateRef<InstanceType<typeof AppInput>>('urlInput')
+async function focusInvalid() {
+  await nextTick()
+  const first = nameLabel.value?.closest('fieldset')?.querySelector<HTMLElement>('.field-error')
+  const field = first?.previousElementSibling?.querySelector<HTMLElement>('input,textarea')
+  if (field) {
+    field.focus()
+    field.scrollIntoView?.({ block: 'nearest' })
+  } else urlInput.value?.focus()
+}
+defineExpose({ focusInvalid })
 // 输入法回车用于选词，只有普通回车结束当前标签。
 function finishTag(e: KeyboardEvent) {
   if (e.isComposing) return
@@ -15,13 +29,14 @@ function finishTag(e: KeyboardEvent) {
 }
 </script>
 <template>
-  <label>
+  <label ref="nameLabel" class="required">
     工具名称
-    <input required maxlength="48" v-model.trim="draft.name" />
+    <AppInput required maxlength="48" v-model.trim="draft.name" />
   </label>
-  <label>
+  <p class="field-error" role="alert" v-if="errors?.name">{{ errors?.name }}</p>
+  <label class="required">
     工具网址
-    <input
+    <AppInput
       type="url"
       ref="urlInput"
       required
@@ -30,19 +45,22 @@ function finishTag(e: KeyboardEvent) {
       v-model.trim="draft.url"
     />
   </label>
-  <p role="alert" v-if="urlError">{{ urlError }}</p>
-  <label>
+  <p class="field-error" role="alert" v-if="urlError || errors?.url">{{ urlError || errors?.url }}</p>
+  <label class="required">
     分类
-    <select required v-model="draft.category">
-      <option value="" disabled>选择分类</option>
-      <option v-for="item in site.config?.tools.categories" :key="item.code" :value="item.code">
-        {{ item.label }}
-      </option>
-    </select>
+    <AppSelect
+      v-model="draft.category"
+      aria-label="分类"
+      placeholder="选择分类"
+      :options="
+        (site.config?.tools.categories ?? []).map((item) => ({ value: item.code, label: item.label }))
+      "
+    />
   </label>
-  <label>
+  <p class="field-error" role="alert" v-if="errors?.category">{{ errors?.category }}</p>
+  <label class="required">
     简介
-    <textarea
+    <AppTextarea
       required
       maxlength="160"
       aria-describedby="description-count"
@@ -53,9 +71,10 @@ function finishTag(e: KeyboardEvent) {
     />
     <small id="description-count">{{ draft.description.length }} / 160</small>
   </label>
+  <p class="field-error" role="alert" v-if="errors?.description">{{ errors?.description }}</p>
   <label>
     标签
-    <input
+    <AppInput
       placeholder="多个标签用逗号分隔"
       v-model="draft.tags"
       @blur="draft.tags = tags.join('，')"
@@ -76,6 +95,19 @@ function finishTag(e: KeyboardEvent) {
   </div>
 </template>
 <style scoped>
+.required:before {
+  content: '*';
+  margin-right: 4px;
+  color: var(--error);
+}
+.field-error {
+  font-size: 13px;
+  margin: -6px 0 10px;
+  line-height: 1.5;
+}
+label:has(+ .field-error) :deep(:is(.el-input__wrapper, .el-textarea__inner, .el-select__wrapper)) {
+  box-shadow: inset 0 0 0 1px var(--error);
+}
 #description-count {
   display: block;
   text-align: right;

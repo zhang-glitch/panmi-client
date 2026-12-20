@@ -1,3 +1,4 @@
+import { choose } from '../fixtures/fields'
 import type { Page, TestInfo } from '@playwright/test'
 import { test, expect } from '../fixtures/portal'
 import { toolConfig } from '../../tests/fixtures/admin'
@@ -93,8 +94,8 @@ test('从工具库核对两版，编辑判重定位，并发审核刷新后再�
   await dialog.getByText('确认编辑').click()
   await expect(url).toBeFocused()
   await expect(dialog).toContainText('网址已被收录')
-  page.once('dialog', (d) => d.accept())
   await dialog.getByText('关闭').click()
+  await page.locator('.app-confirm .el-button--primary').click()
   await first.getByText('通过', { exact: true }).click()
   await expect(dialog).toContainText(online.url)
   await expect(dialog).toContainText(candidate.url)
@@ -144,7 +145,7 @@ test('查看统计与举报，手动核验，结案后移除核验入口', async
   const dialog = page.getByRole('dialog')
   await dialog.getByText('查看链接').press('Enter')
   await expect(dialog).toContainText(inspected.extractionCode)
-  await dialog.getByLabel('处理方式').selectOption('hide')
+  await choose(page, '处理方式', 'hide')
   await expect(dialog.getByText('确认隐藏资源')).toBeDisabled()
   await dialog.getByLabel('处理理由').fill('核验失败')
   await dialog.getByText('确认隐藏资源').click()
@@ -161,8 +162,8 @@ test('管理员按配置和日期核对来源超时与补搜效果', async ({ pa
   await page.goto('/admin/stats')
   const panel = page.getByRole('region', { name: '搜索质量' })
   await expect(panel).toContainText('17.5%')
-  await panel.getByLabel('配置版本').selectOption('4')
-  await panel.getByLabel('统计日期').selectOption('2026-12-16')
+  await choose(page, '配置版本', '4')
+  await choose(page, '统计日期', '2026-12-16')
   await expect(panel).toContainText('20%')
   await expect(panel).toContainText('30%')
   await expect(panel).toContainText('超时 7 次')
@@ -189,7 +190,7 @@ test('管理员按配置和日期核对来源超时与补搜效果', async ({ pa
       })
     }
   }
-  await panel.getByLabel('配置版本').selectOption('3')
+  await choose(page, '配置版本', '3')
   await expect(panel).toContainText('尚无补搜记录')
   expect(calls.some((c) => c.startsWith('POST /search'))).toBe(false)
 })

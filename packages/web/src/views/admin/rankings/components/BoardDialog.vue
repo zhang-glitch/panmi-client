@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import AppInput from '@/components/AppInput.vue'
+import AppSelect from '@/components/AppSelect.vue'
 import { ref, computed, watch } from 'vue'
 import type { Board } from '@/api/admin/config'
 import { previewBoard } from '@/api/admin/github'
@@ -54,19 +56,17 @@ function preview() {
         </details>
         <label>
           GitHub 仓库搜索链接
-          <input type="url" v-model.trim="draft.url" maxlength="1024" />
+          <AppInput type="url" v-model.trim="draft.url" maxlength="1024" />
         </label>
         <small>搜索条件将公开，请勿输入令牌或其他敏感信息。</small>
       </template>
       <label>
         榜单名称
-        <input maxlength="20" v-model.trim="draft.name" />
+        <AppInput maxlength="20" v-model.trim="draft.name" />
       </label>
       <label>
         默认模板
-        <select v-model="draft.template">
-          <option v-for="(label, id) in templates" :key="id" :value="id">{{ label }}</option>
-        </select>
+        <AppSelect v-model="draft.template" aria-label="默认模板" :options="templates" />
       </label>
       <p v-if="invalid || error" role="alert">{{ invalid || error }}</p>
       <div class="admin-row">

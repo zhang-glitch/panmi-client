@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BrandLoading from '@/components/BrandLoading.vue'
 import QualityPanel from './components/QualityPanel.vue'
 import MetricBars from './components/MetricBars.vue'
 import { useStats } from './composables/useStats'
@@ -12,7 +13,7 @@ const { data, busy, error, refresh } = useStats()
         <button :disabled="busy" @click="refresh">{{ error ? '重试' : '刷新' }}</button>
         <RouterLink class="quiet" to="/admin/reports">举报处理 →</RouterLink>
       </div>
-      <p v-if="busy" role="status">加载中…</p>
+      <p v-if="busy" role="status"><BrandLoading /></p>
       <p v-if="error" role="alert">{{ error }}</p>
       <template v-if="data">
         <div class="totals">

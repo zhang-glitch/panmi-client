@@ -47,15 +47,9 @@ export function useDecision(
   async function submit() {
     if (stale.value || (requiresReason && !reason.value)) return
     urlError.value = ''
-    if (action === 'edit') {
-      const invalid = model.validate()
-      if (invalid) {
-        if (invalid.field === 'url') {
-          urlError.value = invalid.message
-          focus()
-        } else error.value = invalid.message
-        return
-      }
+    if (action === 'edit' && model.validate()) {
+      focus()
+      return
     }
     await execute(async (signal) => {
       try {

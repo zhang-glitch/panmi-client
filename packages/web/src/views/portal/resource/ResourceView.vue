@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BrandLoading from '@/components/BrandLoading.vue'
 import { useRouter } from 'vue-router'
 import { useSessionStore } from '@/stores/session'
 import { useSiteStore } from '@/stores/site'
@@ -74,7 +75,7 @@ function back() {
           @unlock="unlock"
         />
       </template>
-      <p v-else-if="!error">加载中…</p>
+      <p v-else-if="!error"><BrandLoading /></p>
       <p v-if="error" role="alert">
         {{ error }}
         <button class="link" @click="refresh">刷新详情</button>

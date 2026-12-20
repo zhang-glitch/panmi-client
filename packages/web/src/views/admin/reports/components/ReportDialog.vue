@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import AppTextarea from '@/components/AppTextarea.vue'
+import AppSelect from '@/components/AppSelect.vue'
 import ReportSummary from './ReportSummary.vue'
 import FormDialog from '@/modules/admin/FormDialog.vue'
 import type { Report } from '@/api/admin/reports'
@@ -26,14 +28,16 @@ const { busy, error, stale, reason, action, link, inspect, submit } = useResolut
         </div>
         <label>
           处理方式
-          <select v-model="action" required>
-            <option value="" disabled>请选择处理方式</option>
-            <option v-for="(name, key) in actions" :key="key" :value="key">{{ name }}</option>
-          </select>
+          <AppSelect
+            v-model="action"
+            aria-label="处理方式"
+            placeholder="请选择处理方式"
+            :options="actions"
+          />
         </label>
         <label>
           处理理由
-          <textarea
+          <AppTextarea
             class="record-reason"
             v-model.trim="reason"
             placeholder="填写内部处理理由，举报人仅收到处理结论"

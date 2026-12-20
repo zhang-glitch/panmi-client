@@ -8,7 +8,6 @@ import { setupWeb } from '../../setup'
 import { mockHttp, pendingResponse } from '../../mocks/http'
 import { config } from '../../fixtures/portal'
 import { portalRoute } from '@/router/portal'
-vi.mock('element-plus', () => ({ ElDialog: { name: 'ElDialog', template: '<slot />' } }))
 vi.mock('element-plus/es/components/dialog/style/css', () => ({}))
 setupWeb()
 afterEach(() => vi.unstubAllEnvs())

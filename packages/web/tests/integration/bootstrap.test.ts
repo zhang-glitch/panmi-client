@@ -4,8 +4,10 @@ import { test, vi, expect } from 'vitest'
 import { setupWeb } from '../setup'
 import { config } from '../fixtures/portal'
 
+vi.mock('@/styles/element', () => ({}))
 vi.mock('element-plus/es/components/dialog/style/css', () => ({}))
-vi.mock('element-plus', () => ({
+vi.mock('element-plus', async (original) => ({
+  ...(await original<typeof import('element-plus')>()),
   ElDialog: { template: '<div role="dialog">{{title}}<slot/></div>', props: ['title'] },
 }))
 setupWeb()

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { choose, mockConfirm } from '../../fields'
 import { mount, flushPromises } from '@vue/test-utils'
 import { test, expect, vi, beforeEach } from 'vitest'
 import { setupWeb, stubDialogs } from '../../setup'
@@ -36,7 +37,7 @@ test('新投稿去重标签，网络失败重试沿用原键，编辑后换键�
   expect(fetchMock).not.toHaveBeenCalled()
   await view.get('input').setValue('画板')
   await view.get('input[type=url]').setValue(tool.url)
-  await view.get('select').setValue(tool.category)
+  await choose(view, tool.category)
   await view.get('textarea').setValue('画图')
   await view.get('input[placeholder*=标签]').setValue(' 图像，图像, ')
   reply({ message: '请重试' }, 503)
@@ -85,11 +86,13 @@ test('草稿校验与放弃确认，标签可切换，输入法回车不提交',
   expect(view.text()).toContain('HTTPS')
   expect(fetchMock).not.toHaveBeenCalled()
   expect(unload()).toBe(false)
-  vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true)
+  mockConfirm().mockReturnValueOnce(false).mockReturnValue(true)
   const cancel = view.get('.buttonrow button')
   await cancel.trigger('click')
+  await flushPromises()
   expect(view.emitted('close')).toBeUndefined()
   await cancel.trigger('click')
+  await flushPromises()
   expect(view.emitted('close')).toHaveLength(1)
 })
 test('冲突比对失败可重试，翻页找本人最新版本，保留输入再主动提交', async () => {
@@ -157,7 +160,7 @@ test('其他分类提示说明用途，采纳积分取自当前站点', async ()
     tools: { ...config.tools, categories: [{ code: 'other', label: '其他' }] },
   }
   const view = mount(SubmissionDialog)
-  await view.get('select').setValue('other')
+  await choose(view, 'other')
   expect(view.get('textarea').attributes('placeholder')).toContain('说明工具用途')
   expect(view.text()).toContain('首次采纳 +8')
 })

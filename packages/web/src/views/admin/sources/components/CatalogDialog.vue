@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppInput from '@/components/AppInput.vue'
 import type { Catalog } from '@/api/admin/config'
 import FormDialog from '@/modules/admin/FormDialog.vue'
 import { groups } from '../composables/useSources'
@@ -28,7 +29,7 @@ const kinds: Record<string, string> = {
     </p>
     <label>
       操作原因
-      <input v-model.trim="reason" maxlength="500" />
+      <AppInput v-model.trim="reason" maxlength="500" />
     </label>
     <p v-if="error" role="alert">{{ error }}</p>
     <div class="admin-row">

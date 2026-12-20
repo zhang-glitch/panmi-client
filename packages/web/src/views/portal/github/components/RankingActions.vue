@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import AppTextarea from '@/components/AppTextarea.vue'
+import BrandLoading from '@/components/BrandLoading.vue'
 import { ref, computed } from 'vue'
 import { renderPoster } from '@/modules/github/poster/renderer'
 import { download } from '@/modules/github/poster/export'
@@ -38,7 +40,8 @@ async function copy() {
 <template>
   <div class="buttonrow">
     <button class="primary" :disabled="saving || data.partial || !data.items.length" @click="save">
-      {{ saving ? '正在生成…' : '保存 PNG' }}
+      <BrandLoading compact v-if="saving">正在生成…</BrandLoading>
+      <template v-else>保存 PNG</template>
     </button>
     <button class="quiet" :disabled="data.partial || !data.items.length" @click="copy">复制文案</button>
     <div class="source-links">
@@ -49,11 +52,12 @@ async function copy() {
     </div>
   </div>
   <p role="status" v-if="message">{{ message }}</p>
-  <textarea
+  <AppTextarea
     v-if="manual"
     aria-label="手动复制文案"
     readonly
-    :value="manual"
+    :model-value="manual"
+    :rows="6"
     @focus="($event.target as HTMLTextAreaElement).select()"
   />
 </template>

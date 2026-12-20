@@ -1,3 +1,4 @@
+import { choose, mockConfirm } from '../fields'
 import { vi, expect } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createRouter, createMemoryHistory } from 'vue-router'
@@ -16,8 +17,7 @@ export async function adminPage(
   reply: (call: Call) => Response | undefined = () => undefined,
 ) {
   stubDialogs()
-  const confirm = vi.fn(() => true)
-  vi.stubGlobal('confirm', confirm)
+  const confirm = mockConfirm()
   const calls: Call[] = []
   const router = createRouter({
     history: createMemoryHistory(),
@@ -66,7 +66,8 @@ export async function adminPage(
     await flushPromises()
   }
   async function fill(sel: string, v: string | boolean) {
-    await view.get(sel).setValue(v)
+    if (sel.endsWith('.app-select')) await choose(view, v, 0, sel.slice(0, -11).trim())
+    else await view.get(sel).setValue(v)
     await flushPromises()
   }
   const writes = () => calls.filter((x) => x.method !== 'GET')

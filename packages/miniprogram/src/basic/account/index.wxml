@@ -4,9 +4,9 @@
   <template wx:if="{{error}}" is="failure" data="{{error:error}}"/>
   <view wx:elif="{{logged}}" class="between card">
     <view>积分余额<view class="amount">{{balance}}</view></view>
-    <button class="primary" bindtap="sign" disabled="{{busy || signedToday}}" loading="{{busy}}">{{signedToday?'今日已签到':'签到 +'+points}}</button>
+    <button class="primary" bindtap="sign" disabled="{{busy || signedToday}}"><view wx:if="{{busy}}" class="brand-loading"></view>{{signedToday?'今日已签到':'签到 +'+points}}</button>
   </view>
-  <button wx:else class="primary full" bindtap="login" disabled="{{busy}}" loading="{{busy}}">{{loginLabel}}</button>
+  <button wx:else class="primary full" bindtap="login" disabled="{{busy}}"><view wx:if="{{busy}}" class="brand-loading"></view>{{loginLabel}}</button>
   <button wx:if="{{switchLabel && (logged || error)}}" class="soft full" bindtap="login" disabled="{{busy}}">{{switchLabel}}</button>
   <view class="notice" wx:if="{{notice && !panel}}">{{notice}}</view>
   <view class="card list">
@@ -22,7 +22,7 @@
       <view class="between title">兑换码<button class="clear" disabled="{{busy}}" bindtap="close" aria-label="取消">×</button></view>
       <input class="box" maxlength="50" bindinput="input" value="{{code}}" disabled="{{busy}}" placeholder="输入兑换码" confirm-type="done" bindconfirm="redeem"/>
       <view class="notice" wx:if="{{notice}}">{{notice}}</view>
-      <button class="primary full" bindtap="redeem" loading="{{busy}}" disabled="{{busy}}">确认兑换</button>
+      <button class="primary full" bindtap="redeem" disabled="{{busy}}"><view wx:if="{{busy}}" class="brand-loading"></view>确认兑换</button>
     </view>
   </block>
 </view>

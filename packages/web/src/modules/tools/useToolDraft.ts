@@ -1,4 +1,4 @@
-import { computed, reactive } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { ApiError } from '@panmi/shared'
 import type { ToolInput } from '@/api/tools'
 
@@ -27,13 +27,21 @@ export function useToolDraft(source?: ToolInput) {
   const initial = JSON.stringify(draft)
   const dirty = computed(() => JSON.stringify(draft) !== initial)
 
+  const submitted = ref(false)
+  const issues = computed(() => ({
+    name: draft.name.trim() ? '' : '请填写名称',
+    url:
+      /^https?:\/\//i.test(draft.url) && URL.canParse(draft.url)
+        ? ''
+        : '请填写完整的 HTTP 或 HTTPS 网址，例如 https://example.com',
+    category: draft.category ? '' : '请选择分类',
+    description: draft.description.trim() ? '' : '请填写工具简介',
+  }))
   function validate() {
-    if (!draft.name || !draft.category || !draft.description)
-      return { field: 'form', message: '请填写名称、分类和简介' }
-    if (!/^https?:\/\//i.test(draft.url) || !URL.canParse(draft.url))
-      return { field: 'url', message: '请填写完整的 HTTP 或 HTTPS 网址' }
+    submitted.value = true
+    return Object.values(issues.value).some(Boolean)
   }
-  return { draft, tags, toggle, dirty, validate }
+  return { draft, tags, toggle, dirty, validate, submitted, issues }
 }
 // 网址是否占用由服务端在写入时判定，409 判重和版本冲突有不同的恢复方式。
 export function urlProblem(e: unknown) {

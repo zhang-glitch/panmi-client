@@ -41,7 +41,7 @@ test('审核分页沿用查询条件，切换展示状态从头查，旧分类�
   )
   await fill('input[type=search]', '  a+b  ')
   await click('待审')
-  await fill('select', 'false')
+  await fill('.app-select', 'false')
   await fill('input[type=search]', '新输入')
   await click('加载更多')
   expect(calls.at(-1)?.path).toBe(

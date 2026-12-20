@@ -1,11 +1,14 @@
+import { choose } from '../fixtures/fields'
 import { test, expect } from '../fixtures/portal'
 
-test('重新搜索和切换排序后，输入框显示本次查询词，未提交的草稿不参与搜索', async ({ page, calls }) => {
+test('重新搜索和切换排序后，输入框显示本次查询词，筛选沿用输入框中的新词', async ({ page, calls }) => {
   const keywords: string[] = []
   await page.route('**/api/search?*', (route) => {
     const word = new URL(route.request().url()).searchParams.get('keyword')!
     keywords.push(word)
-    return route.fulfill({ json: { items: [{ id: 'alpha', title: word, type: 'drive', source: '样本' }] } })
+    return route.fulfill({
+      json: { items: [{ id: 'alpha', title: word, type: 'drive', source: '样本' }] },
+    })
   })
   await page.goto('/')
   const box = page.getByRole('combobox', { name: '搜索资料' })
@@ -22,12 +25,16 @@ test('重新搜索和切换排序后，输入框显示本次查询词，未提�
   await expect(box).toHaveValue(word)
   await page.getByRole('button', { name: '清空关键词' }).click()
   await expect(box).toHaveValue('')
-  await page.getByLabel('排序').selectOption('relevance')
-  await expect(box).toHaveValue(word)
+  await choose(page, '排序', 'relevance')
+  await expect(box).toHaveValue('')
+  await box.fill('另一个词')
+  await choose(page, '排序', 'relevance')
+  await expect(box).toHaveValue('另一个词')
+  await expect(page.locator('.result h3')).toHaveText('另一个词')
   await box.fill('星空')
   await page.getByRole('option', { name: word }).click()
   await expect(box).toHaveValue(word)
-  await expect.poll(() => keywords).toEqual([word, word, word, word])
+  await expect.poll(() => keywords).toEqual([word, word, '另一个词', word])
   expect(calls).toContain('GET /search/suggest')
 })
 
@@ -75,8 +82,8 @@ test('组合筛选，吸顶和第 25 条详情返回，刷新后分批重查到�
   await page.getByText('测试网盘', { exact: true }).and(page.locator('.disk-chip')).click()
   await page.getByText('云盘乙', { exact: true }).click()
   await page.locator('#diskMenu .primary').click()
-  await page.getByLabel('时间范围').selectOption('week')
-  await page.getByLabel('排序').selectOption('relevance')
+  await choose(page, '时间范围', 'week')
+  await choose(page, '排序', 'relevance')
   const rows = page.locator('.result')
   await expect(rows).toHaveCount(20)
   await page.locator('.end').scrollIntoViewIfNeeded()
@@ -87,11 +94,13 @@ test('组合筛选，吸顶和第 25 条详情返回，刷新后分批重查到�
   const top = await page.evaluate(() => scrollY)
   const count = searches.length
   for (const reload of [false, true]) {
-    await target.click()
+    const entry = reload ? target : rows.nth(24).locator('.result-title')
+    await entry.focus()
+    await entry.press('Enter')
     await expect(page.locator('.resource-heading')).toBeVisible()
     if (reload) await page.reload()
     await page.locator('.return').click()
-    await expect(target).toBeFocused()
+    await expect(entry).toBeFocused()
     await expect(rows).toHaveCount(40)
     await expect.poll(() => page.evaluate(() => scrollY)).toBeCloseTo(top, 0)
     expect(searches).toHaveLength(count + (reload ? 2 : 0))
@@ -125,7 +134,8 @@ test('快速换词取消旧查询，首屏失败后保留关键词重试', async
     })
   })
   await page.goto('/search?keyword=old')
-  await expect(page.locator('.skeleton')).toHaveCount(3)
+  await expect(page.locator('.results .brand-loading')).toHaveCount(1)
+  await expect(page.locator('.skeleton')).toHaveCount(0)
   const box = page.getByRole('combobox', { name: '搜索资料' })
   await box.fill('new')
   await box.press('Enter')

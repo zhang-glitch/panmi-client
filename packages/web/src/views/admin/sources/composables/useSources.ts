@@ -1,3 +1,4 @@
+import { useConfirm } from '@/components/useConfirm'
 import { computed, ref, shallowRef, watch, inject, type Ref } from 'vue'
 import {
   previewCatalog,
@@ -17,6 +18,7 @@ type Row = Source | Category
 export const idOf = (row: Row) => ('id' in row ? row.id : row.code)
 export const nameOf = (row: Row) => ('name' in row ? row.name : row.label)
 export function useSources(value: Ref<Sources | undefined>) {
+  const ask = useConfirm()
   const store = inject(draftKey)!
   const group = ref<Group>('channels'),
     query = ref(''),
@@ -43,8 +45,14 @@ export function useSources(value: Ref<Sources | undefined>) {
     { immediate: true },
   )
   // 同步与回退直接更新目录。必须使用最近预览的令牌与版本，不借用表单的 ETag。
-  function sync(action: string) {
-    if (!confirm(action === 'sync' ? '确认同步上游目录？' : '确认回退最近一次同步？')) return
+  async function sync(action: string) {
+    if (
+      !(await ask(
+        action === 'sync' ? '确认同步上游目录？' : '确认回退最近一次同步？',
+        action === 'sync' ? '同步目录' : '确认回退',
+      ))
+    )
+      return
     return store.run(async (signal) => {
       const updated = await syncCatalog(catalog.value!, action, reason.value, signal)
       reason.value = ''
@@ -83,8 +91,8 @@ export function useSources(value: Ref<Sources | undefined>) {
     query.value = ''
     filter.value = '全部'
   }
-  function remove(row: Row) {
-    if (confirm('删除频道 ' + idOf(row) + '？'))
+  async function remove(row: Row) {
+    if (await ask('删除频道 ' + idOf(row) + '？保存后生效。', '删除频道'))
       value.value!.channels = value.value!.channels.filter((x) => x !== row)
   }
   function custom(row: Row) {
@@ -94,14 +102,24 @@ export function useSources(value: Ref<Sources | undefined>) {
     )
   }
   // 先确定范围，再一次修改草稿，避免状态筛选在迭代中改变目标集合。
-  function batch(enabled: boolean) {
-    const targets = rows.value.filter(
-      (row) => row.enabled !== enabled && (!enabled || !unavailable(row)),
-    )
-    if (targets.length && confirm('确认批量' + (enabled ? '启用' : '停用') + targets.length + '项？'))
+  function targetsFor(enabled: boolean) {
+    return rows.value.filter((row) => row.enabled !== enabled && (!enabled || !unavailable(row)))
+  }
+  async function batch(enabled: boolean) {
+    const targets = targetsFor(enabled)
+    const action = enabled ? '启用' : '停用'
+    if (
+      targets.length &&
+      (await ask(
+        `将${action}当前筛选中的 ${targets.length} 个${groups[group.value]}，保存后生效。`,
+        `${action} ${targets.length} 项`,
+      ))
+    ) {
       for (const row of targets) row.enabled = enabled
+    }
   }
   return {
+    targetsFor,
     group,
     query,
     filter,

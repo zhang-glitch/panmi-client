@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import AppTextarea from '@/components/AppTextarea.vue'
+import AppRadioGroup from '@/components/AppRadioGroup.vue'
+import BrandLoading from '@/components/BrandLoading.vue'
 import { ref } from 'vue'
 import type { ResourceSummary } from '@panmi/shared'
 import { useReport } from '../composables/useReport'
@@ -19,19 +22,18 @@ const { busy, sent, error, reason, description, submit } = useReport(
     <dialog ref="modal" aria-label="举报问题" @cancel="busy && $event.preventDefault()">
       <form class="stack" @submit.prevent="submit">
         <h2>举报问题</h2>
-        <label
-          :key="k"
-          v-for="(name, k) in {
+        <AppRadioGroup
+          v-model="reason"
+          :disabled="busy"
+          aria-label="举报原因"
+          :options="{
             invalid: '链接失效',
             password: '提取码错误',
             mismatch: '内容不符',
             other: '其他',
           }"
-        >
-          <input type="radio" v-model="reason" :value="k" :disabled="busy" />
-          {{ name }}
-        </label>
-        <textarea
+        />
+        <AppTextarea
           v-if="reason === 'other'"
           required
           maxlength="300"
@@ -44,7 +46,8 @@ const { busy, sent, error, reason, description, submit } = useReport(
         <div class="buttonrow">
           <button type="button" :disabled="busy" @click="modal?.close()">取消</button>
           <button class="primary" :disabled="busy || (reason === 'other' && !description)">
-            提交举报
+            <BrandLoading compact v-if="busy" />
+            <template v-else>提交举报</template>
           </button>
         </div>
       </form>

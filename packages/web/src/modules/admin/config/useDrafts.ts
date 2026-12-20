@@ -1,3 +1,4 @@
+import { useConfirm } from '@/components/useConfirm'
 import { computed, inject, ref, watch, shallowReactive, type InjectionKey } from 'vue'
 import { ApiError } from '@panmi/shared'
 import {
@@ -51,12 +52,14 @@ export function createDrafts() {
 }
 
 export function useSection<S extends Section>(page: S) {
+  const ask = useConfirm()
   const store = inject(draftKey)!
   const { base, edits, conflicts, install, publish, run, error, busy } = store
   const key = keys[page]
   const current = computed(() => base.get(key))
   const conflict = computed(() => conflicts.get(page))
   const dirty = computed(() => store.dirty(page))
+  const otherDrafts = computed(() => [...edits.keys()].filter((key) => key !== page && store.dirty(key)))
   const revision = ref(0)
   function reset() {
     error.value = ''
@@ -76,12 +79,12 @@ export function useSection<S extends Section>(page: S) {
   function refresh() {
     return run(async (signal) => install(await readConfig(key, signal)))
   }
-  function save() {
+  async function save() {
     const draft = value.value!
     if (
       'githubBoards' in draft &&
       !draft.githubBoards.some((row) => row.enabled) &&
-      !confirm('全部停用后门户将隐藏 GitHub 榜单，继续保存吗？')
+      !(await ask('全部停用后门户将隐藏 GitHub 榜单，继续保存吗？', '全部停用'))
     )
       return
     return run(async (signal) => {
@@ -106,6 +109,7 @@ export function useSection<S extends Section>(page: S) {
     current,
     revision,
     dirty,
+    otherDrafts,
     busy,
     error,
     save,

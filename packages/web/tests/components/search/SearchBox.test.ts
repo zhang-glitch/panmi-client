@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { nextTick } from 'vue'
 import { mount, enableAutoUnmount } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import SearchBox from '@/modules/search/SearchBox.vue'
@@ -30,6 +31,7 @@ test('联想防抖后可用方向键选择并提交', async () => {
   vi.mocked(getSuggestions).mockResolvedValue({ items: ['摄影入门', '摄影构图'] })
   const box = mount(SearchBox, { props: { keyword: '' } })
   const input = box.get('input')
+  await nextTick()
   await input.trigger('focus')
   await input.setValue('摄')
   await input.setValue('摄影')
@@ -53,6 +55,7 @@ test('输入法组合期间不选词，上键反向循环，Esc 关闭并支持�
   vi.mocked(getSuggestions).mockResolvedValue({ items: ['甲', '乙'] })
   const box = mount(SearchBox, { props: { keyword: '原词' } })
   const input = box.get('input')
+  await nextTick()
   await input.trigger('focus')
   await vi.advanceTimersByTimeAsync(220)
   await input.trigger('keydown', { key: 'ArrowDown', isComposing: true })
@@ -89,12 +92,14 @@ test('离开输入框后旧联想不可重新展开，接口失败时仍能搜�
     .mockRejectedValueOnce(Error())
   const view = mount(SearchBox, { props: { keyword: '图' } })
   const input = view.get('input')
+  await nextTick()
   await input.trigger('focus')
   await vi.advanceTimersByTimeAsync(220)
   await input.trigger('blur')
   complete({ items: ['旧结果'] })
   await vi.advanceTimersByTimeAsync(1)
   expect(view.find('[role=option]').exists()).toBe(false)
+  await nextTick()
   await input.trigger('focus')
   await vi.advanceTimersByTimeAsync(220)
   await view.get('form').trigger('submit')
@@ -111,6 +116,7 @@ test('组合输入不提交，Esc 后迟到的联想不重开列表', async () =
   )
   const box = mount(SearchBox, { props: { keyword: '新' } })
   const input = box.get('input')
+  await nextTick()
   await input.trigger('focus')
   await input.trigger('compositionstart')
   await box.get('form').trigger('submit')

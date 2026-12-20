@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppSelect from '@/components/AppSelect.vue'
 import { templates, languages, modes, periods } from '@/modules/github/ranking'
 import type { filters } from '../filters'
 defineProps<{
@@ -10,37 +11,34 @@ defineProps<{
   temporary: boolean
 }>()
 const emit = defineEmits<{ choose: [value: string]; change: [patch: Record<string, string>] }>()
-function select(event: Event) {
-  emit('choose', (event.target as HTMLSelectElement).value)
+function select(value: string | number | boolean) {
+  emit('choose', String(value))
   emit('change', { view: 'poster' })
 }
 </script>
 <template>
   <section class="ranking-controls">
     <div class="buttonrow">
-      <select
+      <AppSelect
         v-if="filter.available.length > 1"
         aria-label="排行方式"
-        :value="filter.mode"
-        @change="emit('change', { mode: ($event.target as HTMLSelectElement).value, period: '' })"
-      >
-        <option v-for="m in filter.available" :key="m" :value="m">{{ modes[m] }}</option>
-      </select>
-      <select
+        :model-value="filter.mode"
+        @change="emit('change', { mode: String($event), period: '' })"
+        :options="filter.available.map((value) => ({ value, label: modes[value] }))"
+      />
+      <AppSelect
         aria-label="统计周期"
-        :value="filter.period"
-        @change="emit('change', { period: ($event.target as HTMLSelectElement).value })"
-      >
-        <option v-for="p in filter.ranges" :key="p" :value="p">{{ periods[p] }}</option>
-      </select>
-      <select
+        :model-value="filter.period"
+        @change="emit('change', { period: String($event) })"
+        :options="filter.ranges.map((value) => ({ value, label: periods[value] }))"
+      />
+      <AppSelect
         v-if="filter.mode === 'trend'"
         aria-label="编程语言"
-        :value="filter.language"
-        @change="emit('change', { language: ($event.target as HTMLSelectElement).value })"
-      >
-        <option v-for="(l, key) in languages" :key="key" :value="key">{{ l }}</option>
-      </select>
+        :model-value="filter.language"
+        @change="emit('change', { language: String($event) })"
+        :options="languages"
+      />
       <div class="switcher">
         <button
           class="quiet"
@@ -55,11 +53,17 @@ function select(event: Event) {
       </div>
     </div>
     <div class="buttonrow">
-      <select aria-label="海报模板" :value="selected" @change="select">
-        <option v-for="(name, key) in templates" :value="key" :key="key">
-          {{ name }}{{ key === defaultTheme ? '（默认）' : '' }}
-        </option>
-      </select>
+      <AppSelect
+        aria-label="海报模板"
+        :model-value="selected"
+        @change="select"
+        :options="
+          Object.entries(templates).map(([value, name]) => ({
+            value,
+            label: name + (value === defaultTheme ? '（默认）' : ''),
+          }))
+        "
+      />
       <button class="link" :disabled="!personal" @click="emit('choose', '')">恢复默认</button>
       <span v-if="temporary">本次选择仅在当前页面有效</span>
     </div>
@@ -72,11 +76,11 @@ function select(event: Event) {
   gap: 12px 20px;
   justify-content: space-between;
 }
-select {
-  border: var(--edge);
-  background: var(--surface);
-  border-radius: 14px;
-  padding: 10px;
+.ranking-controls .app-select {
+  width: 136px;
+}
+.ranking-controls .buttonrow:last-child .app-select {
+  width: 180px;
 }
 .switcher {
   display: flex;
@@ -96,10 +100,6 @@ select {
   color: white;
 }
 @media (max-width: 500px) {
-  select {
-    font-size: 14px;
-    padding: 9px 5px;
-  }
   .switcher .quiet {
     padding: 0 8px;
   }

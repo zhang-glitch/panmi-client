@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import AppInput from '@/components/AppInput.vue'
+import AppSelect from '@/components/AppSelect.vue'
 import { useReviewList } from './composables/useReviewList'
 import ReviewEntry from './components/ReviewEntry.vue'
 import DecisionDialog from './components/DecisionDialog.vue'
@@ -12,7 +14,7 @@ const { rows, error, cursor, loading, next } = list
   <div class="review-toolbar">
     <h2>工具审核</h2>
     <form class="review-search" @submit.prevent="search">
-      <input
+      <AppInput
         type="search"
         class="filter"
         aria-label="工具名称或网址"
@@ -32,11 +34,12 @@ const { rows, error, cursor, loading, next } = list
         {{ name }}
       </button>
     </div>
-    <select aria-label="展示状态" v-model="visible" @change="search">
-      <option value="">全部展示状态</option>
-      <option value="true">展示中</option>
-      <option value="false">未展示</option>
-    </select>
+    <AppSelect
+      aria-label="展示状态"
+      v-model="visible"
+      @change="search"
+      :options="{ '': '全部展示状态', true: '展示中', false: '未展示' }"
+    />
   </div>
   <p role="status">{{ notice }}</p>
   <ReviewEntry v-for="row in rows" :entry="row" :key="row.id" @choose="choose(row, $event)" />
@@ -69,7 +72,7 @@ h2 {
   gap: 8px;
   width: 100%;
 }
-.review-search input.filter {
+.review-search .app-input.filter {
   flex: 1;
   min-width: 0;
   width: 0;
@@ -78,7 +81,7 @@ h2 {
   grid-area: tabs;
   margin: 0;
 }
-select {
+.app-select {
   grid-area: visibility;
   justify-self: end;
 }

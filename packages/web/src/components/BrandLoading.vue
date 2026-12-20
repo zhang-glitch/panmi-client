@@ -1,0 +1,103 @@
+<script setup lang="ts">
+import BrandMark from './BrandMark.vue'
+defineProps<{ compact?: boolean; iconOnly?: boolean }>()
+</script>
+<template>
+  <span class="brand-loading" :class="{ compact }" role="status">
+    <span class="seek" aria-hidden="true"><BrandMark /></span>
+    <slot v-if="!iconOnly">加载中…</slot>
+    <span v-else class="sr-only">加载中…</span>
+  </span>
+</template>
+<style scoped>
+.brand-loading {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--secondary);
+  padding: 16px 0;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.seek {
+  position: relative;
+  width: 34px;
+  margin: 0 5px 4px;
+}
+.seek .mark {
+  width: 100%;
+  height: auto;
+  animation: brand-seek 1.6s infinite;
+}
+.seek::after {
+  position: absolute;
+  content: '';
+  bottom: -14%;
+  left: 15%;
+  width: 70%;
+  height: 8%;
+  border-radius: 50%;
+  background: #27b7b32b;
+  animation: brand-shadow 1.6s infinite;
+}
+.compact {
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+  gap: 6px;
+}
+.compact .seek {
+  width: 1.45em;
+  margin: 0 3px;
+}
+:global(.primary .brand-loading .mark) {
+  filter: brightness(1.6);
+}
+@keyframes brand-seek {
+  0%,
+  100% {
+    transform: translate(-16%, 4%) rotate(-13deg);
+  }
+  32% {
+    transform: translate(16%, -12%) rotate(12deg);
+  }
+  51% {
+    transform: translate(16%, 3%) rotate(12deg) scale(1.09);
+  }
+  65% {
+    transform: translate(16%, 3%) rotate(12deg);
+  }
+  84% {
+    transform: translate(-8%, -10%) rotate(-9deg);
+  }
+}
+@keyframes brand-shadow {
+  0%,
+  100% {
+    transform: translateX(-18%);
+  }
+  32%,
+  84% {
+    opacity: 0.4;
+    transform: scaleX(0.7);
+  }
+  51%,
+  65% {
+    transform: translateX(18%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seek::after,
+  .seek .mark {
+    animation: none;
+  }
+}
+</style>

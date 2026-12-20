@@ -81,10 +81,6 @@
 .unlocked-search:focus-within {
   border-color: var(--accent);
 }
-.unlocked-search input {
-  flex: 1;
-  color: var(--ink);
-}
 .account-row,
 .account-settings > :not(dialog),
 .account-settings summary {

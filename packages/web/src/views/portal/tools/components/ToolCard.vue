@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BrandLoading from '@/components/BrandLoading.vue'
 import { ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import type { Tool } from '@/api/tools'
@@ -30,7 +31,8 @@ const broken = ref(false)
         :disabled="busy"
         @click="$emit('favorite')"
       >
-        <AppIcon name="heart" />
+        <BrandLoading compact icon-only v-if="busy" />
+        <AppIcon v-else name="heart" />
       </button>
     </div>
     <p>{{ tool.description }}</p>

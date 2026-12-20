@@ -1,3 +1,4 @@
+import { useConfirm } from '@/components/useConfirm'
 import { computed, ref, shallowRef } from 'vue'
 import { ApiError } from '@panmi/shared'
 import { content, saveContent, type Revision } from '@/api/admin/github'
@@ -11,6 +12,7 @@ function same(a: Revision, b: Revision) {
     : a.fullName.toLowerCase() === b.fullName.toLowerCase()
 }
 export function useContent(board: string) {
+  const ask = useConfirm()
   const query = ref(''),
     filter = ref('全部')
   let applied = ''
@@ -62,8 +64,13 @@ export function useContent(board: string) {
       }
     })
   }
-  function toggle(row: Revision) {
-    if (confirm(row.hidden ? '恢复展示该仓库？' : '确认屏蔽该仓库？')) {
+  async function toggle(row: Revision) {
+    if (
+      await ask(
+        row.hidden ? '恢复展示该仓库？' : '确认屏蔽该仓库？',
+        row.hidden ? '恢复展示' : '屏蔽仓库',
+      )
+    ) {
       edit(row)
       draft.value!.hidden = !row.hidden
       save()

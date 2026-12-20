@@ -15,11 +15,7 @@ export function useQrEditor(source: QrEntry, done: (row: QrEntry) => void) {
     error.value = ''
   }
   onScopeDispose(clear)
-  async function select(event: Event) {
-    const input = event.target as HTMLInputElement
-    const file = input.files?.[0]
-    input.value = ''
-    if (!file) return
+  async function select(file: File) {
     clear()
     await run(async (signal) => {
       try {

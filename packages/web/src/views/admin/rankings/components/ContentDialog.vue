@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppInput from '@/components/AppInput.vue'
 import { useContent } from '../composables/useContent'
 import FormDialog from '@/modules/admin/FormDialog.vue'
 import PageStatus from '@/modules/admin/PageStatus.vue'
@@ -37,7 +38,7 @@ const { rows: loaded, loading, error: listError, cursor, next } = list
       </a>
       <label>
         用途短句
-        <input maxlength="40" v-model="draft.usage" :disabled="busy" />
+        <AppInput maxlength="40" v-model="draft.usage" :disabled="busy" />
       </label>
       <button @click="draft.usage = null" :disabled="busy">使用原文</button>
       <p>当前选择 · {{ draft.hidden ? '屏蔽' : '展示' }}</p>
@@ -55,7 +56,7 @@ const { rows: loaded, loading, error: listError, cursor, next } = list
     </template>
     <template v-else>
       <form class="admin-row" @submit.prevent="search">
-        <input type="search" placeholder="作者或仓库全名" v-model.trim="query" />
+        <AppInput type="search" placeholder="作者或仓库全名" v-model.trim="query" />
         <button class="quiet">查询</button>
       </form>
       <p>已加载 {{ loaded.length }} 条，仅筛选已加载记录</p>

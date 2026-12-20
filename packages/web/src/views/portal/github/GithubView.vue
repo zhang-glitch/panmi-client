@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BrandLoading from '@/components/BrandLoading.vue'
 import { computed } from 'vue'
 import { posterLabels } from '@/modules/github/ranking'
 import RankingPoster from '@/modules/github/RankingPoster.vue'
@@ -77,7 +78,7 @@ const clock = new Intl.DateTimeFormat('zh-CN', {
             <RankingList v-else :data="sheet" />
           </template>
           <div class="end" role="status">
-            <template v-if="loading">加载中…</template>
+            <template v-if="loading"><BrandLoading /></template>
             <template v-else-if="error">
               {{ error }}
               <button @click="retry">重试</button>
@@ -134,9 +135,6 @@ const clock = new Intl.DateTimeFormat('zh-CN', {
   gap: 12px;
   grid-template-columns: minmax(0, 1fr);
 }
-.rank-controls :deep(select) {
-  max-width: 100%;
-}
 .rank-controls :deep(.buttonrow button) {
   padding-inline: 10px;
 }
@@ -168,16 +166,8 @@ const clock = new Intl.DateTimeFormat('zh-CN', {
   color: white;
   background: var(--button);
 }
-.github :deep(textarea) {
-  border: var(--edge);
-  background: var(--surface);
-  border-radius: 14px;
-  padding: 10px;
-}
-.github :deep(textarea) {
-  width: 100%;
+.github :deep(.app-textarea .el-textarea__inner) {
   min-height: 150px;
-  color: var(--ink);
 }
 
 .meta span {

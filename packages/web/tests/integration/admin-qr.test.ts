@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { choose } from '../fields'
 import { test, expect, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { adminPage, response } from '../mocks/admin'
@@ -114,7 +115,7 @@ test('新增需填写名称短名以及选图，关闭可取消，新条目追�
   await submit()
   expect(view.get('dialog .primary').attributes('disabled')).toBeDefined()
   await fill('dialog input[maxlength="20"]', '新入口')
-  await fill('dialog select', 'mini_program')
+  await fill('dialog .app-select', 'mini_program')
   await fill('dialog input[maxlength="50"]', '新说明')
   await fill('dialog input[maxlength="4"]', '入口')
   await choose(png)

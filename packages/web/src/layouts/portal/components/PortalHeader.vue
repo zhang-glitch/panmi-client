@@ -7,9 +7,13 @@ import InboxPanel from '@/modules/messages/InboxPanel.vue'
 import { useSessionStore } from '@/stores/session'
 import { useThemeStore } from '@/stores/theme'
 import { useSiteStore } from '@/stores/site'
-import BrandMark from './BrandMark.vue'
+import BrandMark from '@/components/BrandMark.vue'
 import PortalNav from './PortalNav.vue'
 
+const props = defineProps<{ beforeSwitch?: () => Promise<boolean> }>()
+async function switchIdentity() {
+  if (!props.beforeSwitch || (await props.beforeSwitch())) session.login = true
+}
 const site = useSiteStore()
 const session = useSessionStore()
 const theme = useThemeStore()
@@ -64,7 +68,7 @@ watch([() => route.fullPath, () => session.user?.id], () => (panel.value = ''))
           <AppIcon :name="theme.mode" />
         </button>
         <button v-if="!session.user" class="login" @click="session.login = true">登录</button>
-        <button v-else-if="session.localLogin" class="login" @click="session.login = true">切换身份</button>
+        <button v-else-if="session.localLogin" class="login" @click="switchIdentity">切换身份</button>
       </div>
     </div>
   </header>

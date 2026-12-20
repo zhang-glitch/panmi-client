@@ -26,7 +26,7 @@
   </view>
   <view wx:if="{{partial}}" class="note">部分来源暂时不可用</view>
   <template wx:if="{{error}}" is="failure" data="{{error:error}}"/>
-  <view wx:elif="{{busy}}" class="note">加载中…</view>
+  <view wx:elif="{{busy}}" class="note"><view class="brand-loading"></view>加载中…</view>
   <block wx:elif="{{query}}">
     <view wx:if="{{rows.length}}" class="note">{{more?'继续上滑加载':'已显示全部结果'}}</view>
     <view wx:else class="note">没有符合条件的资源<button wx:if="{{filtered}}" class="soft" bindtap="open">调整筛选</button></view>

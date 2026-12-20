@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppTextarea from '@/components/AppTextarea.vue'
 import { useTemplateRef } from 'vue'
 import type { ReviewItem } from '@/api/admin/review'
 import FormDialog from '@/modules/admin/FormDialog.vue'
@@ -12,7 +13,7 @@ const { model, requiresReason, dirty, stale, busy, error, urlError, reason, subm
   props.entry,
   props.action,
   (text) => emit('reload', text),
-  () => fields.value!.focusUrl(),
+  () => fields.value!.focusInvalid(),
 )
 const tips = {
   approve: '首次通过后公开。重审通过会替换已发布版本并保留原展示状态，奖励由服务端核算。',
@@ -25,7 +26,7 @@ const tips = {
 <template>
   <FormDialog :title="actions[action] + '工具'" :dirty :busy @close="emit('close')">
     <p>{{ entry.submitterName }} 提交 · 版本 {{ entry.revision }}</p>
-    <form @submit.prevent="submit">
+    <form :novalidate="action === 'edit'" @submit.prevent="submit">
       <fieldset :disabled="busy || stale">
         <template v-if="action === 'edit'">
           <p>
@@ -43,7 +44,7 @@ const tips = {
         </template>
         <label v-if="requiresReason">
           {{ actions[action] }}原因
-          <textarea class="record-reason" v-model.trim="reason" required />
+          <AppTextarea class="record-reason" v-model.trim="reason" required />
         </label>
         <p v-if="error" role="alert">{{ error }}</p>
         <button class="primary" :disabled="requiresReason && !reason">确认{{ actions[action] }}</button>

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { choose } from '../fields'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import { test, expect, vi } from 'vitest'
@@ -41,7 +42,7 @@ test('榜单切换条件与视图同步地址，模板不请求数据，停用�
   expect(request(0).path).toContain('mode=trend&period=weekly&language=all')
   const change = async (label: string, value: string, period: string) => {
     reply({ ...sheet, period })
-    await view.get('[aria-label=' + label + ']').setValue(value)
+    await choose(view, value, label)
     await flushPromises()
   }
   await change('编程语言', 'go', 'weekly')
@@ -56,7 +57,7 @@ test('榜单切换条件与视图同步地址，模板不请求数据，停用�
   vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
     throw Error()
   })
-  await view.get('[aria-label=海报模板]').setValue('forest')
+  await choose(view, 'forest', '海报模板')
   await flushPromises()
   expect(view.text()).toContain('本次选择')
   await view.get('button.link').trigger('click')
@@ -86,7 +87,7 @@ test('旧版过滤趋势项，累计只带周期，缓存提示可重试', async
   const { view, reply, request } = await open(true)
   expect(request(0).path).toBe('/api/github/rankings/dev?period=lastWeek')
   reply({ ...sheet, period: 'all', items: [], stale: true })
-  await view.get('[aria-label=统计周期]').setValue('all')
+  await choose(view, 'all', '统计周期')
   await flushPromises()
   expect(request(1).path).toBe('/api/github/rankings/dev?period=all')
   reply({ ...sheet, period: 'all', items: [] })

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import AppInput from '@/components/AppInput.vue'
+import AppFilePicker from '@/components/AppFilePicker.vue'
+import AppSelect from '@/components/AppSelect.vue'
 import type { QrEntry } from '@/api/admin/site'
 import QrPreview from '@/modules/site/QrPreview.vue'
 import FormDialog from '@/modules/admin/FormDialog.vue'
@@ -17,28 +20,25 @@ const { draft, pending, src, busy, dirty, error, valid, clear, select, submit } 
       <fieldset :disabled="busy">
         <label>
           类型
-          <select v-model="draft.type">
-            <option v-for="(name, key) in types" :value="key" :key="key">{{ name }}</option>
-          </select>
+          <AppSelect v-model="draft.type" aria-label="二维码类型" :options="types" />
         </label>
         <div class="labels">
           <label>
             名称
-            <input v-model.trim="draft.name" maxlength="20" required />
+            <AppInput v-model.trim="draft.name" maxlength="20" required />
           </label>
           <label>
             短名
-            <input v-model.trim="draft.shortName" maxlength="4" required />
+            <AppInput v-model.trim="draft.shortName" maxlength="4" required />
           </label>
         </div>
         <label>
           说明
-          <input v-model.trim="draft.description" maxlength="50" />
+          <AppInput v-model.trim="draft.description" maxlength="50" />
         </label>
-        <label>
+        <AppFilePicker accept="image/png,image/jpeg,image/webp" :disabled="busy" @select="select">
           {{ entry.imageKey ? '替换图片' : '选择图片' }}
-          <input type="file" accept="image/png,image/jpeg,image/webp" @change="select" />
-        </label>
+        </AppFilePicker>
         <small>PNG、JPEG 或 WebP，最多 2 MiB，宽高各 256–2048 像素。</small>
         <QrPreview v-if="src" :src :name="draft.name" :description="draft.description" />
         <button v-if="pending" type="button" @click="clear">取消选图</button>

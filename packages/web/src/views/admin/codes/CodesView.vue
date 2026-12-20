@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useConfirm } from '@/components/useConfirm'
 import { ref } from 'vue'
 import { codes, disable } from '@/api/admin/codes'
 import { useRecords } from '@/modules/records/useRecords'
@@ -11,13 +12,14 @@ const { rows, loading, error, cursor, next, reset } = useRecords(codes)
 const { busy, error: failure, run } = useAction()
 const issuing = ref(false),
   selected = ref('')
-function stop(id: string) {
-  if (confirm('确认停用？已经领取的积分不受影响。'))
+async function stop(id: string) {
+  if (await ask('确认停用？已经领取的积分不受影响。', '停用兑换码'))
     run(async () => {
       await disable(id)
       reset()
     })
 }
+const ask = useConfirm()
 </script>
 <template>
   <div class="admin-row">

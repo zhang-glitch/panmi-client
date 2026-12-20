@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppInput from '@/components/AppInput.vue'
 import { useRouter } from 'vue-router'
 import { useSiteStore } from '@/stores/site'
 import { formatDate } from '@/utils/format'
@@ -13,7 +14,8 @@ const { rows, loading, error, cursor, next, keyword } = useUnlocked()
 <template>
   <label class="unlocked-search">
     <AppIcon name="search" />
-    <input
+    <AppInput
+      embedded
       type="search"
       maxlength="50"
       v-model.trim="keyword"

@@ -1,3 +1,4 @@
+import { useConfirm } from '@/components/useConfirm'
 import { inject, nextTick, onScopeDispose, ref, watch } from 'vue'
 import { routerKey } from 'vue-router'
 import { useToolDraft, urlProblem } from './useToolDraft'
@@ -6,7 +7,12 @@ import { createSubmission, editSubmission, getSubmissions, type Submission } fro
 import { errorMessage } from '@/api/http'
 import { useSessionStore } from '@/stores/session'
 
-export function useSubmission(entry: Submission | undefined, saved: () => void, focusUrl: () => void) {
+export function useSubmission(
+  entry: Submission | undefined,
+  saved: () => void,
+  focusInvalid: () => void,
+) {
+  const ask = useConfirm()
   const session = useSessionStore()
   const busy = ref(false)
   const error = ref('')
@@ -25,8 +31,8 @@ export function useSubmission(entry: Submission | undefined, saved: () => void, 
   })
   const controller = new AbortController()
   const { signal } = controller
-  function leave() {
-    return !busy.value && (!dirty.value || window.confirm('放弃尚未提交的修改？'))
+  async function leave() {
+    return !busy.value && (!dirty.value || (await ask('放弃尚未提交的修改？', '放弃修改', '继续编辑')))
   }
   function beforeUnload(e: BeforeUnloadEvent) {
     if (dirty.value || busy.value) e.preventDefault()
@@ -53,13 +59,8 @@ export function useSubmission(entry: Submission | undefined, saved: () => void, 
   }
   async function submit() {
     if (busy.value || latest.value) return
-    const invalid = validate()
-    if (invalid) {
-      if (invalid.field === 'form') error.value = invalid.message
-      else {
-        urlError.value = invalid.message
-        focusUrl()
-      }
+    if (validate()) {
+      focusInvalid()
       return
     }
     error.value = urlError.value = ''
@@ -76,7 +77,7 @@ export function useSubmission(entry: Submission | undefined, saved: () => void, 
         busy.value = false
         // 等表单解除禁用后再交给弹窗聚焦，避免浏览器忽略 focus。
         await nextTick()
-        focusUrl()
+        focusInvalid()
       } else {
         error.value = errorMessage(e)
         if (e instanceof ApiError) {

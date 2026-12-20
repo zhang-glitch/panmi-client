@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppSelect from '@/components/AppSelect.vue'
 import { computed, ref, watch, onDeactivated } from 'vue'
 import type { SearchQuery } from '@/api/search'
 import { useSiteStore } from '@/stores/site'
@@ -73,25 +74,14 @@ function apply(type: string[]) {
       网盘类型
       <AppIcon name="down" :size="15" />
     </button>
-    <label>
-      <select aria-label="时间范围" v-model="range">
-        <option
-          v-for="(name, key) in { all: '全部时间', day: '一天内', week: '一周内', month: '一月内' }"
-          :key="key"
-          :value="key"
-        >
-          {{ name }}
-        </option>
-      </select>
-      <AppIcon name="down" :size="15" />
-    </label>
-    <label>
-      <select aria-label="排序" v-model="sort">
-        <option value="latest">最新</option>
-        <option value="relevance">相关度</option>
-      </select>
-      <AppIcon name="down" :size="15" />
-    </label>
+    <AppSelect
+      aria-label="时间范围"
+      v-model="range"
+      :options="{ all: '全部时间', day: '一天内', week: '一周内', month: '一月内' }"
+    />
+
+    <AppSelect aria-label="排序" v-model="sort" :options="{ latest: '最新', relevance: '相关度' }" />
+
     <div v-if="menu" id="diskMenu" ref="choices">
       <button
         v-for="drive in site.drives"

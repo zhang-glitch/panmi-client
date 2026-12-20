@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import AppInput from '@/components/AppInput.vue'
+import AppTextarea from '@/components/AppTextarea.vue'
 import { useMembers } from './composables/useMembers'
 import PageStatus from '@/modules/admin/PageStatus.vue'
 import FormDialog from '@/modules/admin/FormDialog.vue'
@@ -28,7 +30,7 @@ const { rows, loading, cursor, error: listError, next } = list
   <div class="admin-row">
     <h2>用户管理</h2>
     <form class="admin-row" @submit.prevent="search">
-      <input class="filter" placeholder="昵称或用户 ID" v-model.trim="keyword" type="search" />
+      <AppInput class="filter" placeholder="昵称或用户 ID" v-model.trim="keyword" type="search" />
       <button class="quiet">查询</button>
     </form>
   </div>
@@ -42,7 +44,9 @@ const { rows, loading, cursor, error: listError, next } = list
     <strong>{{ row.balance }} 积分</strong>
     <button class="quiet" @click="open(row, '调整积分')">调整积分</button>
     <button
-      v-if="session.user?.role === 'super_admin' && row.role !== 'super_admin' && row.status === 'active'"
+      v-if="
+        session.user?.role === 'super_admin' && row.role !== 'super_admin' && row.status === 'active'
+      "
       class="quiet"
       @click="open(row, row.role === 'user' ? '授予管理员' : '撤销管理员')"
     >
@@ -68,7 +72,7 @@ const { rows, loading, cursor, error: listError, next } = list
         <template v-if="action === '调整积分'">
           <label>
             调整积分（负数为扣减）
-            <input type="number" :min="-member.balance" required v-model.number="delta" />
+            <AppInput type="number" :min="-member.balance" required v-model.number="delta" />
           </label>
           <p>余额 {{ member.balance }} → {{ balance }}</p>
         </template>
@@ -79,7 +83,7 @@ const { rows, loading, cursor, error: listError, next } = list
         </template>
         <label>
           操作原因
-          <textarea required v-model.trim="reason" :maxlength="changingRole ? 200 : undefined" />
+          <AppTextarea required v-model.trim="reason" :maxlength="changingRole ? 200 : undefined" />
         </label>
         <p role="alert" v-if="error">{{ error }}</p>
         <button

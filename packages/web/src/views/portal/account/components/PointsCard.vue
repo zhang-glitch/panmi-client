@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import AppInput from '@/components/AppInput.vue'
+import BrandLoading from '@/components/BrandLoading.vue'
 import { ref, watch } from 'vue'
 import { useSessionStore } from '@/stores/session'
 import { useSiteStore } from '@/stores/site'
@@ -38,16 +40,22 @@ watch(revision, () => {
     <div class="earn-actions">
       <template v-if="points">
         <button class="primary" :disabled="busy || points.signedToday" @click="checkIn">
-          <template v-if="points.signedToday">今日已签到</template>
+          <BrandLoading compact v-if="busy && !redeemDialog?.open" />
           <template v-else>
-            每日签到
-            <template v-if="site.config?.points?.signin">+{{ site.config.points.signin }} 积分</template>
+            <template v-if="points.signedToday">今日已签到</template>
+            <template v-else>
+              每日签到
+              <template v-if="site.config?.points?.signin">
+                +{{ site.config.points.signin }} 积分
+              </template>
+            </template>
           </template>
         </button>
         <button class="quiet" :disabled="busy" @click="openRedeem">输入兑换码</button>
       </template>
       <button v-else class="quiet" :disabled="busy" @click="refresh">
-        {{ busy ? '加载中…' : '刷新积分' }}
+        <BrandLoading compact v-if="busy">加载中…</BrandLoading>
+        <template v-else>刷新积分</template>
       </button>
     </div>
   </section>
@@ -70,7 +78,7 @@ watch(revision, () => {
       <h2>输入兑换码</h2>
       <label>
         兑换码
-        <input
+        <AppInput
           required
           maxlength="50"
           pattern="[A-Za-z0-9\-]+"
@@ -83,7 +91,10 @@ watch(revision, () => {
       <p role="alert" v-if="status && code">{{ status }}</p>
       <div class="buttonrow">
         <button type="button" :disabled="busy" @click="redeemDialog?.close()">取消</button>
-        <button class="primary" :disabled="busy || !code">兑换积分</button>
+        <button class="primary" :disabled="busy || !code">
+          <BrandLoading compact v-if="busy" />
+          <template v-else>兑换积分</template>
+        </button>
       </div>
     </form>
   </dialog>

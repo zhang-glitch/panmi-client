@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { choose } from '../fields'
 import { test, expect, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { setupWeb } from '../setup'
@@ -72,7 +73,7 @@ test('核验需主动请求，可收起，关闭后不复用，处理理由不�
   await click('处理')
   expect(view.text()).not.toContain(inspected.url)
   await submit()
-  await fill('select', 'hide')
+  await fill('.app-select', 'hide')
   await fill('textarea', '   ')
   await submit()
   expect(writes()).toHaveLength(0)
@@ -90,7 +91,7 @@ test('核验没有可用地址仍可忽略，失败保留理由，成功后重�
   vi.mocked(fetch).mockResolvedValueOnce(response({ report, available: false }))
   await click('查看链接')
   expect(view.text()).toContain('链接已不可用')
-  await fill('select', 'ignore')
+  await fill('.app-select', 'ignore')
   await fill('textarea', '无效举报')
   vi.mocked(fetch).mockResolvedValueOnce(response({ message: '处理失败' }, 500))
   await submit()
@@ -103,7 +104,7 @@ test('核验没有可用地址仍可忽略，失败保留理由，成功后重�
 test('删除必须再次确认，其他管理员已结案后清除链接，禁止重提并刷新', async () => {
   const { view, click, fill, submit, confirm, writes } = await openReport()
   await click('查看链接')
-  await fill('select', 'delete')
+  await fill('.app-select', 'delete')
   await fill('textarea', '侵权')
   confirm.mockReturnValueOnce(false)
   await submit()
@@ -133,7 +134,7 @@ test.each(['inspect', 'resolve'])('切换页面清除核验状态并丢弃迟到
   vi.mocked(fetch).mockReturnValueOnce(wait.promise)
   if (kind === 'inspect') await click('查看链接')
   else {
-    await fill('select', 'ignore')
+    await fill('.app-select', 'ignore')
     await fill('textarea', '重复')
     await submit()
   }
@@ -154,9 +155,9 @@ test('搜索质量沿用管理统计，筛选按版本联动日期，空记录�
   await click('刷新')
   const panel = view.get('.quality')
   expect(panel.text()).toContain('17.5%')
-  await panel.get('[aria-label="统计日期"]').setValue('2026-12-16')
+  await choose(panel, '2026-12-16', 1)
   expect(panel.text()).toContain('30%')
-  await panel.get('[aria-label="配置版本"]').setValue('3')
+  await choose(panel, 3)
   expect(panel.text()).toContain('尚无补搜记录')
   expect(panel.text()).toContain('测试频道')
   expect(panel.text()).not.toContain('公开索引')

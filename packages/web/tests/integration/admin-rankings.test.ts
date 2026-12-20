@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { choose } from '../fields'
 import { test, expect, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { setupWeb } from '../setup'
@@ -17,8 +18,8 @@ test('预设覆盖非法链接、试查不发布，切换默认模板只更新�
       return response({ ...sheet, partial: n === 2, items: n === 1 ? [] : sheet.items })
     }
   })
-  await fill('[aria-label="序号 dev"]', '0')
-  await fill('[aria-label="序号 trend"]', '0')
+  await choose(view, 0, '序号 dev')
+  await choose(view, 0, '序号 trend')
   await click('编辑')
   expect(view.find('input[type=url]').exists()).toBe(false)
   vi.mocked(fetch).mockResolvedValueOnce(response({ message: '试查频繁' }, 429))
@@ -36,7 +37,7 @@ test('预设覆盖非法链接、试查不发布，切换默认模板只更新�
   await click('试查预览')
   expect(view.text()).toContain('上游结果不完整')
   await click('试查预览')
-  await fill('dialog select', 'forest')
+  await fill('dialog .app-select', 'forest')
   const { renderPoster } = await import('@/modules/github/poster/renderer')
   expect(renderPoster).toHaveBeenLastCalledWith(expect.objectContaining({ template: 'forest' }))
   expect(writes()).toHaveLength(3)

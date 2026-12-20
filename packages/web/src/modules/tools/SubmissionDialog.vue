@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BrandLoading from '@/components/BrandLoading.vue'
 import { onMounted, ref, computed, useTemplateRef } from 'vue'
 import type { Submission } from '@/api/tools'
 import { useSiteStore } from '@/stores/site'
@@ -12,20 +13,27 @@ const fields = useTemplateRef<InstanceType<typeof ToolFields>>('fields')
 const { model, busy, error, urlError, leave, submit, latest, acceptVersion } = useSubmission(
   props.entry,
   () => emit('saved'),
-  () => fields.value?.focusUrl(),
+  () => fields.value?.focusInvalid(),
 )
 const comparison = computed(() => latest.value?.candidate ?? latest.value?.approved)
 onMounted(() => modal.value?.showModal())
+async function cancel() {
+  if (await leave()) emit('close')
+}
 </script>
 <template>
   <dialog
+    class="tool-editor"
     ref="modal"
     aria-labelledby="submission-title"
-    @cancel="!leave() && $event.preventDefault()"
+    @cancel.prevent="cancel"
     @close="emit('close')"
   >
-    <form @submit.prevent="submit">
-      <h2 id="submission-title">{{ entry ? '编辑投稿' : '提交工具' }}</h2>
+    <form novalidate @submit.prevent="submit">
+      <div class="editor-heading">
+        <h2 id="submission-title">{{ entry ? '编辑投稿' : '提交工具' }}</h2>
+        <button type="button" class="link" :disabled="busy" @click="cancel">关闭</button>
+      </div>
       <fieldset :disabled="busy">
         <ToolFields ref="fields" :model :url-error="urlError" />
         <small v-if="!entry && site.config?.points">
@@ -43,15 +51,51 @@ onMounted(() => modal.value?.showModal())
             保留我的修改，按最新版本重审
           </button>
         </section>
-        <div class="buttonrow">
-          <button type="button" @click="leave() && emit('close')">取消</button>
-          <button class="primary" :disabled="!!latest">{{ entry ? '提交重审' : '提交审核' }}</button>
-        </div>
       </fieldset>
+      <div class="buttonrow">
+        <button type="button" :disabled="busy" @click="cancel">取消</button>
+        <button type="submit" class="primary" :disabled="busy || !!latest">
+          <BrandLoading compact v-if="busy" />
+          <template v-else>{{ entry ? '提交重审' : '提交审核' }}</template>
+        </button>
+      </div>
     </form>
   </dialog>
 </template>
 <style scoped>
+.tool-editor {
+  padding: 0;
+  overflow: hidden;
+  width: min(480px, 94vw);
+  max-height: 92dvh;
+}
+.tool-editor form {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-height: 92dvh;
+}
+.editor-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 20px;
+  border-bottom: var(--edge);
+}
+.editor-heading button {
+  min-height: 38px;
+}
+.tool-editor fieldset {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 20px 14px;
+  scroll-padding-block: 12px;
+}
+.tool-editor .buttonrow {
+  margin: 0;
+  padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
+  background: var(--surface);
+}
+
 section {
   overflow-wrap: anywhere;
 }

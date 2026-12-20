@@ -1,8 +1,10 @@
+import { useConfirm } from '@/components/useConfirm'
 import { computed, ref, shallowRef } from 'vue'
 import { users, adjust, changeRole, changeStatus, type Member } from '@/api/admin/users'
 import { useRecords } from '@/modules/records/useRecords'
 import { useAction } from '@/modules/admin/useAction'
 export function useMembers() {
+  const ask = useConfirm()
   const keyword = ref(''),
     reason = ref(''),
     delta = ref(0),
@@ -26,10 +28,10 @@ export function useMembers() {
     delta.value = 0
     notice.value = error.value = ''
   }
-  function submit() {
+  async function submit() {
     const target = member.value!,
       why = reason.value
-    if (!confirm('确认' + action.value + ' · ' + target.nickname + '？')) return
+    if (!(await ask('确认' + action.value + ' · ' + target.nickname + '？', action.value))) return
     return run(async () => {
       if (action.value === '调整积分') {
         const change = delta.value

@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import AppSelect from '@/components/AppSelect.vue'
+import AppInput from '@/components/AppInput.vue'
+import { computed, ref, watch } from 'vue'
 import type { SearchQuality } from '@/api/admin/stats'
 import { qualitySummary } from '../quality'
 const props = defineProps<{ rows: SearchQuality[] }>()
@@ -11,20 +13,65 @@ const dates = computed(() => [...new Set(selected.value.map((r) => r.date))])
 const summary = computed(() =>
   qualitySummary(selected.value.filter((r) => !date.value || date.value === r.date)),
 )
+const keyword = ref('')
+const order = ref('issues')
+const page = ref(1)
+const pageSize = 8
+const healthHeading = ref<HTMLElement>()
+const issues = computed(() => summary.value.health.filter((row) => row.failures || row.timeouts))
+const matches = computed(() => {
+  const rows = order.value === 'issues' ? issues.value : summary.value.health
+  const key = keyword.value.toLowerCase()
+  const hits = rows.filter((row) => row.name.toLowerCase().includes(key))
+  if (order.value === 'issues')
+    return hits.sort((a, b) => b.failures + b.timeouts - a.failures - a.timeouts)
+  const sign = order.value === 'asc' ? 1 : -1
+  return hits.sort((a, b) => sign * (a.successes / (a.attempts || 1) - b.successes / (b.attempts || 1)))
+})
+const pages = computed(() => Math.ceil(matches.value.length / pageSize))
+const visible = computed(() => matches.value.slice((page.value - 1) * pageSize, page.value * pageSize))
+watch(matches, () => (page.value = 1))
+function showAll() {
+  keyword.value = ''
+  order.value = 'asc'
+}
+function showIssues() {
+  order.value = 'issues'
+  keyword.value = ''
+  page.value = 1
+  healthHeading.value?.scrollIntoView({ block: 'start' })
+  healthHeading.value?.focus({ preventScroll: true })
+}
+function turn(delta: number) {
+  page.value += delta
+  healthHeading.value?.scrollIntoView({ block: 'start' })
+}
 </script>
 <template>
   <section class="admin-sheet quality" aria-label="搜索质量">
     <div class="admin-row">
       <h2>搜索质量</h2>
+      <button v-if="issues.length" class="link" @click="showIssues">
+        异常来源 {{ issues.length }} ↓
+      </button>
       <template v-if="rows.length">
-        <select aria-label="配置版本" v-model.number="version" @change="date = ''">
-          <option :value="0">全部配置版本</option>
-          <option v-for="v in versions" :key="v" :value="v">配置版本 {{ v }}</option>
-        </select>
-        <select aria-label="统计日期" v-model="date">
-          <option value="">近 7 天</option>
-          <option v-for="d in dates" :key="d" :value="d">{{ d }}</option>
-        </select>
+        <AppSelect
+          aria-label="配置版本"
+          v-model="version"
+          @change="date = ''"
+          :options="[
+            { value: 0, label: '全部配置版本' },
+            ...versions.map((value) => ({ value, label: '配置版本 ' + value })),
+          ]"
+        />
+        <AppSelect
+          aria-label="统计日期"
+          v-model="date"
+          :options="[
+            { value: '', label: '近 7 天' },
+            ...dates.map((value) => ({ value, label: value })),
+          ]"
+        />
       </template>
     </div>
     <p v-if="!rows.length">近 7 天暂无搜索质量记录</p>
@@ -47,9 +94,43 @@ const summary = computed(() =>
           <b>{{ t.count }} 次 · {{ t.percent }}</b>
         </div>
       </div>
-      <h3>来源健康度</h3>
+      <h3>补搜效果</h3>
+      <p v-if="!summary.pilot">所选范围内尚无补搜记录</p>
+      <div class="tiles impact" v-else>
+        <div v-for="[label, value, detail] in summary.impact" :key="label">
+          {{ label }}
+          <strong>{{ value }}</strong>
+          <small>{{ detail }}</small>
+        </div>
+      </div>
+      <h3 ref="healthHeading" tabindex="-1">来源健康度</h3>
+      <template v-if="summary.health.length">
+        <div class="health-filters">
+          <AppInput
+            v-model.trim="keyword"
+            type="search"
+            placeholder="搜索来源名称"
+            aria-label="搜索来源名称"
+            clearable
+          />
+          <AppSelect
+            aria-label="健康度筛选"
+            v-model="order"
+            :options="{
+              issues: '仅异常 · ' + issues.length,
+              asc: '全部 · 成功率从低到高',
+              desc: '全部 · 成功率从高到低',
+            }"
+          />
+        </div>
+        <p>共 {{ summary.health.length }} 个来源，{{ issues.length }} 个出现超时或失败</p>
+        <p v-if="!matches.length">
+          {{ keyword ? '没有匹配的来源' : '暂无异常来源' }}
+          <button class="link" @click="showAll">查看全部</button>
+        </p>
+      </template>
       <p v-if="!summary.health.length">暂无来源记录</p>
-      <div class="health" v-for="src in summary.health" :key="src.name">
+      <div class="health" v-for="src in visible" :key="src.name">
         <b>{{ src.name }}</b>
         <div>
           成功率
@@ -66,14 +147,10 @@ const summary = computed(() =>
           <small>失败 {{ src.failures }} 次</small>
         </div>
       </div>
-      <h3>补搜效果</h3>
-      <p v-if="!summary.pilot">所选范围内尚无补搜记录</p>
-      <div class="tiles impact" v-else>
-        <div v-for="[label, value, detail] in summary.impact" :key="label">
-          {{ label }}
-          <strong>{{ value }}</strong>
-          <small>{{ detail }}</small>
-        </div>
+      <div class="pagination" v-if="pages > 1">
+        <button class="quiet" :disabled="page <= 1" @click="turn(-1)">上一页</button>
+        <span aria-live="polite">{{ page }} / {{ pages }} 页</span>
+        <button class="quiet" :disabled="page >= pages" @click="turn(1)">下一页</button>
       </div>
     </template>
   </section>
@@ -202,17 +279,37 @@ small {
   }
 }
 @media (max-width: 490px) {
-  .admin-row select {
+  .admin-row .app-select {
     flex: 1 1 110px;
     min-width: 0;
     padding-inline: 7px;
   }
-  .admin-row select:first-of-type {
+  .admin-row .app-select:first-of-type {
     flex-basis: 126px;
   }
   .tiles,
   .legend {
     gap: 8px;
+  }
+}
+.health-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 240px);
+  gap: 12px;
+}
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  padding-top: 12px;
+}
+h3 {
+  scroll-margin-top: 20px;
+}
+@media (max-width: 550px) {
+  .health-filters {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import AppSwitch from '@/components/AppSwitch.vue'
+import { useConfirm } from '@/components/useConfirm'
 import { ref, computed } from 'vue'
 import type { Board } from '@/api/admin/config'
 import { templates, type Template } from '@/modules/github/ranking'
@@ -19,12 +21,13 @@ function apply(item: Board) {
   else boards.value[index] = item
   editing.value = undefined
 }
-function remove(index: number) {
-  if (confirm('从草稿删除榜单？保存后生效。')) {
+async function remove(index: number) {
+  if (await ask('从草稿删除榜单？保存后生效。', '删除榜单')) {
     boards.value.splice(index, 1)
     boards.value.forEach((v, i) => (v.order = i + 1))
   }
 }
+const ask = useConfirm()
 </script>
 <template>
   <ConfigPanel :state>
@@ -45,7 +48,7 @@ function remove(index: number) {
               <small>{{ templates[row.template as Template] }}</small>
             </div>
             <label class="switch">
-              <input type="checkbox" v-model="row.enabled" />
+              <AppSwitch v-model="row.enabled" :aria-label="'显示榜单 ' + row.name" />
               显示
             </label>
             <button @click="editing = row">编辑</button>

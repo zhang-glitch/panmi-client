@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BrandLoading from '@/components/BrandLoading.vue'
 import { ref, watch } from 'vue'
 defineProps<{ loading: boolean; error: string; cursor: string; empty: boolean }>()
 const emit = defineEmits<{ next: [] }>()
@@ -15,7 +16,7 @@ watch(more, (el, _, cleanup) => {
 </script>
 <template>
   <div class="record-footer" role="status">
-    <template v-if="loading">加载中…</template>
+    <template v-if="loading"><BrandLoading /></template>
     <template v-else-if="error">
       {{ error }}
       <button class="link" @click="emit('next')">重试</button>

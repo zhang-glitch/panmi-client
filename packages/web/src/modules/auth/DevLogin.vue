@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BrandLoading from '@/components/BrandLoading.vue'
 import { ref } from 'vue'
 import { ElDialog } from 'element-plus'
 import 'element-plus/es/components/dialog/style/css'
@@ -46,7 +47,10 @@ async function select(account: string) {
         @click="select(item.account)"
       >
         {{ item.label }}
-        <small>{{ pending === item.account ? '登录中…' : item.account }}</small>
+        <small>
+          <BrandLoading compact v-if="pending === item.account">登录中…</BrandLoading>
+          <template v-else>{{ item.account }}</template>
+        </small>
       </button>
     </div>
     <p v-if="error" role="alert">{{ error }}</p>
@@ -68,7 +72,13 @@ async function select(account: string) {
   padding: 12px 14px;
   border-radius: 12px;
 }
-.identities button:hover { background: var(--tint); }
-small { color: var(--muted); }
-[role="alert"] { color: var(--error); }
+.identities button:hover {
+  background: var(--tint);
+}
+small {
+  color: var(--muted);
+}
+[role='alert'] {
+  color: var(--error);
+}
 </style>

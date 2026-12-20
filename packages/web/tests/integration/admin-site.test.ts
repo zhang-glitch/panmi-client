@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { choose } from '../fields'
 import { test, expect, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { adminPage, response } from '../mocks/admin'
@@ -33,7 +34,7 @@ test('站点字段、排序和删除汇入一个草稿，公告编辑不提交�
   expect(view.text()).toContain('已下线')
   await fill('input[maxlength="32"]', '新站点')
   await fill('input[maxlength="100"]', '新标语')
-  await fill('.site-fields select', 'dark')
+  await fill('.site-fields .app-select', 'dark')
   await fill('textarea[maxlength="2000"]', '新的免责声明')
   await fill('.words textarea[rows="3"]', '插画,摄影，插画')
   await fill('input[maxlength="200"]', '欢迎')
@@ -41,7 +42,7 @@ test('站点字段、排序和删除汇入一个草稿，公告编辑不提交�
   await fill('input[maxlength="500"][placeholder]', 'http://bad.test')
   expect(view.get('.admin-save .primary').attributes('disabled')).toBeDefined()
   await fill('input[maxlength="500"][placeholder]', 'user@domain.test')
-  await fill('[aria-label="序号 q2"]', '0')
+  await choose(view, 0, '序号 q2')
   await fill('[aria-label="启用 盘觅社区"]', false)
   await click('预览')
   expect(view.get('dialog img').attributes('src')).toBe('/api/qr-images/code2.png')
@@ -51,7 +52,7 @@ test('站点字段、排序和删除汇入一个草稿，公告编辑不提交�
   expect(view.findAll('.ordered-item')).toHaveLength(3)
   await click('删除', 1)
   await click('编辑公告')
-  await view.get('dialog select').setValue(false)
+  await choose(view, false, 0, 'dialog')
   await submit()
   expect(writes()).toHaveLength(1)
   expect(writes()[0]).toMatchObject({
@@ -95,7 +96,7 @@ test('公告列表分页、独立草稿与重试幂等，冲突保留输入，�
   expect(writes()).toHaveLength(0)
   await fill('dialog input', ' 新公告 ')
   await fill('dialog textarea', '完整正文')
-  await view.get('dialog select').setValue(false)
+  await choose(view, false, 0, 'dialog')
   const wait = pendingResponse()
   const fetch = vi.mocked(globalThis.fetch)
   fetch.mockReturnValueOnce(wait.promise)
@@ -111,7 +112,7 @@ test('公告列表分页、独立草稿与重试幂等，冲突保留输入，�
   })
   expect(writes()[0].headers.get('Idempotency-Key')).toBe(first['Idempotency-Key'])
   await click('编辑公告', 2)
-  await view.get('dialog select').setValue(true)
+  await choose(view, true, 0, 'dialog')
   expect(view.get('dialog .primary').text()).toBe('恢复发布')
   fetch.mockResolvedValueOnce(response({ code: 'VERSION_CONFLICT', message: '版本不一致' }, 409))
   await submit()
@@ -120,7 +121,7 @@ test('公告列表分页、独立草稿与重试幂等，冲突保留输入，�
   expect(writes()).toHaveLength(1)
   await click('放弃本次输入并刷新公告')
   await click('编辑公告', 2)
-  await view.get('dialog select').setValue(true)
+  await choose(view, true, 0, 'dialog')
   await submit()
   expect(writes()[1].body.published).toBe(true)
   await click('新增公告')

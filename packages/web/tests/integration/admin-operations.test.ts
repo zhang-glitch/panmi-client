@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import AppDatePicker from '@/components/AppDatePicker.vue'
 import { test, expect, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { setupWeb } from '../setup'
@@ -12,16 +13,22 @@ test('只有超级管理员可授予或撤销正常账号权限，提交前核�
       role = call.body.role
       return response({})
     }
-    if (call.path.includes('/users')) return response({ items: [
-      { id: 'root', nickname: '站长', status: 'active', role: 'super_admin', balance: 0 },
-      { id: 'blocked', nickname: '受限', status: 'banned', role: 'user', balance: 0 },
-      { id: 'uid', nickname: '成员', status: 'active', role, balance: 0 },
-    ] })
+    if (call.path.includes('/users'))
+      return response({
+        items: [
+          { id: 'root', nickname: '站长', status: 'active', role: 'super_admin', balance: 0 },
+          { id: 'blocked', nickname: '受限', status: 'banned', role: 'user', balance: 0 },
+          { id: 'uid', nickname: '成员', status: 'active', role, balance: 0 },
+        ],
+      })
   })
   expect(buttons('授予管理员')).toHaveLength(0)
   session.user!.role = 'super_admin'
   await flushPromises()
-  for (const [label, expected] of [['授予管理员', 'admin'], ['撤销管理员', 'user']]) {
+  for (const [label, expected] of [
+    ['授予管理员', 'admin'],
+    ['撤销管理员', 'user'],
+  ]) {
     expect(buttons(label)).toHaveLength(1)
     await click(label)
     expect(view.get('dialog').text()).toContain('用户 ID · uid')
@@ -30,7 +37,9 @@ test('只有超级管理员可授予或撤销正常账号权限，提交前核�
     await view.get('dialog form').trigger('submit')
     await flushPromises()
     expect(writes().at(-1)).toMatchObject({
-      path: '/admin/users/uid/role', method: 'PUT', body: { role: expected, reason: '交接' },
+      path: '/admin/users/uid/role',
+      method: 'PUT',
+      body: { role: expected, reason: '交接' },
     })
     expect(view.text()).toContain('需重新登录')
   }
@@ -103,16 +112,19 @@ test('创建码的截止日、明码隔离和重放掩码，停用与领取记�
     if (call.path.includes('redeem-codes')) return response({ items: [gift] })
   })
   await click('＋ 创建兑换码')
-  await fill('dialog input[type=date]', '2001-02-01')
+  const picker = view.getComponent(AppDatePicker)
+  expect(picker.props('disabledDate')!(new Date(2001, 1, 1))).toBe(true)
+  expect(picker.props('disabledDate')!(new Date(2099, 1, 1))).toBe(false)
+  await picker.setValue('2001-02-01')
   const submit = async () => {
     await view.get('form').trigger('submit')
     await flushPromises()
   }
   await submit()
   expect(view.text()).toContain('请选择今天')
-  await fill('dialog input[type=date]', '2099-02-01')
+  await view.getComponent(AppDatePicker).setValue('2099-02-01')
   await fill('dialog input', 'once-123')
-  await fill('dialog select', 'limited')
+  await fill('dialog .app-select', 'limited')
   const numbers = view.findAll('dialog input[type=number]')
   await numbers[0].setValue(5)
   await numbers[1].setValue(3)
@@ -130,7 +142,7 @@ test('创建码的截止日、明码隔离和重放掩码，停用与领取记�
   await click('关闭')
   expect(view.text()).not.toContain('ONCE-123')
   await click('＋ 创建兑换码')
-  await fill('dialog input[type=date]', '2099-02-01')
+  await view.getComponent(AppDatePicker).setValue('2099-02-01')
   await submit()
   expect(writes()[1].body).toMatchObject({ type: 'single', perUser: 1, maxUses: 1 })
   expect(view.get('output').text()).toContain('无法再次查看')

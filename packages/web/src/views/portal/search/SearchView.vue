@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BrandLoading from '@/components/BrandLoading.vue'
 import { useSearchReturn } from './composables/useSearchReturn'
 import { reactive, ref, useTemplateRef, watch, onActivated, onDeactivated } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
@@ -23,12 +24,21 @@ const results = useSearchResults(query, sentinel)
 const { rows, partial, loading, slow, error, cursor, load } = results
 const { checking, applying, added, notice, apply } = results.updates
 const { remember, restore, cancel } = useSearchReturn(results)
-function details(id: string) {
-  remember(id)
+function details(id: string, title: boolean) {
+  remember(id, title)
   router.push('/resource/' + encodeURIComponent(id))
 }
 let active = false
-// 新查询重建输入框，避免缓存页面把未提交的草稿带到同词搜索或新筛选结果中。
+const box = useTemplateRef<InstanceType<typeof SearchBox>>('box')
+function filter(patch: Partial<SearchQuery>) {
+  const keyword = box.value?.keywordDraft()
+  if (!keyword) {
+    box.value?.focus()
+    return
+  }
+  navigate({ ...patch, keyword })
+}
+
 const lastKey = ref('')
 
 function navigate(patch: Partial<SearchQuery>) {
@@ -70,34 +80,44 @@ watch(() => [route.fullPath, session.user?.id], sync, { flush: 'post' })
       <button class="plain" @click="router.push('/')" aria-label="返回首页">
         <AppIcon name="back" />
       </button>
-      <SearchBox :key="lastKey" :keyword="query.keyword" @search="navigate({ keyword: $event })" />
+      <SearchBox
+        ref="box"
+        :key="lastKey"
+        :keyword="query.keyword"
+        @search="navigate({ keyword: $event })"
+      />
     </div>
-    <SearchFilters :query="query" @change="navigate" />
+    <SearchFilters :query="query" @change="filter" />
     <!-- 单源失败不打断浏览。仅在实际补搜或用户查看更新时显示进度和反馈。 -->
-    <div class="search-update" role="status" v-if="partial && (added || checking || notice)">
+    <div class="search-update" role="status" v-if="partial && !loading && (added || checking || notice)">
       <template v-if="added">
         <span>找到 {{ added }} 条新结果</span>
         <button class="link" :disabled="loading || applying" @click="apply">
-          {{ applying ? '更新中…' : '查看更新' }}
+          <BrandLoading compact v-if="applying">更新中…</BrandLoading>
+          <template v-else>查看更新</template>
         </button>
       </template>
-      <span v-else>{{ checking ? '正在补搜…' : notice }}</span>
+      <span v-else>
+        <BrandLoading compact v-if="checking">正在补搜…</BrandLoading>
+        <template v-else>{{ notice }}</template>
+      </span>
     </div>
-    <section id="resultArea" aria-label="搜索结果">
+    <section v-if="rows.length" id="resultArea" aria-label="搜索结果">
       <SearchResultItem
         v-for="row in rows"
         :key="row.id"
         :resource="row"
         :drive="site.driveLabel(row.type)"
         :unlocked="!!session.user && (row.isUnlocked || session.unlocked.has(row.id))"
-        @details="details(row.id)"
+        @details="details(row.id, $event)"
       />
-      <template v-if="loading && !rows.length">
-        <div v-for="i in 3" :key="i" class="skeleton"></div>
-      </template>
     </section>
-    <div class="end" role="status">
-      <template v-if="loading">{{ slow ? '仍在等待来源返回…' : '加载中…' }}</template>
+    <div class="end" :class="{ 'initial-search': loading && !rows.length }" role="status">
+      <template v-if="loading">
+        <BrandLoading :compact="!!rows.length">
+          {{ slow ? '仍在等待来源返回…' : rows.length ? '加载更多…' : '正在搜索…' }}
+        </BrandLoading>
+      </template>
       <template v-else-if="error">
         {{ error }}
         <button class="link" @click="load(!cursor)">重试</button>
@@ -109,7 +129,7 @@ watch(() => [route.fullPath, session.user?.id], sync, { flush: 'post' })
         <button
           v-if="query.type.length || query.range !== 'all' || query.sort !== 'latest'"
           class="link"
-          @click="navigate({ type: [], range: 'all', sort: 'latest' })"
+          @click="filter({ type: [], range: 'all', sort: 'latest' })"
         >
           清空筛选
         </button>

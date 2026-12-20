@@ -72,15 +72,6 @@
   display: grid;
   gap: 16px;
 }
-.stack input {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 12px;
-  background: var(--surface);
-}
-.stack input:focus {
-  border-color: var(--accent);
-}
 .stack .buttonrow {
   margin: 0;
   flex-wrap: wrap;
@@ -89,8 +80,4 @@
   .stack .primary {
     padding: 0 12px;
   }
-}
-.stack input[type='radio'] {
-  padding: 0;
-  accent-color: var(--accent);
 }

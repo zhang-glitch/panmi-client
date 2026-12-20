@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { choose } from '../../fields'
 import { mount, flushPromises } from '@vue/test-utils'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -158,7 +159,7 @@ test.each(['settings', 'submissions'])(
       const form = view.get('[aria-labelledby=submission-title] form')
       await form.get('input').setValue('画板')
       await form.get('input[type=url]').setValue('https://example.test')
-      await form.get('select').setValue('pic')
+      await choose(form, 'pic')
       await form.get('textarea').setValue('绘画工具')
       reply({ id: 'item' })
       reply({ items: [] })

@@ -31,7 +31,7 @@ test('长联想列表反向选择时可见，筛选取消丢弃草稿并还焦',
   expect(calls).toContain('GET /search')
 })
 
-test('搜索续页、确认解锁、举报及返回列表', async ({ page, calls }) => {
+test('搜索续页、确认解锁、举报及返回列表', async ({ page, calls }, info) => {
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto('/')
   const input = page.getByRole('combobox', { name: '搜索资料' })
@@ -64,10 +64,12 @@ test('搜索续页、确认解锁、举报及返回列表', async ({ page, calls
   expect(unlockCount()).toBe(1)
 
   await page.getByRole('button', { name: '举报问题' }).click()
-  await page.getByRole('radio', { name: '其他' }).check()
+  await page.getByText('其他', { exact: true }).click()
+  await expect(page.getByRole('radio', { name: '其他' })).toBeChecked()
   const report = page.getByRole('button', { name: '提交举报' })
   await expect(report).toBeDisabled()
   await page.getByLabel('问题说明').fill('样例说明')
+  await page.screenshot({ path: info.outputPath('report.png'), animations: 'disabled' })
   await report.click()
   await expect(page.getByText('已举报，待处理')).toBeVisible()
   const back = page.getByRole('button', { name: '返回搜索' })

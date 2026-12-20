@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useConfirm } from '@/components/useConfirm'
 import { watch, provide, ref, onScopeDispose } from 'vue'
 import { useRoute, onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
 import { draftKey, createDrafts } from '@/modules/admin/config/useDrafts'
@@ -40,9 +41,15 @@ function unload(event: BeforeUnloadEvent) {
 window.addEventListener('beforeunload', unload)
 onScopeDispose(() => window.removeEventListener('beforeunload', unload))
 onBeforeRouteUpdate(() => !busy.value)
-onBeforeRouteLeave(
-  () => !busy.value && (!changed.value || confirm('离开管理专区将放弃未保存的修改，继续吗？')),
-)
+const ask = useConfirm()
+async function canLeave() {
+  return (
+    !busy.value &&
+    (!changed.value || (await ask('离开管理专区会丢失未保存的草稿。', '放弃并离开', '返回编辑')))
+  )
+}
+onBeforeRouteLeave(canLeave)
+defineExpose({ canLeave })
 </script>
 <template>
   <div class="admin-row admin-heading">

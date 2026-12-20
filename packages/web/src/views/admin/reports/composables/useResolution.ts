@@ -1,9 +1,11 @@
+import { useConfirm } from '@/components/useConfirm'
 import { ref, shallowRef } from 'vue'
 import { inspectReport, resolveReport, type Report, type Resolution } from '@/api/admin/reports'
 import { useModeration } from '@/modules/admin/useModeration'
 
 export const actions = { hide: '隐藏资源', delete: '删除资源', ignore: '忽略举报' }
 export function useResolution(report: Report, done: (message: string) => void) {
+  const ask = useConfirm()
   const { execute, busy, error, stale } = useModeration()
   const reason = ref('')
   const action = ref<Resolution | ''>('')
@@ -21,10 +23,11 @@ export function useResolution(report: Report, done: (message: string) => void) {
       link.value = result
     })
   }
-  function submit() {
+  async function submit() {
     const choice = action.value
     if (!choice || !reason.value || stale.value) return
-    if (choice === 'delete' && !confirm('确定删除该资源并结案？此操作不可撤销。')) return
+    if (choice === 'delete' && !(await ask('确定删除该资源并结案？此操作不可撤销。', '删除并结案')))
+      return
     // 写入失败也要先收起敏感信息，防止权限或状态变化后继续展示。
     link.value = undefined
     return execute(async (signal) => {

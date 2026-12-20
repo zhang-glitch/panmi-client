@@ -16,7 +16,7 @@ test('输入防抖、空结果与部分结果，翻页失败保留工具并允�
   reply({ items: [] })
   const view = mount(ToolsView)
   await vi.advanceTimersByTimeAsync(200)
-  expect(view.get('.end').text()).toBe('暂无结果')
+  expect(view.get('.end').text()).toBe('还没有工具，欢迎提交第一个')
   reply({
     items: [{ id: 'a', tags: [], name: '图片', url: 'https://example.test' }],
     nextCursor: 'next',

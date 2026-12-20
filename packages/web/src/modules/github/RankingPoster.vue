@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BrandLoading from '@/components/BrandLoading.vue'
 import { computed, ref, watch } from 'vue'
 import { posterGeometry, type Sheet } from './poster/geometry'
 import { renderPoster } from './poster/renderer'
@@ -17,24 +18,32 @@ watch(
       active = false
     })
     state.value = '绘制中…'
-    host.value?.replaceChildren()
+    // 绘制成功后再原子替换，等待期间保留上次的画布并禁用链接。
     try {
       const canvas = await renderPoster(data)
       if (!active) return
       host.value!.replaceChildren(canvas)
       state.value = ''
     } catch {
-      if (active) state.value = '海报素材加载失败，请重试或切换到列表'
+      if (active) {
+        host.value?.replaceChildren()
+        state.value = '海报素材加载失败，请重试或切换到列表'
+      }
     }
   },
   { immediate: true },
 )
 </script>
 <template>
-  <article class="poster" :style="{ aspectRatio: '1080/' + geo.height }">
+  <article
+    class="poster"
+    :aria-busy="state === '绘制中…'"
+    :style="{ aspectRatio: '1080/' + geo.height }"
+  >
     <div ref="host" aria-hidden="true"></div>
     <p v-if="state" role="status">
-      {{ state }}
+      <BrandLoading v-if="state === '绘制中…'">{{ state }}</BrandLoading>
+      <template v-else>{{ state }}</template>
       <button v-if="state !== '绘制中…'" class="link" @click="attempt++">重试</button>
     </p>
     <a
@@ -71,7 +80,14 @@ watch(
   width: 100%;
   display: block;
 }
+.poster[aria-busy='true'] :deep(canvas) {
+  opacity: 0.45;
+}
 p {
+  position: absolute;
+  inset: 10% 5% auto;
+  border-radius: 16px;
+  background: var(--surface);
   text-align: center;
   padding: 20px;
 }
@@ -86,7 +102,7 @@ a:focus-visible {
   background: #3dbbb018;
   outline: 2px solid var(--teal);
 }
-span {
+a > span {
   position: absolute;
   inset: 0;
   opacity: 0;

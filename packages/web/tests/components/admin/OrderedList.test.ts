@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { choose } from '../../fields'
 import { test, expect, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import OrderedList from '@/modules/admin/OrderedList.vue'
@@ -17,7 +18,7 @@ test('方向键、选序号、触摸拖动产生相同顺序，拖出列表或�
   await a.trigger('keydown.end')
   await a.trigger('pointermove')
   await b.trigger('keydown.up')
-  await view.get('select').setValue('1')
+  await choose(view, 1)
   Object.defineProperty(a.element, 'setPointerCapture', { value: vi.fn() })
   Object.defineProperty(document, 'elementFromPoint', {
     configurable: true,

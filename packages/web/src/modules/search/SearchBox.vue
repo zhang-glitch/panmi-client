@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppInput from '@/components/AppInput.vue'
 import { ref, watch } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { useSuggestions } from './useSuggestions'
@@ -7,7 +8,8 @@ const props = defineProps<{ keyword: string }>()
 const emit = defineEmits<{ search: [string] }>()
 const inputText = ref(props.keyword)
 const { composing, focus, items, selectedIndex, key } = useSuggestions(inputText)
-const input = ref<HTMLInputElement>()
+defineExpose({ keywordDraft: () => inputText.value.trim(), focus: () => input.value?.focus() })
+const input = ref<InstanceType<typeof AppInput>>()
 const list = ref<HTMLElement>()
 // 焦点保持在输入框，浏览器不会自动滚动到 aria-activedescendant。
 watch(
@@ -38,10 +40,11 @@ function submit(value = items.value[selectedIndex.value] || inputText.value) {
   <form class="query" role="search" @submit.prevent="submit()">
     <div class="bar">
       <AppIcon name="search" :size="24" />
-      <input
+      <AppInput
+        embedded
         v-model="inputText"
         ref="input"
-        role="combobox"
+        container-role="combobox"
         aria-label="搜索资料"
         :aria-expanded="!!items.length"
         aria-autocomplete="list"
