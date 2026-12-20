@@ -92,23 +92,54 @@ nav button[aria-current] {
   position: relative;
 }
 #panel {
+  position: fixed;
+  z-index: 11;
+  top: 74px;
+  right: max(5%, (100% - 1344px) / 2);
+  max-height: calc(100dvh - 148px);
+  overflow: auto;
+  overscroll-behavior: contain;
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  box-shadow: 0 20px 54px #08214622;
+  box-shadow: 0 14px 40px #08214622;
+  font-size: 14px;
+}
+#panel.message-panel {
+  width: min(400px, 92%);
+  max-height: min(480px, 100dvh - 148px);
+  scrollbar-width: thin;
+}
+.theme-toggle {
+  anchor-name: --theme-toggle;
+}
+#panel.theme-panel {
+  width: 156px;
+  padding: 6px;
+  border-radius: 14px;
+  position-anchor: --theme-toggle;
+  right: clamp(12px, anchor(center) - 78px, 100% - 168px);
 }
 #panel > button {
-  border-radius: calc(var(--radius) * 0.6);
+  border-radius: 9px;
   width: 100%;
-  padding: 12px;
-  gap: 12px;
+  padding: 9px 10px;
+  gap: 9px;
   justify-content: flex-start;
 }
 #panel > button:hover {
   background: var(--weak);
 }
-#panel > button svg:nth-child(2) {
+#panel > button[aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--accent);
+}
+#panel > button svg {
+  width: 17px;
+  height: 17px;
+}
+#panel > button svg + svg {
   margin-left: auto;
 }
 :root .topbar nav {
@@ -138,25 +169,11 @@ nav button[aria-current] {
 :root .landing .footer {
   color: var(--secondary);
 }
-#panel {
-  position: fixed;
-  z-index: 11;
-  min-width: 166px;
-  padding: 8px;
-  font-size: 14px;
-  max-height: 75vh;
-  overflow: auto;
-}
-.inbox {
-  width: min(320px, 80vw);
-  padding: 12px;
-}
-.inbox div {
-  border-top: 1px solid var(--line);
-  margin-top: 14px;
-  padding-top: 12px;
-}
 @media (max-width: 980px) {
+  #panel {
+    top: 64px;
+    right: 4%;
+  }
   #bottom {
     display: flex !important;
     position: fixed;
@@ -232,18 +249,6 @@ nav button[aria-current] {
 :root .landing .footer {
   color: var(--secondary);
 }
-#panel {
-  overflow: auto;
-  max-height: calc(100dvh - 148px);
-}
-#panel .inbox {
-  padding: 8px 12px;
-}
-.inbox .subhead {
-  padding: 4px 0 14px;
-  border: 0;
-  margin: 0;
-}
 :root .footer {
   padding: 14px 16px 24px;
   isolation: isolate;
@@ -310,21 +315,10 @@ nav button[aria-current] {
 [data-theme='dark'] .foot-orbit {
   color: #7bded4;
 }
-#panel {
-  right: 5%;
-  top: 74px;
-}
 .outside {
   position: fixed;
   inset: 0;
   z-index: 10;
-}
-.inbox {
-  padding: 12px;
-}
-.inbox details {
-  padding-block: 10px;
-  overflow-wrap: anywhere;
 }
 .foot-links {
   gap: 16px;

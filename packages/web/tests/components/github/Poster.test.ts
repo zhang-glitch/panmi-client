@@ -109,7 +109,9 @@ test('复制失败可手选，导出失败可重试，禁用不完整数据', as
   expect(view.get('textarea').element.selectionEnd).toBe(view.get('textarea').element.value.length)
   await view.get('.quiet').trigger('click')
   await flushPromises()
-  expect(view.text()).toContain('已复制')
+  expect(view.text()).not.toContain('已复制')
+  expect(view.get('.quiet').attributes('aria-label')).toContain('已复制')
+  expect(view.find('textarea').exists()).toBe(false)
   const blob = vi
     .spyOn(HTMLCanvasElement.prototype, 'toBlob')
     .mockImplementationOnce((cb) => cb(null))

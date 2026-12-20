@@ -3,6 +3,8 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
 import SearchBox from '@/modules/search/SearchBox.vue'
+import HomeNoticeBar from './HomeNoticeBar.vue'
+import { useHomeNotice } from './useHomeNotice'
 import { useHotKeywords } from './useHotKeywords'
 import { useSiteStore } from '@/stores/site'
 import { read, write } from '@/utils/storage'
@@ -11,8 +13,10 @@ import { sky } from './orbit'
 const site = useSiteStore()
 const router = useRouter()
 const first = ref(!read('panmi-visited'))
+const visibleLimit = 12
 const expanded = ref(false)
 const words = useHotKeywords()
+const { notice, close, ready } = useHomeNotice()
 function dismiss() {
   first.value = false
   write('panmi-visited', '1')
@@ -25,7 +29,8 @@ function navigate(keyword: string) {
 </script>
 <template>
   <div style="display: contents" v-html="sky" />
-  <div id="firstTip" v-if="first && site.config?.site.firstVisitTip">
+  <HomeNoticeBar v-if="notice" :key="notice.id" :notice="notice" @dismiss="close" />
+  <div id="firstTip" v-else-if="ready && first && site.config?.site.firstVisitTip">
     <AppIcon name="info" :size="15" />
     <span>{{ site.config.site.firstVisitTip }}</span>
     <button class="plain" aria-label="关闭提示" @click="dismiss">
@@ -40,29 +45,31 @@ function navigate(keyword: string) {
     </div>
     <SearchBox keyword="" @search="navigate" />
     <section class="hot" v-if="words.length">
-      <h2>
-        <AppIcon name="hot" />
-        热词榜
+      <div class="hot-heading">
+        <h2>
+          <AppIcon name="hot" />
+          热词榜
+        </h2>
         <button
+          v-if="words.length > visibleLimit"
           class="more-words"
-          v-if="words.length > 8"
-          aria-controls="hot-keywords"
+          aria-controls="extra-hot-keywords"
           :aria-expanded="expanded"
           @click="expanded = !expanded"
         >
           {{ expanded ? '收起热词' : '全部热词' }}
           <AppIcon name="down" :size="14" />
         </button>
-      </h2>
-      <div id="hot-keywords" class="words">
-        <button
-          v-for="(word, i) in expanded ? words : words.slice(0, 8)"
-          :key="word"
-          @click="navigate(word)"
-        >
-          <em>{{ String(i + 1).padStart(2, '0') }}</em>
+      </div>
+      <div class="words">
+        <button v-for="word in words.slice(0, visibleLimit)" :key="word" @click="navigate(word)">
           {{ word }}
-          <AppIcon name="jump" :size="15" />
+        </button>
+      </div>
+      <!-- 新增标签独立换行，避免展开时重新居中已有标签。 -->
+      <div v-if="words.length > visibleLimit" v-show="expanded" id="extra-hot-keywords" class="words">
+        <button v-for="word in words.slice(visibleLimit)" :key="word" @click="navigate(word)">
+          {{ word }}
         </button>
       </div>
     </section>

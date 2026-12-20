@@ -1,6 +1,7 @@
 import { computed, reactive } from 'vue'
 import { publish, updateNotice, type AdminNotice } from '@/api/admin/site'
 import { useModeration } from '@/modules/admin/useModeration'
+import { write } from '@/utils/storage'
 import { useSessionStore } from '@/stores/session'
 export function useNoticeEditor(entry: AdminNotice | undefined, done: (text: string) => void) {
   const session = useSessionStore()
@@ -26,6 +27,7 @@ export function useNoticeEditor(entry: AdminNotice | undefined, done: (text: str
       else await publish(draft, idempotency(draft), signal)
       if (signal.aborted) return
       session.inboxRevision++
+      if (entry?.published || draft.published) write('panmi-notices-updated', String(Date.now()))
       done(label.value + '成功')
     })
   }

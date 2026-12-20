@@ -8,6 +8,8 @@ export interface Note {
   type?: 'tool' | 'redeem' | 'notice' | 'report'
   targetId?: string
   read?: boolean
+  createdAt?: string
+  publishedAt?: string
 }
 interface MessagePage extends Page<Note> {
   snapshot?: string
@@ -24,3 +26,9 @@ export const markRead = (id: string) =>
   request('/messages/' + encodeURIComponent(id) + '/read', { method: 'PUT' })
 export const markAllRead = (snapshot: string) =>
   request('/messages/read-all', { method: 'PUT', body: { snapshot } })
+
+export type HomeNotice = Pick<Note, 'id' | 'title' | 'body'> & { publishedAt: string }
+export const getLatestNotice = (signal: AbortSignal) =>
+  request<{ notice: HomeNotice | null }>('/notices/latest', { signal })
+export const dismissNotice = (id: string) =>
+  request('/notices/' + encodeURIComponent(id) + '/dismiss', { method: 'PUT' })

@@ -39,7 +39,11 @@ export function useInbox(personal: boolean, refresh: () => void) {
     try {
       const p = await getInbox(personal, cursor.value, signal)
       // 续页不扩大首屏已读快照，避免将期间新到的消息标为已读。
-      if (!cursor.value) snapshot.value = p.snapshot || ''
+      if (!cursor.value) {
+        snapshot.value = p.snapshot || ''
+        // 拉取首屏时服务端会同步新公告，再对齐铃铛和面板的未读数。
+        if (personal && !signal.aborted) refresh()
+      }
       notes.value.push(...p.items)
       cursor.value = p.nextCursor || ''
     } catch (e) {

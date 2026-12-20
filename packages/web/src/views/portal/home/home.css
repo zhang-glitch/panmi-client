@@ -20,8 +20,10 @@
   position: relative;
   isolation: isolate;
   background:
-    radial-gradient(85% 57% at 92% -20%, #dbf6ff, transparent),
-    linear-gradient(173deg, #f5f9ff 5%, #fff 64%, #f6fbff 99%);
+    radial-gradient(ellipse 48% 58% at 54% 41%, #effbff 5%, #d6effcaa 61%, transparent 100%),
+    radial-gradient(ellipse 55% 78% at 13% 100%, #95e6e4, transparent 88%),
+    radial-gradient(ellipse 66% 65% at 99% 20%, #a6c3fa, transparent 84%),
+    linear-gradient(135deg, #bad9f9, #f2f7ff 54%, #aecff8);
   background-attachment: fixed;
   overflow-x: clip;
 }
@@ -43,7 +45,6 @@
   top: 92px;
 }
 .orbits {
-  opacity: 0.23;
   position: absolute;
   inset: 0;
   width: 100%;
@@ -54,15 +55,15 @@
 .space {
   position: relative;
   text-align: center;
-  width: min(656px, 88%);
+  width: min(720px, 86%);
   /* 起点只跟视口高度变化，热词增减时让列表自然向下延伸。 */
-  margin: clamp(72px, 50svh - 21.5rem, 180px) auto 40px;
+  margin: clamp(76px, 50svh - 22rem, 180px) auto 54px;
 }
 .space h1 {
   position: relative;
   display: inline-block;
   font:
-    800 clamp(60px, 7vw, 90px)/1.1 'Segoe UI',
+    800 clamp(80px, 8vw, 126px)/1.1 'Segoe UI',
     sans-serif;
   letter-spacing: -0.045em;
   color: #204477;
@@ -89,85 +90,86 @@
 .orbit-title p {
   font-size: 18px;
   color: var(--secondary);
-  letter-spacing: 0.12em;
-  margin: 12px auto 30px;
+  letter-spacing: 0.22em;
+  margin: 16px auto 40px;
 }
 
 .space .bar {
-  height: 60px;
-  border-radius: 19px;
-  padding: 6px 7px 6px 18px;
-  box-shadow: 0 6px 24px #1e54910d;
+  height: 78px;
+  border-radius: 48px;
+  padding: 9px 9px 9px 28px;
+  border-color: #ffffff85;
+  box-shadow: 0 20px 66px #24569c29;
+}
+[data-theme='dark'] .space .bar {
+  background: #132745;
+  border-color: #7bd9f099;
+  box-shadow: 0 0 70px #2580ce59;
+}
+.landing .space .bar:has(input:focus) {
+  border-color: var(--accent);
 }
 .space .go {
-  aspect-ratio: auto;
-  padding: 0 30px;
-  border-radius: 14px;
+  border-radius: 40px;
+  padding: 0 38px;
 }
 .space .hot {
-  max-width: 620px;
-  margin: 32px auto 0;
+  --tag-gap: 10px;
+  max-width: 490px;
+  margin: 35px auto 0;
 }
-.hot h2 {
+.hot-heading {
+  position: relative;
+  margin-bottom: 14px;
+}
+.hot-heading h2 {
   display: flex;
+  justify-content: center;
   align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  min-height: 38px;
-  margin-bottom: 6px;
+  gap: 8px;
+  font:
+    500 14px 'Microsoft YaHei',
+    sans-serif;
+  color: var(--secondary);
 }
-.hot h2 svg {
+.hot-heading h2 svg {
   color: var(--accent);
 }
 .more-words {
-  margin-left: auto;
-  color: var(--muted);
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
   min-height: 38px;
+  color: var(--muted);
   font-size: 13px;
-  font-weight: 400;
 }
 .more-words[aria-expanded='true'] svg {
   transform: rotate(180deg);
 }
 .space .words {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 22px;
-  align-items: start;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--tag-gap);
 }
-.words button {
-  padding: 8px 4px;
-  min-height: 42px;
-  text-align: left;
+.space .words + .words {
+  margin-top: var(--tag-gap);
+}
+.space .words button {
+  max-width: 100%;
+  min-height: 38px;
+  padding: 5px 19px;
+  background: color-mix(in srgb, var(--surface) 59%, transparent);
+  border: 1px solid #ffffff60;
+  border-radius: 40px;
+  font-size: 14px;
   white-space: normal;
   overflow-wrap: anywhere;
-  justify-content: flex-start;
-  align-items: baseline;
-  gap: 0;
-  font-size: 15px;
-  border-radius: 7px;
 }
-.words button:hover {
-  background: var(--weak);
-}
-.words em {
-  flex: none;
-  width: 24px;
-  color: var(--muted);
-  font:
-    500 12px/1.25 'Segoe UI',
-    sans-serif;
-}
-.words button:nth-child(-n + 3) em {
+.space .words button:is(:hover, :focus-visible) {
+  background: var(--surface);
   color: var(--accent);
-  font-weight: 750;
-}
-.words button svg {
-  visibility: hidden;
-  margin-left: auto;
-}
-.words button:is(:focus-visible, :hover) svg {
-  visibility: visible;
 }
 #firstTip span,
 .orbit-title p {
@@ -183,8 +185,15 @@
     font-size: 12px;
     gap: 5px;
   }
+  .space {
+    width: 88%;
+  }
+  .space h1 {
+    font-size: clamp(60px, 20vw, 76px);
+  }
   .space .orbit-title p {
     font-size: 15px;
+    margin: 12px auto 32px;
   }
   .space .bar {
     height: 57px;
@@ -194,12 +203,15 @@
     padding: 0 20px;
     font-size: 15px;
   }
-  .words button {
-    font-size: 14px;
-    padding-inline: 2px;
+  .space .hot {
+    --tag-gap: 8px;
+    max-width: 350px;
+    margin-top: 30px;
   }
-  .words button svg {
-    display: none;
+  .space .words button {
+    font-size: 13px;
+    padding-inline: 14px;
+    min-height: 39px;
   }
 }
 @media (max-width: 370px) {

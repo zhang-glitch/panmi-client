@@ -1,27 +1,74 @@
 <script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import AppIcon from '@/components/AppIcon.vue'
+import AppSwitch from '@/components/AppSwitch.vue'
+import type { Note } from '@/api/messages'
+import { formatDateTime } from '@/utils/format'
 import BrandLoading from '@/components/BrandLoading.vue'
 import { useSessionStore } from '@/stores/session'
 import { useInbox } from './useInbox'
-const props = defineProps<{ publicOnly?: boolean }>()
+const props = defineProps<{ publicOnly?: boolean; unread?: number }>()
 const emit = defineEmits<{ refresh: []; navigate: [] }>()
 // 页头切换身份时卸载面板，关于弹窗始终只读公开公告。
 const personal = !props.publicOnly && !!useSessionStore().user
 const { notes, snapshot, cursor, busy, error, reports, load, mark, expand } = useInbox(personal, () =>
   emit('refresh'),
 )
+const categories = { notice: '系统公告', redeem: '积分兑换', tool: '工具投稿', report: '举报反馈' }
+const onlyUnread = ref(false)
+// 由面板统一控制展开项，兼容不支持 details 同名分组的浏览器。
+const opened = ref<string>()
+watch(onlyUnread, () => (opened.value = undefined))
+const visible = computed(() =>
+  onlyUnread.value ? notes.value.filter((note) => !note.read || opened.value === note.id) : notes.value,
+)
+function toggle(event: Event, note: Note) {
+  // 在未读列表中展开时会自动标记已读，等用户收起后再移出列表。
+  const row = event.currentTarget as HTMLDetailsElement
+  if (row.open) {
+    opened.value = note.id
+    expand(note)
+  } else if (opened.value === note.id) {
+    opened.value = undefined
+    if (onlyUnread.value && note.read && row.contains(document.activeElement)) {
+      row.closest<HTMLElement>('#panel')?.focus({ preventScroll: true })
+    }
+  }
+}
 </script>
 <template>
   <section class="inbox">
-    <div class="subhead">
-      <h3>{{ personal ? '消息' : '公告' }}</h3>
-      <button v-if="personal && snapshot && notes.length" class="link" @click="mark()">全部已读</button>
+    <div class="inbox-heading">
+      <h3>{{ personal ? '消息通知' : '公告' }}</h3>
+      <span class="count" v-if="personal && unread" :aria-label="unread + ' 条未读'">
+        {{ unread > 99 ? '99+' : unread }}
+      </span>
+      <template v-if="personal && notes.length">
+        <!-- 文字点击直接同步模型，避免浏览器二次切换 ElSwitch 的隐藏输入。 -->
+        <label @click.self.prevent="onlyUnread = !onlyUnread">
+          仅看未读
+          <AppSwitch v-model="onlyUnread" size="small" aria-label="仅看未读" />
+        </label>
+        <button v-if="snapshot" class="link" :disabled="unread === 0" @click="mark()">全部已读</button>
+      </template>
     </div>
     <details
-      v-for="note in notes"
+      v-for="note in visible"
       :key="note.id"
-      @toggle="($event.target as HTMLDetailsElement).open && expand(note)"
+      :open="opened === note.id"
+      @toggle="toggle($event, note)"
     >
-      <summary>{{ personal && !note.read ? '● ' : '' }}{{ note.title }}</summary>
+      <summary>
+        <span v-if="personal || note.createdAt || note.publishedAt" class="note-meta">
+          <span v-if="personal && !note.read" class="unread-dot" aria-label="未读"></span>
+          <span v-if="personal">{{ categories[note.type || 'notice'] }}</span>
+          <time v-if="note.createdAt || note.publishedAt" :datetime="note.createdAt || note.publishedAt">
+            {{ formatDateTime(note.createdAt || note.publishedAt!) }}
+          </time>
+        </span>
+        <span class="note-title">{{ note.title }}</span>
+        <AppIcon name="down" :size="15" />
+      </summary>
       <p>{{ note.body }}</p>
       <RouterLink
         v-if="note.type === 'tool'"
@@ -49,22 +96,200 @@ const { notes, snapshot, cursor, busy, error, reports, load, mark, expand } = us
       </RouterLink>
     </details>
     <p v-if="error" role="alert">{{ error }}</p>
-    <p v-if="busy"><BrandLoading /></p>
-    <button v-else-if="cursor || (error && !notes.length)" @click="load">
-      {{ error ? '重试' : '加载更多' }}
+    <div v-if="busy" class="waiting"><BrandLoading /></div>
+    <button
+      v-else-if="(cursor && (!onlyUnread || unread !== 0)) || (error && !notes.length)"
+      class="more"
+      @click="load"
+    >
+      {{ error ? '重试' : onlyUnread && !visible.length ? '继续查找更早的未读消息' : '加载更多' }}
     </button>
-    <p v-else-if="!notes.length">{{ personal ? '暂无消息' : '暂无公告' }}</p>
+    <div v-else-if="!visible.length && !error" class="empty">
+      <span><AppIcon :name="onlyUnread ? 'check' : 'bell'" :size="23" /></span>
+      <strong>{{ onlyUnread ? '暂无未读消息' : personal ? '暂无消息' : '暂无公告' }}</strong>
+      <small v-if="onlyUnread">已读消息可在全部消息中查看</small>
+      <small v-else-if="personal">系统公告和操作结果会显示在这里</small>
+    </div>
   </section>
 </template>
 <style scoped>
 .inbox {
-  max-width: 100%;
+  --gutter: 18px;
   text-align: left;
   overflow-wrap: anywhere;
+  color: var(--ink);
+  font-size: 14px;
+}
+.inbox-heading,
+label,
+.note-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.inbox-heading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+  padding: 12px var(--gutter);
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+h3 {
+  font-size: 16px;
+}
+.count,
+.unread-dot {
+  background: #df4054;
+  border-radius: 18px;
+}
+.count {
+  color: white;
+  padding: 0 5px;
+  min-width: 18px;
+  font:
+    600 11px/18px 'Segoe UI',
+    sans-serif;
+  text-align: center;
+}
+label,
+.inbox-heading button {
+  font-size: 12px;
+  min-height: 32px;
+}
+label {
+  margin-left: auto;
+  color: var(--secondary);
+  cursor: pointer;
+}
+.inbox-heading button {
+  margin-left: 6px;
+}
+.inbox-heading button:disabled {
+  color: var(--muted);
+}
+details {
+  margin: 0 var(--gutter);
+  scroll-margin-top: 60px;
+}
+details + details {
+  border-top: 1px solid var(--line);
+}
+summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 4px 12px;
+  list-style: none;
+  padding: 14px 0;
+  cursor: pointer;
+  color: var(--muted);
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+.note-meta {
+  font-size: 12px;
+  line-height: 18px;
+}
+.note-meta span + time::before {
+  content: '·';
+  margin-right: 8px;
+}
+.unread-dot {
+  width: 7px;
+  height: 7px;
+}
+.note-title {
+  grid-column: 1;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.5;
+  font-weight: 600;
+}
+details[open] .note-title {
+  text-wrap: balance;
+}
+details:not([open]) .note-title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+summary svg {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+summary:hover .note-title,
+details[open] svg {
+  color: var(--accent);
+}
+details[open] svg {
+  transform: rotate(180deg);
+}
+details[open] summary {
+  padding-bottom: 6px;
+}
+details[open] {
+  padding-bottom: 16px;
 }
 details p {
   white-space: pre-wrap;
-  margin: 8px 0;
+  text-wrap: pretty;
+  margin: 0;
   color: var(--secondary);
+  line-height: 1.75;
+}
+details a {
+  display: inline-block;
+  margin-top: 8px;
+}
+.empty,
+.waiting {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 30px 12px 34px;
+  text-align: center;
+}
+.empty span {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  background: var(--tint);
+  color: var(--accent);
+  border-radius: 50%;
+  margin-bottom: 8px;
+}
+.more {
+  width: 100%;
+  padding: 12px;
+  color: var(--accent);
+}
+[role='alert'] {
+  color: var(--error);
+  padding: 12px var(--gutter);
+}
+dialog .inbox {
+  --gutter: 0px;
+}
+dialog .inbox-heading {
+  position: static;
+}
+@media (max-width: 400px) {
+  .inbox {
+    --gutter: 12px;
+  }
+  .inbox-heading,
+  label {
+    gap: 5px;
+  }
+  .inbox-heading button {
+    margin-left: 2px;
+  }
+  h3 {
+    font-size: 15px;
+  }
 }
 </style>

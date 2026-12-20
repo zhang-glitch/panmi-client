@@ -2,7 +2,7 @@
 import AppIcon from '@/components/AppIcon.vue'
 import AppTextarea from '@/components/AppTextarea.vue'
 import BrandLoading from '@/components/BrandLoading.vue'
-import { ref, computed } from 'vue'
+import { ref, computed, onUnmounted } from 'vue'
 import { renderPoster } from '@/modules/github/poster/renderer'
 import { download } from '@/modules/github/poster/export'
 import type { Sheet } from '@/modules/github/poster/geometry'
@@ -10,7 +10,10 @@ import { posterLabels, rankingText, publicLink } from '@/modules/github/ranking'
 const props = defineProps<{ data: Sheet }>()
 const saving = ref(false)
 const manual = ref('')
-const message = ref('')
+const error = ref('')
+const copied = ref(false)
+let resetCopy: ReturnType<typeof setTimeout>
+onUnmounted(() => clearTimeout(resetCopy))
 const trend = computed(() => props.data.mode === 'trend')
 const web = computed(() => publicLink(props.data.links?.web, trend.value ? 'trend' : 'search'))
 const api = computed(() => !trend.value && publicLink(props.data.links?.api, 'api'))
@@ -18,22 +21,25 @@ const api = computed(() => !trend.value && publicLink(props.data.links?.api, 'ap
 async function save() {
   const snapshot = props.data
   saving.value = true
-  message.value = ''
+  error.value = ''
   try {
     await download(snapshot, await renderPoster(snapshot))
   } catch {
-    message.value = '生成失败，请重试或复制文案'
+    error.value = '生成失败，请重试或复制文案'
   } finally {
     saving.value = false
   }
 }
 async function copy() {
   const text = rankingText(props.data)
-  manual.value = message.value = ''
+  manual.value = error.value = ''
   try {
     await navigator.clipboard.writeText(text)
-    message.value = '已复制'
+    copied.value = true
+    clearTimeout(resetCopy)
+    resetCopy = setTimeout(() => (copied.value = false), 1500)
   } catch {
+    copied.value = false
     manual.value = text
   }
 }
@@ -60,12 +66,17 @@ const labels = computed(() => posterLabels(props.data))
         保存 PNG
       </template>
     </button>
-    <button class="quiet" :disabled="data.partial || !data.items.length" @click="copy">
-      <AppIcon name="copy" :size="16" />
+    <button
+      class="quiet"
+      :aria-label="copied ? '复制文案，已复制' : '复制文案'"
+      :disabled="data.partial || !data.items.length"
+      @click="copy"
+    >
+      <AppIcon :name="copied ? 'check' : 'copy'" :size="16" />
       复制文案
     </button>
   </div>
-  <p role="status" v-if="message">{{ message }}</p>
+  <p role="alert" v-if="error">{{ error }}</p>
   <AppTextarea
     v-if="manual"
     aria-label="手动复制文案"

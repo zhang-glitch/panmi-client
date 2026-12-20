@@ -236,6 +236,8 @@ export const test = base.extend<{ calls: string[] }>({
             })),
           })
         }
+        case 'GET /notices/latest':
+          return reply({ notice: null })
         case 'GET /notices':
           return reply({ items: [notice] })
         case 'GET /resources/unlocked':

@@ -41,6 +41,8 @@ async function openPortal() {
         return Response.json(user)
       case '/api/messages/unread-count':
         return Response.json({ count: 1 })
+      case '/api/notices/latest':
+        return Response.json({ notice: null })
       case '/api/notices':
         return Response.json({ items: [{ id: 'a', title: '公开公告', body: '公开正文' }] })
       case '/api/tools/mine':

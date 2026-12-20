@@ -14,6 +14,14 @@ test('导航断点、主题持久化和系统主题响应', async ({ page, viewp
     ['system', '跟随系统'],
   ]) {
     await page.getByRole('button', { name: /主题切换/ }).click()
+    const panel = await page.locator('#panel').boundingBox()
+    const icons = await page
+      .locator('#panel button svg:first-child')
+      .evaluateAll((list) => list.map((icon) => icon.getBoundingClientRect().x))
+    expect(new Set(icons).size).toBe(1)
+    expect(panel!.width).toBeLessThanOrEqual(170)
+    expect(panel!.x).toBeGreaterThanOrEqual(0)
+    expect(panel!.x + panel!.width).toBeLessThanOrEqual(width)
     await page.getByRole('button', { name: label, exact: true }).click()
     await page.reload()
     await expect(page.locator('.hot')).toBeVisible()
@@ -51,22 +59,37 @@ test('补充断点在三档主题下保留导航、搜索和无横向溢出', as
   expect(calls).toContain('GET /search')
 })
 
+test('少量热词直接居中展示，点击标签可发起搜索', async ({ page, calls }) => {
+  const items = Array.from({ length: 12 }, (_, i) => '热词' + (i + 1))
+  await page.route('**/api/search/hot-keywords*', (route) => route.fulfill({ json: { items } }))
+  await page.goto('/')
+  const words = page.locator('.words button')
+  await expect(words).toHaveText(items)
+  await expect(page.locator('.more-words')).toHaveCount(0)
+  await expect(page.locator('.space .words')).toHaveCSS('justify-content', 'center')
+  await words.last().click()
+  await expect(page.getByRole('combobox', { name: '搜索资料' })).toHaveValue('热词12')
+  await expect.poll(() => calls.includes('GET /search')).toBe(true)
+})
+
 test('首页热词只向下展开，标题、搜索框、按钮和已有热词不移动', async ({ page, calls }) => {
   await page.route('**/api/search/hot-keywords*', (r) =>
     r.fulfill({
       json: {
-        items: Array.from({ length: 12 }, (_, i) => '示例热词' + (i + 1)),
+        items: Array.from({ length: 20 }, (_, i) =>
+          i === 19 ? '长热词'.repeat(16) : '示例热词' + (i + 1),
+        ),
       },
     }),
   )
   await page.goto('/')
   const more = page.locator('.more-words')
-  const words = page.locator('.words button')
-  await expect(words).toHaveCount(8)
+  const words = page.locator('.words button:visible')
+  await expect(words).toHaveCount(12)
   await page.evaluate(() => document.fonts.ready)
   const positions = () =>
     page
-      .locator('.orbit-title, .space .bar, .more-words, .words button:nth-child(-n+8), .orbits')
+      .locator('.orbit-title, .space .bar, .more-words, .words:not(#extra-hot-keywords) button, .orbits')
       .evaluateAll((elements) =>
         elements.map((el) => {
           const { x, y, width, height } = el.getBoundingClientRect()
@@ -76,10 +99,51 @@ test('首页热词只向下展开，标题、搜索框、按钮和已有热词�
   const initial = await positions()
   await more.click()
   await expect(more).toHaveAttribute('aria-expanded', 'true')
-  await expect(words).toHaveCount(12)
+  await expect(words).toHaveCount(20)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   expect(await positions()).toEqual(initial)
   await more.click()
-  await expect(words).toHaveCount(8)
+  await expect(words).toHaveCount(12)
   expect(await positions()).toEqual(initial)
   expect(calls).toContain('GET /config/public')
+})
+
+test('首页公告可关闭、跨刷新记忆，另一标签页发布新公告后自动展示且不移动搜索框', async ({
+  page,
+  calls,
+}) => {
+  let notice = {
+    id: 'b',
+    publishedAt: '2026-12-20T09:00:00.000Z',
+    title: '第一条',
+    body: '完整公告正文',
+  }
+  await page.route('**/api/notices/latest', (r) => r.fulfill({ json: { notice } }))
+  await page.goto('/')
+  const bar = page.getByRole('complementary', { name: '最新公告' })
+  await expect(bar).toContainText('第一条')
+  const search = page.locator('.space .bar')
+  const before = await search.boundingBox()
+  await page.getByRole('button', { name: '关闭公告', exact: true }).click()
+  await expect(bar).toHaveCount(0)
+  expect(await search.boundingBox()).toEqual(before)
+  await page.reload()
+  await expect(page.locator('#firstTip')).toBeVisible()
+  await expect(bar).toHaveCount(0)
+  notice = { ...notice, id: 'a', title: '新的公告'.repeat(18), publishedAt: '2026-12-20T09:10:00.000Z' }
+  await page.evaluate(() =>
+    window.dispatchEvent(new StorageEvent('storage', { key: 'panmi-notices-updated' })),
+  )
+  await expect(bar).toContainText(notice.title)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await bar.locator('.preview').click()
+  await expect(page.getByRole('dialog')).toContainText('完整公告正文')
+  await page.getByRole('button', { name: '知道了' }).click()
+  await expect(bar).toHaveCount(0)
+  await page.getByRole('navigation').getByText('工具库').click()
+  await expect(page.getByRole('heading', { name: '工具库' })).toBeVisible()
+  notice = { ...notice, id: 'c', title: '回到首页的新公告', publishedAt: '2026-12-20T09:15:00.000Z' }
+  await page.getByRole('navigation').getByText('搜索', { exact: true }).click()
+  await expect(bar).toContainText(notice.title)
+  expect(calls.filter((c) => c.startsWith('PUT'))).toEqual([])
 })

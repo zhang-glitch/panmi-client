@@ -60,7 +60,7 @@ watch([() => route.fullPath, () => session.user?.id], () => (panel.value = ''))
           <i v-if="unread" />
         </button>
         <button
-          class="plain"
+          class="plain theme-toggle"
           :aria-label="'主题切换，当前' + modes[theme.mode]"
           :aria-expanded="panel === '主题'"
           @click="open('主题', $event)"
@@ -74,10 +74,15 @@ watch([() => route.fullPath, () => session.user?.id], () => (panel.value = ''))
   </header>
   <template v-if="panel">
     <div class="outside" @click="dismiss"></div>
-    <div id="panel" @keydown.esc="dismiss" tabindex="-1" v-focus>
+    <div
+      id="panel"
+      :class="panel === '主题' ? 'theme-panel' : 'message-panel'"
+      @keydown.esc="dismiss"
+      tabindex="-1"
+      v-focus
+    >
       <template v-if="panel === '主题'">
         <button
-          class="suggest-item"
           v-for="(name, key) in modes"
           :key="key"
           :aria-pressed="key === theme.mode"
@@ -93,7 +98,7 @@ watch([() => route.fullPath, () => session.user?.id], () => (panel.value = ''))
           <AppIcon v-if="key === theme.mode" name="check" />
         </button>
       </template>
-      <InboxPanel v-else @navigate="panel = ''" @refresh="refresh" />
+      <InboxPanel v-else :unread="unread" @navigate="panel = ''" @refresh="refresh" />
     </div>
   </template>
 </template>
