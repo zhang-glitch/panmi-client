@@ -22,6 +22,7 @@
   background:
     radial-gradient(85% 57% at 92% -20%, #dbf6ff, transparent),
     linear-gradient(173deg, #f5f9ff 5%, #fff 64%, #f6fbff 99%);
+  background-attachment: fixed;
   overflow-x: clip;
 }
 :root[data-theme='dark'] .landing {
@@ -29,17 +30,13 @@
     radial-gradient(ellipse 45% 48% at 50% 38%, #20477bbb, transparent),
     radial-gradient(ellipse 74% 40% at 20% 107%, #1d7e96, transparent),
     radial-gradient(ellipse 48% 60% at 96% 70%, #172b62, transparent), #060f21;
+  background-attachment: fixed;
 }
 :root .landing #main {
   position: static;
   display: flex;
   align-items: center;
-  justify-content: center;
   flex-direction: column;
-}
-:root .landing {
-  position: relative;
-  isolation: isolate;
 }
 :root #firstTip {
   position: absolute;
@@ -50,7 +47,7 @@
   position: absolute;
   inset: 0;
   width: 100%;
-  height: 100%;
+  height: 100svh;
   z-index: -1;
   pointer-events: none;
 }
@@ -58,7 +55,8 @@
   position: relative;
   text-align: center;
   width: min(656px, 88%);
-  margin: 72px auto 40px;
+  /* 起点只跟视口高度变化，热词增减时让列表自然向下延伸。 */
+  margin: clamp(72px, 50svh - 21.5rem, 180px) auto 40px;
 }
 .space h1 {
   position: relative;

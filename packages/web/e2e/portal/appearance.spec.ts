@@ -50,3 +50,36 @@ test('补充断点在三档主题下保留导航、搜索和无横向溢出', as
   }
   expect(calls).toContain('GET /search')
 })
+
+test('首页热词只向下展开，标题、搜索框、按钮和已有热词不移动', async ({ page, calls }) => {
+  await page.route('**/api/search/hot-keywords*', (r) =>
+    r.fulfill({
+      json: {
+        items: Array.from({ length: 12 }, (_, i) => '示例热词' + (i + 1)),
+      },
+    }),
+  )
+  await page.goto('/')
+  const more = page.locator('.more-words')
+  const words = page.locator('.words button')
+  await expect(words).toHaveCount(8)
+  await page.evaluate(() => document.fonts.ready)
+  const positions = () =>
+    page
+      .locator('.orbit-title, .space .bar, .more-words, .words button:nth-child(-n+8), .orbits')
+      .evaluateAll((elements) =>
+        elements.map((el) => {
+          const { x, y, width, height } = el.getBoundingClientRect()
+          return [x, y, width, height]
+        }),
+      )
+  const initial = await positions()
+  await more.click()
+  await expect(more).toHaveAttribute('aria-expanded', 'true')
+  await expect(words).toHaveCount(12)
+  expect(await positions()).toEqual(initial)
+  await more.click()
+  await expect(words).toHaveCount(8)
+  expect(await positions()).toEqual(initial)
+  expect(calls).toContain('GET /config/public')
+})

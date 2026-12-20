@@ -46,14 +46,15 @@ function navigate(keyword: string) {
         <button
           class="more-words"
           v-if="words.length > 8"
+          aria-controls="hot-keywords"
           :aria-expanded="expanded"
           @click="expanded = !expanded"
         >
-          {{ expanded ? '收起' : '全部热词' }}
+          {{ expanded ? '收起热词' : '全部热词' }}
           <AppIcon name="down" :size="14" />
         </button>
       </h2>
-      <div class="words">
+      <div id="hot-keywords" class="words">
         <button
           v-for="(word, i) in expanded ? words : words.slice(0, 8)"
           :key="word"
