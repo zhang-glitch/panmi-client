@@ -132,22 +132,69 @@
   padding-top: 18px;
 }
 .resource-actions {
-  margin: 24px auto 12px;
-  display: grid;
-  gap: 12px;
-  width: min(100%, 590px);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
 }
-.resource-actions a,
-.resource-actions button {
-  height: 50px;
+.resource-actions > :is(a, button) {
+  min-height: 44px;
   justify-content: center;
-  border-radius: 16px;
-  font-size: 16px;
+  padding-inline: 18px;
+  border-radius: 12px;
+  min-width: 0;
+  font-size: 14px;
   font-weight: 600;
 }
-.resource-actions .primary:hover {
-  color: white;
-  background: #245989;
+.gate .resource-actions {
+  justify-content: center;
+  margin-top: 18px;
+}
+.gate .resource-actions p {
+  flex-basis: 100%;
+}
+.shared-link {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px 20px;
+}
+.shared-link .url,
+.shared-link > [role='status']:not(.visually-hidden) {
+  flex: 0 0 100%;
+  min-width: 0;
+  user-select: all;
+}
+.shared-link .resource-actions {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.shared-link .issue {
+  margin-left: auto;
+}
+.access-code {
+  max-width: 9ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: Consolas, monospace;
+  font-weight: 600;
+}
+.manual-code {
+  user-select: all;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.report-dialog .stack > :is(label, p) {
+  margin: 0;
+}
+.report-dialog .stack > [role='alert'] {
+  color: var(--error);
+  font-size: 14px;
+}
+.report-dialog .el-textarea__inner {
+  min-height: 106px;
+  padding-bottom: 26px;
 }
 .gate {
   text-align: center;
@@ -177,11 +224,12 @@
   font-size: 14px;
   width: max-content;
 }
-.issue button {
+.issue > button {
+  border-radius: 8px;
   min-height: 40px;
   color: inherit;
 }
-.issue button:hover {
+.issue > button:hover {
   color: var(--accent);
 }
 @media (max-width: 720px) {
@@ -230,22 +278,43 @@
     font-size: 14px;
     overflow-wrap: anywhere;
   }
-  .resource-actions {
-    margin: 18px 0 6px;
-    gap: 10px;
-  }
-  .resource-actions a,
-  .resource-actions button {
-    height: 47px;
-    border-radius: 14px;
-    font-size: 15px;
-  }
   .issue {
     margin-bottom: -6px;
+  }
+}
+@media (max-width: 560px) {
+  .shared-link {
+    gap: 8px;
+  }
+  .shared-link .resource-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    flex-basis: 100%;
+    margin-top: 8px;
+  }
+  .shared-link .resource-actions > :is(a, button) {
+    padding-inline: 6px;
+    gap: 5px;
+  }
+  .shared-link .resource-actions > :first-child:is(:only-child, :nth-last-child(3)) {
+    grid-column: 1/-1;
+  }
+  .shared-link .resource-actions:has(:nth-child(3)),
+  .shared-link .resource-actions:not(:has(a)):has(.access-code) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
+  }
+  .access-code {
+    min-width: 0;
   }
 }
 @media (max-width: 370px) {
   .resource-meta {
     gap: 7px;
+  }
+  .shared-link .resource-actions > button {
+    font-size: 13px;
+    gap: 4px;
+    padding-inline: 3px;
   }
 }

@@ -29,13 +29,13 @@ function finishTag(e: KeyboardEvent) {
 }
 </script>
 <template>
-  <label ref="nameLabel" class="required">
-    工具名称
+  <label ref="nameLabel">
+    <span class="field-label">工具名称</span>
     <AppInput required maxlength="48" v-model.trim="draft.name" />
   </label>
   <p class="field-error" role="alert" v-if="errors?.name">{{ errors?.name }}</p>
-  <label class="required">
-    工具网址
+  <label>
+    <span class="field-label">工具网址</span>
     <AppInput
       type="url"
       ref="urlInput"
@@ -46,8 +46,8 @@ function finishTag(e: KeyboardEvent) {
     />
   </label>
   <p class="field-error" role="alert" v-if="urlError || errors?.url">{{ urlError || errors?.url }}</p>
-  <label class="required">
-    分类
+  <label>
+    <span class="field-label">分类</span>
     <AppSelect
       v-model="draft.category"
       aria-label="分类"
@@ -58,8 +58,11 @@ function finishTag(e: KeyboardEvent) {
     />
   </label>
   <p class="field-error" role="alert" v-if="errors?.category">{{ errors?.category }}</p>
-  <label class="required">
-    简介
+  <label>
+    <span class="field-label">
+      简介
+      <small id="description-count">{{ draft.description.length }} / 160</small>
+    </span>
     <AppTextarea
       required
       maxlength="160"
@@ -69,7 +72,6 @@ function finishTag(e: KeyboardEvent) {
       "
       v-model.trim="draft.description"
     />
-    <small id="description-count">{{ draft.description.length }} / 160</small>
   </label>
   <p class="field-error" role="alert" v-if="errors?.description">{{ errors?.description }}</p>
   <label>
@@ -95,7 +97,7 @@ function finishTag(e: KeyboardEvent) {
   </div>
 </template>
 <style scoped>
-.required:before {
+.field-label:before {
   content: '*';
   margin-right: 4px;
   color: var(--error);
@@ -109,8 +111,9 @@ label:has(+ .field-error) :deep(:is(.el-input__wrapper, .el-textarea__inner, .el
   box-shadow: inset 0 0 0 1px var(--error);
 }
 #description-count {
-  display: block;
-  text-align: right;
+  float: right;
+  font-weight: 400;
+  color: var(--muted);
 }
 
 .suggestions {

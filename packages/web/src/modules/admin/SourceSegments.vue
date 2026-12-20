@@ -72,7 +72,7 @@ const model = defineModel<T>({ required: true })
     font-size: 13px;
     padding: 0 6px;
   }
-  .source-segments:has(button:nth-child(4)) button {
+  .source-segments:has(button:nth-child(4) span) button {
     flex-basis: 40%;
   }
 }

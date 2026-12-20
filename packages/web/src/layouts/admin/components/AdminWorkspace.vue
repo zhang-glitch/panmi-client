@@ -100,14 +100,19 @@ defineExpose({ canLeave })
       <AppIcon name="down" :size="14" />
     </button>
   </div>
-  <RouterLink v-if="route.path === '/admin/review'" class="admin-back" to="/admin/tools">
-    <AppIcon name="back" :size="16" />
-    返回工具库配置
-  </RouterLink>
-  <RouterLink v-if="route.path === '/admin/reports'" class="admin-back" to="/admin/stats">
-    <AppIcon name="back" :size="16" />
-    返回数据统计
-  </RouterLink>
+  <header
+    v-if="route.path === '/admin/review' || route.path === '/admin/reports'"
+    class="admin-row moderation-heading"
+  >
+    <h2>{{ route.path === '/admin/review' ? '工具审核' : '举报处理' }}</h2>
+    <RouterLink
+      class="admin-back"
+      :to="route.path === '/admin/review' ? '/admin/tools' : '/admin/stats'"
+    >
+      <AppIcon name="back" :size="16" />
+      {{ route.path === '/admin/review' ? '返回工具库配置' : '返回数据统计' }}
+    </RouterLink>
+  </header>
   <section
     :class="{
       'admin-sheet': ['/admin/users', '/admin/review', '/admin/reports', '/admin/codes'].includes(

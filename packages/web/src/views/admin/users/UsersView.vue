@@ -92,7 +92,7 @@ function clear() {
           v-if="canChangeRole(row) || row.role === 'user'"
           trigger="click"
           placement="bottom-end"
-          popper-class="member-menu"
+          popper-class="admin-more-menu"
           :teleported="false"
           :persistent="true"
         >
@@ -109,7 +109,7 @@ function clear() {
               </ElDropdownItem>
               <ElDropdownItem
                 v-if="row.role === 'user'"
-                :class="{ 'ban-action': row.status === 'active' }"
+                :class="{ destructive: row.status === 'active' }"
                 @click="open(row, row.status === 'active' ? '封禁' : '解封')"
               >
                 {{ row.status === 'active' ? '封禁' : '解封' }}
@@ -241,7 +241,7 @@ function clear() {
   display: flex;
   gap: 6px;
   max-width: 100%;
-  min-height: 26px;
+  min-height: 32px;
   color: var(--muted);
   font-size: 12px;
   justify-content: flex-start;
@@ -308,27 +308,6 @@ function clear() {
 .member-actions .more-actions[aria-expanded='true'] {
   background: var(--tint);
   color: var(--accent);
-}
-.member-actions :deep(.member-menu) {
-  --el-bg-color-overlay: var(--surface);
-  --el-border-color-light: var(--line);
-  --el-border-color-lighter: var(--line);
-  --el-text-color-regular: var(--ink);
-  --el-color-primary-light-9: var(--tint);
-  --el-color-primary: var(--accent);
-  border-radius: 12px;
-}
-.member-actions :deep(.el-dropdown-menu) {
-  border-radius: 12px;
-  padding: 5px;
-}
-.member-actions :deep(.el-dropdown-menu__item) {
-  min-height: 40px;
-  border-radius: 8px;
-  min-width: 116px;
-}
-.member-actions :deep(.ban-action) {
-  color: var(--error);
 }
 @media (max-width: 820px) {
   .members-head {

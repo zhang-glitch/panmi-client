@@ -6,7 +6,7 @@ defineProps<{ busy?: boolean; disabled?: boolean }>()
   <button :disabled="disabled || busy" :aria-busy="busy" class="action-button">
     <slot v-if="!busy" />
     <span v-else class="pending"><slot /></span>
-    <BrandLoading v-if="busy" compact icon-only />
+    <BrandLoading v-if="busy" aria-hidden="true" compact icon-only />
   </button>
 </template>
 <style scoped>
@@ -18,7 +18,7 @@ defineProps<{ busy?: boolean; disabled?: boolean }>()
   align-items: center;
   justify-content: center;
   gap: inherit;
-  visibility: hidden;
+  opacity: 0;
 }
 .action-button .brand-loading {
   position: absolute;

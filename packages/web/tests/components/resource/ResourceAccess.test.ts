@@ -54,7 +54,7 @@ test('举报失败保留键，换原因后更新键，忙碌和成功时禁止�
   const view = mount(ReportDialog, { props: { status: 'none', resourceId: 'a' } })
   await view.get('button').trigger('click')
   expect(view.get('dialog').element.open).toBe(true)
-  await view.get('button[type=button]').trigger('click')
+  await view.get('dialog button[type=button]').trigger('click')
   expect(view.get('dialog').element.open).toBe(false)
   await view.get('button').trigger('click')
   const form = view.get('form')

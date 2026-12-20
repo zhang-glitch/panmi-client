@@ -314,24 +314,7 @@ body:has(.admin-dialog[open]) {
   align-items: center;
   gap: 6px;
   color: var(--accent);
-  margin: 0 0 18px;
-}
-.admin-filters {
-  margin: 14px 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-}
-.admin-sheet .admin-filters .chip {
-  padding-inline: 10px;
-}
-.admin-entry .record-info {
-  flex: 1 1 330px;
-  min-width: 0;
-}
-.record-info p {
-  margin: 4px 0;
+  min-height: 40px;
 }
 .admin-shell .record-status {
   font-size: 12px;
@@ -359,7 +342,7 @@ body:has(.admin-dialog[open]) {
   background: #143f42;
   color: #8ce6cf;
 }
-.admin-shell .admin-sheet button.danger {
+.admin-shell .admin-sheet button.danger:enabled {
   color: var(--error);
 }
 .admin-shell .record-actions {
@@ -376,10 +359,7 @@ body:has(.admin-dialog[open]) {
   .admin-shell .record-actions {
     gap: 10px 14px;
   }
-  .admin-sheet .admin-filters .chip {
-    font-size: 13px;
-    padding-inline: 8px;
-  }
+
   .admin-shell .record-actions .quiet {
     padding-inline: 12px;
     min-height: 36px;
@@ -555,5 +535,163 @@ body:has(.admin-dialog[open]) {
 @media (max-width: 720px), (pointer: coarse) {
   .admin-sheet button:not(.el-button, .el-picker-panel button, .el-select button) {
     min-height: 40px;
+  }
+}
+
+/* 审核与举报共用信息和操作层级。 */
+.moderation-heading {
+  margin-bottom: 14px;
+}
+.admin-sheet .moderation-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 24px;
+  padding: 20px 0;
+}
+.admin-sheet .moderation-row:last-child {
+  padding-bottom: 0;
+}
+.record-info {
+  min-width: 0;
+  line-height: 1.58;
+}
+.record-title,
+.record-meta,
+.record-meta span,
+.moderation-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.record-title {
+  gap: 6px 10px;
+}
+.record-title h3 {
+  font-size: 17px;
+  line-height: 1.5;
+}
+.record-description {
+  margin: 6px 0 0;
+  color: var(--secondary);
+}
+.record-meta {
+  font-size: 13px;
+  color: var(--muted);
+  gap: 3px 16px;
+  margin-top: 7px;
+}
+.record-meta span {
+  gap: 5px;
+}
+.record-note {
+  background: var(--bg);
+  padding: 8px 12px;
+  border-radius: 8px;
+  margin-top: 8px;
+  white-space: pre-line;
+  font-size: 13px;
+}
+.record-status.denied {
+  background: color-mix(in srgb, var(--error) 9%, var(--surface));
+  color: var(--error);
+}
+.moderation-actions {
+  gap: 8px;
+}
+.moderation-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.admin-sheet .moderation-actions button {
+  min-height: 40px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.admin-sheet .moderation-actions .edit-action {
+  color: var(--secondary);
+  padding-inline: 10px;
+}
+.admin-sheet .moderation-actions .more-actions {
+  width: 40px;
+  color: var(--muted);
+}
+.admin-sheet .moderation-actions :is(.edit-action, .more-actions):hover,
+.admin-sheet .moderation-actions .more-actions[aria-expanded='true'] {
+  background: var(--weak);
+  color: var(--accent);
+}
+.admin-more-menu {
+  --el-bg-color-overlay: var(--surface);
+  --el-border-color-light: var(--line);
+  --el-border-color-lighter: var(--line);
+  --el-text-color-regular: var(--ink);
+  --el-color-primary-light-9: var(--tint);
+  --el-color-primary: var(--accent);
+  border-radius: 12px;
+}
+.admin-more-menu .el-dropdown-menu {
+  border-radius: 12px;
+  padding: 5px;
+}
+.admin-more-menu .el-dropdown-menu__item {
+  min-height: 40px;
+  min-width: 116px;
+  border-radius: 8px;
+  gap: 6px;
+}
+.admin-more-menu .destructive {
+  color: var(--error);
+}
+.admin-dialog .dialog-actions button.primary.destructive {
+  background: #b63642;
+  color: white;
+}
+.admin-dialog .dialog-actions button.primary.destructive:enabled:hover {
+  background: #982b35;
+}
+.admin-dialog .context-note {
+  background: var(--bg);
+  color: var(--secondary);
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.65;
+}
+@media (max-width: 820px) {
+  .admin-sheet .moderation-row {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 16px;
+    gap: 10px;
+  }
+  .moderation-actions {
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  .moderation-actions .edit-action {
+    margin-right: auto;
+  }
+  .record-title h3 {
+    font-size: 16px;
+  }
+  .record-meta {
+    gap: 4px 10px;
+  }
+  .moderation-heading {
+    margin: 0 0 8px;
+  }
+}
+@media (max-width: 460px) {
+  .admin-sheet .moderation-actions .edit-action {
+    font-size: 13px;
+    padding: 0 4px;
+  }
+  .admin-sheet .moderation-actions .primary {
+    padding: 0 11px;
+  }
+  .admin-sheet .moderation-actions .more-actions {
+    width: 34px;
   }
 }

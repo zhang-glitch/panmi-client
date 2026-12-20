@@ -31,7 +31,7 @@ async function checkLink() {
     :dirty="!!reason || !!action"
     @close="emit('close')"
   >
-    <ReportSummary :report />
+    <ReportSummary class="context-note" :report />
     <form @submit.prevent="submit">
       <fieldset :disabled="busy || stale">
         <div v-if="!stale">
@@ -45,8 +45,11 @@ async function checkLink() {
             查看链接
           </ActionButton>
           <template v-else-if="link.available">
-            <p class="inspection">{{ link.url }}</p>
-            <p v-if="link.extractionCode">提取码 {{ link.extractionCode }}</p>
+            <p class="inspection" tabindex="0">{{ link.url }}</p>
+            <p v-if="link.extractionCode">
+              提取码
+              <b style="user-select: all">{{ link.extractionCode }}</b>
+            </p>
             <button type="button" @click="link = undefined">收起链接</button>
           </template>
           <p v-else>资源链接已不可用</p>
@@ -72,7 +75,12 @@ async function checkLink() {
         <p v-if="error" role="alert">{{ error }}</p>
         <div class="dialog-actions">
           <button type="button" class="quiet" @click="cancelDialog">取消</button>
-          <ActionButton :busy="busy && !inspecting" class="primary" :disabled="!action || !reason">
+          <ActionButton
+            :busy="busy && !inspecting"
+            class="primary"
+            :class="{ destructive: action === 'delete' }"
+            :disabled="!action || !reason"
+          >
             {{ action ? '确认' + actions[action] : '确认处理' }}
           </ActionButton>
         </div>

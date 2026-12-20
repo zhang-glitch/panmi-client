@@ -9,7 +9,7 @@ defineEmits<{ refresh: [] }>()
 const { copy, copied, manual } = useCopy()
 </script>
 <template>
-  <div class="access">
+  <div class="access shared-link">
     <p class="url">{{ link.url }}</p>
     <div class="resource-actions">
       <a
@@ -20,6 +20,7 @@ const { copy, copied, manual } = useCopy()
         rel="noreferrer"
       >
         打开网盘
+        <AppIcon name="jump" :size="16" />
       </a>
       <button class="quiet" @click="copy(link.url, 'url')">
         <AppIcon :name="copied === 'url' ? 'check' : 'copy'" :size="16" />
@@ -27,12 +28,14 @@ const { copy, copied, manual } = useCopy()
       </button>
       <button class="quiet" v-if="link.extractionCode" @click="copy(link.extractionCode, 'code')">
         <AppIcon :name="copied === 'code' ? 'check' : 'copy'" :size="16" />
-        复制提取码 {{ link.extractionCode }}
+        复制提取码
+        <span class="access-code">{{ link.extractionCode }}</span>
       </button>
     </div>
     <p role="status" :class="{ 'visually-hidden': !manual }">
       {{ manual ? '请选中文字手动复制' : copied ? '已复制' : '' }}
     </p>
+    <span class="manual-code" v-if="manual && manual === link.extractionCode">{{ manual }}</span>
     <ReportDialog @refresh="$emit('refresh')" :resource-id="resourceId" :status="status" />
   </div>
 </template>

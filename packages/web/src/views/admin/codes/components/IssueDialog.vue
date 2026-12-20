@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useCopy } from '@/components/useCopy'
 import ActionButton from '@/components/ActionButton.vue'
 import AppInput from '@/components/AppInput.vue'
 import AppDatePicker from '@/components/AppDatePicker.vue'
@@ -16,6 +17,8 @@ const type = ref<'single' | 'limited'>('single'),
   maxUses = ref(1),
   perUser = ref(1)
 const receipt = ref('')
+const complete = ref(false)
+const { copied, copy, manual } = useCopy()
 const { busy, error, run, idempotency } = useAction()
 const dirty = computed(
   () => !receipt.value && !!(code.value || date.value || points.value !== 1 || type.value === 'limited'),
@@ -45,6 +48,7 @@ function submit() {
   run(async () => {
     const result = await createCode(input, idempotency(input))
     // 服务端重放只返回掩码。明码仅在本次弹窗中展示，不写入列表或浏览器存储。
+    complete.value = !!result.code
     receipt.value = result.code || '已创建，完整码无法再次查看'
     emit('issued')
   })
@@ -53,8 +57,14 @@ function submit() {
 <template>
   <FormDialog v-slot="{ close: cancelDialog }" title="创建兑换码" :busy :dirty @close="emit('close')">
     <template v-if="receipt">
-      <p>完整码仅此一次，请立即保存</p>
-      <output>{{ receipt }}</output>
+      <p v-if="complete">完整码仅此一次，请立即保存</p>
+      <div class="receipt">
+        <output>{{ receipt }}</output>
+        <button v-if="complete" class="quiet" @click="copy(receipt)">
+          {{ copied ? '已复制' : '复制兑换码' }}
+        </button>
+      </div>
+      <p v-if="manual" role="status">请选中兑换码手动复制</p>
     </template>
     <form v-else @submit.prevent="submit">
       <fieldset :disabled="busy">
@@ -108,3 +118,22 @@ function submit() {
     </form>
   </FormDialog>
 </template>
+<style scoped>
+.receipt {
+  background: var(--bg);
+  padding: 16px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.receipt output {
+  font:
+    600 16px/1.5 Consolas,
+    monospace;
+  user-select: all;
+  min-width: 0;
+}
+</style>

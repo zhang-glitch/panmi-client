@@ -57,9 +57,36 @@
   margin-top: 16px;
 }
 .account-tabs {
-  margin: 32px 0 24px;
+  margin: 24px 0 0;
   padding-bottom: 16px;
   border-bottom: var(--edge);
+}
+.account-content {
+  padding-top: 20px;
+  min-height: 260px;
+  display: flow-root;
+}
+.account-content > :first-child {
+  margin-top: 0;
+}
+.account-content .record-footer:empty {
+  display: none;
+}
+.account-content :is(.grid, .account-row) + .record-footer:not(:empty) {
+  margin-top: 16px;
+}
+.account-content .record-footer:has(.empty-state, .brand-loading) {
+  display: grid;
+  place-items: center;
+  min-height: 216px;
+  padding: 12px;
+}
+.account :is(.reward, .balance-card, .record-footer) .link {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }
 .account-tabs .chip {
   padding: 0 13px;
@@ -77,7 +104,7 @@
   border: var(--edge);
   border-radius: 28px;
   padding: 0 18px;
-  margin-bottom: 24px;
+  margin-bottom: 16px;
   box-shadow: var(--soft);
 }
 .unlocked-search:focus-within {
@@ -98,6 +125,11 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.account-row > button {
+  min-height: 40px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
 .account-row > span {
   white-space: nowrap;
 }
@@ -107,6 +139,30 @@
   margin-top: 5px;
 }
 .account-row .credit {
+  color: var(--accent);
+}
+.account-content .account-row,
+.account-settings {
+  padding-inline: 22px;
+  background: var(--surface);
+}
+.account-content .account-row:first-of-type {
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.account-content .account-row:last-of-type {
+  border-bottom: 0;
+  border-bottom-left-radius: var(--radius);
+  border-bottom-right-radius: var(--radius);
+}
+.account-settings {
+  border-radius: var(--radius);
+}
+.account-settings > button:last-of-type {
+  color: var(--error);
+  border: 0;
+}
+.account-settings > :is(button, a):hover,
+.account-settings summary:hover {
   color: var(--accent);
 }
 .account-settings > :not(dialog) {
@@ -127,7 +183,7 @@
 .account-settings details[open] summary::after {
   content: '−';
 }
-.account-settings p {
+.account-settings details p {
   padding-bottom: 16px;
   color: var(--muted);
 }
@@ -139,7 +195,7 @@
   color: var(--muted);
 }
 .record-footer .link {
-  margin-left: 8px;
+  margin-inline: 4px;
 }
 
 @media (max-width: 720px) {
@@ -172,7 +228,7 @@
   .account-tabs {
     padding: 5px;
     gap: 3px;
-    margin: 20px 0 24px;
+    margin: 18px 0 0;
     background: var(--surface);
     border: var(--edge);
     border-radius: 18px;
@@ -180,9 +236,16 @@
   .account-tabs .chip {
     font-size: 13px;
     padding: 0 8px;
-    flex: auto;
+    flex: 1 1 auto;
     min-height: 42px;
     border-radius: 12px;
+  }
+  .account-content {
+    padding-top: 16px;
+  }
+  .account-content .account-row,
+  .account-settings {
+    padding-inline: 14px;
   }
   .account-row {
     gap: 10px;

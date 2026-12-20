@@ -9,11 +9,11 @@ export function useSubmissions() {
   const records = useRecords(getSubmissions)
   const { rows, reset } = records
   const editing = ref<Submission>()
-  const deleting = ref(false)
+  const deleting = ref('')
   const failure = ref('')
   async function remove(entry: Submission) {
     if (!(await ask('确认删除这条投稿？', '删除投稿'))) return
-    deleting.value = true
+    deleting.value = entry.id
     failure.value = ''
     try {
       await deleteSubmission(entry)
@@ -21,7 +21,7 @@ export function useSubmissions() {
     } catch (e) {
       failure.value = errorMessage(e)
     } finally {
-      deleting.value = false
+      deleting.value = ''
     }
   }
   // 重审可能改变列表次序和候选内容，重新取首屏以同步服务端状态。

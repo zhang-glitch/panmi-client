@@ -10,7 +10,7 @@
   border-radius: 50%;
   flex-shrink: 0;
 }
-.plain:hover {
+.plain:enabled:hover {
   background: var(--weak);
 }
 .primary,
@@ -30,8 +30,8 @@
   border-radius: 30px;
   margin-left: 12px;
 }
-.primary:hover,
-.login:hover {
+.primary:where(:not(:disabled)):hover,
+.login:enabled:hover {
   background: #235889;
   color: white;
   box-shadow: 0 4px 16px #1b497730;
@@ -41,11 +41,23 @@
   background: var(--tint);
   color: var(--accent);
 }
-.quiet:hover,
-.detail:hover {
-  background: var(--button);
-  color: white;
+.quiet:where(:not(:disabled)):hover,
+.detail:where(:not(:disabled)):hover {
+  background: color-mix(in srgb, var(--tint) 87%, var(--accent));
+  color: var(--ink);
 }
+button:is(.primary, .quiet, .detail):disabled:not([aria-busy='true']) {
+  color: var(--muted);
+  background: var(--weak);
+  box-shadow: none;
+  opacity: 1;
+  cursor: not-allowed;
+}
+button.action-button[aria-busy='true'] {
+  opacity: 1;
+  cursor: progress;
+}
+
 dialog {
   color: var(--ink);
   background: var(--surface);

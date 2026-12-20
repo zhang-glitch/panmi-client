@@ -125,7 +125,7 @@ dialog form .buttonrow {
 }
 dialog form .buttonrow > button:not(.primary, .quiet) {
   padding-inline: 16px;
-  min-height: 40px;
+  min-height: 42px;
   color: var(--secondary);
   background: var(--weak);
   border-radius: 12px;
@@ -133,7 +133,7 @@ dialog form .buttonrow > button:not(.primary, .quiet) {
 dialog form .buttonrow .primary {
   border-radius: 12px;
 }
-dialog form .buttonrow > button:not(.primary):hover {
+dialog form .buttonrow > button:not(.primary):enabled:hover {
   background: var(--tint);
   color: var(--accent);
 }

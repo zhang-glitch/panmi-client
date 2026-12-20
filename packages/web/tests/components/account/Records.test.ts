@@ -58,6 +58,12 @@ test('取消收藏失败原位保留，确认成功才移除', async () => {
   await flushPromises()
   expect(request(2)).toMatchObject({ path: '/api/tools/a%2Fb/favorite', method: 'DELETE' })
   expect(view.find('.content-card').exists()).toBe(false)
+  reply({})
+  await view.get('.undo-favorite button').trigger('click')
+  await flushPromises()
+  expect(request(3)).toMatchObject({ path: '/api/tools/a%2Fb/favorite', method: 'PUT' })
+  expect(view.get('a').text()).toBe('画板')
+  expect(view.find('.undo-favorite').exists()).toBe(false)
 })
 test('投稿编辑优先回填候选，重审带版本号，删除需确认并带引号版本', async () => {
   const { reply, request, fetchMock } = mockHttp()

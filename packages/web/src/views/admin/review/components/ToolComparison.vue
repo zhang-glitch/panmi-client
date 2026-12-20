@@ -18,56 +18,128 @@ const online = computed(() => props.entry.approved && describe(props.entry.appro
 const candidate = computed(() => props.entry.candidate && describe(props.entry.candidate))
 </script>
 <template>
-  <div class="comparison">
-    <section v-if="online">
-      <h3>已发布版本</h3>
+  <div class="comparison" :class="{ dual: online && candidate }">
+    <template v-if="online || candidate">
+      <div class="version-head" aria-hidden="true">
+        <span />
+        <h3 v-if="online">已发布版本</h3>
+        <h3 v-if="candidate">候选版本</h3>
+      </div>
       <dl>
-        <div v-for="(name, key) in labels" :key="key">
+        <div
+          v-for="(name, key) in labels"
+          :key="key"
+          class="field-row"
+          :class="{ changed: online && candidate && online[key] !== candidate[key] }"
+        >
           <dt>{{ name }}</dt>
-          <dd>{{ online[key] }}</dd>
+          <dd v-if="online">
+            <small>已发布版本</small>
+            {{ online[key] }}
+          </dd>
+          <dd v-if="candidate">
+            <small>候选版本</small>
+            {{ candidate[key] }}
+            <b v-if="online && online[key] !== candidate[key]">已改</b>
+          </dd>
         </div>
       </dl>
-    </section>
-    <section v-if="candidate">
-      <h3>候选版本</h3>
-      <dl>
-        <div v-for="(name, key) in labels" :key="key">
-          <dt>
-            {{ name }}
-            <b v-if="online && online[key] !== candidate[key]">· 已改</b>
-          </dt>
-          <dd>{{ candidate[key] }}</dd>
-        </div>
-      </dl>
-    </section>
+    </template>
+    <p v-else>稿件内容不可用</p>
   </div>
 </template>
 <style scoped>
 .comparison {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-section {
+  --columns: 42px minmax(0, 1fr);
   background: var(--bg);
-  border-radius: 14px;
-  padding: 13px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  line-height: 1.55;
   min-width: 0;
-  flex: 1 1 200px;
+  font-size: 14px;
+}
+.dual {
+  --columns: 42px repeat(2, minmax(0, 1fr));
 }
 dl,
 dd {
   margin: 0;
 }
-dt {
-  margin-top: 8px;
-  color: var(--muted);
-  font-size: 12px;
+.version-head,
+.field-row {
+  display: grid;
+  grid-template-columns: var(--columns);
+  gap: 14px;
+  align-items: baseline;
 }
-dd {
+.version-head {
+  padding: 0 0 8px;
+  border-bottom: var(--edge);
+}
+.version-head h3 {
+  font-size: 14px;
+}
+.field-row {
+  padding: 6px 0;
   overflow-wrap: anywhere;
 }
-b {
+.field-row:first-child {
+  margin-top: 4px;
+}
+dt,
+small {
+  color: var(--muted);
+  font-size: 13px;
+}
+dd {
+  color: var(--ink);
+  user-select: text;
+}
+.changed dd:last-child {
   color: var(--accent);
+}
+b {
+  font-weight: 500;
+  margin-left: 7px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+small {
+  position: absolute;
+  clip-path: inset(50%);
+  height: 1px;
+  width: 1px;
+}
+@media (max-width: 680px) {
+  .comparison {
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+  .dual .version-head {
+    display: none;
+  }
+  .dual .field-row {
+    display: block;
+    margin: 0;
+  }
+  .dual .field-row + .field-row {
+    border-top: var(--edge);
+  }
+  .dual dt {
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .dual small {
+    position: static;
+    clip-path: none;
+    margin-right: 8px;
+    font-size: 12px;
+  }
+  .dual dd {
+    margin-top: 3px;
+  }
+  .field-row {
+    gap: 5px;
+  }
 }
 </style>

@@ -50,7 +50,6 @@ function submitted() {
   <div class="wrap account">
     <h1>个人中心</h1>
     <template v-if="session.user" :key="session.user.id">
-      <small>用户 ID · {{ session.user.id }}</small>
       <PointsCard
         @changed="active.key === 'transactions' && revision++"
         @submit-tool="submitting = true"
@@ -67,11 +66,15 @@ function submitted() {
           {{ tab.name }}
         </button>
       </div>
-      <UnlockedPanel v-if="active.key === 'unlocked'" @keyword="unlockedKeyword = $event" />
-      <component v-else :is="active.panel" :key="revision" />
+      <div class="account-content" :data-section="active.key">
+        <UnlockedPanel v-if="active.key === 'unlocked'" @keyword="unlockedKeyword = $event" />
+        <component v-else :is="active.panel" :key="revision" />
+      </div>
       <SubmissionDialog v-if="submitting" @close="submitting = false" @saved="submitted" />
     </template>
     <button v-else class="primary login-account" @click="session.login = true">登录查看个人中心</button>
   </div>
 </template>
-<style src="./account.css"></style>
+<style>
+@import './account.css';
+</style>

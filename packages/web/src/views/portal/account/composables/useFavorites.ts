@@ -1,6 +1,7 @@
+import { ApiError } from '@panmi/shared'
 import { useSessionStore } from '@/stores/session'
-import { ref } from 'vue'
-import { getFavorites, setFavorite } from '@/api/tools'
+import { ref, shallowRef } from 'vue'
+import { getFavorites, setFavorite, type Tool } from '@/api/tools'
 import { errorMessage } from '@/api/http'
 import { useRecords } from '@/modules/records/useRecords'
 export function useFavorites() {
@@ -9,20 +10,53 @@ export function useFavorites() {
   const { rows } = records
   const removing = ref('')
   const failure = ref('')
-  // 服务端确认后再移除，失败时列表顺序和滚动位置均保留。
+  const last = shallowRef<{ tool: Tool; index: number }>()
+  const restoring = ref(false)
+  // 写入成功后再改变卡片，撤销时还原原来的排序位置。
   async function remove(id: string) {
+    if (removing.value || restoring.value) return
+    const index = rows.value.findIndex((row) => row.id === id)
+    if (index < 0) return
+    const tool = rows.value[index]
+    const user = session.user?.id
     removing.value = id
     failure.value = ''
     try {
-      const user = session.user?.id
       await setFavorite(id, false)
-      if (user === session.user?.id) session.removedFavorite = { id }
-      rows.value = rows.value.filter((item) => item.id !== id)
+      if (user !== session.user?.id) return
+      session.favoriteChange = { id, favorite: false }
+      rows.value = rows.value.filter((row) => row.id !== id)
+      last.value = { tool, index }
     } catch (e) {
-      failure.value = errorMessage(e)
+      if (user !== session.user?.id) return
+      if (e instanceof ApiError && e.status === 401) session.requireLogin()
+      else failure.value = errorMessage(e)
     } finally {
       removing.value = ''
     }
   }
-  return { ...records, removing, failure, remove }
+  async function undo() {
+    const record = last.value
+    if (!record || removing.value || restoring.value) return
+    const { tool, index } = record
+    const user = session.user?.id
+    restoring.value = true
+    failure.value = ''
+    try {
+      await setFavorite(tool.id, true)
+      if (user !== session.user?.id) return
+      session.favoriteChange = { id: tool.id, favorite: true }
+      const items = rows.value.filter((row) => row.id !== tool.id)
+      items.splice(index, 0, tool)
+      rows.value = items
+      last.value = undefined
+    } catch (e) {
+      if (user !== session.user?.id) return
+      if (e instanceof ApiError && e.status === 401) session.requireLogin()
+      else failure.value = errorMessage(e)
+    } finally {
+      restoring.value = false
+    }
+  }
+  return { ...records, removing, failure, remove, last, restoring, undo }
 }

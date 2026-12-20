@@ -7,7 +7,7 @@ import { useRouter } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
 import SubmissionDialog from '@/modules/tools/SubmissionDialog.vue'
 import ToolFilterRow from './components/ToolFilterRow.vue'
-import ToolCard from './components/ToolCard.vue'
+import ToolCard from '@/modules/tools/ToolCard.vue'
 import { useToolActions } from './composables/useToolActions'
 import { useToolsCatalog } from './composables/useToolsCatalog'
 const router = useRouter()

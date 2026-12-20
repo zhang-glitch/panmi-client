@@ -8,6 +8,11 @@ import { reviewItem, online, candidate } from '../fixtures/moderation'
 import { useSiteStore } from '@/stores/site'
 import { config } from '../fixtures/portal'
 setupWeb()
+async function menu(view: Awaited<ReturnType<typeof adminPage>>['view'], label: string) {
+  const item = view.findAll('[role=menuitem]').find((x) => x.text() === label)!
+  await item.trigger('click')
+  await flushPromises()
+}
 async function openReview() {
   useSiteStore().config = config
   const page = await adminPage('review', (call) =>
@@ -68,7 +73,8 @@ test('确认候选变更后按版本通过，拒绝和隐藏各自写明原因',
   })
   expect(view.text()).toContain('通过成功')
   for (const label of ['拒绝', '隐藏']) {
-    await click(label)
+    if (label === '隐藏') await menu(view, label)
+    else await click(label)
     await fill('textarea', '  ')
     const count = writes().length
     await submit()
@@ -96,13 +102,13 @@ test('只有已发布版本时恢复展示，删除携带 If-Match，版本冲�
   await view.get('dialog form').trigger('submit')
   await flushPromises()
   expect(writes()[0].body).toEqual({ revision: 7, visible: true })
-  await click('删除')
+  await menu(view, '删除')
   await click('关闭')
-  await click('删除')
+  await menu(view, '删除')
   await view.get('dialog form').trigger('submit')
   await flushPromises()
   expect(writes()[1].headers.get('If-Match')).toBe('"7"')
-  await click('删除')
+  await menu(view, '删除')
   vi.mocked(fetch).mockResolvedValueOnce(
     response({ code: 'VERSION_CONFLICT', message: '工具已变更' }, 409),
   )
@@ -117,7 +123,7 @@ test('只有已发布版本时恢复展示，删除携带 If-Match，版本冲�
 })
 test('编辑已发布内容不混入候选，网址判重定位与可恢复失败均保留输入', async () => {
   const { view, click, submit, writes, fill } = await openReview()
-  await click('编辑')
+  await click('编辑已发布版')
   const name = 'dialog input[maxlength="48"]',
     url = 'dialog input[type=url]'
   expect(view.get<HTMLInputElement>(url).element.value).toBe(online.url)

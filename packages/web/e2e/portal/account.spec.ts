@@ -7,6 +7,8 @@ test('余额不足去签到、兑换并返回，确认解锁后从个人中心�
   await button('登录后查看链接').click()
   await button('去赚积分').click()
   await expect(page.locator('.balance-value')).toHaveText('0')
+  await expect(page.locator('.account')).not.toContainText('用户 ID')
+  await expect(page.locator('.account')).not.toContainText('test-reader')
   await expect(page.getByText('暂无匹配的已解锁资源', { exact: false })).toBeVisible()
   if ([375, 1440].includes(page.viewportSize()!.width)) {
     await page.screenshot({ path: info.outputPath('account.png') })
@@ -70,4 +72,46 @@ test('暗色主题下管理收藏、提交工具、访问设置并退出', async
   await button('退出登录').click()
   await expect(button('登录查看个人中心')).toBeVisible()
   await expect(page.locator('.balance-value')).toHaveCount(0)
+})
+
+test('个人中心切换栏目、加载和空列表时保持相同的上间距', async ({ page, calls }) => {
+  let release!: () => void
+  const pending = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/api/tools/favorites', async (route) => {
+    await pending
+    await route.fulfill({ json: { items: [] } })
+  })
+  await page.goto('/points?tab=favorites')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const checkGap = async (key: string) => {
+    const first = page.locator(`.account-content[data-section="${key}"] > :visible`).first()
+    await expect(first).toBeVisible()
+    const gap = await first.evaluate(
+      (el) =>
+        el.getBoundingClientRect().top -
+        document.querySelector('.account-tabs')!.getBoundingClientRect().bottom,
+    )
+    expect(Math.round(gap)).toBe(page.viewportSize()!.width <= 720 ? 16 : 20)
+  }
+  await button('登录查看个人中心').click()
+  try {
+    await expect(page.locator('.account-content .brand-loading')).toBeVisible()
+    await checkGap('favorites')
+  } finally {
+    release()
+  }
+  await expect(page.getByText('还没有收藏工具', { exact: false })).toBeVisible()
+  await checkGap('favorites')
+  for (const [label, key] of [
+    ['已解锁资源', 'unlocked'],
+    ['积分流水', 'transactions'],
+    ['我提交的工具', 'submissions'],
+    ['设置', 'settings'],
+  ]) {
+    await button(label).click()
+    await checkGap(key)
+  }
+  expect(calls.some((key) => key.startsWith('POST /tools'))).toBe(false)
 })

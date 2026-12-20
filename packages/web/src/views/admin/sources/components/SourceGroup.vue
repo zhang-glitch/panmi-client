@@ -242,6 +242,8 @@ function addChannel() {
   font-weight: 600;
 }
 .bulk button:disabled {
+  opacity: 1;
+  cursor: not-allowed;
   background: var(--weak);
   color: var(--muted);
 }

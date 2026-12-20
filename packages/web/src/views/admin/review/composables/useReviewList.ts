@@ -19,6 +19,12 @@ export function useReviewList() {
     notice.value = ''
     list.refilter()
   }
+  function resetFilters() {
+    visible.value = ''
+    status.value = ''
+    keyword.value = ''
+    search()
+  }
   function filter(key: ToolFilters['status']) {
     status.value = key
     search()
@@ -32,5 +38,17 @@ export function useReviewList() {
     notice.value = message
     list.refilter()
   }
-  return { keyword, status, visible, list, search, selected, notice, choose, reload, filter }
+  return {
+    keyword,
+    status,
+    visible,
+    list,
+    search,
+    selected,
+    notice,
+    choose,
+    reload,
+    filter,
+    resetFilters,
+  }
 }

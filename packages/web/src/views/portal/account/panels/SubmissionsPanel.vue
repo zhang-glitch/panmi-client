@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionButton from '@/components/ActionButton.vue'
 import { useSiteStore } from '@/stores/site'
 import type { Submission } from '@/api/tools'
 import { formatDate } from '@/utils/format'
@@ -26,11 +27,43 @@ const labels = { pending: '待审核', approved: '已通过', rejected: '已拒�
       <small v-if="entry.reason">{{ entry.reason }}</small>
       <small v-if="entry.hiddenReason">{{ entry.hiddenReason }}</small>
     </div>
-    <button class="link" :disabled="deleting" @click="editing = entry">编辑</button>
-    <button :disabled="deleting" @click="remove(entry)">删除</button>
+    <button class="link" :disabled="!!deleting" @click="editing = entry">编辑</button>
+    <ActionButton
+      class="remove-submission"
+      :busy="deleting === entry.id"
+      :disabled="!!deleting"
+      @click="remove(entry)"
+    >
+      删除
+    </ActionButton>
   </article>
   <RecordFooter title="还没有提交工具" :loading :error :cursor :empty="!rows.length" @next="next">
     <RouterLink class="link" to="/tools">去工具库</RouterLink>
   </RecordFooter>
   <SubmissionDialog v-if="editing" :entry="editing" @saved="saved" @close="editing = undefined" />
 </template>
+<style scoped>
+.remove-submission {
+  color: var(--error);
+}
+.submission button {
+  padding-inline: 9px;
+  border-radius: 9px;
+}
+.submission button:hover {
+  background: var(--weak);
+}
+@media (max-width: 560px) {
+  .submission {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 4px;
+  }
+  .submission > div {
+    grid-column: 1/-1;
+  }
+  .submission .link {
+    grid-column: 2;
+  }
+}
+</style>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from '@/components/AppIcon.vue'
 import ActionButton from '@/components/ActionButton.vue'
 import AppTextarea from '@/components/AppTextarea.vue'
 import AppRadioGroup from '@/components/AppRadioGroup.vue'
@@ -13,43 +14,58 @@ const { busy, sent, error, reason, description, submit } = useReport(
   () => modal.value?.close(),
   () => emit('refresh'),
 )
+function openReport() {
+  error.value = ''
+  modal.value?.showModal()
+}
 </script>
 <template>
   <div class="issue">
     <small v-if="sent || status === 'pending'">已举报，待处理</small>
     <small v-else-if="status === 'resolved' || status === 'ignored'">举报已处理</small>
-    <button v-else @click="modal?.showModal()">举报问题</button>
-    <dialog ref="modal" aria-label="举报问题" @cancel="busy && $event.preventDefault()">
-      <form class="stack" @submit.prevent="submit">
-        <h2>举报问题</h2>
-        <AppRadioGroup
-          v-model="reason"
-          :disabled="busy"
-          aria-label="举报原因"
-          :options="{
-            invalid: '链接失效',
-            password: '提取码错误',
-            mismatch: '内容不符',
-            other: '其他',
-          }"
-        />
+    <button v-else type="button" aria-haspopup="dialog" @click="openReport">
+      <AppIcon name="feedback" :size="16" />
+      举报问题
+    </button>
+  </div>
+  <dialog
+    class="report-dialog"
+    ref="modal"
+    aria-label="举报问题"
+    @cancel="busy && $event.preventDefault()"
+  >
+    <form class="stack" @submit.prevent="submit">
+      <h2>举报问题</h2>
+      <AppRadioGroup
+        v-model="reason"
+        :disabled="busy"
+        aria-label="举报原因"
+        :options="{
+          invalid: '链接失效',
+          password: '提取码错误',
+          mismatch: '内容不符',
+          other: '其他',
+        }"
+      />
+      <label v-if="reason === 'other'">
+        问题说明
         <AppTextarea
-          v-if="reason === 'other'"
           required
           maxlength="300"
+          show-word-limit
           aria-label="问题说明"
           v-model.trim="description"
           :disabled="busy"
           placeholder="请描述遇到的问题"
         />
-        <p v-if="error" role="alert">{{ error }}</p>
-        <div class="buttonrow">
-          <button type="button" :disabled="busy" @click="modal?.close()">取消</button>
-          <ActionButton class="primary" :busy="busy" :disabled="reason === 'other' && !description">
-            提交举报
-          </ActionButton>
-        </div>
-      </form>
-    </dialog>
-  </div>
+      </label>
+      <p v-if="error" role="alert">{{ error }}</p>
+      <div class="buttonrow">
+        <button type="button" :disabled="busy" @click="modal?.close()">取消</button>
+        <ActionButton class="primary" :busy="busy" :disabled="reason === 'other' && !description">
+          提交举报
+        </ActionButton>
+      </div>
+    </form>
+  </dialog>
 </template>

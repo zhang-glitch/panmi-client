@@ -2,46 +2,59 @@
 import BrandLoading from '@/components/BrandLoading.vue'
 import SuccessFeedback from '@/components/SuccessFeedback.vue'
 import AppInput from '@/components/AppInput.vue'
+import SourceSegments from '@/modules/admin/SourceSegments.vue'
 import AppSelect from '@/components/AppSelect.vue'
 import { useReviewList } from './composables/useReviewList'
 import ReviewEntry from './components/ReviewEntry.vue'
 import DecisionDialog from './components/DecisionDialog.vue'
 import PageStatus from '@/modules/admin/PageStatus.vue'
-const tabs = { '': '全部', pending: '待审', approved: '已通过', rejected: '已拒绝' }
-const { keyword, status, visible, list, search, selected, notice, choose, reload, filter } =
-  useReviewList()
+import type { ToolFilters } from '@/api/admin/review'
+const tabs = [
+  { value: '', label: '全部' },
+  { value: 'pending', label: '待审' },
+  { value: 'approved', label: '已通过' },
+  { value: 'rejected', label: '已拒绝' },
+] satisfies { value: ToolFilters['status']; label: string }[]
+const {
+  keyword,
+  status,
+  visible,
+  list,
+  search,
+  selected,
+  notice,
+  choose,
+  reload,
+  filter,
+  resetFilters,
+} = useReviewList()
 const { replacing, rows, error, cursor, loading, next } = list
 </script>
 <template>
   <div class="review-toolbar">
-    <h2>工具审核</h2>
-    <form class="review-search" @submit.prevent="search">
-      <AppInput
-        type="search"
-        class="filter"
-        aria-label="工具名称或网址"
-        placeholder="工具名称或网址"
-        v-model.trim="keyword"
-      />
-      <button class="quiet">查询</button>
-    </form>
-    <div class="admin-filters">
-      <button
-        class="chip"
-        v-for="(name, key) in tabs"
-        :key="key"
-        :aria-pressed="status === key"
-        @click="filter(key)"
-      >
-        {{ name }}
-      </button>
-    </div>
+    <SourceSegments
+      :model-value="status"
+      @update:model-value="filter"
+      :options="tabs"
+      aria-label="审核状态"
+    />
     <AppSelect
       aria-label="展示状态"
       v-model="visible"
       @change="search"
       :options="{ '': '全部展示状态', true: '展示中', false: '未展示' }"
     />
+    <form class="review-search" @submit.prevent="search">
+      <AppInput
+        type="search"
+        aria-label="工具名称或网址"
+        placeholder="工具名称或网址"
+        v-model.trim="keyword"
+        clearable
+        @clear="search"
+      />
+      <button class="quiet">查询</button>
+    </form>
   </div>
   <SuccessFeedback v-model="notice" />
   <div class="refresh-region" :aria-busy="replacing">
@@ -54,7 +67,17 @@ const { replacing, rows, error, cursor, loading, next } = list
       @choose="choose(row, $event)"
     />
   </div>
-  <PageStatus v-if="!replacing" :loading :error :cursor :empty="!rows.length" @next="next" />
+  <PageStatus
+    v-if="!replacing"
+    :loading
+    :error
+    :cursor
+    :empty="!rows.length"
+    :empty-title="status || visible || keyword ? '没有符合条件的工具' : '暂无工具投稿'"
+    @next="next"
+  >
+    <button v-if="status || visible || keyword" class="quiet" @click="resetFilters">清空筛选</button>
+  </PageStatus>
   <DecisionDialog
     v-if="selected"
     :entry="selected.entry"
@@ -67,42 +90,67 @@ const { replacing, rows, error, cursor, loading, next } = list
 <style scoped>
 .review-toolbar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
-  grid-template-areas: 'title search' 'tabs visibility';
+  grid-template-columns: minmax(max-content, 1fr) 154px minmax(250px, 370px);
   align-items: center;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 17px;
 }
-h2 {
-  grid-area: title;
+.review-toolbar .source-segments {
+  margin-right: auto;
 }
-.review-search {
-  grid-area: search;
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.review-toolbar :deep(.app-select) {
   width: 100%;
 }
-.review-search .app-input.filter {
-  flex: 1;
+.review-search {
+  display: flex;
+  gap: 8px;
+  align-items: center;
   min-width: 0;
-  width: 0;
 }
-.admin-filters {
-  grid-area: tabs;
-  margin: 0;
+.review-search :deep(.app-input) {
+  min-width: 0;
+  flex: 1;
 }
-.app-select {
-  grid-area: visibility;
-  justify-self: end;
+.review-search button {
+  min-height: 42px;
 }
-@media (max-width: 720px) {
-  .review-search .quiet {
-    padding-inline: 12px;
-  }
+@media (max-width: 900px) {
   .review-toolbar {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: 'title visibility' 'search search' 'tabs tabs';
+    grid-template-columns: minmax(0, 1fr) 152px;
+  }
+  .review-search {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 560px) {
+  .review-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+  .review-toolbar .source-segments {
+    width: 100%;
+  }
+  .review-toolbar :deep(.source-segments button) {
+    padding: 0 4px;
+    flex: 1;
+    font-size: 13px;
+  }
+  .review-toolbar :deep(.app-select) {
+    width: 100%;
+  }
+  .review-search button {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 370px) {
+  .review-search {
+    gap: 6px;
+  }
+  .review-search :deep(.el-input__wrapper) {
+    padding-inline: 9px;
+  }
+  .review-search button {
+    padding-inline: 7px;
   }
 }
 </style>

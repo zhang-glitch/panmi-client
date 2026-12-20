@@ -84,9 +84,19 @@ test('从工具库核对两版，编辑判重定位，并发审核刷新后再�
   const search = page.getByRole('searchbox', { name: '工具名称或网址' })
   const submit = page.getByRole('button', { name: '查询', exact: true })
   // 输入框要容得下完整提示，避免桌面网格按下拉框的宽度压缩搜索栏。
-  expect((await search.boundingBox())!.width).toBeGreaterThanOrEqual(160)
-  expect(Math.abs((await search.boundingBox())!.y - (await submit.boundingBox())!.y)).toBeLessThan(6)
-  await first.getByText('编辑', { exact: true }).click()
+  const inputBox = (await search.boundingBox())!
+  const submitBox = (await submit.boundingBox())!
+  expect(inputBox.width).toBeGreaterThanOrEqual(160)
+  // Element Plus 内层输入区和查询按钮高度不同，比较纵向中心。
+  expect(Math.abs(inputBox.y + inputBox.height / 2 - (submitBox.y + submitBox.height / 2))).toBeLessThan(
+    1,
+  )
+  await first.locator('.more-actions').click()
+  await page.getByRole('menuitem', { name: '删除' }).click()
+  await expect(page.getByRole('dialog')).toContainText('删除')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await first.getByText('编辑已发布版', { exact: true }).click()
   const dialog = page.getByRole('dialog')
   const url = dialog.getByLabel('工具网址')
   await expect(url).toHaveValue(online.url)

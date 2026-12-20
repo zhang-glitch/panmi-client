@@ -15,7 +15,10 @@ export function useReport(
   const description = ref('')
   // 只在举报内容变更时换键，网络失败后可安全重试原表单。
   let key = crypto.randomUUID()
-  watch([reason, description], () => (key = crypto.randomUUID()))
+  watch([reason, description], () => {
+    key = crypto.randomUUID()
+    error.value = ''
+  })
   async function submit() {
     if (busy.value || sent.value || props.status !== 'none') return
     if (reason.value === 'other' && !description.value) return

@@ -16,10 +16,10 @@ export function useToolActions(rows: Ref<Tool[]>, refresh: () => void) {
     failure.value = ''
   })
   watch(
-    () => session.removedFavorite,
+    () => session.favoriteChange,
     (event) => {
       const tool = rows.value.find((row) => row.id === event?.id)
-      if (tool) tool.isFavorite = false
+      if (tool && event) tool.isFavorite = event.favorite
     },
   )
   // 登录成功后恢复本次动作。关闭扫码框即丢弃意图，换账号不继承草稿或在途结果。
