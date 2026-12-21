@@ -40,10 +40,12 @@ ol {
   gap: 10px;
 }
 .content-card small {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  justify-content: space-between;
+  display: block;
+  margin-top: 2px;
+}
+.content-card:focus-within,
+.content-card:hover {
+  border-color: var(--blue);
 }
 .content-card a {
   display: inline-flex;
@@ -72,9 +74,41 @@ small {
   font-weight: 400;
 }
 @media (max-width: 500px) {
+  .content-card {
+    padding: 14px 12px;
+  }
   .content-card a {
-    gap: 6px;
+    display: grid;
+    grid-template-columns: 2ch 32px minmax(0, 1fr);
+    gap: 8px;
     font-size: 14px;
+  }
+  b,
+  img {
+    width: 32px;
+    height: 32px;
+  }
+  strong,
+  b,
+  img {
+    align-self: start;
+  }
+  strong {
+    line-height: 32px;
+    text-align: center;
+  }
+  div:last-child {
+    grid-column: 3;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 6px;
+    margin-left: 0;
+    text-align: left;
+    color: var(--accent);
+  }
+  div:last-child small {
+    margin: 0;
   }
 }
 </style>

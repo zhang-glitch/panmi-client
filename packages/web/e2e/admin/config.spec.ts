@@ -133,6 +133,22 @@ test('草稿模板试查、未发布退出确认和一次性码值', async ({ pa
   expect(calls).toContain('GET /config/public')
 })
 
+test('管理栏目无需横滑即可访问，切换时保留当前页标识', async ({ page, calls }) => {
+  await prepare(page)
+  await page.goto('/admin/sources')
+  const nav = page.getByRole('navigation', { name: '管理栏目' })
+  const links = nav.getByRole('link')
+  await expect(links).toHaveCount(8)
+  await expect(nav).toBeInViewport({ ratio: 1 })
+  for (const link of await links.all()) {
+    await expect(link).toBeInViewport({ ratio: 1 })
+    expect(await link.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  }
+  const rules = nav.getByRole('link', { name: '积分规则' })
+  await rules.click()
+  await expect(rules).toHaveAttribute('aria-current', 'page')
+})
+
 test('管理页回到顶部不丢失输入', async ({ page }) => {
   const writes = await prepare(page)
   await page.goto('/admin/sources')

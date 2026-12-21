@@ -40,6 +40,77 @@ test('重新搜索和切换排序后，输入框显示本次查询词，筛选�
   expect(calls).toContain('GET /search/suggest')
 })
 
+test('桌面网盘快捷多选、取消及重置与完整筛选同步', async ({ page, calls }) => {
+  test.skip(page.viewportSize()!.width <= 720)
+  await page.goto('/search?keyword=合集')
+  const shortcuts = page.getByRole('group', { name: '网盘快捷筛选' })
+  const first = shortcuts.getByRole('button', { name: '测试网盘' })
+  const second = shortcuts.getByRole('button', { name: '云盘乙' })
+  await first.click()
+  await expect(first).toHaveAttribute('aria-pressed', 'true')
+  await second.click()
+  await expect.poll(() => new URL(page.url()).searchParams.getAll('type')).toEqual(['drive', 'cloud'])
+  await page.locator('#diskBtn').click()
+  await expect(page.locator('.disk-chip.active')).toHaveCount(2)
+  await page.keyboard.press('Escape')
+  await first.click()
+  await expect(first).toHaveAttribute('aria-pressed', 'false')
+  await expect(second).toHaveAttribute('aria-pressed', 'true')
+  await shortcuts.getByRole('button', { name: '全部' }).click()
+  await expect.poll(() => new URL(page.url()).searchParams.has('type')).toBe(false)
+})
+
+test('长标题按已提交的关键词高亮，输入草稿不改变当前结果', async ({ page, calls }) => {
+  const title = '摄影教程合集 · ' + '超长标题'.repeat(12) + '（含素材合集）'
+  await page.route('**/api/search?*', (route) =>
+    route.fulfill({ json: { items: [{ id: 'alpha', title, type: 'drive', source: '样本' }] } }),
+  )
+  await page.goto('/search?keyword=合集')
+  const button = page.getByRole('button', { name: '查看详情 · ' + title })
+  await expect(button).toHaveText(title)
+  await page.getByRole('combobox', { name: '搜索资料' }).fill('摄影')
+  await expect(button.locator('mark')).toHaveText(['合集', '合集'])
+  expect(await button.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+})
+
+test('相同标题逐条展示，直接打开对应详情并返回原位置', async ({ page, calls }) => {
+  const item = { title: '资料合集', type: 'drive', source: '公开样本' }
+  await page.route('**/api/search?*', (route) =>
+    route.fulfill({ json: { items: ['one', 'alpha', 'three'].map((id) => ({ ...item, id })) } }),
+  )
+  await page.goto('/search?keyword=合集')
+  const rows = page.locator('.result')
+  await expect(rows).toHaveCount(3)
+  await expect(page.locator('#resultArea button')).toHaveCount(3)
+  await expect(page.locator('#resultArea')).not.toContainText('同名')
+  const entry = rows.nth(1).getByRole('button', { name: '查看详情 · 资料合集', exact: true })
+  await entry.click()
+  await expect(page).toHaveURL(/resource\/alpha$/)
+  await page.locator('.return').click()
+  await expect(entry).toBeFocused()
+  await expect(rows.nth(1).getByRole('img', { name: '已查看' })).toBeVisible()
+})
+
+test('桌面组合筛选可一次重置，未修改网盘时确认不重复搜索', async ({ page, calls }) => {
+  test.skip(page.viewportSize()!.width <= 720)
+  const queries: URLSearchParams[] = []
+  await page.route('**/api/search?*', (route) => {
+    queries.push(new URL(route.request().url()).searchParams)
+    return route.fulfill({ json: { items: [] } })
+  })
+  await page.goto('/search?keyword=合集&type=drive&range=week&sort=relevance')
+  await expect.poll(() => queries.length).toBe(1)
+  await page.locator('#diskBtn').click()
+  await page.locator('#diskMenu .primary').click()
+  await expect(page.locator('#diskMenu')).toHaveCount(0)
+  await page.getByRole('button', { name: '重置网盘、时间和排序' }).click()
+  await expect.poll(() => queries.length).toBe(2)
+  expect(queries[1].has('type')).toBe(false)
+  expect(queries[1].get('range') ?? 'all').toBe('all')
+  expect(queries[1].get('sort') ?? 'latest').toBe('latest')
+  expect(queries[1].get('keyword')).toBe('合集')
+})
+
 test('部分来源超时不提示重搜，主动提交相同关键词仍保留筛选', async ({ page, calls }) => {
   const requests: string[] = []
   await page.route('**/api/search?*', (route) => {
@@ -82,7 +153,7 @@ test('组合筛选，吸顶和第 25 条详情返回，刷新后分批重查到�
   await page.goto('/search?keyword=stars')
   await page.locator('#diskBtn').click()
   await page.getByText('测试网盘', { exact: true }).and(page.locator('.disk-chip')).click()
-  await page.getByText('云盘乙', { exact: true }).click()
+  await page.locator('#diskMenu').getByText('云盘乙', { exact: true }).click()
   await page.locator('#diskMenu .primary').click()
   await choose(page, '时间范围', 'week')
   await choose(page, '排序', 'relevance')
@@ -95,6 +166,7 @@ test('组合筛选，吸顶和第 25 条详情返回，刷新后分批重查到�
   await expect
     .poll(() => page.locator('.search-toolbar').evaluate((el) => el.getBoundingClientRect().top))
     .toBe(0)
+  const initialY = await target.evaluate((el) => el.getBoundingClientRect().top)
   const top = await page.evaluate(() => scrollY)
   const count = searches.length
   for (const reload of [false, true]) {
@@ -105,14 +177,18 @@ test('组合筛选，吸顶和第 25 条详情返回，刷新后分批重查到�
     if (reload) await page.reload()
     await page.locator('.return').click()
     await expect(entry).toBeFocused()
+    if (!reload) await expect(rows.nth(24).getByRole('img', { name: '已查看' })).toBeVisible()
     await expect(rows).toHaveCount(40)
+    await expect
+      .poll(() => target.evaluate((el) => el.getBoundingClientRect().top))
+      .toBeCloseTo(initialY, 0)
     await expect.poll(() => page.evaluate(() => scrollY)).toBeCloseTo(top, 0)
     expect(searches).toHaveLength(count + (reload ? 2 : 0))
   }
   await page.locator('.end').scrollIntoViewIfNeeded()
   await expect(rows).toHaveCount(41)
   await expect(page.locator('.end')).toHaveText('没有更多了')
-  const up = page.getByRole('button', { name: '回到顶部' })
+  const up = page.locator('.search-toolbar').getByRole('button', { name: '回到顶部' })
   await up.click()
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
   await expect(up).toBeHidden()

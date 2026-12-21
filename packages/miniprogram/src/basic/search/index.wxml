@@ -7,7 +7,7 @@
   <view class="bar {{query?'sticky':''}}">
     <view class="field">
       <view class="glass"></view>
-      <input value="{{word}}" bindinput="input" confirm-type="search" bindconfirm="submit" placeholder="输入关键词，搜索网盘资料" maxlength="50"/>
+      <input value="{{word}}" bindinput="input" confirm-type="search" bindconfirm="submit" placeholder="搜索网盘资料" maxlength="50"/>
       <button wx:if="{{word}}" class="clear" aria-label="清空" bindtap="clear">×</button>
       <button class="primary" bindtap="submit">搜索</button>
     </view>
@@ -33,7 +33,7 @@
   </block>
   <block wx:if="{{panel}}">
     <view class="mask" bindtap="close"></view>
-    <view class="sheet">
+    <view class="sheet filter-sheet">
       <view class="between title">筛选<button class="clear" bindtap="close" aria-label="取消">×</button></view>
       <view class="heading">网盘类型（多选）</view>
       <view class="options">

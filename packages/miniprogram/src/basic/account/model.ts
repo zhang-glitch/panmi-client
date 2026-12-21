@@ -90,6 +90,7 @@ export function accountModel(render: Render<typeof initial>) {
       paint({ panel: true, notice: '' })
     },
     close() {
+      if (state.busy) return
       paint({ panel: false, notice: '', code: '' })
     },
     input(code: string) {

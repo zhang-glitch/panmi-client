@@ -61,7 +61,7 @@ function saved() {
         type="search"
         v-model.trim="keyword"
         maxlength="50"
-        placeholder="搜索工具名称、简介或标签"
+        placeholder="搜索名称、简介或标签"
         aria-label="搜索工具"
       />
     </label>

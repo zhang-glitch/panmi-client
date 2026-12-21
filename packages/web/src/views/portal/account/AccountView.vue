@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useSessionStore } from '@/stores/session'
+import AppIcon from '@/components/AppIcon.vue'
 import PointsCard from './components/PointsCard.vue'
 import UnlockedPanel from './panels/UnlockedPanel.vue'
 import TransactionsPanel from './panels/TransactionsPanel.vue'
@@ -72,7 +73,12 @@ function submitted() {
       </div>
       <SubmissionDialog v-if="submitting" @close="submitting = false" @saved="submitted" />
     </template>
-    <button v-else class="primary login-account" @click="session.login = true">登录查看个人中心</button>
+    <section v-else class="guest-account">
+      <AppIcon name="user" :size="32" />
+      <h2>登录后查看你的记录</h2>
+      <p>查看已解锁的资源、收藏的工具和积分明细。</p>
+      <button class="primary login-account" @click="session.login = true">登录查看个人中心</button>
+    </section>
   </div>
 </template>
 <style>

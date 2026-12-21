@@ -22,6 +22,9 @@
   font-weight: 550;
   width: auto;
 }
+.basic button.button-hover:not([disabled]) {
+  opacity: .75;
+}
 .basic button::after {
   border: 0;
 }
@@ -99,8 +102,9 @@
 .basic .metadata {
   display: flex;
   align-items: center;
-  gap: 24rpx;
-  color: #60738b;
+  flex-wrap: wrap;
+  gap: 12rpx 20rpx;
+  color: #536984;
   font-size: 24rpx;
   margin: 18rpx 0;
   font-weight: 400;
@@ -120,6 +124,12 @@
 .basic .row {
   color: #536984;
   margin: 24rpx 0;
+}
+.basic .between.row text {
+  min-width: 0;
+  max-width: 72%;
+  text-align: right;
+  word-break: break-all;
 }
 .basic .row text {
   font-weight: 600;
@@ -143,6 +153,17 @@
   margin: 24rpx 0;
   word-break: break-all;
 }
+.basic .failure {
+  text-align: center;
+  padding: 36rpx 24rpx;
+}
+.basic .failure .notice {
+  margin-top: 0;
+  color: #9c3548;
+}
+.basic .failure button {
+  margin: 0 auto;
+}
 .basic .mask {
   position: fixed;
   top: 0;
@@ -161,7 +182,8 @@
   border-radius: 42rpx 42rpx 0 0;
   padding: 36rpx 36rpx calc(42rpx + env(safe-area-inset-bottom));
   background: white;
-  max-height: 78vh;
+  box-sizing: border-box;
+  max-height: 82vh;
   overflow-y: auto;
 }
 

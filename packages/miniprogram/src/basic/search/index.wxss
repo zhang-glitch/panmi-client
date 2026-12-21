@@ -59,6 +59,7 @@
   z-index: 5;
   top: 0;
   background: #edf7ff;
+  box-shadow: 0 8rpx 24rpx #2347750d;
   margin: -24rpx -32rpx 0;
   padding: 18rpx 26rpx;
 }
@@ -136,8 +137,16 @@
   background: white;
   border: 1rpx solid #e3edf6;
 }
+.basic .filter-sheet {
+  padding-bottom: 0;
+}
 .buttons {
-  margin-top: 50rpx;
+  position: sticky;
+  bottom: 0;
+  margin-top: 32rpx;
+  padding: 20rpx 0 calc(30rpx + env(safe-area-inset-bottom));
+  background: white;
+  border-top: 1rpx solid #e7edf4;
 }
 .buttons button {
   flex: 1;

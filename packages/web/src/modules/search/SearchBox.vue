@@ -53,7 +53,7 @@ function submit(value = items.value[selectedIndex.value] || inputText.value) {
         autocomplete="off"
         maxlength="50"
         enterkeyhint="search"
-        placeholder="输入关键词，搜索网盘资料"
+        placeholder="搜索网盘资料"
         @focus="focus = true"
         @blur="focus = false"
         @compositionstart="composing = true"

@@ -55,29 +55,34 @@
   box-shadow: 0 0 0 1px var(--surface);
 }
 .admin-tabs {
-  position: relative;
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-  gap: 14px;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  background: var(--surface);
+  border: var(--edge);
+  border-radius: var(--radius);
+  box-shadow: var(--soft);
 }
-.admin-tabs :is(a, button) {
+.admin-tabs a {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
+  border-radius: 11px;
   font-weight: 500;
-  flex: 1 0 auto;
-  padding: 0 6px;
-  white-space: nowrap;
-  min-height: 44px;
+  min-height: 42px;
+  transition:
+    background-color 0.16s,
+    color 0.16s;
+}
+.admin-tabs a:hover {
+  background: var(--bg);
 }
 .admin-tabs :is(.router-link-active, .selected) {
-  box-shadow: inset 0 -2px var(--button);
   color: var(--accent);
-  text-shadow: 0.025em 0 currentColor;
+  background: var(--tint);
+  font-weight: 600;
 }
 .admin-sheet {
   padding: 24px 30px;
@@ -227,22 +232,12 @@ body:has(.admin-dialog[open]) {
   .admin-save {
     bottom: calc(72px + env(safe-area-inset-bottom));
   }
-  .admin-tabs {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .admin-tabs :is(button, a) {
-    flex-direction: column;
-    gap: 3px;
-    min-height: 54px;
-    font-size: 12px;
-  }
   .admin-shell h1 {
     font-size: 26px;
   }
 }
 @media (max-width: 768px) {
-  .admin-heading,
-  .admin-tabs {
+  .admin-heading {
     margin-bottom: 14px;
   }
   .admin-sheet,
@@ -394,14 +389,7 @@ body:has(.admin-dialog[open]) {
 }
 
 .admin-nav {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  border-bottom: var(--edge);
   margin-bottom: 16px;
-}
-.expand-tabs {
-  display: none;
 }
 .admin-tabs a:focus-visible {
   outline-offset: -3px;
@@ -488,37 +476,20 @@ body:has(.admin-dialog[open]) {
     display: none;
   }
   .admin-shell .admin-heading {
-    margin-bottom: 2px;
+    margin-bottom: 8px;
   }
   .admin-heading h1 {
     font-size: 21px;
   }
   .admin-tabs {
-    gap: 7px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2px;
   }
-  .admin-shell .admin-tabs a {
-    font-size: 14px;
-    min-height: 42px;
-    padding-inline: 5px;
-    flex: 0 0 auto;
-    flex-direction: row;
-    gap: 0;
+  .admin-tabs a {
+    font-size: clamp(12px, 3.45vw, 14px);
   }
   .admin-tabs a svg {
     display: none;
-  }
-  .admin-tabs.expanded {
-    flex-wrap: wrap;
-  }
-  .expand-tabs {
-    display: flex;
-    min-height: 42px;
-    gap: 3px;
-    font-size: 13px;
-    color: var(--accent);
-  }
-  .expand-tabs[aria-expanded='true'] svg {
-    transform: rotate(180deg);
   }
   .admin-nav {
     margin-bottom: 12px;

@@ -9,7 +9,7 @@
     <view class="divider"></view>
     <block wx:if="{{link}}">
       <view class="between heading">分享链接<text class="tag owned">已解锁</text></view>
-      <view class="box">{{link.url}}</view>
+      <view class="box"><text user-select="{{true}}">{{link.url}}</text></view>
       <view class="between row" wx:if="{{link.extractionCode}}">提取码<text>{{link.extractionCode}}</text></view>
       <button class="primary full" bindtap="copy">复制链接{{link.extractionCode?'及提取码':''}}</button>
     </block>

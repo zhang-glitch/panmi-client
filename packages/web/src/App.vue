@@ -18,7 +18,7 @@ const generation = useSessionLifecycle()
 
 <template>
   <RouterView :key="generation" />
-  <BackToTop />
+  <BackToTop v-if="$route.name !== 'search'" />
   <LoginDialog v-if="session.login" />
 </template>
 

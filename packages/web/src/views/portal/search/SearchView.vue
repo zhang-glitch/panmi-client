@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BackToTop from '@/components/BackToTop.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import BrandLoading from '@/components/BrandLoading.vue'
 import { useSearchReturn } from './composables/useSearchReturn'
@@ -25,7 +26,9 @@ const results = useSearchResults(query, sentinel)
 const { rows, partial, loading, slow, error, cursor, load } = results
 const { checking, applying, added, notice, apply } = results.updates
 const { remember, restore, cancel } = useSearchReturn(results)
+const viewed = ref(new Set<string>())
 function details(id: string, title: boolean) {
+  viewed.value.add(id)
   remember(id, title)
   router.push('/resource/' + encodeURIComponent(id))
 }
@@ -42,6 +45,18 @@ function filter(patch: Partial<SearchQuery>) {
     box.value?.focus()
     return
   }
+  // 在网盘面板里取消后重新勾选同一组，不重新请求或跳回首屏。
+  const types = patch.type
+  if (
+    keyword === query.keyword &&
+    !pending.value &&
+    types &&
+    patch.range === undefined &&
+    patch.sort === undefined &&
+    types.length === query.type.length &&
+    types.every((code) => query.type.includes(code))
+  )
+    return
   navigate({ ...patch, keyword })
 }
 
@@ -71,8 +86,10 @@ function sync() {
   lastKey.value = key
   write('panmi-visited', '1')
   const retain = owner === session.user?.id && next.keyword === query.keyword
+  if (!retain) viewed.value.clear()
   owner = session.user?.id
-  Object.assign(query, next)
+  // 详情返回时复用原筛选数组，避免触发已选网盘收起、改变列表高度。
+  if (refresh) Object.assign(query, next)
   restore(refresh, retain)
 }
 onActivated(() => {
@@ -88,7 +105,7 @@ watch(() => [route.fullPath, session.user?.id], sync, { flush: 'post' })
 
 <template>
   <div class="results wrap">
-    <div class="search-toolbar">
+    <SearchFilters :query="selectedFilters" @change="filter">
       <div class="find stuck">
         <button class="plain" @click="router.push('/')" aria-label="返回首页">
           <AppIcon name="back" />
@@ -100,12 +117,16 @@ watch(() => [route.fullPath, session.user?.id], sync, { flush: 'post' })
           @search="navigate({ keyword: $event })"
         />
       </div>
-      <SearchFilters :query="selectedFilters" @change="filter" />
-      <p v-if="pending" class="pending-filters" role="status">
-        筛选将在下次搜索时生效。当前结果来自「{{ query.keyword }}」。
-        <button class="link" @click="pendingFilters = {}">撤销筛选</button>
-      </p>
-    </div>
+      <template #actions>
+        <BackToTop v-if="route.name === 'search'" inline />
+      </template>
+      <template #pending>
+        <p v-if="pending" class="pending-filters" role="status">
+          筛选将在下次搜索时生效。当前结果来自「{{ query.keyword }}」。
+          <button class="link" @click="pendingFilters = {}">撤销筛选</button>
+        </p>
+      </template>
+    </SearchFilters>
     <!-- 单源失败不打断浏览。仅在实际补搜或用户查看更新时显示进度和反馈。 -->
     <div class="search-update" role="status" v-if="partial && !loading && (added || checking || notice)">
       <template v-if="added">
@@ -129,9 +150,11 @@ watch(() => [route.fullPath, session.user?.id], sync, { flush: 'post' })
           v-for="row in rows"
           :key="row.id"
           :resource="row"
+          :keyword="query.keyword"
+          :viewed="viewed.has(row.id)"
           :drive="site.driveLabel(row.type)"
           :unlocked="!!session.user && (row.isUnlocked || session.unlocked.has(row.id))"
-          @details="details(row.id, $event)"
+          @details="details"
         />
       </section>
     </div>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import AppSelect from '@/components/AppSelect.vue'
-import { computed, ref, watch, onDeactivated } from 'vue'
+import { computed, ref, watch, onDeactivated, onScopeDispose } from 'vue'
 import type { SearchQuery } from '@/api/search'
 import { useSiteStore } from '@/stores/site'
 import AppIcon from '@/components/AppIcon.vue'
@@ -8,6 +8,24 @@ import AppIcon from '@/components/AppIcon.vue'
 const props = defineProps<{ query: SearchQuery }>()
 const emit = defineEmits<{ change: [patch: Partial<SearchQuery>] }>()
 const site = useSiteStore()
+// 桌面快捷入口遵循站点配置顺序，其余类型仍可在完整列表中批量选择。
+const desktop = window.matchMedia?.('(min-width: 721px)')
+const wide = window.matchMedia?.('(min-width: 960px)')
+const quickLimit = ref(0)
+function updateLayout() {
+  quickLimit.value = desktop?.matches ? (wide?.matches ? 4 : 2) : 0
+}
+updateLayout()
+for (const media of [desktop, wide]) {
+  media?.addEventListener?.('change', updateLayout)
+  onScopeDispose(() => media?.removeEventListener?.('change', updateLayout))
+}
+const shortcuts = computed(() => site.drives.slice(0, quickLimit.value))
+const extraDrives = computed(() =>
+  props.query.type
+    .filter((code) => !shortcuts.value.some((drive) => drive.code === code))
+    .map((code) => site.driveLabel(code)),
+)
 const range = computed({
   get: () => props.query.range,
   set: (range: SearchQuery['range']) => emit('change', { range }),
@@ -22,6 +40,12 @@ const visible = ref(Infinity)
 const overflowing = ref(false)
 const menu = ref(false)
 const mobile = ref(false)
+watch(
+  () => !!quickLimit.value,
+  () => {
+    menu.value = false
+  },
+)
 const trigger = ref<HTMLButtonElement>()
 const choices = ref<HTMLElement>()
 const draft = ref<string[]>([])
@@ -100,10 +124,11 @@ function toggleMenu() {
   menu.value = !menu.value
 }
 
+function toggled(types: string[], code: string) {
+  return types.includes(code) ? types.filter((item) => item !== code) : [...types, code]
+}
 function toggleDrive(code: string) {
-  draft.value = draft.value.includes(code)
-    ? draft.value.filter((item) => item !== code)
-    : [...draft.value, code]
+  draft.value = toggled(draft.value, code)
 }
 
 function apply(type: string[]) {
@@ -112,59 +137,112 @@ function apply(type: string[]) {
 }
 </script>
 <template>
-  <div class="filters" @keydown.esc="closeMenu">
-    <button
-      id="diskBtn"
-      ref="trigger"
-      :aria-controls="menu ? 'diskMenu' : undefined"
-      :aria-expanded="menu"
-      @click="toggleMenu"
-    >
-      网盘类型{{ query.type.length ? ' (' + query.type.length + ')' : '' }}
-      <AppIcon name="down" :size="15" />
-    </button>
-    <AppSelect
-      aria-label="时间范围"
-      v-model="range"
-      :options="{ all: '全部时间', day: '一天内', week: '一周内', month: '一月内' }"
-    />
-
-    <AppSelect aria-label="排序" v-model="sort" :options="{ latest: '最新', relevance: '相关度' }" />
-
-    <component
-      :is="mobile ? 'dialog' : 'div'"
-      v-if="menu"
-      id="diskMenu"
-      ref="choices"
-      aria-label="网盘类型"
-      @cancel.prevent="closeMenu"
-      @click.self="closeMenu"
-    >
-      <div class="drive-panel">
-        <header>
-          <strong>网盘类型</strong>
-          <button class="clear-drives link" type="button" @click="draft = []">清空</button>
-        </header>
-        <div class="drive-list">
-          <button
-            v-for="drive in site.drives"
-            :key="drive.code"
-            class="disk-chip"
-            :class="{ active: draft.includes(drive.code) }"
-            :aria-pressed="draft.includes(drive.code)"
-            @click="toggleDrive(drive.code)"
-          >
-            {{ drive.label }}
-          </button>
-        </div>
-        <footer>
-          <button class="quiet" @click="closeMenu">取消</button>
-          <button class="primary" @click="apply(draft)">确定</button>
-        </footer>
+  <div class="search-toolbar">
+    <slot />
+    <div class="filters" @keydown.esc="closeMenu">
+      <div v-if="shortcuts.length" class="drive-shortcuts" role="group" aria-label="网盘快捷筛选">
+        <button :aria-pressed="!query.type.length" @click="query.type.length && apply([])">全部</button>
+        <button
+          v-for="drive in shortcuts"
+          :key="drive.code"
+          :data-drive="drive.code"
+          :aria-pressed="query.type.includes(drive.code)"
+          :title="drive.label"
+          @click="apply(toggled(query.type, drive.code))"
+        >
+          <AppIcon :name="query.type.includes(drive.code) ? 'check' : 'cloud'" :size="16" />
+          <span>{{ drive.label }}</span>
+        </button>
       </div>
-    </component>
+      <button
+        id="diskBtn"
+        :class="{ 'has-selection': extraDrives.length }"
+        :title="shortcuts.length && extraDrives.length ? extraDrives.join('、') : undefined"
+        ref="trigger"
+        :aria-controls="menu ? 'diskMenu' : undefined"
+        :aria-expanded="menu"
+        @click="toggleMenu"
+      >
+        <template v-if="shortcuts.length">
+          <span class="more-label">{{ extraDrives[0] || '更多' }}</span>
+          <span v-if="extraDrives.length > 1">+{{ extraDrives.length - 1 }}</span>
+          <span class="visually-hidden">网盘类型</span>
+        </template>
+        <template v-else>网盘类型{{ query.type.length ? ' (' + query.type.length + ')' : '' }}</template>
+        <AppIcon name="down" :size="15" />
+      </button>
+      <AppSelect
+        aria-label="时间范围"
+        v-model="range"
+        :class="{ 'has-selection': range !== 'all' }"
+        :options="{ all: '全部时间', day: '一天内', week: '一周内', month: '一月内' }"
+      />
+
+      <AppSelect
+        aria-label="排序"
+        v-model="sort"
+        :class="{ 'has-selection': sort !== 'latest' }"
+        :options="{ latest: '最新', relevance: '相关度' }"
+      />
+
+      <button
+        v-if="quickLimit && (range !== 'all' || sort !== 'latest')"
+        class="reset-filters"
+        title="恢复全部网盘、全部时间和最新排序"
+        aria-label="重置网盘、时间和排序"
+        @click="emit('change', { type: [], range: 'all', sort: 'latest' })"
+      >
+        重置
+      </button>
+      <slot name="actions" />
+      <component
+        :is="mobile ? 'dialog' : 'div'"
+        v-if="menu"
+        id="diskMenu"
+        ref="choices"
+        aria-label="网盘类型"
+        @cancel.prevent="closeMenu"
+        @click.self="closeMenu"
+      >
+        <div class="drive-panel">
+          <header>
+            <strong>
+              网盘类型
+              <span class="drive-count">
+                {{ draft.length ? '已选 ' + draft.length + ' 项' : '可多选' }}
+              </span>
+            </strong>
+            <button
+              class="clear-drives link"
+              :disabled="!draft.length"
+              type="button"
+              @click="draft = []"
+            >
+              清空
+            </button>
+          </header>
+          <div class="drive-list">
+            <button
+              v-for="drive in site.drives"
+              :key="drive.code"
+              class="disk-chip"
+              :class="{ active: draft.includes(drive.code) }"
+              :aria-pressed="draft.includes(drive.code)"
+              @click="toggleDrive(drive.code)"
+            >
+              {{ drive.label }}
+            </button>
+          </div>
+          <footer>
+            <button class="quiet" @click="closeMenu">取消</button>
+            <button class="primary" @click="apply(draft)">确定</button>
+          </footer>
+        </div>
+      </component>
+    </div>
+    <slot name="pending" />
   </div>
-  <div v-if="query.type.length" class="selected-drives">
+  <div v-if="!shortcuts.length && query.type.length" class="selected-drives">
     <div ref="chosen" id="chosen" :class="{ expanded }">
       <button
         v-for="(code, i) in query.type"

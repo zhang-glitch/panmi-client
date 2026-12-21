@@ -15,7 +15,7 @@ page {
   justify-content: center;
   width: 204rpx;
   height: 142rpx;
-  margin: 0 auto 116rpx;
+  margin: 0 auto 80rpx;
   border: 6rpx solid #306eaf;
   border-radius: 22rpx;
   background: white;
@@ -84,7 +84,7 @@ page {
   border: none;
 }
 .primary {
-  margin-top: 100rpx;
+  margin-top: 64rpx;
   background: #306eaf;
   color: white;
 }
@@ -98,4 +98,16 @@ page {
   margin-top: 20rpx;
   color: #536984;
   background: transparent;
+}
+
+@media (max-height: 600px) {
+  .scan {
+    padding-top: 6vh;
+  }
+  .screen {
+    margin-bottom: 48rpx;
+  }
+  .primary {
+    margin-top: 36rpx;
+  }
 }

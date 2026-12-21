@@ -46,7 +46,7 @@ test('搜索续页、确认解锁、举报及返回列表', async ({ page, calls
   await page.getByRole('button', { name: '重试', exact: true }).click()
   await expect(page.locator('.result')).toHaveCount(2)
   await page.getByRole('button', { name: '网盘类型' }).click()
-  await page.getByRole('button', { name: '测试网盘' }).click()
+  await page.locator('#diskMenu').getByRole('button', { name: '测试网盘' }).click()
   await page.getByRole('button', { name: '确定', exact: true }).click()
   await expect(page).toHaveURL(/type=drive/)
   await expect(page.getByText('夜景实拍')).toBeVisible()

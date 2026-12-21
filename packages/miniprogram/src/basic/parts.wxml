@@ -1,7 +1,9 @@
 <template name="metadata">
-  <view class="metadata"><text class="tag">{{item.label}}</text><text>{{item.date}}</text><text>{{item.size}}</text></view>
+  <view class="metadata"><text class="tag">{{item.label}}</text><text wx:if="{{item.date}}">{{item.date}}</text><text wx:if="{{item.size}}">{{item.size}}</text></view>
 </template>
 <template name="failure">
-  <view class="notice">{{error}}</view>
-  <button class="soft" bindtap="retry">重新加载</button>
+  <view class="card failure">
+    <view class="notice">{{error}}</view>
+    <button class="soft" bindtap="retry">重新加载</button>
+  </view>
 </template>
