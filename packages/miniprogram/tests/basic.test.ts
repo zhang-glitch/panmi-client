@@ -184,6 +184,19 @@ beforeEach(() => {
     return { abort: vi.fn() }
   })
 })
+it('微信登录从获取凭证到读取资料只更新按钮，不切换到整页加载', async () => {
+  const me = await mount('account')
+  await me.onShow()
+  patches.mockClear()
+  const pending = me.login()
+  expect(me.data).toMatchObject({ ready: true, busy: true, logged: false })
+  await me.login()
+  await pending
+  expect(host.login).toHaveBeenCalledTimes(1)
+  expect(patches.mock.calls.some(([patch]) => patch.ready === false)).toBe(false)
+  expect(me.data).toMatchObject({ ready: true, busy: false, logged: true })
+})
+
 it('真机预览使用独立配对，扫码只进入本小程序的确认页', async () => {
   vi.doMock('../src/config', () => ({ apiBase: base, local: null, preview: { pair: 'preview' } }))
   const page = await mount('account')

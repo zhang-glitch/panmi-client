@@ -1,3 +1,11 @@
+.basic button.login[disabled] {
+  color: white;
+  background: #1d62d7;
+  box-shadow: none;
+}
+.basic .list button[disabled] {
+  background: transparent;
+}
 .profile {
   display: flex;
   align-items: center;

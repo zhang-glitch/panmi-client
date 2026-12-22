@@ -60,7 +60,9 @@ export function accountModel(render: Render<Partial<typeof initial>>) {
     const identity = api.identity()
     const version = api.walletRevision()
     const day = api.nextSigninReset()
-    if (!background && !state.editing) paint({ ...initial, busy: true })
+    // 微信登录后还需读取资料，沿用访客页上的按钮反馈，换号时仍清空旧资料。
+    const loggingIn = state.ready && !state.logged && state.busy
+    if (!background && !state.editing && !loggingIn) paint({ ...initial, busy: true })
     try {
       const [user, wallet, cfg] = await Promise.all([api.me(), api.balance(), api.config()])
       if (step === serial) {

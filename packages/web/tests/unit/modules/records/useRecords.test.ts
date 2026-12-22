@@ -52,6 +52,23 @@ test('续页失败保留原记录，重试使用同一游标，游标失效从�
   expect(state.rows.value).toEqual([{ id: 2 }])
   expect(fetchMock).toHaveBeenCalledTimes(4)
 })
+test('失效游标不会随个人中心缓存恢复，返回栏目时重新请求首页', async () => {
+  const { reply, request } = mockHttp()
+  const cache = useSessionStore().accountCache.transactions
+  const create = () => mountLogic(() => useRecords(getTransactions, cache))
+  reply({ items: [{ id: '1' }], nextCursor: 'old' })
+  const first = create()
+  await flushPromises()
+  reply({ code: 'CURSOR_INVALID' }, 400)
+  await first.state.next()
+  expect(cache.read()).toBeUndefined()
+  first.unmount()
+  reply({ items: [{ id: '2' }] })
+  const second = create()
+  await flushPromises()
+  expect(request(2).path).toBe('/api/points/transactions')
+  expect(second.state.rows.value).toEqual([{ id: '2' }])
+})
 test.each([200, 401])('切换筛选忽略旧响应 %i，当前会话失效才发起登录', async (status) => {
   const { fetchMock, reply, request } = mockHttp()
   const session = useSessionStore()
