@@ -13,6 +13,7 @@ export function useLoginScene() {
   let stop: () => void
   function imageFailed() {
     stop()
+    qr.value = ''
     error.value = '二维码加载失败，请重新获取'
   }
 

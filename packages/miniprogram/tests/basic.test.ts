@@ -22,6 +22,9 @@ type States = {
 type Instance<K extends keyof States> = {
   data: States[K]
   onLoad(options?: { id: string }): Promise<void>
+  edit(): void
+  chooseAvatar(e: { detail: { avatarUrl: string } }): void
+  save(e: { detail: { value: { nickname: string } } }): Promise<void>
   input(e: Input): void
   detail(e: Tap): void
   hot(e: Tap): Promise<void>
@@ -88,7 +91,11 @@ const row = (id: number): Resource => ({
   publishedAt: id === 2 ? undefined : '2026-01-01',
   isUnlocked: false,
 })
+const readFile = vi.fn<ReturnType<typeof wx.getFileSystemManager>['readFile']>()
 const host = {
+  showModal: vi.fn<typeof wx.showModal>(),
+  compressImage: vi.fn<typeof wx.compressImage>(),
+  getFileSystemManager: () => ({ readFile }),
   showActionSheet: vi.fn<typeof wx.showActionSheet>(),
   login: vi.fn<typeof wx.login>(),
   request: vi.fn<typeof wx.request>(),
@@ -124,6 +131,9 @@ beforeEach(() => {
   owned = false
   pin = 'AB12'
   intercept = () => false
+  host.showModal.mockImplementation((o) => o.success({ confirm: true }))
+  host.compressImage.mockImplementation((o) => o.success({ tempFilePath: 'small.jpg' }))
+  readFile.mockImplementation((o) => o.success({ data: 'AAAA' }))
   host.login.mockImplementation((o) => o.success({ code: 'once' }))
   host.request.mockImplementation((op) => {
     const path = op.url.slice(base.length)
@@ -180,19 +190,25 @@ it('真机预览使用独立配对，扫码只进入本小程序的确认页', a
 
 it('本地身份选择支持取消、独立凭证、局域网配对和换人清理', async () => {
   const local = {
-    path: '/dev/mini/login', pair: 'pair', label: '模拟登录', switchLabel: '切换测试身份',
-    accounts: [{ account: 'user2', label: '读者' }, { account: 'admin', label: '管理员' }],
+    path: '/dev/mini/login',
+    pair: 'pair',
+    label: '模拟登录',
+    switchLabel: '切换测试身份',
+    accounts: [
+      { account: 'user2', label: '读者' },
+      { account: 'admin', label: '管理员' },
+    ],
   }
   vi.doMock('../src/config', () => ({ apiBase: base, local, preview: null }))
   const page = await mount('account')
   const api = await import('../src/basic/api')
-  host.showActionSheet.mockImplementationOnce(o => o.fail())
+  host.showActionSheet.mockImplementationOnce((o) => o.fail())
   await page.login()
   expect(api.active()).toBe(false)
   expect(host.request).not.toHaveBeenCalled()
   let count = 0
-  host.showActionSheet.mockImplementation(o => o.success({ tapIndex: count }))
-  intercept = op => {
+  host.showActionSheet.mockImplementation((o) => o.success({ tapIndex: count }))
+  intercept = (op) => {
     if (!op.url.endsWith(local.path)) return false
     ok(op, { sessionToken: 'token' + ++count })
     return true
@@ -203,7 +219,8 @@ it('本地身份选择支持取消、独立凭证、局域网配对和换人清�
   api.remember('x', true)
   await page.login()
   expect(calls('/dev/mini/login')[1]).toMatchObject({
-    data: { account: 'admin' }, header: { 'X-Panmi-Pair': 'pair', Authorization: 'Bearer token1' },
+    data: { account: 'admin' },
+    header: { 'X-Panmi-Pair': 'pair', Authorization: 'Bearer token1' },
   })
   expect(calls('/me').pop()?.header?.Authorization).toBe('Bearer token2')
   expect(api.granted('x')).toBe(false)
@@ -673,4 +690,94 @@ it('长列表续页只传本页数据，跨页重叠原位更新，切词后重�
   expect(p.data.rows).toHaveLength(20)
   expect(p.data.rows[0].id).toBe('190')
   expect(p.data.partial).toBe(false)
+})
+
+it('取消退出、弹框失败和离开页面后的确认都不会注销', async () => {
+  const page = await mount('account')
+  await page.login()
+  host.showModal
+    .mockImplementationOnce((o) => o.success({ confirm: false }))
+    .mockImplementationOnce((o) => o.fail())
+  await page.logout()
+  await page.logout()
+  expect(page.data.logged).toBe(true)
+  const pending = page.logout()
+  page.onHide()
+  await pending
+  expect(calls('/auth/mini/session')).toHaveLength(1)
+})
+
+it('头像选取支持取消，保存时压缩并读取服务端资料，仅改昵称时不重传', async () => {
+  const page = await mount('account')
+  await page.login()
+  const choose = () => page.chooseAvatar({ detail: { avatarUrl: 'wxfile://avatar' } })
+  const save = (nickname = ' 小觅 ') => page.save({ detail: { value: { nickname } } })
+  page.edit()
+  choose()
+  page.close()
+  await save()
+  expect(page.data.avatarPath).toBe('')
+  expect(calls('/me/profile')).toHaveLength(0)
+  page.edit()
+  await save('  ')
+  expect(page.data.notice).toContain('填写昵称')
+  choose()
+  readFile
+    .mockImplementationOnce((o) => o.fail())
+    .mockImplementationOnce((o) => o.success({ data: 'a'.repeat(90001) }))
+  await save()
+  expect(page.data.notice).toContain('读取失败')
+  await save()
+  expect(page.data.notice).toContain('过大')
+  intercept = (o) => {
+    if (o.url.endsWith('/me/profile')) ok(o, { ok: true })
+    else if (o.url.endsWith('/me')) ok(o, { nickname: '小觅', avatar: 'data:image/jpeg;base64,AAAA' })
+    else return false
+    return true
+  }
+  const pending = save()
+  page.close()
+  expect(page.data.editing).toBe(true)
+  await save()
+  await pending
+  expect(calls('/me/profile')).toHaveLength(1)
+  expect(calls('/me/profile')[0]).toMatchObject({
+    method: 'PUT',
+    data: { nickname: '小觅', avatarBase64: 'AAAA' },
+  })
+  expect(page.data).toMatchObject({
+    editing: false,
+    nickname: '小觅',
+    avatar: 'data:image/jpeg;base64,AAAA',
+  })
+  page.edit()
+  await save('新昵称')
+  expect(calls('/me/profile')[1].data).toEqual({ nickname: '新昵称' })
+})
+
+it('关闭页面丢弃头像处理和保存回调，会话失效清空资料', async () => {
+  const page = await mount('account')
+  await page.login()
+  const save = () => page.save({ detail: { value: { nickname: '读者' } } })
+  page.edit()
+  page.chooseAvatar({ detail: { avatarUrl: 'local' } })
+  const image = save()
+  page.onHide()
+  await image
+  expect(calls('/me/profile')).toHaveLength(0)
+  for (const status of [200, 503, 401]) {
+    await page.onShow()
+    page.edit()
+    intercept = (o) => {
+      if (!o.url.endsWith('/me/profile')) return false
+      if (status === 200) ok(o, {})
+      else fail(o, '失败', status)
+      return true
+    }
+    const pending = save()
+    if (status !== 401) page.onHide()
+    await pending
+    expect(page.data.nickname).toBe('')
+  }
+  expect(page.data.notice).toBe('失败')
 })

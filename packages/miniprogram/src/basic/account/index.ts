@@ -25,6 +25,15 @@ Page({
   logout() {
     return this.model!.act('logout')
   },
+  edit() {
+    this.model!.edit()
+  },
+  chooseAvatar(e: { detail: { avatarUrl: string } }) {
+    this.model!.chooseAvatar(e.detail.avatarUrl)
+  },
+  save(e: { detail: { value: { nickname: string } } }) {
+    return this.model!.save(e.detail.value.nickname)
+  },
   sign() {
     return this.model!.act('sign')
   },

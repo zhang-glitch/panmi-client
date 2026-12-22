@@ -101,6 +101,8 @@ export async function logout() {
   await revoke
 }
 export const me = () => request<MiniSession['user']>('/me')
+export const saveProfile = (nickname: string, avatarBase64?: string) =>
+  request('/me/profile', { method: 'PUT', body: { nickname, avatarBase64 } })
 export const config = () => request<Config>('/config/public')
 export const hot = () => request<Page<string>>('/search/hot-keywords')
 export function search(word: string, filter: Filter, cursor: string) {

@@ -4,6 +4,29 @@ declare function Page<T extends { data: object }>(
   options: T & ThisType<T & { setData(data: Partial<T['data']>): void }>,
 ): void
 declare const wx: {
+  showModal(options: {
+    title: string
+    content: string
+    confirmText: string
+    confirmColor: string
+    success(result: { confirm: boolean }): void
+    fail(): void
+  }): void
+  compressImage(options: {
+    src: string
+    compressedWidth: number
+    quality: number
+    success(result: { tempFilePath: string }): void
+    fail(): void
+  }): void
+  getFileSystemManager(): {
+    readFile(options: {
+      filePath: string
+      encoding: 'base64'
+      success(result: { data: string }): void
+      fail(): void
+    }): void
+  }
   scanCode(options: { onlyFromCamera: boolean; success(result: { path?: string }): void }): void
   showActionSheet(options: { itemList: string[]; success(res: { tapIndex: number }): void; fail(): void }): void
   navigateTo(options: { url: string }): void

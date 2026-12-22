@@ -117,8 +117,8 @@ watch(() => [route.fullPath, session.user?.id], sync, { flush: 'post' })
           @search="navigate({ keyword: $event })"
         />
       </div>
-      <template #actions>
-        <BackToTop v-if="route.name === 'search'" inline />
+      <template #actions="{ inline }">
+        <BackToTop v-if="route.name === 'search'" :inline="inline" />
       </template>
       <template #pending>
         <p v-if="pending" class="pending-filters" role="status">

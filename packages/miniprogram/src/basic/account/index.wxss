@@ -4,6 +4,34 @@
   gap: 28rpx;
   padding: 48rpx 12rpx;
 }
+.profile .identity {
+  flex: 1;
+  min-width: 0;
+}
+.profile .hint {
+  font-size: 24rpx;
+  color: #536984;
+  margin-top: 6rpx;
+}
+.profile .title {
+  font-size: 36rpx;
+  word-break: break-all;
+}
+.profile button.edit,
+.sheet button.pick {
+  color: #225fa4;
+  font-size: 26rpx;
+  padding: 18rpx 8rpx;
+  flex: none;
+}
+.sheet button.pick {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 12rpx;
+  margin: 12rpx auto;
+}
+.photo,
 .avatar {
   width: 110rpx;
   height: 110rpx;
@@ -11,6 +39,10 @@
   border-radius: 50%;
   position: relative;
   flex-shrink: 0;
+}
+.photo {
+  display: block;
+  box-shadow: 0 0 0 6rpx white;
 }
 .avatar::before,
 .avatar::after {

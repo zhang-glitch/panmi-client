@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import * as confirmation from '@/components/useConfirm'
 import { choose } from '../../fields'
 import { mount, flushPromises } from '@vue/test-utils'
 import { beforeEach, expect, test, vi } from 'vitest'
@@ -39,6 +40,8 @@ async function start(tab = 'settings', guest = false, keyword?: string) {
 }
 
 test('游客登录、余额失败恢复、设置反馈、退出重试和身份清理', async () => {
+  const confirm = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true)
+  vi.spyOn(confirmation, 'useConfirm').mockReturnValue(confirm)
   const { session, view, reply, fetchMock } = await start('settings', true)
   expect(fetchMock).not.toHaveBeenCalled()
   await view.get('.login-account').trigger('click')
@@ -53,6 +56,12 @@ test('游客登录、余额失败恢复、设置反馈、退出重试和身份�
   expect(view.get('.balance-value').text()).toBe('0')
   expect(view.get('.account-settings a').attributes('href')).toBe(config.site.feedbackTarget)
   const logout = view.get('.account-settings > button:last-of-type')
+  expect(view.get('.account-identity').text()).toContain(user.nickname)
+  session.user = { ...user, avatar: 'data:image/jpeg;base64,AA==' }
+  await logout.trigger('click')
+  await flushPromises()
+  expect(view.get('.account-identity img').attributes('src')).toBe(session.user.avatar)
+  expect(confirm).toHaveBeenCalledOnce()
   reply({ message: '退出失败' }, 503)
   await logout.trigger('click')
   await flushPromises()

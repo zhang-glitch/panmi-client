@@ -188,7 +188,11 @@ test('组合筛选，吸顶和第 25 条详情返回，刷新后分批重查到�
   await page.locator('.end').scrollIntoViewIfNeeded()
   await expect(rows).toHaveCount(41)
   await expect(page.locator('.end')).toHaveText('没有更多了')
-  const up = page.locator('.search-toolbar').getByRole('button', { name: '回到顶部' })
+  const up = page.getByRole('button', { name: '回到顶部' })
+  const mobile = page.viewportSize()!.width <= 720
+  await expect(page.locator('.search-toolbar .back-top')).toHaveCount(mobile ? 1 : 0)
+  await expect(up).toHaveCSS('position', mobile ? 'static' : 'fixed')
+  await expect(up).toBeInViewport()
   await up.click()
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
   await expect(up).toBeHidden()
@@ -230,4 +234,25 @@ test('快速换词取消旧查询，首屏失败后保留关键词重试', async
   await expect(box).toHaveValue('new')
   await expect(page.locator('.result')).toHaveCount(1)
   expect(calls).not.toContain('POST /auth/qrcode')
+})
+
+test('手机筛选项可直接移除，清空网盘保留时间、排序和关键词', async ({ page, calls }) => {
+  test.skip(page.viewportSize()!.width > 720)
+  await page.goto('/search?keyword=合集&type=drive&type=cloud&range=day&sort=relevance')
+  const bar = page.locator('.search-toolbar')
+  await expect(bar.locator('.filter-count')).toHaveText('2')
+  await expect(bar.locator('.el-select__wrapper').first()).toHaveCSS(
+    'background-color',
+    'rgba(0, 0, 0, 0)',
+  )
+  await bar.getByRole('button', { name: '移除测试网盘' }).click()
+  await expect(bar.locator('.filter-count')).toHaveText('1')
+  await bar.getByRole('button', { name: '清空已选网盘' }).click()
+  await expect(bar.locator('#chosen')).toHaveCount(0)
+  const values = new URL(page.url()).searchParams
+  expect(values.has('type')).toBe(false)
+  expect(values.get('keyword')).toBe('合集')
+  expect(values.get('range')).toBe('day')
+  expect(values.get('sort')).toBe('relevance')
+  expect(calls).toContain('GET /search')
 })

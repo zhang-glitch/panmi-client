@@ -1,7 +1,7 @@
 <import src="../parts.wxml"/>
 <view class="basic">
   <view class="hero" wx:if="{{!query}}">
-    <view class="logo"><view class="mark"><view></view></view>{{name}}</view>
+    <view class="logo"><view class="brand-mark"></view>{{name}}</view>
     <view class="subtitle">{{slogan}}</view>
   </view>
   <view class="bar {{query?'sticky':''}}">

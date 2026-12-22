@@ -106,6 +106,16 @@ function up(event: MouseEvent) {
 body:has(dialog[open], #panel, .app-confirm) .back-top {
   display: none;
 }
+@media (min-width: 1280px) {
+  .results .back-top:not(.inline) {
+    right: 31px;
+  }
+}
+@media (min-width: 768px) and (max-height: 370px) {
+  .with-codes .results .back-top:not(.inline) {
+    right: 102px;
+  }
+}
 @media (max-width: 1150px) {
   body:has(.admin-shell) .back-top {
     right: auto;

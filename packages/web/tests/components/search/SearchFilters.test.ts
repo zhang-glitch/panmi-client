@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { choose } from '../../fields'
 import { mount } from '@vue/test-utils'
-import { test, expect } from 'vitest'
+import { test, expect, vi } from 'vitest'
+import { h, nextTick } from 'vue'
+import BackToTop from '@/components/BackToTop.vue'
 import SearchFilters from '@/views/portal/search/components/SearchFilters.vue'
 import { parseSearchQuery } from '@/views/portal/search/query'
 import { useSiteStore } from '@/stores/site'
@@ -58,4 +60,36 @@ test('网盘筛选支持撤销、清空、确认与移除，时间和排序只�
   await view.setProps({ query: { ...query, type: [] } })
   expect(view.find('#diskMenu').exists()).toBe(false)
   expect(query.type).toEqual(['a'])
+})
+
+test('滚动后切换屏宽，桌面回顶独立悬浮，手机仅有一个行内入口', async () => {
+  const desktop = Object.assign(new EventTarget(), { matches: true })
+  const wide = Object.assign(new EventTarget(), { matches: true })
+  const scroll = vi.fn()
+  vi.stubGlobal('scrollY', 600)
+  vi.stubGlobal('scrollTo', scroll)
+  vi.stubGlobal('matchMedia', (query: string) => (query.includes('721px') ? desktop : wide))
+  useSiteStore().config = config
+  const view = mount(SearchFilters, {
+    props: { query: parseSearchQuery({ keyword: '合集', type: 'a' }) },
+    slots: { actions: ({ inline }: { inline: boolean }) => h(BackToTop, { inline }) },
+  })
+  await nextTick()
+  expect(view.find('.filters .back-top').exists()).toBe(false)
+  expect(view.get('.back-top').attributes('style')).toContain('bottom: 20px')
+  await view.get('.back-top').trigger('click')
+  expect(scroll).toHaveBeenCalledWith({ top: 0, behavior: 'instant' })
+  wide.matches = false
+  wide.dispatchEvent(new Event('change'))
+  desktop.matches = false
+  desktop.dispatchEvent(new Event('change'))
+  await nextTick()
+  expect(view.findAll('.back-top')).toHaveLength(1)
+  expect(view.get('.filters .back-top.inline').attributes('style')).toBeUndefined()
+  await view.get('.filters .back-top').trigger('click', { detail: 1 })
+  expect(scroll).toHaveBeenLastCalledWith({ top: 0, behavior: 'smooth' })
+  vi.stubGlobal('scrollY', 0)
+  window.dispatchEvent(new Event('scroll'))
+  await nextTick()
+  expect(view.find('.back-top').exists()).toBe(false)
 })

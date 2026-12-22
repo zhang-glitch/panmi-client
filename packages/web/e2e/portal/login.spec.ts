@@ -27,6 +27,30 @@ test('扫码取消后手动换码，确认响应丢失时通过当前身份恢�
   expect(calls.some((v) => v.endsWith('/unlock'))).toBe(false)
 })
 
+test('过期时保留码位，点击刷新恢复扫码', async ({ page, calls }) => {
+  await page.route('**/api/auth/status', (route) => route.fulfill({ json: { status: 'expired' } }), {
+    times: 1,
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: '登录', exact: true }).click()
+  const frame = page.locator('.login-code')
+  await expect(frame.locator('img')).toBeVisible()
+  // 弹窗入场动画会改变屏幕坐标，比较码位自身尺寸。
+  const dimensions = () => frame.evaluate((el) => [el.clientWidth, el.clientHeight])
+  const size = await dimensions()
+  await expect(frame).toContainText('二维码已过期')
+  expect(await dimensions()).toEqual(size)
+  await expect(frame.locator('img')).toHaveAttribute('aria-hidden', 'true')
+  const refresh = frame.getByRole('button', { name: '刷新二维码' })
+  await expect(refresh).toHaveCSS(
+    'background-color',
+    await page.locator('#top .login').evaluate((el) => getComputedStyle(el).backgroundColor),
+  )
+  await refresh.click()
+  await expect(frame.getByRole('img')).toBeVisible()
+  expect(calls.filter((v) => v === 'POST /auth/qrcode')).toHaveLength(2)
+})
+
 test('游客保留站内页签，过期后仅恢复当前目标，不接受外部跳转', async ({ page, calls }) => {
   await page.goto('/points?tab=favorites&redirect=https://example.org')
   await expect(page.locator('.login-account')).toBeVisible()

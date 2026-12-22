@@ -13,7 +13,7 @@ export interface LoginState {
   status: 'waiting' | 'confirmed' | 'expired' | 'cancelled'
 }
 export interface MiniSession {
-  user: { id: string; nickname: string; role: string; status: string; balance: number }
+  user: { id: string; nickname: string; avatar?: string; role: string; status: string; balance: number }
   sessionToken: string
   expiresAt: string
 }

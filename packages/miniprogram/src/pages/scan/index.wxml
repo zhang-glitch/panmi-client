@@ -1,6 +1,6 @@
 <view class="scan">
   <view class="screen" aria-hidden="true">
-    <view class="brand"><view class="handle"></view></view>
+    <view class="brand-mark"></view>
   </view>
   <view class="heading">{{heading}}</view>
   <view class="note">{{hint}}</view>

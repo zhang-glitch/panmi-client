@@ -1,3 +1,4 @@
+import { confirmLogout, readAvatar } from './profile'
 import * as api from '../api'
 import { attempt, message, type Render } from '../state'
 import { local } from '../../config'
@@ -5,6 +6,9 @@ export const initial = {
   loginLabel: local?.label ?? '微信登录',
   switchLabel: local?.switchLabel ?? '',
   nickname: '',
+  avatar: '',
+  avatarPath: '',
+  editing: false,
   logged: false,
   balance: 0,
   signedToday: false,
@@ -34,6 +38,7 @@ export function accountModel(render: Render<typeof initial>) {
       if (step === serial)
         paint({
           nickname: user.nickname,
+          avatar: user.avatar ?? '',
           logged: true,
           balance: wallet.balance,
           signedToday: wallet.signedToday,
@@ -49,6 +54,7 @@ export function accountModel(render: Render<typeof initial>) {
   async function act(kind: 'login' | 'logout' | 'sign' | 'redeem') {
     if (state.busy) return
     const step = ++serial
+    if (kind === 'logout' && (!(await confirmLogout()) || step !== serial)) return
     const code = state.code.trim()
     if (kind === 'redeem' && !/^[a-zA-Z0-9-]{1,50}$/.test(code))
       return paint({ notice: '请填写有效兑换码' })
@@ -79,8 +85,33 @@ export function accountModel(render: Render<typeof initial>) {
       paint({ busy: false, notice: kind === 'logout' ? '已退出本机，服务端注销未确认' : message(error) })
     }
   }
+  async function save(value: string) {
+    if (state.busy || !state.editing) return
+    const nickname = value.trim()
+    if (!nickname) return paint({ notice: '请填写昵称' })
+    const step = ++serial
+    paint({ busy: true, notice: '' })
+    try {
+      const avatar = state.avatarPath ? await readAvatar(state.avatarPath) : undefined
+      // 离开页面或切换账号后，不能提交上一个人的临时头像。
+      if (step !== serial) return
+      await api.saveProfile(nickname, avatar)
+      if (step === serial) await read('资料已保存')
+    } catch (error) {
+      if (step !== serial) return
+      if (!api.active()) paint(initial)
+      paint({ busy: false, notice: message(error) })
+    }
+  }
   return {
     read,
+    save,
+    edit() {
+      paint({ editing: true, notice: '' })
+    },
+    chooseAvatar(avatarPath: string) {
+      paint({ avatarPath, notice: '' })
+    },
     act,
     hide() {
       ++serial
@@ -91,7 +122,7 @@ export function accountModel(render: Render<typeof initial>) {
     },
     close() {
       if (state.busy) return
-      paint({ panel: false, notice: '', code: '' })
+      paint({ panel: false, editing: false, avatarPath: '', notice: '', code: '' })
     },
     input(code: string) {
       paint({ code, notice: '' })

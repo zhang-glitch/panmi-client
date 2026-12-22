@@ -173,11 +173,9 @@
   flex: 2;
 }
 .selected-drives {
-  margin: -6px 0 12px;
-  padding: 4px 8px;
-  background: var(--surface);
-  border: var(--edge);
-  border-radius: 14px;
+  border-top: 1px solid var(--weak);
+  margin: 0 5px;
+  padding-block: 4px;
   display: flex;
   gap: 6px;
   align-items: flex-start;
@@ -197,8 +195,10 @@
 }
 #chosen button {
   max-width: calc(100% - 6px);
+  gap: 4px;
+}
+#chosen button span {
   overflow: hidden;
-  white-space: nowrap;
   text-overflow: ellipsis;
 }
 #chosen.expanded {
@@ -211,11 +211,13 @@
 }
 #chosen button {
   flex: none;
-  min-height: 40px;
+  min-height: 36px;
   font-size: 13px;
-  border-radius: 9px;
-  padding: 4px 10px;
-  margin: 1px 6px 1px 0;
+  border-radius: 18px;
+  padding: 0 10px 0 13px;
+  margin: 3px 6px 3px 0;
+  background: var(--weak);
+  color: var(--secondary);
 }
 .pending-filters {
   overflow-wrap: anywhere;
@@ -473,7 +475,7 @@
     padding-top: 6px;
   }
   .search-toolbar {
-    padding: 7px 6px 4px;
+    padding: 9px 8px 2px;
     margin-bottom: 10px;
   }
   .find > .plain {
@@ -495,19 +497,73 @@
     padding: 0 12px;
   }
   .results .filters {
-    gap: 5px;
+    gap: 0;
+    margin-top: 4px;
   }
-  #diskBtn,
+  .results .filters #diskBtn,
   .results .filters .el-select__wrapper {
-    font-size: 13px;
-    padding-inline: 3px;
+    min-height: 44px;
+    font-size: 14px;
+    padding: 0;
     gap: 3px;
+    background: transparent;
+    color: var(--secondary);
   }
-  .results .filters .app-select {
-    width: 94px;
+  .results .filters #diskBtn {
+    flex: 1.18;
   }
+  .filter-count {
+    margin-left: 2px;
+    min-width: 18px;
+    padding-inline: 4px;
+    font: 600 12px/18px 'Segoe UI', sans-serif;
+    border-radius: 9px;
+    background: var(--tint);
+  }
+  .results .filters .app-select,
   .results .filters .app-select + .app-select {
-    width: 76px;
+    flex: 1;
+    width: auto;
+    margin: 0;
+    position: relative;
+  }
+  .results .filters .app-select::before {
+    z-index: 1;
+    pointer-events: none;
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 15px;
+    height: 14px;
+    border-left: var(--edge);
+  }
+  .results .filters .el-select__wrapper {
+    justify-content: center;
+  }
+  .results .filters .el-select__selection {
+    flex: none;
+  }
+  .results .filters .el-select__placeholder {
+    position: static;
+    transform: none;
+    color: inherit;
+    width: auto;
+  }
+  .results .filters .el-select__input-wrapper {
+    position: absolute;
+  }
+  .results .filters .el-select__caret {
+    color: inherit;
+  }
+  .results .filters #diskBtn:is(.has-selection, [aria-expanded='true']),
+  .results .filters .has-selection .el-select__wrapper,
+  .results .filters .el-select__wrapper:is(.is-focused, :hover) {
+    background: transparent;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .selected-drives > button {
+    color: var(--muted);
   }
   #diskMenu {
     position: fixed;
@@ -535,8 +591,8 @@
   }
   .result h3 {
     padding-right: 24px;
-    font-size: 15px;
-    line-height: 1.55;
+    font-size: 16px;
+    line-height: 1.5;
   }
   .meta {
     gap: 5px 7px;
@@ -554,26 +610,17 @@
     font-size: 13px;
   }
 }
-@media (max-width: 380px) {
-  .results .filters {
+@media (max-width: 359px) {
+  .results .filters #diskBtn,
+  .results .filters .el-select__wrapper {
+    font-size: 13px;
     gap: 2px;
-  }
-  #chosen button {
-    padding-inline: 5px;
-    font-size: 12px;
   }
   .results .filters:has(.back-top) #diskBtn.has-selection svg {
     display: none;
   }
-  .results .filters #diskBtn {
-    font-size: 12px;
-    gap: 1px;
-  }
-  .results .filters .app-select {
-    width: 82px;
-  }
-  .results .filters .app-select + .app-select {
-    width: 68px;
+  #chosen button {
+    padding-inline: 9px;
   }
 }
 @media (max-height: 460px) {

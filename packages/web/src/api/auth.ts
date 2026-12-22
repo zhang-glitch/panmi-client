@@ -4,6 +4,7 @@ import { request } from './http'
 export interface User {
   id: string
   nickname: string
+  avatar?: string
   role: 'admin' | 'user' | 'super_admin'
 }
 

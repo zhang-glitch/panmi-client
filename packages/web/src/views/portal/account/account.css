@@ -1,3 +1,50 @@
+.account-heading,
+.account-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.account-heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.account-identity {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.account-identity small {
+  display: block;
+  font-size: 12px;
+}
+.account-identity img,
+.account-placeholder {
+  flex: none;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--surface);
+}
+.account-placeholder {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  background: var(--tint);
+  color: var(--accent);
+}
+@media (max-width: 540px) {
+  .account-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .account-identity {
+    max-width: 100%;
+    padding-left: 4px;
+  }
+  .account .balance-card {
+    margin-top: 16px;
+  }
+}
+
 .balance-card {
   display: flex;
   align-items: center;

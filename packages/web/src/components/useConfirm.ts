@@ -28,7 +28,7 @@ export function useConfirm() {
     }
     modal?.addEventListener('keydown', protectDialog, true)
     try {
-      const destructive = /放弃|删除|停用|封禁|屏蔽|撤销|下线/.test(action)
+      const destructive = /放弃|删除|停用|封禁|退出|屏蔽|撤销|下线/.test(action)
       const decision = ElMessageBox.confirm(message, destructive ? action : '请确认操作', {
         appendTo: modal ?? document.body,
         customClass: destructive ? 'app-confirm destructive' : 'app-confirm',

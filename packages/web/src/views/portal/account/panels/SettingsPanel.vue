@@ -4,11 +4,15 @@ import AboutDialog from '@/modules/site/AboutDialog.vue'
 import { useSessionStore } from '@/stores/session'
 import { useSiteStore } from '@/stores/site'
 import { errorMessage } from '@/api/http'
+import { useConfirm } from '@/components/useConfirm'
+const ask = useConfirm()
 const site = useSiteStore()
 const session = useSessionStore()
 const leaving = ref(false)
 const failure = ref('')
 async function logout() {
+  if (!(await ask('确定退出当前账号吗？再次登录后仍可查看积分和记录。', '确认退出'))) return
+  failure.value = ''
   leaving.value = true
   try {
     await session.signOut()

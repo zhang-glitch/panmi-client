@@ -1,6 +1,6 @@
 .hero {
   text-align: center;
-  padding: 15vh 0 60rpx;
+  padding: 11vh 0 54rpx;
 }
 .logo {
   font-weight: 750;
@@ -8,38 +8,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 36rpx;
+  gap: 20rpx;
 }
-.mark,
-.glass {
-  position: relative;
-  width: 52rpx;
-  height: 52rpx;
-  border: 14rpx solid #2269c9;
-  border-radius: 50% 50% 50% 0;
-  border-top-color: #27b6aa;
-}
-.mark::before {
-  content: '';
-  position: absolute;
-  width: 14rpx;
-  height: 38rpx;
-  bottom: -33rpx;
-  left: -14rpx;
-  background: #27b6aa;
-  border-radius: 10rpx;
-}
-.mark view,
-.glass::after {
-  content: '';
-  position: absolute;
-  width: 36rpx;
-  height: 12rpx;
-  background: #2269c9;
-  bottom: -10rpx;
-  right: -29rpx;
-  transform: rotate(45deg);
-  border-radius: 12rpx;
+.logo .brand-mark {
+  width: 96rpx;
+  height: 102rpx;
 }
 .subtitle {
   color: #566d85;
@@ -88,6 +61,7 @@
   font-size: 26rpx;
 }
 .glass {
+  position: relative;
   width: 22rpx;
   height: 22rpx;
   border-radius: 50%;
@@ -95,6 +69,10 @@
   margin-right: 10rpx;
 }
 .glass::after {
+  content: '';
+  position: absolute;
+  transform: rotate(45deg);
+  border-radius: 4rpx;
   width: 16rpx;
   height: 4rpx;
   bottom: -6rpx;

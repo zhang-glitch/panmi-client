@@ -49,7 +49,17 @@ function submitted() {
 </script>
 <template>
   <div class="wrap account">
-    <h1>个人中心</h1>
+    <div class="account-heading">
+      <h1>个人中心</h1>
+      <div v-if="session.user" class="account-identity">
+        <img v-if="session.user.avatar" :src="session.user.avatar" alt="" width="42" height="42" />
+        <span v-else class="account-placeholder" aria-hidden="true"><AppIcon name="user" /></span>
+        <div>
+          <strong>{{ session.user.nickname }}</strong>
+          <small v-if="!session.user.avatar">在小程序「我的」中设置头像和昵称</small>
+        </div>
+      </div>
+    </div>
     <template v-if="session.user" :key="session.user.id">
       <PointsCard
         @changed="active.key === 'transactions' && revision++"

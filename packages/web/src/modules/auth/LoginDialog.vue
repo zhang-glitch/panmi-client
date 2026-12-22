@@ -13,19 +13,69 @@ const { qr, error, retry, imageFailed } = useLoginScene()
     :model-value="true"
     title="微信扫码登录"
     width="min(390px,92%)"
+    class="wechat-login"
     align-center
     @close="session.login = false"
   >
-    <div class="centered">
-      <template v-if="error">
-        {{ error }}
-        <button class="link" @click="retry">重新获取</button>
-      </template>
-      <template v-else-if="qr">
-        <img :src="qr" width="210" alt="登录二维码" @error="imageFailed" />
-        <p>请用微信扫码，在小程序中确认登录</p>
-      </template>
-      <p v-else><BrandLoading>正在获取二维码…</BrandLoading></p>
+    <div class="login-code" role="status">
+      <img v-if="qr" :src="qr" :aria-hidden="!!error" alt="登录二维码" @error="imageFailed" />
+      <div v-if="error" class="login-retry">
+        <strong>{{ error }}</strong>
+        <button class="primary" @click="retry">
+          {{ error === '二维码已过期' ? '刷新二维码' : '重新获取' }}
+        </button>
+      </div>
+      <BrandLoading v-else-if="!qr">正在获取二维码…</BrandLoading>
     </div>
+    <p class="login-hint">请用微信扫码，在小程序中确认登录</p>
   </ElDialog>
 </template>
+<style>
+.wechat-login .el-dialog__header {
+  text-align: center;
+  padding: 5px 28px 20px;
+}
+.wechat-login .el-dialog__title {
+  font-weight: 650;
+}
+.login-code {
+  position: relative;
+  display: grid;
+  place-items: center;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  --secondary: #445e76;
+  width: min(236px, 100%, 56dvh);
+  aspect-ratio: 1;
+  margin: auto;
+  border: var(--edge);
+  padding: 10px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: white;
+  color: #24425b;
+}
+.login-code img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.login-retry {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 12px;
+  padding: 12px;
+  background: rgb(255 255 255 / 91%);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.login-hint {
+  text-align: center;
+  margin: 16px 0 6px;
+  color: var(--secondary);
+  line-height: 1.6;
+}
+</style>

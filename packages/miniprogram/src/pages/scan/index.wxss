@@ -35,34 +35,9 @@ page {
   height: 8rpx;
   border-radius: 6rpx;
 }
-.brand {
-  position: relative;
-  width: 36rpx;
-  height: 36rpx;
-  border: 12rpx solid #306eaf;
-  border-top-color: #3dbbb0;
-  border-radius: 50% 50% 50% 0;
-}
-.brand::before {
-  content: '';
-  position: absolute;
-  left: -12rpx;
-  bottom: -25rpx;
-  width: 12rpx;
-  height: 36rpx;
-  background: #3dbbb0;
-  border-radius: 0 0 12rpx 0;
-}
-.handle {
-  position: absolute;
-  right: -20rpx;
-  bottom: -11rpx;
-  background: #306eaf;
-  width: 32rpx;
-  height: 10rpx;
-  border-radius: 10rpx;
-  transform: rotate(45deg);
-  border: 3rpx solid white;
+.screen .brand-mark {
+  width: 80rpx;
+  height: 86rpx;
 }
 .heading {
   font-size: 42rpx;

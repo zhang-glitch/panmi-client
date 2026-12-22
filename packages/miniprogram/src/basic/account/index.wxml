@@ -1,6 +1,14 @@
 <import src="../parts.wxml"/>
 <view class="basic">
-  <view class="profile"><view class="avatar"></view><view class="title">{{logged?nickname:busy?'正在同步…':error?'暂时无法同步':'未登录'}}</view></view>
+  <view class="profile">
+    <image wx:if="{{avatar}}" class="photo" mode="aspectFill" src="{{avatar}}"/>
+    <view wx:else class="avatar"></view>
+    <view class="identity">
+      <view class="title">{{logged?nickname:busy?'正在同步…':error?'暂时无法同步':'未登录'}}</view>
+      <view wx:if="{{logged && !avatar}}" class="hint">可使用微信头像和昵称</view>
+    </view>
+    <button wx:if="{{logged}}" class="edit" disabled="{{busy}}" bindtap="edit">{{avatar?'编辑资料':'完善资料'}}</button>
+  </view>
   <template wx:if="{{error}}" is="failure" data="{{error:error}}"/>
   <view wx:elif="{{logged}}" class="between card">
     <view>积分余额<view class="amount">{{balance}}</view></view>
@@ -8,7 +16,7 @@
   </view>
   <button wx:else class="primary full" bindtap="login" disabled="{{busy}}"><view wx:if="{{busy}}" class="brand-loading"></view>{{loginLabel}}</button>
   <button wx:if="{{switchLabel && (logged || error)}}" class="soft full" bindtap="login" disabled="{{busy}}">{{switchLabel}}</button>
-  <view class="notice" wx:if="{{notice && !panel}}">{{notice}}</view>
+  <view class="notice" wx:if="{{notice && !panel && !editing}}">{{notice}}</view>
   <view class="card list">
     <button class="between" wx:if="{{logged}}" bindtap="open" disabled="{{busy}}">兑换码<text>›</text></button>
     <button class="between" wx:if="{{canScan}}" bindtap="scan">扫码登录网页版<text>›</text></button>
@@ -16,6 +24,23 @@
   </view>
   <button wx:if="{{resume}}" class="soft full" bindtap="resume" disabled="{{busy}}">返回资源详情</button>
   <button wx:if="{{logged}}" class="quiet full" bindtap="logout" disabled="{{busy}}">退出登录</button>
+  <block wx:if="{{editing}}">
+    <view class="mask" bindtap="close"></view>
+    <form class="sheet" bindsubmit="save">
+      <view class="between title">编辑资料<button class="clear" disabled="{{busy}}" bindtap="close" aria-label="取消">×</button></view>
+      <button class="pick" open-type="chooseAvatar" bindchooseavatar="chooseAvatar" disabled="{{busy}}">
+        <image wx:if="{{avatarPath || avatar}}" class="photo" mode="aspectFill" src="{{avatarPath || avatar}}"/>
+        <view wx:else class="avatar"></view>
+        选择微信头像
+      </button>
+      <label>昵称
+        <input type="nickname" name="nickname" class="box" placeholder="填写昵称或使用微信昵称" value="{{nickname}}" maxlength="24" disabled="{{busy}}"/>
+      </label>
+      <view class="note">保存后，网页版和小程序将使用同一份资料</view>
+      <view class="notice" wx:if="{{notice}}">{{notice}}</view>
+      <button class="primary full" form-type="submit" disabled="{{busy}}">{{busy?'保存中…':'保存'}}</button>
+    </form>
+  </block>
   <block wx:if="{{panel}}">
     <view class="mask" bindtap="close"></view>
     <view class="sheet">

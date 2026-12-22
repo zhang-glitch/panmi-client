@@ -168,7 +168,10 @@ function apply(type: string[]) {
           <span v-if="extraDrives.length > 1">+{{ extraDrives.length - 1 }}</span>
           <span class="visually-hidden">网盘类型</span>
         </template>
-        <template v-else>网盘类型{{ query.type.length ? ' (' + query.type.length + ')' : '' }}</template>
+        <template v-else>
+          网盘类型
+          <span class="filter-count" v-if="query.type.length">{{ query.type.length }}</span>
+        </template>
         <AppIcon name="down" :size="15" />
       </button>
       <AppSelect
@@ -194,7 +197,7 @@ function apply(type: string[]) {
       >
         重置
       </button>
-      <slot name="actions" />
+      <slot v-if="!quickLimit" name="actions" :inline="true" />
       <component
         :is="mobile ? 'dialog' : 'div'"
         v-if="menu"
@@ -241,27 +244,31 @@ function apply(type: string[]) {
       </component>
     </div>
     <slot name="pending" />
-  </div>
-  <div v-if="!shortcuts.length && query.type.length" class="selected-drives">
-    <div ref="chosen" id="chosen" :class="{ expanded }">
+    <div v-if="!shortcuts.length && query.type.length" class="selected-drives">
+      <div ref="chosen" id="chosen" :class="{ expanded }">
+        <button
+          v-for="(code, i) in query.type"
+          :inert="!expanded && i >= visible"
+          :key="code"
+          :aria-label="'移除' + site.driveLabel(code)"
+          @click="apply(query.type.filter((value) => value !== code))"
+        >
+          <span>{{ site.driveLabel(code) }}</span>
+          <AppIcon name="close" :size="13" />
+        </button>
+      </div>
       <button
-        v-for="(code, i) in query.type"
-        :inert="!expanded && i >= visible"
-        :key="code"
-        @click="apply(query.type.filter((value) => value !== code))"
+        class="link"
+        v-if="overflowing"
+        aria-controls="chosen"
+        :aria-expanded="expanded"
+        @click="expanded = !expanded"
       >
-        {{ site.driveLabel(code) }} ×
+        {{ expanded ? '收起' : '展开' }}
       </button>
+      <button class="link" aria-label="清空已选网盘" @click="apply([])">清空</button>
     </div>
-    <button
-      class="link"
-      v-if="overflowing"
-      aria-controls="chosen"
-      :aria-expanded="expanded"
-      @click="expanded = !expanded"
-    >
-      {{ expanded ? '收起' : '展开' }}
-    </button>
-    <button class="link" aria-label="清空已选网盘" @click="apply([])">清空</button>
   </div>
+  <!-- 桌面回顶独立于吸顶筛选栏，出现时不挤动排序和快捷网盘。 -->
+  <slot v-if="quickLimit" name="actions" :inline="false" />
 </template>

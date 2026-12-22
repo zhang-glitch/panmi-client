@@ -32,12 +32,22 @@ test('二维码获取失败后重试，关闭弹窗同步会话状态', async ()
     expiresAt: new Date(Date.now() + 60000).toISOString(),
     pollAfterMs: 1500,
   })
-  await view.get('.link').trigger('click')
+  await view.get('.login-retry .primary').trigger('click')
   await flushPromises()
   expect(view.get('img').attributes('src')).toBe('/qr.png')
   await view.get('img').trigger('error')
   expect(view.text()).toContain('二维码加载失败')
   expect(view.find('img').exists()).toBe(false)
+  reply({
+    scene: 'expired',
+    qrUrl: '/old.png',
+    expiresAt: new Date(0).toISOString(),
+    pollAfterMs: 1500,
+  })
+  await view.get('.login-retry .primary').trigger('click')
+  await flushPromises()
+  expect(view.get('.login-code img').attributes('src')).toBe('/old.png')
+  expect(view.get('.login-retry .primary').text()).toBe('刷新二维码')
   await view.get('.close').trigger('click')
   expect(session.login).toBe(false)
 })
