@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { ref, nextTick } from 'vue'
+import { nextTick } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { test, expect } from 'vitest'
 import { useToolActions } from '@/views/portal/tools/composables/useToolActions'
@@ -11,7 +11,7 @@ setupWeb()
 test('取消登录不恢复，确认后仅恢复本次投稿或收藏，过期重新登录', async () => {
   const { reply, request } = mockHttp()
   const session = useSessionStore()
-  const { state } = mountLogic(() => useToolActions(ref([]), () => {}))
+  const { state } = mountLogic(useToolActions)
   state.submit()
   await nextTick()
   session.login = false
@@ -31,6 +31,7 @@ test('取消登录不恢复，确认后仅恢复本次投稿或收藏，过期�
   session.login = false
   await flushPromises()
   expect(request(0).method).toBe('PUT')
+  expect(session.favoriteChange).toEqual({ id: 'x', favorite: true })
   state.submit()
   expect(state.submitting.value).toBe(true)
   reply({}, 401)
@@ -43,7 +44,7 @@ test.each([200, 503])('同工具请求串行，换用户后旧响应 %i 不生�
   const { fetchMock } = mockHttp()
   const slow = pendingResponse()
   fetchMock.mockReturnValueOnce(slow.promise)
-  const { state } = mountLogic(() => useToolActions(ref([]), () => {}))
+  const { state } = mountLogic(useToolActions)
   const running = state.favorite('x', true)
   await state.favorite('x', true)
   expect(fetchMock).toHaveBeenCalledOnce()

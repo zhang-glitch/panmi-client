@@ -4,7 +4,7 @@ import { inject, nextTick, onScopeDispose, ref, watch } from 'vue'
 import { routerKey } from 'vue-router'
 import { useToolDraft, urlProblem } from './useToolDraft'
 import { ApiError } from '@panmi/shared'
-import { createSubmission, editSubmission, getSubmissions, type Submission } from '@/api/tools'
+import { createSubmission, editSubmission, getOwnSubmission, getSubmissions, type Submission } from '@/api/tools'
 import { errorMessage } from '@/api/http'
 import { useSessionStore } from '@/stores/session'
 
@@ -46,12 +46,13 @@ export function useSubmission(
     window.removeEventListener('beforeunload', beforeUnload)
   })
   async function compare(id: string) {
-    let cursor = ''
-    do {
-      const page = await getSubmissions(cursor, signal)
+    // 新版接口按本人和投稿 ID 精确读取。旧服务忽略 id 并返回分页时才沿用游标。
+    let page = await getOwnSubmission(id, signal)
+    while (!signal.aborted) {
       latest.value = page.items.find((item) => item.id === id)
-      cursor = page.nextCursor || ''
-    } while (!latest.value && cursor && !signal.aborted)
+      if (latest.value || !page.nextCursor) return
+      page = await getSubmissions(page.nextCursor, signal)
+    }
   }
   function acceptVersion() {
     version.value = latest.value

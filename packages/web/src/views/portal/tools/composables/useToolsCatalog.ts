@@ -25,6 +25,18 @@ export function useToolsCatalog() {
   const warning = ref('')
   const revision = ref(0)
   let controller: AbortController
+  // 只记录本次查询发出后完成的收藏变更，避免迟到的列表覆盖新状态或额外重查首页。
+  const changes = new Map<string, boolean>()
+  watch(
+    () => session.favoriteChange,
+    (event) => {
+      if (!event) return
+      const tool = rows.value.find((row) => row.id === event.id)
+      if (tool) tool.isFavorite = event.favorite
+      if (loading.value) changes.set(event.id, event.favorite)
+    },
+    { flush: 'sync' },
+  )
   watch(
     [revision, keyword, category, tag, () => session.user?.id],
     (current, previous, cleanup) => {
@@ -49,6 +61,7 @@ export function useToolsCatalog() {
   }
   async function fetchPage() {
     const { signal } = controller
+    changes.clear()
     const more = !!cursor.value
     const spinner = showProgress.value
       ? undefined
@@ -60,6 +73,10 @@ export function useToolsCatalog() {
     try {
       const page = await getTools(keyword.value, category.value, tag.value, cursor.value, signal)
       if (signal.aborted) return
+      for (const tool of page.items) {
+        const favorite = changes.get(tool.id)
+        if (favorite !== undefined) tool.isFavorite = favorite
+      }
       if (more) rows.value.push(...page.items)
       else rows.value = page.items
       cursor.value = page.nextCursor || ''
@@ -75,6 +92,7 @@ export function useToolsCatalog() {
     } finally {
       clearTimeout(spinner)
       if (!signal.aborted) {
+        changes.clear()
         loading.value = false
         showProgress.value = false
       }

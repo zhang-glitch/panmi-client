@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import AppInput from '@/components/AppInput.vue'
 import BrandLoading from '@/components/BrandLoading.vue'
 import { useRouter } from 'vue-router'
+import { useSiteStore } from '@/stores/site'
 import AppIcon from '@/components/AppIcon.vue'
 import SubmissionDialog from '@/modules/tools/SubmissionDialog.vue'
 import ToolFilterRow from './components/ToolFilterRow.vue'
@@ -11,6 +12,8 @@ import ToolCard from '@/modules/tools/ToolCard.vue'
 import { useToolActions } from './composables/useToolActions'
 import { useToolsCatalog } from './composables/useToolsCatalog'
 const router = useRouter()
+const site = useSiteStore()
+const intro = computed(() => site.config?.tools.libraryIntro?.trim())
 const {
   refresh,
   categories,
@@ -27,7 +30,7 @@ const {
   cursor,
   load,
 } = useToolsCatalog()
-const { submitting, submit, favorite, pending, failure } = useToolActions(rows, refresh)
+const { submitting, submit, favorite, pending, failure } = useToolActions()
 const tagOptions = computed(() => tags.value.map((label) => ({ code: label, label })))
 const replacing = computed(() => showProgress.value && !cursor.value)
 const categoryLabel = computed(() => categories.value.find((t) => t.code === category.value)?.label)
@@ -49,6 +52,7 @@ function saved() {
   <div class="wrap stack library">
     <div class="subhead">
       <h1>工具库</h1>
+      <p v-if="intro" class="library-intro">{{ intro }}</p>
       <button class="primary" @click="submit" :disabled="categories.length === 1">
         <AppIcon name="plus" :size="16" />
         提交工具
@@ -75,7 +79,7 @@ function saved() {
     <p v-if="failure" role="alert">{{ failure }}</p>
     <div v-if="error && rows.length && !cursor" role="alert">
       {{ error }}
-      <button class="link" @click="load">重试</button>
+      <button class="link" @click="refresh">重试</button>
     </div>
     <div class="catalog-results" :aria-busy="loading">
       <div v-if="replacing" class="catalog-loading"><BrandLoading /></div>
@@ -119,6 +123,30 @@ function saved() {
 <style scoped>
 .library {
   grid-template-columns: minmax(0, 1fr);
+}
+.subhead {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 20px;
+}
+.subhead button {
+  grid-area: 1 / 3;
+}
+.library-intro {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 720px) {
+  .subhead {
+    row-gap: 6px;
+    column-gap: 0;
+  }
+  .library-intro {
+    grid-area: 2 / 1 / 3 / -1;
+    font-size: 13px;
+  }
 }
 .catalog-empty {
   min-height: var(--feedback-height);

@@ -95,7 +95,20 @@ test('草稿校验与放弃确认，标签可切换，输入法回车不提交',
   await flushPromises()
   expect(view.emitted('close')).toHaveLength(1)
 })
-test('冲突比对失败可重试，翻页找本人最新版本，保留输入再主动提交', async () => {
+test('版本冲突按投稿 ID 一次取得最新稿，不自动覆盖或再次提交', async () => {
+  const { request, reply, fetchMock } = mockHttp()
+  const view = mount(SubmissionDialog, { props: { entry } })
+  await view.get('input').setValue('保留我的输入')
+  reply({ code: 'VERSION_CONFLICT' }, 409)
+  reply({ items: [{ ...entry, revision: 7, candidate: { ...tool, name: '新版本' } }] })
+  await view.get('form').trigger('submit')
+  await flushPromises()
+  expect(request(1).path).toBe('/api/tools/mine?id=a%2Fb')
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+  expect(view.text()).toContain('新版本')
+  expect(view.get('input').element.value).toBe('保留我的输入')
+})
+test('冲突比对失败可重试，旧服务翻页找本人最新版本，保留输入再主动提交', async () => {
   const { request, reply } = mockHttp()
   const view = mount(SubmissionDialog, { props: { entry } })
   await view.get('input').setValue('本地稿')

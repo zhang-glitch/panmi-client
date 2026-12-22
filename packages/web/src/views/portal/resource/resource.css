@@ -1,6 +1,6 @@
 .resource-wrap {
   width: min(900px, 90%);
-  margin: 20px auto 56px;
+  margin: var(--page-top-gap) auto 56px;
 }
 .resource-card,
 .resource-note {
@@ -29,15 +29,10 @@
   color: var(--secondary);
   line-height: 1.85;
 }
-@media (max-width: 980px) {
-  .resource-wrap {
-    margin-top: 8px;
-  }
-}
 @media (max-width: 720px) {
   .resource-wrap {
     width: 92%;
-    margin: 3px auto 22px;
+    margin-bottom: 22px;
   }
   .resource-note {
     margin-top: 14px;

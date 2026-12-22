@@ -34,6 +34,7 @@ export interface Rules {
   rules: { signin: number; toolApproved: number; detailUnlockCost: number }
 }
 export interface Tools {
+  libraryIntro?: string
   categories: Category[]
   suggestedTags: string[]
   urlBlacklist: string[]

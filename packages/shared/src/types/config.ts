@@ -24,6 +24,7 @@ export interface Config {
   }
   panTypes: { code: string; label: string; enabled: boolean }[]
   tools: {
+    libraryIntro?: string
     suggestedTags?: string[]
     dailySubmitLimit?: number
     githubRankingVersion?: 2

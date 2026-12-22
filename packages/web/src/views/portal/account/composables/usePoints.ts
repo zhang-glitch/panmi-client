@@ -1,6 +1,6 @@
 import { requestId } from '@/utils/requestId'
 import { ref, watch, onScopeDispose } from 'vue'
-import { ApiError } from '@panmi/shared'
+import { ApiError, nextSigninReset } from '@panmi/shared'
 import { useSessionStore } from '@/stores/session'
 import { errorMessage } from '@/api/http'
 import { getBalance, redeem, signIn, type Balance } from '@/api/points'
@@ -13,7 +13,9 @@ export function usePoints(userId: () => string | undefined) {
   const status = ref('')
   const busy = ref(false)
   const revision = ref(0)
-  let signInKey: string | undefined
+  let signInKey: { day: number; key: string } | undefined
+  let resetAt = nextSigninReset()
+  const cacheKey = () => userId() + ':' + resetAt
   let pendingRedeem: { code: string; key: string } | undefined
   let generation = 0
   onScopeDispose(() => {
@@ -37,11 +39,23 @@ export function usePoints(userId: () => string | undefined) {
       status.value = ''
       busy.value = false
       if (userId()) {
-        points.value = session.accountCache.balance.read(userId())
+        resetAt = nextSigninReset()
+        points.value = session.accountCache.balance.read(cacheKey())
         if (!points.value) refresh()
       }
     },
     { immediate: true, flush: 'sync' },
+  )
+
+  // 零点只刷新余额，不重放签到或清空兑换输入。跨日未决请求结束后立即复核。
+  watch(
+    [points, busy],
+    ([wallet, pending], _, cleanup) => {
+      if (!wallet?.signedToday || pending) return
+      const timer = setTimeout(refresh, Math.max(0, resetAt - Date.now()))
+      cleanup(() => clearTimeout(timer))
+    },
+    { immediate: true },
   )
 
   // 写操作成功后只重读余额。读取失败时不再重复上一次签到或兑换。
@@ -55,8 +69,9 @@ export function usePoints(userId: () => string | undefined) {
     status.value = ''
     try {
       if (action === 'signin') {
-        signInKey ??= requestId()
-        await session.accountCache.change(['balance', 'transactions'], signIn(signInKey))
+        const day = nextSigninReset()
+        if (signInKey?.day !== day) signInKey = { day, key: requestId() }
+        await session.accountCache.change(['balance', 'transactions'], signIn(signInKey.key))
         if (current !== generation) return
         signInKey = undefined
         status.value = '今日已签到'
@@ -75,7 +90,8 @@ export function usePoints(userId: () => string | undefined) {
       }
       // 以写入成功为准通知流水和消息，即使后续余额查询失败也不重做交易。
       if (action) revision.value++
-      const save = session.accountCache.balance.writer(userId())
+      resetAt = nextSigninReset()
+      const save = session.accountCache.balance.writer(cacheKey())
       const balance = await getBalance().catch((e) => {
         if (current === generation) points.value = undefined
         throw e

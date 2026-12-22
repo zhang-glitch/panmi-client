@@ -51,6 +51,8 @@ export interface Submission {
 
 export const getFavorites = pagedRequest<Tool>('/tools/favorites')
 export const getSubmissions = pagedRequest<Submission>('/tools/mine')
+export const getOwnSubmission = (id: string, signal: AbortSignal) =>
+  request<Page<Submission>>('/tools/mine?id=' + encodeURIComponent(id), { signal })
 export const createSubmission = (body: ToolInput, key: string) =>
   request<Submission>('/tools', { method: 'POST', body, headers: { 'Idempotency-Key': key } })
 export const editSubmission = (entry: Submission, body: ToolInput) =>

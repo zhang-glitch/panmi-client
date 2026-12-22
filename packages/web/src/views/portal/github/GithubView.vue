@@ -103,7 +103,6 @@ const showInfo = computed(() => !showPoster.value || poster.value?.ready)
 .github {
   grid-template-columns: minmax(0, 1fr);
   width: min(1010px, calc(100% - 48px));
-  padding-top: 20px;
 }
 .github h1 {
   position: absolute;
@@ -154,7 +153,6 @@ const showInfo = computed(() => !showPoster.value || poster.value?.ready)
 @media (max-width: 900px) {
   .github {
     width: min(680px, 92%);
-    padding-top: 8px;
   }
   .rank-stage {
     display: flex;

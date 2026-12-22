@@ -34,6 +34,23 @@ export function searchModel(render: Render<Patch>) {
   let homeFreshUntil = 0
   let completed = false
   let syncing = false
+  let retryPage = false
+  let pending: api.SearchTask | undefined
+  function invalidate() {
+    ++serial
+    pending?.request?.abort()
+    pending = undefined
+  }
+  // 普通翻页和换号恢复共用取消逻辑。迟到的回调不能清掉新查询的任务句柄。
+  async function pageAt(next: string) {
+    const task: api.SearchTask = {}
+    pending = task
+    try {
+      return await api.search(state.query, filter, next, task)
+    } finally {
+      if (pending === task) pending = undefined
+    }
+  }
   // 输入与筛选只同步变化字段，避免每个按键都跨线程复制整张列表。
   const paint = (changes: Partial<typeof initial>) => {
     state = { ...state, ...changes }
@@ -45,9 +62,10 @@ export function searchModel(render: Render<Patch>) {
   // 同一页只保留最后一次查询，分页重试沿用该页游标。返回时不重置原生滚动位置。
   async function fetchRows(append: boolean) {
     const id = ++serial
+    retryPage = false
     if (append) paint({ loading: 'more', error: '' })
     try {
-      const result = await api.search(state.query, filter, cursor)
+      const result = await pageAt(cursor)
       if (id !== serial) return
       const patch: Patch = {}
       for (const item of result.items) {
@@ -73,6 +91,7 @@ export function searchModel(render: Render<Patch>) {
       if (id !== serial) return
       if (append && error instanceof api.ApiError && error.code === 'CURSOR_INVALID')
         return submit(state.query)
+      retryPage = append
       paint({ loading: '', error: message(error) })
       updateMarks()
     }
@@ -94,7 +113,7 @@ export function searchModel(render: Render<Patch>) {
     positions.clear()
     completed = false
     syncing = false
-    ++serial
+    invalidate()
     if (!word || word !== state.query) filter = defaults()
     const filtered = !!filter.types.length || filter.range !== 'all' || filter.sort !== 'latest'
     paint({
@@ -113,6 +132,7 @@ export function searchModel(render: Render<Patch>) {
   }
   async function show() {
     const id = ++serial
+    retryPage = false
     if (!state.query && Date.now() < homeFreshUntil) return
     syncing = true
     if (state.query && !completed) paint({ loading: 'search', error: '' })
@@ -135,9 +155,9 @@ export function searchModel(render: Render<Patch>) {
           homeFreshUntil = Date.now() + 60_000
           paint({ hot: keywords?.items.length ? keywords.items : cfg.site.hotKeywords })
         }
-      } else if (api.active()) {
-        // 复用搜索结果时静默复核登录状态，不显示分页加载。
-        await api.me()
+      } else if (completed && scope === api.identity() && api.active()) {
+        // 只有直接复用结果时才需单独核对登录。重搜和换号恢复由搜索接口核对会话。
+        await api.verifySession()
         if (id !== serial) return
       }
       if (!state.query) return
@@ -152,7 +172,7 @@ export function searchModel(render: Render<Patch>) {
         let partial = false
         let next = ''
         do {
-          const page = await api.search(state.query, filter, next)
+          const page = await pageAt(next)
           if (id !== serial) return
           for (const item of page.items) {
             api.remember(item.id, item.isUnlocked)
@@ -179,7 +199,7 @@ export function searchModel(render: Render<Patch>) {
     show,
     submit,
     hide() {
-      ++serial
+      invalidate()
       syncing = false
       if (state.panel) paint({ panel: false })
       if (state.loading === 'more') paint({ loading: '' })
@@ -193,7 +213,9 @@ export function searchModel(render: Render<Patch>) {
         return fetchRows(true)
     },
     retry() {
-      return state.more && scope === api.identity() ? fetchRows(true) : show()
+      if (syncing || state.loading) return
+      // 会话复核失败时只重试复核，不能因为列表还有游标就误加载下一页。
+      return retryPage && scope === api.identity() ? fetchRows(true) : show()
     },
     open() {
       draft(filter)

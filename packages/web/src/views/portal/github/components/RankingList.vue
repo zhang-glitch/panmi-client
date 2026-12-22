@@ -48,11 +48,16 @@ ol {
   border-color: var(--blue);
 }
 .content-card a {
-  display: inline-flex;
+  display: grid;
+  grid-template-columns: 1.5em 38px minmax(0, 1fr) max-content;
   align-items: center;
   font-weight: 600;
-  overflow-wrap: anywhere;
   gap: 12px;
+}
+strong {
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 b,
 img {
@@ -61,13 +66,11 @@ img {
   border-radius: 50%;
   width: 38px;
   height: 38px;
-  flex: none;
   background: var(--tint);
 }
 div:last-child {
   text-align: right;
-  margin-left: auto;
-  flex: none;
+  white-space: nowrap;
 }
 small {
   color: var(--muted);
@@ -78,8 +81,7 @@ small {
     padding: 14px 12px;
   }
   .content-card a {
-    display: grid;
-    grid-template-columns: 2ch 32px minmax(0, 1fr);
+    grid-template-columns: 1.5em 32px minmax(0, 1fr);
     gap: 8px;
     font-size: 14px;
   }
@@ -95,7 +97,6 @@ small {
   }
   strong {
     line-height: 32px;
-    text-align: center;
   }
   div:last-child {
     grid-column: 3;
@@ -103,7 +104,6 @@ small {
     flex-wrap: wrap;
     align-items: baseline;
     gap: 2px 6px;
-    margin-left: 0;
     text-align: left;
     color: var(--accent);
   }

@@ -115,6 +115,16 @@ const ask = useConfirm()
     </template>
     <template #default>
       <div v-if="value" class="categories" ref="list">
+        <label class="intro-field">
+          <strong>工具库简介</strong>
+          <AppInput
+            v-model.trim="value.libraryIntro"
+            aria-label="工具库简介"
+            maxlength="60"
+            show-word-limit
+            placeholder="显示在工具库标题旁，留空隐藏"
+          />
+        </label>
         <div class="admin-row category-tools">
           <div>
             <h3>工具分类</h3>
@@ -231,6 +241,11 @@ const ask = useConfirm()
   --switch: 70px;
   --actions: 84px;
   --gap: 12px;
+}
+.intro-field {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 20px;
 }
 .category-tools {
   margin-bottom: 14px;

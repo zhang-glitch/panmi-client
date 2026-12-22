@@ -19,6 +19,7 @@ const config: Config = {
     { code: 'cloud', label: '云盘乙', enabled: true },
   ],
   tools: {
+    libraryIntro: '发现好工具，也欢迎分享你常用的工具。',
     categories: [{ code: 'design', label: '设计' }],
     suggestedTags: ['开源', '设计'],
     githubRankingVersion: 2,

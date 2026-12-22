@@ -164,7 +164,7 @@ beforeEach(() => {
           partial: !!page,
         })
       } else if (path === '/auth/mini/session') done({ sessionToken: 'secret' })
-      else if (path === '/me') done({ nickname: '读者', role: 'user' })
+      else if (path === '/me' || path === '/me?avatar=0') done({ nickname: '读者', role: 'user' })
       else if (path === '/points/balance') done({ balance, signedToday: signed })
       else if (path === '/points/signin') {
         signed = true
@@ -193,10 +193,12 @@ it('真机预览使用独立配对，扫码只进入本小程序的确认页', a
   const scan = host.scanCode.mock.calls[0][0]
   expect(scan.onlyFromCamera).toBe(true)
   scan.success({})
-  scan.success({ path: 'https://example.test' })
+  page.scan()
+  host.scanCode.mock.lastCall![0].success({ path: 'https://example.test' })
   expect(host.navigateTo).not.toHaveBeenCalled()
   const path = 'pages/scan/index?scene=' + 'f'.repeat(32)
-  scan.success({ path })
+  page.scan()
+  host.scanCode.mock.lastCall![0].success({ path })
   expect(host.navigateTo).toHaveBeenCalledWith({ url: '/' + path, fail: expect.any(Function) })
 })
 
@@ -316,6 +318,39 @@ it('续页失败手动重试，重复行合并，游标失效重查首页', asyn
   await p.hot(tap('b'))
   intercept = () => false
   await p.retry()
+  expect(p.data.rows).toHaveLength(20)
+})
+it('切词、清空和离开时取消未完成的搜索，首搜覆盖最长聚合窗口，续页重试不并发', async () => {
+  const p = await mount('search')
+  await p.onShow()
+  const hold = () => {
+    const abort = vi.fn()
+    host.request.mockImplementationOnce(() => ({ abort }))
+    return abort
+  }
+  const firstAbort = hold()
+  const first = p.hot(tap('慢'))
+  expect(calls('/search?')[0].timeout).toBe(35000)
+  const secondAbort = hold()
+  const second = p.hot(tap('新'))
+  expect(firstAbort).toHaveBeenCalledOnce()
+  calls('/search?')[0].fail()
+  await first
+  await p.clear()
+  expect(secondAbort).toHaveBeenCalledOnce()
+  calls('/search?')[1].fail()
+  await second
+  await p.hot(tap('分页'))
+  const moreAbort = hold()
+  const more = p.onReachBottom()
+  expect(calls('/search?')[3].timeout).toBe(15000)
+  await p.retry()
+  expect(calls('/search?')).toHaveLength(4)
+  p.onHide()
+  expect(moreAbort).toHaveBeenCalledOnce()
+  calls('/search?')[3].fail()
+  await more
+  expect(p.data.error).toBe('')
   expect(p.data.rows).toHaveLength(20)
 })
 it('切词和隐藏后不回填迟到的结果、错误或热词', async () => {
@@ -481,6 +516,74 @@ it('取消登录、会话失效、封禁与注销断线均清除私有数据', a
   }
   await a.logout()
   expect(a.data.notice).toContain('未确认')
+})
+it('签到与兑换冲突不自动重试，用户再次确认后更换请求键', async () => {
+  const me = await mount('account')
+  await me.login()
+  for (const action of ['sign', 'redeem'] as const) {
+    const path = '/points/' + (action === 'sign' ? 'signin' : 'redeem')
+    if (action === 'redeem') {
+      me.open()
+      me.input(input('ABC'))
+    }
+    intercept = (op) => {
+      fail(op, 'IDEMPOTENCY_CONFLICT', 409)
+      return true
+    }
+    await me[action]()
+    expect(calls(path)).toHaveLength(1)
+    intercept = () => false
+    await me[action]()
+    expect(calls(path)[1].header!['Idempotency-Key']).not.toBe(calls(path)[0].header!['Idempotency-Key'])
+  }
+  me.onUnload()
+})
+it('北京时间零点重置签到，切后台清理定时器，跨日返回复核余额', async () => {
+  vi.useFakeTimers()
+  try {
+    vi.setSystemTime(new Date('2026-12-22T23:59:59+08:00'))
+    const me = await mount('account')
+    signed = true
+    await me.login()
+    await me.sign()
+    expect(calls('/points/signin')).toHaveLength(0)
+    me.onHide()
+    expect(vi.getTimerCount()).toBe(0)
+    await me.onShow()
+    me.open()
+    me.input(input('DRAFT'))
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(me.data).toMatchObject({ signedToday: false, code: 'DRAFT', panel: true })
+    me.close()
+    await me.sign()
+    me.onHide()
+    signed = false
+    await me.onShow()
+    expect(me.data.signedToday).toBe(false)
+    expect(calls('/points/balance')).toHaveLength(3)
+    me.onUnload()
+    expect(vi.getTimerCount()).toBe(0)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+it('后台跨日后已在其他端签到，昨日定时器不会撤销最新状态', async () => {
+  vi.useFakeTimers()
+  try {
+    vi.setSystemTime(new Date('2026-12-22T23:59:59+08:00'))
+    const me = await mount('account')
+    signed = true
+    await me.login()
+    me.onHide()
+    await vi.advanceTimersByTimeAsync(2000)
+    await me.onShow()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(me.data.signedToday).toBe(true)
+    expect(calls('/points/balance')).toHaveLength(2)
+    me.onUnload()
+  } finally {
+    vi.useRealTimers()
+  }
 })
 it('兑换错误保留输入，未决同码共用键，成功后可再次提交', async () => {
   const a = await mount('account')
@@ -1093,6 +1196,31 @@ it('旧版预览网关的启动命令不会显示给用户', async () => {
   expect(page.data.retry).toBe(false)
 })
 
+it('换号恢复不额外取头像，会话复核断网后重试不会误加载下一页', async () => {
+  const page = await mount('search')
+  await page.onShow()
+  await page.hot(tap('资料'))
+  page.onHide()
+  const me = await mount('account')
+  await me.login()
+  await page.onShow()
+  expect(calls('/me')).toHaveLength(1)
+  expect(calls('/search?')).toHaveLength(2)
+  page.onHide()
+  host.request.mockImplementationOnce((op) => {
+    op.fail()
+    return { abort: vi.fn() }
+  })
+  await page.onShow()
+  expect(page.data.error).toContain('网络')
+  await page.retry()
+  expect(calls('/me?avatar=0')).toHaveLength(2)
+  expect(calls('/search?')).toHaveLength(2)
+  expect(page.data).toMatchObject({ error: '', more: true })
+  await page.onReachBottom()
+  expect(page.data.rows).toHaveLength(40)
+})
+
 it('复用小程序搜索列表时离开页面，迟到的会话查询不会触发刷新', async () => {
   const me = await mount('account')
   await me.login()
@@ -1305,6 +1433,53 @@ it('动态密钥、关于和扫码确认返回我的，保留原视图且不重�
   }
   expect(patches).not.toHaveBeenCalled()
   expect(host.request).not.toHaveBeenCalled()
+})
+
+it('扫码相机触发应用隐藏时，取消和确认返回均不清空我的或重拉资料', async () => {
+  const me = await mount('account')
+  await me.login()
+  const hideApp = host.onAppHide.mock.lastCall![0]
+  const before = structuredClone(me.data)
+  patches.mockClear()
+  host.request.mockClear()
+  me.scan()
+  hideApp()
+  me.onHide()
+  expect(me.data).toEqual(before)
+  host.scanCode.mock.lastCall![0].fail({ errMsg: 'scanCode:fail cancel' })
+  await me.onShow()
+  expect(host.showToast).not.toHaveBeenCalled()
+  expect(host.navigateTo).not.toHaveBeenCalled()
+
+  me.scan()
+  me.onHide()
+  hideApp()
+  await me.onShow()
+  const path = 'pages/scan/index?scene=' + 'd'.repeat(32)
+  host.scanCode.mock.lastCall![0].success({ path })
+  expect(host.navigateTo.mock.lastCall![0].url).toBe('/' + path)
+  me.onHide()
+  await me.onShow()
+  expect(me.data).toEqual(before)
+  expect(patches).not.toHaveBeenCalled()
+  expect(host.request).not.toHaveBeenCalled()
+  hideApp()
+  expect(me.data.nickname).toBe('')
+})
+
+it('扫码防重复打开，失败后能重试，卸载后忽略迟到结果', async () => {
+  const me = await mount('account')
+  await me.login()
+  me.scan()
+  me.scan()
+  expect(host.scanCode).toHaveBeenCalledTimes(1)
+  host.scanCode.mock.lastCall![0].fail({ errMsg: 'scanCode:fail permission denied' })
+  expect(host.showToast).toHaveBeenCalledTimes(1)
+  me.scan()
+  expect(host.scanCode).toHaveBeenCalledTimes(2)
+  me.onUnload()
+  host.scanCode.mock.lastCall![0].success({ path: 'pages/scan/index?scene=' + 'f'.repeat(32) })
+  expect(host.navigateTo).not.toHaveBeenCalled()
 })
 
 it('我的与搜索之间切换复用视图，退到后台和卸载时清除私人资料', async () => {

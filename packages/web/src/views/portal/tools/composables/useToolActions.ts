@@ -1,10 +1,10 @@
-import { onDeactivated, ref, watch, type Ref } from 'vue'
+import { onDeactivated, ref, watch } from 'vue'
 import { ApiError } from '@panmi/shared'
 import { useSessionStore } from '@/stores/session'
-import { setFavorite, type Tool } from '@/api/tools'
+import { setFavorite } from '@/api/tools'
 import { errorMessage } from '@/api/http'
 
-export function useToolActions(rows: Ref<Tool[]>, refresh: () => void) {
+export function useToolActions() {
   const session = useSessionStore()
   const submitting = ref(false)
   const pending = ref(new Set<string>())
@@ -15,13 +15,6 @@ export function useToolActions(rows: Ref<Tool[]>, refresh: () => void) {
     submitting.value = false
     failure.value = ''
   })
-  watch(
-    () => session.favoriteChange,
-    (event) => {
-      const tool = rows.value.find((row) => row.id === event?.id)
-      if (tool && event) tool.isFavorite = event.favorite
-    },
-  )
   // 登录成功后恢复本次动作。关闭扫码框即丢弃意图，换账号不继承草稿或在途结果。
   watch(
     () => session.user?.id,
@@ -61,12 +54,9 @@ export function useToolActions(rows: Ref<Tool[]>, refresh: () => void) {
     failure.value = ''
     try {
       await session.accountCache.change(['favorites'], setFavorite(id, value))
-      // 等写入成功再改心形，筛选后只同步同一工具。
+      // 和个人中心共用成功事件，让正在加载的工具列表也能合并写入结果。
       if (active !== pending.value) return
-      const tool = rows.value.find((item) => item.id === id)
-      if (tool) tool.isFavorite = value
-      // 登录或切换筛选时首屏可能读到写入前的快照，重新查询以免覆盖收藏状态。
-      else refresh()
+      session.favoriteChange = { id, favorite: value }
     } catch (e) {
       if (active !== pending.value) return
       if (e instanceof ApiError && e.status === 401) session.requireLogin()

@@ -10,6 +10,16 @@ import { setupWeb } from '../../setup'
 import { mockHttp, pendingResponse } from '../../mocks/http'
 
 setupWeb()
+test('工具库简介跟随公开配置更新，清空后不保留占位', async () => {
+  const site = useSiteStore()
+  site.config = { ...config, tools: { ...config.tools, libraryIntro: '发现实用工具' } }
+  mockHttp().reply({ items: [] })
+  const view = mount(ToolsView)
+  expect(view.get('.library-intro').text()).toBe('发现实用工具')
+  site.config = { ...config, tools: { ...config.tools, libraryIntro: '' } }
+  await flushPromises()
+  expect(view.find('.library-intro').exists()).toBe(false)
+})
 test('输入防抖、空结果与部分结果，翻页失败保留工具并允许重试', async () => {
   vi.useFakeTimers()
   const { reply, request } = mockHttp()
@@ -36,6 +46,39 @@ test('输入防抖、空结果与部分结果，翻页失败保留工具并允�
   await flushPromises()
   expect(request(2).path).toBe(request(3).path)
   expect(view.find('.end button').exists()).toBe(false)
+})
+test('更换筛选失败保留上次结果，重试沿用当前分类，空提示与筛选一致', async () => {
+  vi.useFakeTimers()
+  useSiteStore().config = config
+  const { reply, request } = mockHttp()
+  reply({ items: [{ id: '1', name: '原工具', tags: [] }], nextCursor: 'old' })
+  const view = mount(ToolsView)
+  await vi.advanceTimersByTimeAsync(1)
+  reply({ message: '暂时失败' }, 503)
+  await view.get('.chip:last-child').trigger('click')
+  await vi.advanceTimersByTimeAsync(1)
+  expect(view.get('[role="alert"]').text()).toContain('更新失败，仍显示上次结果')
+  expect(view.get('.content-card').text()).toContain('原工具')
+  reply({ items: [] })
+  await view.get('[role="alert"] button').trigger('click')
+  await vi.advanceTimersByTimeAsync(1)
+  expect(request(2).path).toBe('/api/tools?category=pic')
+  expect(view.get('.catalog-empty').text()).toContain('「图像」暂时没有工具')
+  reply({ items: [] })
+  await view.findAll('.tags button')[1].trigger('click')
+  await vi.advanceTimersByTimeAsync(1)
+  expect(view.get('.catalog-empty').text()).toContain('没有符合条件的工具')
+  reply({ items: [] })
+  await view.get('.chip:first-child').trigger('click')
+  await vi.advanceTimersByTimeAsync(1)
+  expect(view.get('.catalog-empty').text()).toContain('暂无带有「开源」标签的工具')
+  reply({ items: [] })
+  await view.get('.end button').trigger('click')
+  await vi.advanceTimersByTimeAsync(1)
+  reply({ items: [] })
+  await view.get('input').setValue('压缩')
+  await vi.advanceTimersByTimeAsync(201)
+  expect(view.get('.catalog-empty').text()).toContain('换个更简短的关键词试试')
 })
 test('多条件编码，图标失败回退，收藏失败不改状态，空结果一键清空', async () => {
   vi.useFakeTimers()

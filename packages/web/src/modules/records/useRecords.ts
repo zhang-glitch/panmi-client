@@ -21,7 +21,7 @@ export function useRecords<T>(
   onScopeDispose(() => controller.abort())
 
   async function load() {
-    if (loading.value) return
+    if (loading.value || controller.signal.aborted) return
     const { signal } = controller
     const save = recent?.writer(query?.())
     loading.value = true
@@ -48,6 +48,7 @@ export function useRecords<T>(
   }
 
   function restart(retain: boolean) {
+    if (controller.signal.aborted) return
     controller.abort()
     controller = new AbortController()
     loading.value = false
@@ -58,9 +59,10 @@ export function useRecords<T>(
 
   const reset = () => restart(false)
   const refilter = () => restart(true)
-  // 续页失败保留已显示的记录。过期游标从第一页重新读取，避免重复拼接。
+  // 只在失败后允许无游标重试，避免末页迟到的滚动回调把已有记录替换成首页。
   function next() {
-    return cursor.value ? load() : refilter()
+    if (cursor.value) return load()
+    if (error.value) return refilter()
   }
   if (!saved) void load()
   return { rows, loading, replacing, error, cursor, next, reset, refilter }

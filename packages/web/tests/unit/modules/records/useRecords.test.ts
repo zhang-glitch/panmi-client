@@ -9,6 +9,30 @@ import { mockHttp, pendingResponse } from '../../../mocks/http'
 import { user } from '../../../fixtures/portal'
 
 setupWeb()
+test('迟到的触底通知不会打断首屏或覆盖末页，离开后不再刷新', async () => {
+  const { reply, fetchMock } = mockHttp()
+  reply({ items: [{ id: '1' }], nextCursor: 'second' })
+  const { state, unmount } = mountLogic(() => useRecords(getTransactions))
+  await state.next()
+  await flushPromises()
+  reply({ items: [{ id: '2' }] })
+  await state.next()
+  await state.next()
+  unmount()
+  await state.refilter()
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+  expect(state.rows.value).toEqual([{ id: '1' }, { id: '2' }])
+})
+
+test('离开列表后已有游标也不能继续加载', async () => {
+  const { reply, fetchMock } = mockHttp()
+  reply({ items: [], nextCursor: 'more' })
+  const { state, unmount } = mountLogic(() => useRecords(getTransactions))
+  await flushPromises()
+  unmount()
+  await state.next()
+  expect(fetchMock).toHaveBeenCalledTimes(1)
+})
 test('续页失败保留原记录，重试使用同一游标，游标失效从第一页重查', async () => {
   const { reply, request, fetchMock } = mockHttp()
   reply({ items: [{ id: 1 }], nextCursor: 'next+' })

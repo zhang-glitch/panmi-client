@@ -28,31 +28,45 @@ export function accountModel(render: Render<Partial<typeof initial>>) {
   let serial = 0,
     state = { ...initial }
   let freshUntil = 0
+  let resetAt = 0
+  let resetTimer: ReturnType<typeof setTimeout> | undefined
   let walletVersion = api.walletRevision()
   let unsubscribe: (() => void) | undefined
   const claim = attempt(),
     sign = attempt()
+  // 零点只解除昨日的签到禁用状态，保留正在编辑的资料和兑换码。实际发奖仍由服务端判定。
+  function scheduleReset() {
+    clearTimeout(resetTimer)
+    if (state.signedToday) {
+      resetTimer = setTimeout(() => paint({ signedToday: false }), Math.max(0, resetAt - Date.now()))
+    }
+  }
   function paint(changes: Partial<typeof initial>) {
     // 只传变化字段，余额更新时无需重新发送头像或重建资料区。
     const patch = { ...changes }
     for (const key of Object.keys(patch) as (keyof typeof initial)[]) {
       if (patch[key] === state[key]) delete patch[key]
     }
-    if (!Object.keys(patch).length) return
-    state = { ...state, ...patch }
-    render(patch)
+    if (Object.keys(patch).length) {
+      state = { ...state, ...patch }
+      render(patch)
+    }
+    // 跨日返回时，两天均已签到也要用新截止时间替换昨日的定时器。
+    if (changes.signedToday !== undefined) scheduleReset()
   }
   async function read(notice = '', background = false) {
     const step = ++serial
     if (!api.active()) return paint({ ...initial, ready: true, notice })
     const identity = api.identity()
     const version = api.walletRevision()
+    const day = api.nextSigninReset()
     if (!background && !state.editing) paint({ ...initial, busy: true })
     try {
       const [user, wallet, cfg] = await Promise.all([api.me(), api.balance(), api.config()])
       if (step === serial) {
         walletVersion = version
-        freshUntil = Date.now() + 60_000
+        resetAt = day
+        freshUntil = Math.min(Date.now() + 60_000, resetAt)
         paint({
           ...initial,
           ready: true,
@@ -78,7 +92,7 @@ export function accountModel(render: Render<Partial<typeof initial>>) {
     }
   }
   async function act(kind: 'login' | 'logout' | 'sign' | 'redeem') {
-    if (state.busy) return
+    if (state.busy || (kind === 'sign' && state.signedToday)) return
     const step = ++serial
     if (kind === 'logout' && (!(await confirmLogout()) || step !== serial)) return
     const code = state.code.trim()
@@ -95,7 +109,7 @@ export function accountModel(render: Render<Partial<typeof initial>>) {
         await api.logout()
       }
       if (kind === 'sign') {
-        await api.signin(sign.key('sign'))
+        await api.signin(sign.key('sign:' + api.nextSigninReset()))
         sign.clear()
         notice = '签到成功'
       }
@@ -109,8 +123,12 @@ export function accountModel(render: Render<Partial<typeof initial>>) {
         // 交易已经成功，关闭表单。余额刷新失败时只重读资料，不再次提交。
         paint({ panel: false, code: '', notice })
         try {
+          const day = api.nextSigninReset()
           const wallet = await api.balance()
-          if (step === serial) paint({ ...wallet, busy: false, signing: false })
+          if (step === serial) {
+            resetAt = day
+            paint({ ...wallet, busy: false, signing: false })
+          }
         } catch (error) {
           if (step === serial) paint({ ...initial, notice, error: message(error) })
         }
@@ -119,6 +137,11 @@ export function accountModel(render: Render<Partial<typeof initial>>) {
       await read(notice)
     } catch (error) {
       if (step !== serial) return
+      // 同一幂等键与服务端记录冲突时，只在用户下次确认时换键。
+      if (error instanceof api.ApiError && error.code === 'IDEMPOTENCY_CONFLICT') {
+        if (kind === 'sign') sign.clear()
+        if (kind === 'redeem') claim.clear()
+      }
       const notice = kind === 'logout' ? '已退出本机，服务端注销未确认' : message(error)
       if (!api.active()) return paint({ ...initial, ready: true, notice })
       paint({ busy: false, signing: false, notice })
@@ -151,6 +174,7 @@ export function accountModel(render: Render<Partial<typeof initial>>) {
       if (!retained || !state.ready) return read()
       // 短时间往返不发请求、不调用 setData。停留较久时在原页面上更新。
       if (!state.logged) return
+      scheduleReset()
       if (state.resume !== api.pending()) paint({ resume: api.pending() })
       if (walletVersion !== api.walletRevision() || Date.now() >= freshUntil) return read('', true)
     },
@@ -166,6 +190,7 @@ export function accountModel(render: Render<Partial<typeof initial>>) {
     act,
     hide(keep = false) {
       ++serial
+      clearTimeout(resetTimer)
       unsubscribe?.()
       unsubscribe = undefined
       if (keep && state.ready && !state.busy && !state.editing && !state.panel) {

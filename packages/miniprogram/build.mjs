@@ -52,14 +52,15 @@ const root = join(dist, 'miniprogram')
 mkdirSync(root, { recursive: true })
 // 保存时只写变更文件，避免开发者工具因工程配置重复写入而整包重载。
 const files = new Map()
-// 微信宿主不能解析工作区包名，只转译 shared 的无依赖请求模块。
+// 微信宿主不能解析工作区包名。保留 shared 运行时模块的相对目录，类型文件不打包。
 const sources = readdirSync('src', { recursive: true }).map((path) => path.replaceAll('\\', '/'))
-sources.push('../shared/src/api/client.ts')
+const sharedRoot = '../shared/src/'
+sources.push(...['index.ts', 'api/client.ts', 'signin.ts'].map(path => sharedRoot + path))
 for (const path of sources) {
   if (path.endsWith('.d.ts') || !/\.(ts|wxml|wxss|json|png)$/.test(path)) continue
-  const shared = path === '../shared/src/api/client.ts'
+  const shared = path.startsWith(sharedRoot)
   const input = shared ? path : join('src', path)
-  const target = shared ? 'basic/client.ts' : path
+  const target = shared ? 'basic/shared/' + path.slice(sharedRoot.length) : path
   const output = join(root, target.replace(/\.ts$/, '.js'))
   if (!path.endsWith('.ts')) {
     files.set(output, readFileSync(input))
@@ -80,7 +81,7 @@ for (const path of sources) {
   }
   const js =
     path === 'basic/api.ts'
-      ? outputText.replaceAll('require("@panmi/shared")', 'require("./client")')
+      ? outputText.replaceAll('require("@panmi/shared")', 'require("./shared/index")')
       : outputText
   if (js.includes('@panmi/shared')) throw Error('未解析的共享依赖 ' + path)
   files.set(output, js)

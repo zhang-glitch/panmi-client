@@ -32,6 +32,7 @@ declare const wx: {
   scanCode(options: {
     onlyFromCamera: boolean
     success(result: { path?: string }): void
+    fail(error: { errMsg: string }): void
   }): void
   showActionSheet(options: {
     itemList: string[]

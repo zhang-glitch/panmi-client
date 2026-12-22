@@ -1,6 +1,3 @@
-.account.wrap {
-  padding-top: 24px;
-}
 .balance-card {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
@@ -323,9 +320,6 @@
   }
 }
 @media (max-width: 720px) {
-  .account.wrap {
-    padding-top: 8px;
-  }
   .balance-card {
     padding: 12px 14px;
     gap: 10px;

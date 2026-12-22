@@ -13,7 +13,7 @@ export const useSessionStore = defineStore('session', () => {
   const localLogin =
     import.meta.env.MODE === 'development' && import.meta.env.VITE_AUTH_MODE !== 'wechat'
   const lastAdmin = ref('/admin')
-  // 个人中心取消收藏或撤销时，同步缓存中的工具列表。
+  // 工具库和个人中心收藏操作成功后，同步当前列表及正在加载的结果。
   const favoriteChange = ref<{ id: string; favorite: boolean }>()
   // 个人中心写操作完成时通知常驻页头重新读取未读数。
   const inboxRevision = ref(0)

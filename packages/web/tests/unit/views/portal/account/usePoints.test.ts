@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { ref } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { useSessionStore } from '@/stores/session'
@@ -147,4 +147,39 @@ test('跨日签到和兑换发生请求标识冲突时仅在用户下次确认�
     await run()
     expect(request(index + 1).key).not.toBe(request(index).key)
   }
+})
+
+test('停留在个人中心跨北京时间零点只重读余额，保留兑换输入', async () => {
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+  vi.setSystemTime(new Date('2026-12-22T23:59:59+08:00'))
+  const { code, points, checkIn, reply, request, fetchMock } = await start()
+  reply({})
+  reply({ balance: 1, signedToday: true })
+  await checkIn()
+  code.value = 'DRAFT'
+  reply({ balance: 1, signedToday: false })
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(request(3).path).toBe('/api/points/balance')
+  expect(fetchMock).toHaveBeenCalledTimes(4)
+  expect(points.value?.signedToday).toBe(false)
+  expect(code.value).toBe('DRAFT')
+})
+
+test('跨日返回不复用昨天的余额，未确认的签到也使用新日请求键', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-22T23:59:59+08:00'))
+  const { id, points, checkIn, reply, request } = await start()
+  reply({}, 503)
+  await checkIn()
+  vi.setSystemTime(new Date('2026-12-23T00:00:00+08:00'))
+  reply({})
+  reply({ balance: 1, signedToday: true })
+  await checkIn()
+  expect(request(2).key).not.toBe(request(1).key)
+  id.value = undefined
+  vi.setSystemTime(new Date('2026-12-24T00:00:00+08:00'))
+  reply(balance)
+  id.value = 'one'
+  await flushPromises()
+  expect(points.value?.signedToday).toBe(false)
 })

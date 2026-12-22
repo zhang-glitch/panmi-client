@@ -11,7 +11,7 @@ const fields: { [S in Section]: (keyof Sections[S])[] } = {
   sources: ['channels', 'plugins', 'panTypes'],
   search: ['search'],
   rules: ['rules'],
-  tools: ['categories', 'dailySubmitLimit', 'suggestedTags', 'urlBlacklist'],
+  tools: ['libraryIntro', 'categories', 'dailySubmitLimit', 'suggestedTags', 'urlBlacklist'],
   site: [
     'siteName',
     'slogan',

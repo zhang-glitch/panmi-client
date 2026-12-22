@@ -1,6 +1,7 @@
 import {
   ApiError,
   client,
+  nextSigninReset,
   type MiniSession,
   type Resource,
   type ResourceLink,
@@ -10,7 +11,7 @@ import {
 } from '@panmi/shared'
 import { apiBase, local, preview } from '../config'
 import { login } from '../api/scan'
-export { ApiError }
+export { ApiError, nextSigninReset }
 export type Filter = { types: string[]; range: string; sort: string }
 export type Balance = { balance: number; signedToday: boolean }
 const sessionPath = '/auth/mini/session'
@@ -48,22 +49,26 @@ export function returnTo(id: string) {
   resume = id
 }
 
-const send = client(async (path, opts) => {
+// 仅搜索页传入任务句柄。切词或离开页面时可中止原生请求，不影响其他页面和写操作。
+export type SearchTask = { request?: ReturnType<typeof wx.request> }
+const send = client<SearchTask>(async (path, opts) => {
   if (!apiBase) throw new Error(unavailable)
   const header = { ...opts.headers }
   const pair = preview?.pair || local?.pair
   if (pair) header['X-Panmi-Pair'] = pair
   if (token) header.Authorization = 'Bearer ' + token
   return new Promise<{ status: number; data: unknown }>((resolve, reject) => {
-    wx.request({
+    const task = wx.request({
       url: apiBase + path,
       method: opts.method || 'GET',
       header,
       data: opts.body,
-      timeout: 15000,
+      // 首搜最长聚合 30 秒，额外预留传输时间。续页只读快照。
+      timeout: opts.signal && !path.includes('&cursor=') ? 35000 : 15000,
       success: (res) => resolve({ status: res.statusCode, data: res.data }),
       fail: () => reject(new Error('网络连接失败，请重试')),
     })
+    if (opts.signal) opts.signal.request = task
   })
 })
 async function request<T>(path: string, opts?: Parameters<typeof send>[1]) {
@@ -114,15 +119,16 @@ export async function logout() {
   await revoke
 }
 export const me = () => request<MiniSession['user']>('/me')
+export const verifySession = () => request('/me?avatar=0')
 export const saveProfile = (nickname: string, avatarBase64?: string) =>
   request('/me/profile', { method: 'PUT', body: { nickname, avatarBase64 } })
 export const config = () => request<Config>('/config/public')
 export const hot = () => request<Page<string>>('/search/hot-keywords')
-export function search(word: string, filter: Filter, cursor: string) {
+export function search(word: string, filter: Filter, cursor: string, signal: SearchTask) {
   const params = ['keyword=' + encodeURIComponent(word), 'range=' + filter.range, 'sort=' + filter.sort]
   filter.types.forEach((type) => params.push('type=' + encodeURIComponent(type)))
   if (cursor) params.push('cursor=' + encodeURIComponent(cursor))
-  return request<Page<Resource>>('/search?' + params.join('&'))
+  return request<Page<Resource>>('/search?' + params.join('&'), { signal })
 }
 const path = (id: string) => '/resource/' + encodeURIComponent(id)
 export const summary = (id: string) => request<ResourceSummary>(path(id))

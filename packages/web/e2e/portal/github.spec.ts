@@ -1,6 +1,43 @@
 import { choose } from '../fixtures/fields'
 import { readFile } from 'node:fs/promises'
 import { test, expect } from '../fixtures/portal'
+import { repo, sheet } from '../../tests/fixtures/ranking'
+
+test('双位排名保持单行，长简介不挤偏头像与仓库名', async ({ page, calls }) => {
+  const items = Array.from({ length: 10 }, (_, i) => ({
+    ...repo,
+    avatarUrl: null,
+    name: 'project-' + i,
+    url: repo.url + i,
+    usage: i === 9 ? 'Build and deploy intelligent agents. '.repeat(5) : '简介',
+    forks: 45779 - i,
+  }))
+  await page.route('**/api/github/rankings/dev/results*', (route) =>
+    route.fulfill({ json: { ...sheet, id: 'dev', items } }),
+  )
+  await page.goto('/github?board=dev&view=list&mode=fork')
+  const rows = page.locator('li.content-card a')
+  await expect(rows.last().locator('strong')).toHaveText('10')
+  const [nine, ten] = await rows.evaluateAll((links) =>
+    links.slice(-2).map((link) => {
+      const [rank, avatar, title] = link.children
+      const range = document.createRange()
+      range.selectNodeContents(rank)
+      return {
+        lines: range.getClientRects().length,
+        avatar: avatar.getBoundingClientRect().left,
+        title: title.getBoundingClientRect().left,
+        overflow: link.scrollWidth > link.clientWidth,
+      }
+    }),
+  )
+  expect(ten.lines).toBe(1)
+  expect(ten.overflow).toBe(false)
+  expect(ten.avatar).toBe(nine.avatar)
+  expect(ten.title).toBe(nine.title)
+  expect(calls).toContain('GET /config/public')
+})
+
 test('趋势与搜索按模式展示，视图和个人模板共享结果，下载高清海报', async ({ page, calls }, info) => {
   await page.goto('/github?view=list')
   const button = (name: string) => page.getByRole('button', { name, exact: true })

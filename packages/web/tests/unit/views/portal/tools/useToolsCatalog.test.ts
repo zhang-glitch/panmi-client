@@ -1,10 +1,43 @@
 // @vitest-environment jsdom
 import { test, expect, vi } from 'vitest'
 import { useToolsCatalog } from '@/views/portal/tools/composables/useToolsCatalog'
+import { useToolActions } from '@/views/portal/tools/composables/useToolActions'
+import { useSessionStore } from '@/stores/session'
+import { user } from '../../../../fixtures/portal'
 import { mountLogic, setupWeb } from '../../../../setup'
 import { mockHttp, pendingResponse } from '../../../../mocks/http'
 
 setupWeb()
+test('登录收藏和个人中心取消均优先于迟到的工具列表，不重复查询或污染下一轮', async () => {
+  vi.useFakeTimers()
+  const session = useSessionStore()
+  session.user = user
+  const { fetchMock, reply } = mockHttp()
+  const delayed = pendingResponse()
+  fetchMock.mockReturnValueOnce(delayed.promise)
+  const { state } = mountLogic(() => ({ ...useToolsCatalog(), ...useToolActions() }))
+  await vi.advanceTimersByTimeAsync(1)
+  reply({})
+  await state.favorite('a', true)
+  session.favoriteChange = { id: 'b', favorite: false }
+  const items = [
+    { id: 'a', isFavorite: false },
+    { id: 'b', isFavorite: true },
+  ]
+  delayed.reply({ items })
+  await vi.advanceTimersByTimeAsync(1)
+  expect(state.rows.value.map((t) => t.isFavorite)).toEqual([true, false])
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+  session.favoriteChange = { id: 'b', favorite: true }
+  expect(state.rows.value[1].isFavorite).toBe(true)
+  reply({ items })
+  state.refresh()
+  await vi.advanceTimersByTimeAsync(1)
+  expect(state.rows.value).toEqual(items)
+  session.user = undefined
+  await vi.advanceTimersByTimeAsync(1)
+  expect(state.rows.value).toEqual([])
+})
 test.each([200, 503])(
   '快速换分类取消旧请求，分页失败后重试保留列表和部分结果提示 (%i)',
   async (httpStatus) => {
@@ -37,6 +70,23 @@ test.each([200, 503])(
     expect(state.warning.value).toBe('仅显示部分结果')
   },
 )
+test('取消慢分页后原来的延时加载提示不会出现在新结果上', async () => {
+  vi.useFakeTimers()
+  const { reply, fetchMock } = mockHttp()
+  reply({ items: [{ id: 'a' }], nextCursor: 'more' })
+  const { state } = mountLogic(useToolsCatalog)
+  await vi.advanceTimersByTimeAsync(1)
+  const slow = pendingResponse()
+  fetchMock.mockReturnValueOnce(slow.promise)
+  const old = state.load()
+  reply({ items: [{ id: 'b' }] })
+  state.category.value = 'pic'
+  await vi.advanceTimersByTimeAsync(251)
+  expect(state.showProgress.value).toBe(false)
+  slow.reply({ items: [{ id: 'c' }] })
+  await old
+  expect(state.rows.value).toEqual([{ id: 'b' }])
+})
 test('过期游标清空旧页，重试时仅携带筛选条件', async () => {
   vi.useFakeTimers()
   const { reply, request, fetchMock } = mockHttp()
