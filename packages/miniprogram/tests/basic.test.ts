@@ -1250,7 +1250,10 @@ it('复用小程序搜索列表时离开页面，迟到的会话查询不会触�
 it('积分操作只刷新余额，刷新故障不丢成功提示或自动重复兑换', async () => {
   const me = await mount('account')
   await me.login()
+  patches.mockClear()
   await me.sign()
+  expect(host.showToast).toHaveBeenCalledExactlyOnceWith({ title: '签到成功', icon: 'none' })
+  expect(patches.mock.calls.some(([patch]) => patch.notice)).toBe(false)
   expect(me.data.signedToday).toBe(true)
   expect(calls('/me')).toHaveLength(1)
   expect(calls('/config/public')).toHaveLength(1)

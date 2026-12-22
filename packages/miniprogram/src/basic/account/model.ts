@@ -24,7 +24,7 @@ export const initial = {
   resume: '',
 }
 
-export function accountModel(render: Render<Partial<typeof initial>>) {
+export function accountModel(render: Render<Partial<typeof initial>>, onSigned: () => void) {
   let serial = 0,
     state = { ...initial }
   let freshUntil = 0
@@ -113,7 +113,6 @@ export function accountModel(render: Render<Partial<typeof initial>>) {
       if (kind === 'sign') {
         await api.signin(sign.key('sign:' + api.nextSigninReset()))
         sign.clear()
-        notice = '签到成功'
       }
       if (kind === 'redeem') {
         const result = await api.redeem(code, claim.key(code.toUpperCase()))
@@ -121,6 +120,7 @@ export function accountModel(render: Render<Partial<typeof initial>>) {
         notice = '兑换成功，积分 +' + result.delta
       }
       if (step !== serial) return
+      if (kind === 'sign') onSigned()
       if (kind === 'sign' || kind === 'redeem') {
         // 交易已经成功，关闭表单。余额刷新失败时只重读资料，不再次提交。
         paint({ panel: false, code: '', notice })

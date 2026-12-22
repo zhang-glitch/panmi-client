@@ -9,7 +9,10 @@ Page({
   scanning: false,
   pendingScan: '',
   onLoad() {
-    this.model = accountModel((value) => this.setData(value))
+    this.model = accountModel(
+      (value) => this.setData(value),
+      () => wx.showToast({ title: '签到成功', icon: 'none' }),
+    )
     // 原生扫码界面也可能触发应用隐藏，按站内跳转保留视图，仍监听会话失效。
     this.background = () => this.model!.hide(this.scanning)
     wx.onAppHide(this.background)
