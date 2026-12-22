@@ -1,3 +1,4 @@
+import { selectScan } from '../fixtures/fields'
 import { test, expect } from '../fixtures/portal'
 
 test('扫码取消后手动换码，确认响应丢失时通过当前身份恢复登录', async ({ page, calls }) => {
@@ -14,6 +15,7 @@ test('扫码取消后手动换码，确认响应丢失时通过当前身份恢�
   await page.goto('/')
   const login = page.getByRole('button', { name: '登录', exact: true })
   await login.click()
+  await selectScan(page)
   const dialog = page.getByRole('dialog', { name: '微信扫码登录' })
   await expect(dialog.getByRole('img', { name: '登录二维码' })).toBeVisible()
   await expect(dialog.locator('.el-dialog')).toHaveCSS('background-color', 'rgb(17, 30, 56)')
@@ -33,6 +35,7 @@ test('过期时保留码位，点击刷新恢复扫码', async ({ page, calls })
   })
   await page.goto('/')
   await page.getByRole('button', { name: '登录', exact: true }).click()
+  await selectScan(page)
   const frame = page.locator('.login-code')
   await expect(frame.locator('img')).toBeVisible()
   // 弹窗入场动画会改变屏幕坐标，比较码位自身尺寸。
@@ -57,6 +60,7 @@ test('游客保留站内页签，过期后仅恢复当前目标，不接受外�
   await expect(page.locator('.balance-value, .account-tabs, [role=dialog]')).toHaveCount(0)
   expect(calls).not.toContain('POST /auth/qrcode')
   await page.locator('.login-account').click()
+  await selectScan(page)
   await expect(page.getByRole('link', { name: '图像编辑' })).toBeVisible()
   await page.route(
     '**/api/points/transactions',
@@ -64,9 +68,91 @@ test('游客保留站内页签，过期后仅恢复当前目标，不接受外�
     { times: 1 },
   )
   await page.getByRole('button', { name: '积分流水' }).click()
+  await selectScan(page)
   await expect(page.getByRole('dialog', { name: '微信扫码登录' })).toBeVisible()
   await expect(page.locator('.balance-value, .account-tabs')).toHaveCount(0)
   await expect(page.getByText('暂无积分流水')).toBeVisible()
   await expect(page).toHaveURL(/points\?tab=transactions$/)
   expect(calls.some((v) => v.endsWith('/unlock') || v.endsWith('/redeem'))).toBe(false)
+})
+
+test('动态密钥登录支持切换、错误重试和粘贴，保留当前栏目', async ({ page, calls }) => {
+  await page.goto('/points?tab=favorites')
+  await page.locator('.login-account').click()
+  if (page.viewportSize()!.width > 720) {
+    await expect(page.locator('.login-code img')).toBeVisible()
+    await page.getByRole('button', { name: '动态密钥', exact: true }).click()
+  } else expect(calls).not.toContain('POST /auth/qrcode')
+  const dialog = page.getByRole('dialog', { name: '动态密钥登录' })
+  const input = dialog.getByRole('textbox', { name: '动态密钥' })
+  await input.fill('ABC')
+  await input.press('Enter')
+  await expect(dialog).toContainText('请输入 6 位')
+  expect(calls).not.toContain('POST /auth/dynamic-key')
+  await input.fill('AAAA22')
+  await input.press('Enter')
+  await expect(dialog).toContainText('密钥错误或已失效')
+  await expect(input).toHaveValue('')
+  await input.fill(' anb-ky2 ')
+  await expect(input).toHaveValue('ANBKY2')
+  await input.press('Enter')
+  await expect(page.getByRole('link', { name: '图像编辑' })).toBeVisible()
+  expect(calls.filter((c) => c === 'POST /auth/dynamic-key')).toHaveLength(2)
+  expect(calls).not.toContain('POST /auth/status')
+  await expect(page).toHaveURL(/points\?tab=favorites$/)
+})
+
+test('密钥提交期间不重复发送，响应中断后核对当前身份', async ({ page, calls }) => {
+  let count = 0
+  await page.route('**/api/auth/dynamic-key', async (route) => {
+    count++
+    await page.route('**/api/me', (r) =>
+      r.fulfill({ json: { id: 'test-reader', nickname: '读者', role: 'user' } }),
+    )
+    await route.abort('failed')
+  })
+  await page.goto('/')
+  await page.locator('#top .login').click()
+  await page.getByRole('button', { name: '动态密钥', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('textbox').fill('ANBKY2')
+  await dialog.getByRole('button', { name: '登录', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.locator('#top .login')).toHaveCount(0)
+  expect(count).toBe(1)
+  expect(calls).not.toContain('POST /auth/status')
+})
+
+test('管理专区只显示扫码，移动端也不提供动态密钥', async ({ page, calls }) => {
+  await page.goto('/admin/sources')
+  await page.getByRole('button', { name: '管理员登录' }).click()
+  const dialog = page.getByRole('dialog', { name: '微信扫码登录' })
+  await expect(dialog.getByRole('img', { name: '登录二维码' })).toBeVisible()
+  await expect(dialog.getByRole('button', { name: '动态密钥' })).toHaveCount(0)
+  expect(calls).not.toContain('POST /auth/dynamic-key')
+})
+
+test('没有组合信号和超时 API 时仍可重试、切换扫码和关闭', async ({ page, calls }) => {
+  await page.addInitScript(() => {
+    for (const name of ['any', 'timeout']) Object.defineProperty(AbortSignal, name, { value: undefined })
+    Object.defineProperty(AbortSignal.prototype, 'throwIfAborted', { value: undefined })
+  })
+  await page.goto('/')
+  await page.locator('#top .login').click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: '动态密钥', exact: true }).click()
+  await dialog.getByRole('textbox').fill('AAAA22')
+  await dialog.getByRole('button', { name: '登录', exact: true }).click()
+  await expect(dialog).toContainText('密钥错误或已失效')
+  await dialog.getByRole('button', { name: '微信扫码', exact: true }).click()
+  await expect(dialog.getByRole('img', { name: '登录二维码' })).toBeVisible()
+  await dialog.locator('.el-dialog__headerbtn').click()
+  await expect(dialog).toHaveCount(0)
+  await page.locator('#top .login').click()
+  await dialog.getByRole('button', { name: '动态密钥', exact: true }).click()
+  await dialog.getByRole('textbox').fill('ANBKY2')
+  await dialog.getByRole('button', { name: '登录', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.locator('#top .login')).toHaveCount(0)
+  expect(calls.filter((call) => call === 'POST /auth/dynamic-key')).toHaveLength(2)
 })

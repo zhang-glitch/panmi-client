@@ -1,4 +1,5 @@
 import { computed, onActivated, onDeactivated, ref, watch } from 'vue'
+import { withCancellation } from '@/api/cancellation'
 import { dismissNotice, getLatestNotice, type HomeNotice } from '@/api/messages'
 import { useSessionStore } from '@/stores/session'
 import { read, write } from '@/utils/storage'
@@ -40,7 +41,7 @@ export function useHomeNotice() {
         pending = new AbortController()
         const { signal } = pending
         try {
-          const result = await getLatestNotice(AbortSignal.any([signal, AbortSignal.timeout(10000)]))
+          const result = await withCancellation([signal], 10000, getLatestNotice)
           if (signal.aborted) return
           // 首屏由页头查询计数，仅公告发生变化时再静默同步。
           if (session.user && seen?.key === key && seen.id !== result.notice?.id) session.inboxRevision++

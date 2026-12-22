@@ -19,7 +19,10 @@ const generation = useSessionLifecycle()
 <template>
   <RouterView :key="generation" />
   <BackToTop v-if="$route.name !== 'search'" />
-  <LoginDialog v-if="session.login" />
+  <LoginDialog
+    v-if="session.login"
+    :admin="!session.localLogin && $route.matched.some((record) => record.name === 'admin')"
+  />
 </template>
 
 <style>

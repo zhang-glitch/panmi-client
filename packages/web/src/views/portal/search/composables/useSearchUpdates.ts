@@ -1,4 +1,5 @@
 import { onActivated, onBeforeUnmount, onDeactivated, ref } from 'vue'
+import { withCancellation } from '@/api/cancellation'
 import { searchResources, type SearchPage, type SearchQuery } from '@/api/search'
 
 // 首搜、原列表翻页和补搜互不等待。游标只留在当前页面内存，详情返回时不自动切换列表。
@@ -30,11 +31,8 @@ export function useSearchUpdates(query: SearchQuery, replace: (page: SearchPage)
     current = controller
     checking.value = true
     try {
-      const page = await searchResources(
-        query,
-        '',
-        AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]),
-        ticket,
+      const page = await withCancellation([controller.signal], 8000, (signal) =>
+        searchResources(query, '', signal, ticket),
       )
       if (!controller.signal.aborted && page.updateCursor && page.added) {
         update = page.updateCursor
@@ -52,10 +50,8 @@ export function useSearchUpdates(query: SearchQuery, replace: (page: SearchPage)
     current = controller
     applying.value = true
     try {
-      const page = await searchResources(
-        query,
-        update,
-        AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]),
+      const page = await withCancellation([controller.signal], 8000, (signal) =>
+        searchResources(query, update, signal),
       )
       if (controller.signal.aborted) return
       stop()

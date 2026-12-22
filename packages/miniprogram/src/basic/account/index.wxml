@@ -19,6 +19,7 @@
   <button wx:if="{{switchLabel && (logged || error)}}" class="soft full" bindtap="login" disabled="{{busy}}">{{switchLabel}}</button>
   <view class="notice" wx:if="{{notice && !panel && !editing}}">{{notice}}</view>
   <view class="card list">
+    <button class="between" wx:if="{{logged && allowKey}}" bindtap="dynamicKey" disabled="{{busy}}">动态密钥<view class="key-entry">登录网页版<view class="chevron" aria-hidden="true"></view></view></button>
     <button class="between" wx:if="{{logged}}" bindtap="open" disabled="{{busy}}">兑换码<view class="chevron" aria-hidden="true"></view></button>
     <button class="between" wx:if="{{canScan}}" bindtap="scan">扫码登录网页版<view class="chevron" aria-hidden="true"></view></button>
     <button class="between" bindtap="about">关于我们<view class="chevron" aria-hidden="true"></view></button>

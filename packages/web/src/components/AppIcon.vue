@@ -14,6 +14,7 @@ const paths: Record<string, string> = {
   cloud: 'M6 19a5 5 0 1 1 0-10 7 7 0 0 1 13 1 4.5 4.5 0 0 1-1 9Z',
   admin: 'M3 6h18M3 12h18M3 18h18M8 3v6m8 0v6m-9 0v6',
   layers: 'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
+  scan: 'M3 9V5a2 2 0 0 1 2-2h4m6 0h4a2 2 0 0 1 2 2v4m0 6v4a2 2 0 0 1-2 2h-4m-6 0H5a2 2 0 0 1-2-2v-4m2-3h14',
   codes: 'M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4zM14 5v3m0 3v2m0 3v3',
   site: 'M3 4h18v16H3zM3 9h18M9 9v11',
   historyRank: 'M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l3 2',

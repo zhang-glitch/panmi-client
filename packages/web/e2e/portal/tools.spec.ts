@@ -1,3 +1,4 @@
+import { selectScan } from '../fixtures/fields'
 import { choose } from '../fixtures/fields'
 import { test, expect } from '../fixtures/portal'
 test('游客筛选与扫码收藏，个人中心取消，重复投稿留在原表单', async ({ page, calls }, info) => {
@@ -24,6 +25,7 @@ test('游客筛选与扫码收藏，个人中心取消，重复投稿留在原�
   await button('清空搜索和筛选').click()
   await expect(page.getByLabel('搜索工具')).toHaveValue('')
   await button('收藏工具').click()
+  await selectScan(page)
   await expect(button('取消收藏')).toBeVisible()
   await page.getByRole('navigation').getByText('个人中心').click()
   await button('我的收藏（工具）').click()

@@ -123,3 +123,8 @@ export const unlock = (id: string, expectedCost: number, key: string) =>
 export const signin = (key: string) => write<Balance>('/points/signin', key)
 export const redeem = (code: string, key: string) =>
   write<{ delta: number; balance: number }>('/points/redeem', key, { code })
+
+export const newDynamicKey = () =>
+  request<{ code: string; ticket: string; expiresIn: number }>('/auth/mini/dynamic-key', { method: 'POST' })
+export const checkDynamicKey = (ticket: string) =>
+  request<{ active: boolean }>('/auth/mini/dynamic-key/status', { method: 'POST', body: { ticket } })

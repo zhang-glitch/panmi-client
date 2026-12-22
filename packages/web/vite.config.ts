@@ -10,6 +10,6 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     // 保留浏览器 Host，供本机 API 对照 Origin 校验同源请求。
-    proxy: { '/api': { target: 'http://127.0.0.1:3300', changeOrigin: false } },
+    proxy: { '/api': { target: 'http://127.0.0.1:3300', changeOrigin: false, xfwd: true } },
   },
 })

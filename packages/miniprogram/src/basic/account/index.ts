@@ -52,6 +52,9 @@ Page({
   resume() {
     wx.navigateTo({ url: '/basic/detail/index?id=' + encodeURIComponent(this.model!.resume()) })
   },
+  dynamicKey() {
+    if (this.data.allowKey && !this.data.busy) wx.navigateTo({ url: '/basic/dynamic/index' })
+  },
   scan() {
     // 开发者工具预览包直接识别同一小程序的登录码。仅接受固定页面和场景号。
     wx.scanCode({

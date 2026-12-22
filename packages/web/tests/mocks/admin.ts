@@ -54,7 +54,8 @@ export async function adminPage(
   await router.push('/admin/' + page)
   const view = mount({ template: '<RouterView/>' }, { global: { plugins: [router] } })
   await flushPromises()
-  const buttons = (text: string) => view.findAll('button').filter((x) => x.text() === text)
+  const buttons = (text: string) =>
+    view.findAll('button').filter((x) => (x.text() || x.attributes('aria-label')) === text)
   async function click(text: string, i = 0) {
     const b = buttons(text)[i]
     expect(b, '缺少 ' + text + ' ' + view.text().slice(-250)).toBeDefined()

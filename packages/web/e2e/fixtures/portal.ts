@@ -146,6 +146,11 @@ export const test = base.extend<{ calls: string[] }>({
             pollAfterMs: 1000,
             qrUrl: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"/>',
           })
+        case 'POST /auth/dynamic-key':
+          if (request.postDataJSON().code !== 'ANBKY2')
+            return reply({ message: '密钥错误或已失效' }, 401)
+          signedIn = true
+          return reply({ ok: true })
         case 'POST /auth/status':
           signedIn = true
           return reply({ status: 'confirmed' })

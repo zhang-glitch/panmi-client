@@ -62,3 +62,16 @@ test('取消的页面请求即使收到 401 也不注销会话或写入旧版本
     bindSession()
   }
 })
+
+test('旧浏览器取消请求未提供 reason 时仍抛出 AbortError', async () => {
+  const { reply } = mockHttp()
+  reply({ data: 1 })
+  const page = new AbortController()
+  page.abort()
+  Object.defineProperty(page.signal, 'reason', { value: undefined })
+  const read = vi.fn()
+  await expect(webClient(read)('/config/public', { signal: page.signal })).rejects.toMatchObject({
+    name: 'AbortError',
+  })
+  expect(read).not.toHaveBeenCalled()
+})

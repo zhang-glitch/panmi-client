@@ -1,81 +1,91 @@
 <script setup lang="ts">
-import BrandLoading from '@/components/BrandLoading.vue'
+import { computed, ref } from 'vue'
 import { ElDialog } from 'element-plus'
 import 'element-plus/es/components/dialog/style/css'
 import { useSessionStore } from '@/stores/session'
-import { useLoginScene } from './useLoginScene'
+import AppIcon from '@/components/AppIcon.vue'
+import ScanLogin from './ScanLogin.vue'
+import KeyLogin from './KeyLogin.vue'
 
 const session = useSessionStore()
-const { qr, error, retry, imageFailed } = useLoginScene()
+const props = defineProps<{ admin?: boolean }>()
+const prefersKey = ref(window.matchMedia?.('(max-width: 720px)').matches ?? false)
+const dynamic = computed(() => !props.admin && prefersKey.value)
+const busy = ref(false)
 </script>
 <template>
   <ElDialog
     :model-value="true"
-    title="微信扫码登录"
-    width="min(390px,92%)"
+    :title="dynamic ? '动态密钥登录' : '微信扫码登录'"
+    width="min(396px,92%)"
     class="wechat-login"
     align-center
+    :show-close="!busy"
+    :close-on-click-modal="!busy"
+    :close-on-press-escape="!busy"
     @close="session.login = false"
   >
-    <div class="login-code" role="status">
-      <img v-if="qr" :src="qr" :aria-hidden="!!error" alt="登录二维码" @error="imageFailed" />
-      <div v-if="error" class="login-retry">
-        <strong>{{ error }}</strong>
-        <button class="primary" @click="retry">
-          {{ error === '二维码已过期' ? '刷新二维码' : '重新获取' }}
-        </button>
-      </div>
-      <BrandLoading v-else-if="!qr">正在获取二维码…</BrandLoading>
+    <div v-if="!admin" class="login-methods" role="group" aria-label="登录方式">
+      <button type="button" :disabled="busy" :aria-pressed="!dynamic" @click="prefersKey = false">
+        <AppIcon name="scan" :size="17" />
+        微信扫码
+      </button>
+      <button type="button" :disabled="busy" :aria-pressed="dynamic" @click="prefersKey = true">
+        <AppIcon name="lock" :size="17" />
+        动态密钥
+      </button>
     </div>
-    <p class="login-hint">请用微信扫码，在小程序中确认登录</p>
+    <KeyLogin v-if="dynamic" v-model:busy="busy" />
+    <ScanLogin v-else />
   </ElDialog>
 </template>
 <style>
+.wechat-login.el-dialog {
+  padding: 22px 24px;
+  max-height: 92dvh;
+  overflow: auto;
+}
 .wechat-login .el-dialog__header {
   text-align: center;
-  padding: 5px 28px 20px;
+  padding: 0 24px 18px;
+}
+.wechat-login .el-dialog__headerbtn {
+  width: 44px;
+  height: 44px;
+  top: 8px;
+  right: 6px;
 }
 .wechat-login .el-dialog__title {
   font-weight: 650;
 }
-.login-code {
-  position: relative;
-  display: grid;
-  place-items: center;
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-  --secondary: #445e76;
-  width: min(236px, 100%, 56dvh);
-  aspect-ratio: 1;
-  margin: auto;
-  border: var(--edge);
-  padding: 10px;
-  border-radius: 16px;
-  overflow: hidden;
-  background: white;
-  color: #24425b;
+.login-methods {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--weak);
+  border-radius: 14px;
+  margin-bottom: 22px;
 }
-.login-code img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-.login-retry {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  align-content: center;
-  gap: 12px;
-  padding: 12px;
-  background: rgb(255 255 255 / 91%);
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-.login-hint {
-  text-align: center;
-  margin: 16px 0 6px;
+.login-methods button {
+  flex: 1;
+  min-height: 42px;
+  gap: 6px;
+  border-radius: 11px;
   color: var(--secondary);
-  line-height: 1.6;
+  font-size: 14px;
+}
+.login-methods button[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--accent);
+  font-weight: 600;
+  box-shadow: 0 2px 6px #16356012;
+}
+@media (max-width: 400px) {
+  .wechat-login.el-dialog {
+    padding: 20px 16px;
+  }
+  .login-methods button {
+    gap: 4px;
+  }
 }
 </style>

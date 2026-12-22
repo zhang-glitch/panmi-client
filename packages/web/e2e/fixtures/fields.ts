@@ -16,3 +16,8 @@ export async function choose(page: Page, name: string, value: string) {
     .click()
   await page.locator(`.app-picker:visible [role=option][data-value="${value}"]`).click()
 }
+
+export async function selectScan(page: Page) {
+  if (page.viewportSize()!.width <= 720)
+    await page.getByRole('button', { name: '微信扫码', exact: true }).click()
+}

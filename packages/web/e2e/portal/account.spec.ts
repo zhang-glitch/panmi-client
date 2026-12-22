@@ -1,3 +1,4 @@
+import { selectScan } from '../fixtures/fields'
 import { choose } from '../fixtures/fields'
 import { test, expect } from '../fixtures/portal'
 
@@ -5,6 +6,7 @@ test('余额不足去签到、兑换并返回，确认解锁后从个人中心�
   await page.goto('/resource/low')
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   await button('登录后查看链接').click()
+  await selectScan(page)
   await button('去赚积分').click()
   await expect(page.locator('.balance-value')).toHaveText('0')
   await expect(page.locator('.account')).not.toContainText('用户 ID')
@@ -68,6 +70,7 @@ test('暗色主题下管理收藏、提交工具、访问设置并退出', async
   await page.goto('/points?tab=favorites')
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   await button('登录查看个人中心').click()
+  await selectScan(page)
   await expect(page.getByRole('link', { name: '图像编辑' })).toBeVisible()
   await button('取消收藏').click()
   await expect(page.getByText('还没有收藏工具', { exact: false })).toBeVisible()
@@ -119,6 +122,7 @@ test('个人中心切换栏目、加载和空列表时保持相同的上间距',
     expect(Math.round(gap)).toBe(page.viewportSize()!.width <= 720 ? 16 : 20)
   }
   await button('登录查看个人中心').click()
+  await selectScan(page)
   try {
     await expect(page.locator('.account-content .brand-loading')).toBeVisible()
     await checkGap('favorites')

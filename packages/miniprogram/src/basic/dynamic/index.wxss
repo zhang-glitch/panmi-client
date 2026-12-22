@@ -1,0 +1,47 @@
+.key-card {
+  text-align: center;
+}
+.key-card .hint {
+  color: #536b84;
+  margin-top: 14rpx;
+  font-size: 26rpx;
+}
+.digits {
+  display: flex;
+  gap: 12rpx;
+  margin: 54rpx 0 36rpx;
+}
+.digits view {
+  flex: 1;
+  min-width: 0;
+  background: #ecf3ff;
+  color: #164d94;
+  border-radius: 18rpx;
+  font: 600 52rpx/112rpx monospace;
+}
+.track {
+  height: 8rpx;
+  background: #e7eef8;
+  border-radius: 6rpx;
+  overflow: hidden;
+}
+.track view {
+  height: 100%;
+  background: #306eaf;
+  transition: width 0.25s;
+}
+.seconds {
+  margin-top: 16rpx;
+  font-size: 26rpx;
+  color: #255d9d;
+}
+.key-state {
+  margin: 68rpx 0;
+  color: #445e76;
+}
+.safety {
+  padding: 32rpx 26rpx;
+  color: #526a81;
+  line-height: 1.8;
+  font-size: 26rpx;
+}

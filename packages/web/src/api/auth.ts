@@ -14,3 +14,6 @@ export const createScene = (signal: AbortSignal) =>
   request<LoginScene>('/auth/qrcode', { method: 'POST', signal })
 export const pollScene = (scene: string, signal: AbortSignal) =>
   request<LoginState>('/auth/status', { method: 'POST', body: { scene }, signal })
+
+export const loginWithKey = (code: string, signal: AbortSignal) =>
+  request<{ ok: true }>('/auth/dynamic-key', { method: 'POST', body: { code }, signal })

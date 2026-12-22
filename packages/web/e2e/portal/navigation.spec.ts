@@ -1,9 +1,11 @@
+import { selectScan } from '../fixtures/fields'
 import { test, expect } from '../fixtures/portal'
 
 test('工具库、榜单、个人中心和消息已读', async ({ page, calls }) => {
   await page.goto('/')
   await page.getByRole('button', { name: '关闭提示' }).click()
   await page.getByRole('button', { name: '登录', exact: true }).click()
+  await selectScan(page)
   await expect(page.getByRole('button', { name: '登录', exact: true })).toHaveCount(0)
   const nav = page.getByRole('navigation')
   await nav.getByText('工具库').click()
@@ -46,6 +48,7 @@ test('工具库、榜单、个人中心和消息已读', async ({ page, calls })
 test('已读业务通知分别跳到本人投稿、积分流水和可用资源', async ({ page, calls }) => {
   await page.goto('/tools')
   await page.getByRole('button', { name: '登录', exact: true }).click()
+  await selectScan(page)
   await expect(page.getByRole('button', { name: '登录', exact: true })).toHaveCount(0)
   for (const [title, action, path] of [
     ['投稿审核', '查看我的投稿', '/points?tab=submissions'],
@@ -67,6 +70,7 @@ test('消息与主题一次切换，键盘循环后还焦，工具筛选和个�
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   const nav = page.getByRole('navigation')
   await button('登录').click()
+  await selectScan(page)
   await expect(button('登录')).toHaveCount(0)
   await button('消息').click()
   await expect(page.locator('.inbox')).toBeVisible()
@@ -122,6 +126,7 @@ test('首页收到新公告时同步未读红点，不用打开消息面板', as
   await expect(page.locator('#firstTip')).toBeVisible()
   const latest = page.waitForResponse('**/api/notices/latest')
   await page.getByRole('button', { name: '登录', exact: true }).click()
+  await selectScan(page)
   await latest
   await expect(page.getByRole('button', { name: '登录', exact: true })).toHaveCount(0)
   await expect(page.locator('#msgBtn i')).toHaveCount(0)

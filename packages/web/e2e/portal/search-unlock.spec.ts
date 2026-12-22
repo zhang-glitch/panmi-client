@@ -1,3 +1,4 @@
+import { selectScan } from '../fixtures/fields'
 import { test, expect } from '../fixtures/portal'
 
 test('长联想列表反向选择时可见，筛选取消丢弃草稿并还焦', async ({ page, calls }) => {
@@ -55,6 +56,7 @@ test('搜索续页、确认解锁、举报及返回列表', async ({ page, calls
   const details = page.getByRole('button', { name: '查看详情' }).first()
   await details.click()
   await page.getByRole('button', { name: '登录后查看' }).click()
+  await selectScan(page)
   const unlock = page.getByRole('button', { name: '解锁链接' })
   await expect(unlock).toBeVisible()
   const unlockCount = () => calls.filter((key) => key === 'POST /resource/alpha/unlock').length

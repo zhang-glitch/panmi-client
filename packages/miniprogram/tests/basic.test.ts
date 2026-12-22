@@ -9,12 +9,14 @@ type Request = Parameters<typeof wx.request>[0]
 const base = 'https://example.test/api'
 const routes = {
   search: () => import('../src/basic/search/index'),
+  dynamic: () => import('../src/basic/dynamic/index'),
   account: () => import('../src/basic/account/index'),
   detail: () => import('../src/basic/detail/index'),
   about: () => import('../src/basic/about/index'),
 }
 type States = {
   search: typeof Search
+  dynamic: typeof import('../src/basic/dynamic/model').initial
   account: typeof Account
   detail: typeof Detail
   about: { target: string; error: string }
@@ -30,6 +32,8 @@ type Instance<K extends keyof States> = {
   hot(e: Tap): Promise<void>
   choose(e: Tap & { currentTarget: { dataset: { key: string } } }): void
 } & Record<
+  | 'dynamicKey'
+  | 'copyKey'
   | 'scan'
   | 'onShow'
   | 'onHide'
@@ -152,7 +156,7 @@ beforeEach(() => {
           partial: !!page,
         })
       } else if (path === '/auth/mini/session') done({ sessionToken: 'secret' })
-      else if (path === '/me') done({ nickname: '读者' })
+      else if (path === '/me') done({ nickname: '读者', role: 'user' })
       else if (path === '/points/balance') done({ balance, signedToday: signed })
       else if (path === '/points/signin') {
         signed = true
@@ -780,4 +784,252 @@ it('关闭页面丢弃头像处理和保存回调，会话失效清空资料', a
     expect(page.data.nickname).toBe('')
   }
   expect(page.data.notice).toBe('失败')
+})
+
+it('动态密钥仅前台刷新，复制后切回重新核对，使用后停止且可再取', async () => {
+  vi.useFakeTimers()
+  try {
+    const me = await mount('account')
+    await me.login()
+    await me.dynamicKey()
+    expect(host.navigateTo).toHaveBeenCalledWith({ url: '/basic/dynamic/index' })
+    let count = 0,
+      active = true
+    intercept = (op) => {
+      if (!op.url.includes('/dynamic-key')) return false
+      expect(op.header?.Authorization).toBe('Bearer secret')
+      if (op.url.endsWith('/status')) ok(op, { active })
+      else ok(op, { code: ++count === 1 ? 'ANBKY2' : 'ANBKY3', ticket: 'id', expiresIn: 60 })
+      return true
+    }
+    const page = await mount('dynamic')
+    await page.onShow()
+    expect(page.data.seconds).toBe(60)
+    await page.copyKey()
+    expect(host.setClipboardData).toHaveBeenCalledWith(expect.objectContaining({ data: 'ANBKY2' }))
+    patches.mockClear()
+    await vi.advanceTimersByTimeAsync(59000)
+    expect(calls('/dynamic-key/status')).toHaveLength(5)
+    expect(patches).toHaveBeenCalledTimes(59)
+    expect(patches).toHaveBeenLastCalledWith({ seconds: 1 })
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(page.data.digits.join('')).toBe('ANBKY3')
+    await page.onHide()
+    expect(page.data.digits).toEqual([])
+    expect(vi.getTimerCount()).toBe(0)
+    await page.onShow()
+    expect(count).toBe(2)
+    active = false
+    await vi.advanceTimersByTimeAsync(10000)
+    expect(page.data.retry).toBe(true)
+    expect(page.data.digits).toEqual([])
+    await page.copyKey()
+    expect(host.setClipboardData).toHaveBeenCalledTimes(1)
+    await page.retry()
+    expect(count).toBe(3)
+    await page.onUnload()
+    expect(vi.getTimerCount()).toBe(0)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+it('密钥页未登录、管理员拒绝以及切后台后的迟到响应不会暴露密钥', async () => {
+  const page = await mount('dynamic')
+  await page.onShow()
+  expect(page.data.note).toContain('登录')
+  const me = await mount('account')
+  await me.login()
+  intercept = (op) => {
+    fail(op, 'FORBIDDEN', 403)
+    return true
+  }
+  await page.onShow()
+  expect(page.data.retry).toBe(false)
+  let pending!: Request
+  intercept = (op) => {
+    pending = op
+    return true
+  }
+  const next = page.onShow()
+  await page.onHide()
+  ok(pending, { code: 'TEST22', ticket: 'id', expiresIn: 60 })
+  await next
+  expect(page.data.digits).toEqual([])
+})
+
+it('切回小程序核对期间跨过到期点，只发一次新码并恢复倒计时', async () => {
+  vi.useFakeTimers()
+  try {
+    const me = await mount('account')
+    await me.login()
+    let pending!: Request
+    let count = 0
+    intercept = (op) => {
+      if (op.url.endsWith('/status')) pending = op
+      else ok(op, { code: ++count === 1 ? 'TEST22' : 'TEST33', ticket: 'id', expiresIn: 60 })
+      return true
+    }
+    const page = await mount('dynamic')
+    await page.onShow()
+    await page.onHide()
+    await vi.advanceTimersByTimeAsync(59900)
+    const resume = page.onShow()
+    await vi.advanceTimersByTimeAsync(300)
+    ok(pending, { active: true })
+    await resume
+    expect(count).toBe(2)
+    expect(page.data.loading).toBe(false)
+    expect(page.data.digits.join('')).toBe('TEST33')
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(page.data.seconds).toBe(59)
+    await page.onUnload()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('管理员不提供密钥入口，点击也不会跳转', async () => {
+  intercept = (op) => {
+    if (!op.url.endsWith('/me')) return false
+    ok(op, { nickname: '站长', role: 'admin' })
+    return true
+  }
+  const page = await mount('account')
+  await page.login()
+  expect(page.data.logged).toBe(true)
+  expect(page.data.allowKey).toBe(false)
+  await page.dynamicKey()
+  expect(host.navigateTo).not.toHaveBeenCalled()
+})
+
+it('发码途中快速切后台再返回，避免重复签发，旧页面不再更新', async () => {
+  const me = await mount('account')
+  await me.login()
+  let pending!: Request
+  intercept = (op) => {
+    pending = op
+    return true
+  }
+  const page = await mount('dynamic')
+  const first = page.onShow()
+  await page.onHide()
+  const second = page.onShow()
+  expect(calls('/dynamic-key')).toHaveLength(1)
+  ok(pending, { code: 'TEST22', ticket: 'ticket', expiresIn: 60 })
+  await Promise.all([first, second])
+  expect(page.data.digits.join('')).toBe('TEST22')
+  expect(page.data.loading).toBe(false)
+  await page.onUnload()
+})
+
+it('后台和前台的状态请求交错时只处理当前结果，网络故障可以重试', async () => {
+  vi.useFakeTimers()
+  try {
+    const me = await mount('account')
+    await me.login()
+    const page = await mount('dynamic')
+    const requests: Request[] = []
+    intercept = (op) => {
+      if (op.url.endsWith('/status')) requests.push(op)
+      else ok(op, { code: 'TEST22', ticket: 'id', expiresIn: 60 })
+      return true
+    }
+    await page.onShow()
+    await vi.advanceTimersByTimeAsync(10000)
+    await page.onHide()
+    const check = page.onShow()
+    await page.onHide()
+    ok(requests[0], { active: true })
+    ok(requests[1], { active: true })
+    await check
+    expect(page.data.digits).toEqual([])
+    const back = page.onShow()
+    ok(requests[2], { active: false })
+    await back
+    expect(page.data.note).toContain('已使用')
+    await page.retry()
+    await vi.advanceTimersByTimeAsync(10000)
+    await page.onHide()
+    fail(requests[3], '旧请求', 500)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(page.data.note).toBe('')
+    const next = page.onShow()
+    ok(requests[4], { active: true })
+    await next
+    await vi.advanceTimersByTimeAsync(10000)
+    fail(requests[5], '服务繁忙', 503)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(page.data.note).toContain('服务繁忙')
+    expect(page.data.retry).toBe(true)
+    await page.retry()
+    expect(page.data.digits.join('')).toBe('TEST22')
+    await page.onUnload()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('切换身份时丢弃旧签发结果，倒计时也不能恢复旧身份的密钥', async () => {
+  vi.useFakeTimers()
+  const timers = vi.spyOn(globalThis, 'setInterval')
+  try {
+    const me = await mount('account')
+    await me.login()
+    const api = await import('../src/basic/api')
+    const page = await mount('dynamic')
+    const pending: Request[] = []
+    intercept = (op) => {
+      if (!op.url.endsWith('/dynamic-key')) return false
+      pending.push(op)
+      return true
+    }
+    const first = page.onShow()
+    await page.retry()
+    expect(pending).toHaveLength(1)
+    await page.onHide()
+    await api.signIn(() => true)
+    const second = page.onShow()
+    expect(pending).toHaveLength(2)
+    fail(pending[0], '旧签发', 500)
+    await first
+    expect(page.data.note).toBe('')
+    ok(pending[1], { code: 'TEST33', ticket: 'id', expiresIn: 60 })
+    await second
+    const tick = timers.mock.lastCall![0] as () => void
+    await api.logout()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(page.data.note).toContain('重新登录')
+    expect(page.data.digits).toEqual([])
+    await page.onHide()
+    tick()
+    expect(page.data.note).toBe('')
+    await page.onUnload()
+  } finally {
+    timers.mockRestore()
+    vi.useRealTimers()
+  }
+})
+
+it('签发返回时已过期或身份已变化，不显示也不允许复制', async () => {
+  const me = await mount('account')
+  await me.login()
+  const api = await import('../src/basic/api')
+  const issue = vi.spyOn(api, 'newDynamicKey')
+  try {
+    const page = await mount('dynamic')
+    issue.mockResolvedValueOnce({ code: 'TEST22', ticket: 'id', expiresIn: 0 })
+    await page.onShow()
+    expect(page.data.note).toContain('已过期')
+    issue.mockImplementationOnce(async () => {
+      await api.logout()
+      return { code: 'TEST22', ticket: 'id', expiresIn: 60 }
+    })
+    await page.retry()
+    expect(page.data.note).toContain('重新登录')
+    await page.copyKey()
+    expect(host.setClipboardData).not.toHaveBeenCalled()
+    await page.onUnload()
+  } finally {
+    issue.mockRestore()
+  }
 })

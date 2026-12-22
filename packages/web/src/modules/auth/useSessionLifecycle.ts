@@ -1,4 +1,5 @@
 import { onScopeDispose, ref, watch } from 'vue'
+import { withCancellation } from '@/api/cancellation'
 import { bindSession } from '@/api/http'
 import { useSessionStore } from '@/stores/session'
 
@@ -30,7 +31,7 @@ export function useSessionLifecycle() {
     if (session.user) {
       root.setAttribute('data-checking-session', '')
       if (document.hidden) return
-      await session.identify(AbortSignal.timeout(10000))
+      await withCancellation([], 10000, (signal) => session.identify(signal))
     }
     if (current === version) root.removeAttribute('data-checking-session')
   }

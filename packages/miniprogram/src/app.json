@@ -2,6 +2,7 @@
   "pages": [
     "basic/search/index",
     "basic/account/index",
+    "basic/dynamic/index",
     "basic/detail/index",
     "basic/about/index",
     "pages/scan/index"
