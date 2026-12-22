@@ -16,6 +16,11 @@ test('重新搜索和切换排序后，输入框显示本次查询词，筛选�
   await box.fill(word)
   await box.press('Enter')
   await expect(page.locator('.result h3')).toHaveText(word)
+  await expect(box).not.toBeFocused()
+  await expect(box).toHaveCSS('caret-color', 'rgba(0, 0, 0, 0)')
+  await box.click()
+  await expect(box).toBeFocused()
+  await expect(box).not.toHaveCSS('caret-color', 'rgba(0, 0, 0, 0)')
   await box.fill('未提交的草稿')
   await page.getByRole('button', { name: '返回首页' }).click()
   await expect(page.locator('.space')).toBeVisible()
@@ -279,5 +284,34 @@ test('手机筛选项可直接移除，清空网盘保留时间、排序和关�
   expect(values.get('keyword')).toBe('合集')
   expect(values.get('range')).toBe('day')
   expect(values.get('sort')).toBe('relevance')
+  expect(calls).toContain('GET /search')
+})
+
+test('桌面时间和排序箭头紧跟不同长度的选项，点击范围保持稳定', async ({ page, calls }) => {
+  test.skip(page.viewportSize()!.width <= 720)
+  await page.goto('/search?keyword=大学生')
+  const controls = page.locator('.filters .el-select')
+  await expect(controls).toHaveCount(2)
+  const measure = () =>
+    controls.evaluateAll((items) =>
+      items.map((item) => {
+        const range = document.createRange()
+        range.selectNodeContents(item.querySelector('.el-select__placeholder')!)
+        const gap =
+          item.querySelector('.el-select__suffix')!.getBoundingClientRect().left -
+          range.getBoundingClientRect().right
+        return { gap, width: item.getBoundingClientRect().width }
+      }),
+    )
+  const initial = await measure()
+  await choose(page, '时间范围', 'day')
+  await choose(page, '排序', 'relevance')
+  await expect(controls.last()).toContainText('相关度')
+  const after = await measure()
+  for (const { gap } of [...initial, ...after]) {
+    expect(gap).toBeGreaterThanOrEqual(2)
+    expect(gap).toBeLessThanOrEqual(6)
+  }
+  expect(after.map((c) => c.width)).toEqual(initial.map((c) => c.width))
   expect(calls).toContain('GET /search')
 })

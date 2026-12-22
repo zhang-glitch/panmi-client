@@ -85,7 +85,6 @@ onDeactivated(close)
   gap: 6px;
   min-width: 0;
   border-radius: 10px;
-  outline-offset: -3px;
   min-height: 44px;
   font-size: 14px;
 }

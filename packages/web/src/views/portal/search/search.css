@@ -43,13 +43,14 @@
   font-size: 16px;
 }
 .find .bar .clear {
-  width: 32px;
+  width: 36px;
+  height: 36px;
   color: var(--muted);
 }
 .find .bar:has(input:focus) {
   border-color: var(--blue);
   background: var(--surface);
-  box-shadow: 0 0 0 3px var(--tint);
+  box-shadow: none;
 }
 .find .go {
   padding: 0 24px;
@@ -76,21 +77,41 @@
   font-size: 14px;
   border-radius: 8px;
 }
-.results .filters .app-select {
-  width: 108px;
+/* 筛选项保留稳定的点击宽度，文字和箭头作为整体居中。 */
+.results .filters .el-select__wrapper {
+  justify-content: center;
 }
-.results .filters .app-select + .app-select {
-  margin-left: auto;
-  width: 90px;
+.results .filters .el-select__selection {
+  flex: none;
+}
+.results .filters .el-select__input-wrapper {
+  position: absolute;
+  inset: 0;
+}
+.results .filters .el-select__placeholder {
+  position: static;
+  transform: none;
+  width: auto;
+  color: inherit;
+}
+.results .filters .el-select__suffix {
+  color: inherit;
 }
 #diskBtn.has-selection,
 .results .filters .has-selection .el-select__wrapper,
-#diskBtn:is(:hover, [aria-expanded='true']),
-.results .filters .el-select__wrapper:is(.is-focused, :hover) {
+#diskBtn[aria-expanded='true'],
+.results .filters .el-select__wrapper.is-focused {
   background: var(--tint);
   color: var(--accent);
 }
-.results .filters .el-select__wrapper:has(:focus-visible) {
+@media (hover: hover) and (min-width: 721px) {
+  #diskBtn:not(.has-selection, [aria-expanded='true']):hover,
+  .results .filters .app-select:not(.has-selection) .el-select__wrapper:not(.is-focused):hover {
+    background: var(--weak);
+    color: var(--accent);
+  }
+}
+:root:not([data-pointer]) .results .filters .el-select__wrapper:has(:focus-visible) {
   box-shadow: inset 0 0 0 1px var(--blue) !important;
 }
 #diskMenu {
@@ -157,13 +178,14 @@
 .disk-chip.active {
   background: var(--tint);
   color: var(--accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
 }
-.disk-chip.active:after {
-  content: '✓';
-  font-weight: 700;
-}
-.disk-chip:hover {
-  color: var(--accent);
+@media (hover: hover) {
+  .disk-chip:not(.active):hover {
+    background: var(--bg);
+    color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
 }
 .drive-panel footer button {
   flex: 1;
@@ -203,7 +225,6 @@
   font-size: 13px;
   color: var(--accent);
   isolation: isolate;
-  outline-offset: -2px;
 }
 #chosen button::before {
   content: '';
@@ -469,7 +490,7 @@
     width: 100px;
   }
   .results .filters .app-select + .app-select {
-    width: 84px;
+    width: 80px;
     margin-left: 0;
   }
   #diskMenu {

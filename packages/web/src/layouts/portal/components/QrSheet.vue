@@ -21,7 +21,7 @@ function show() {
   <dialog ref="dialog" class="qr-sheet" aria-label="扫码关注" @close="open = false">
     <div class="dialoghead">
       <h2>扫码关注</h2>
-      <button aria-label="关闭" @click="dialog!.close()"><AppIcon name="close" /></button>
+      <button class="plain" aria-label="关闭" @click="dialog!.close()"><AppIcon name="close" /></button>
     </div>
     <template v-if="open">
       <div v-if="codes.length > 1" class="qr-options">

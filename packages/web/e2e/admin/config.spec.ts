@@ -121,6 +121,13 @@ test('草稿模板试查、未发布退出确认和一次性码值', async ({ pa
   const date = page.locator('dialog .app-date input')
   await date.click()
   await expect(page.locator('dialog .el-date-picker')).toBeVisible()
+  if (page.viewportSize()!.width <= 720) {
+    const arrows = page.locator('dialog .el-date-picker__header .el-picker-panel__icon-btn')
+    await expect(arrows).toHaveCount(4)
+    for (const arrow of await arrows.all()) {
+      await expect(arrow).toHaveCSS('height', '40px')
+    }
+  }
   await page.screenshot({ path: info.outputPath('date.png'), animations: 'disabled' })
   await date.fill('2099-02-01')
   await date.press('Enter')

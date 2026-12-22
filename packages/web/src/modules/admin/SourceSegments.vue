@@ -46,7 +46,8 @@ const model = defineModel<T>({ required: true })
   box-shadow: var(--soft);
   font-weight: 600;
 }
-.source-segments button:hover {
+.source-segments button[aria-pressed='false']:enabled:hover {
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
   color: var(--accent);
 }
 .source-segments span {

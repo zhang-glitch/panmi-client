@@ -204,6 +204,7 @@ function apply(type: string[]) {
               @click="toggleDrive(drive.code)"
             >
               {{ drive.label }}
+              <AppIcon v-if="draft.includes(drive.code)" name="check" :size="16" />
             </button>
           </div>
           <footer>

@@ -126,8 +126,13 @@ watch(selected, measure, { flush: 'post' })
   border-radius: 10px;
   min-height: 36px;
 }
-.tags button[aria-pressed='true'],
-.tags button:hover {
+@media (hover: hover) {
+  .tags button[aria-pressed='false']:hover {
+    background: var(--weak);
+  }
+}
+.tags button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
   background: var(--tint);
   color: var(--accent);
 }

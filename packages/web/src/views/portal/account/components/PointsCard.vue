@@ -41,15 +41,17 @@ watch(revision, () => {
 </script>
 <template>
   <section class="balance-card" :aria-busy="busy" aria-label="积分账户">
-    <div>
-      <span>当前积分</span>
-      <strong class="balance-value">{{ points?.balance ?? '—' }}</strong>
-      <button class="link" @click="guide?.showModal()">
-        如何赚积分
-        <AppIcon name="arrow" :size="16" />
-      </button>
+    <slot />
+    <div class="balance-info">
+      <BalanceArt />
+      <div>
+        <button class="link" aria-label="如何赚积分" title="如何赚积分" @click="guide?.showModal()">
+          当前积分
+          <AppIcon name="info" :size="15" />
+        </button>
+        <strong class="balance-value">{{ points?.balance ?? '—' }}</strong>
+      </div>
     </div>
-    <BalanceArt />
     <div class="earn-actions">
       <template v-if="points">
         <ActionButton
@@ -58,7 +60,10 @@ watch(revision, () => {
           :disabled="busy || points.signedToday"
           @click="checkIn"
         >
-          <template v-if="points.signedToday">今日已签到</template>
+          <template v-if="points.signedToday">
+            <AppIcon name="check" :size="16" />
+            今日已签到
+          </template>
           <template v-else>
             每日签到
             <template v-if="site.config?.points?.signin">+{{ site.config.points.signin }} 积分</template>
@@ -69,29 +74,49 @@ watch(revision, () => {
       <ActionButton v-else-if="status || retrying" class="quiet" :busy="busy" @click="retry">
         刷新积分
       </ActionButton>
+      <span class="reward">
+        <button class="link" @click="emit('submitTool')">
+          <AppIcon name="plus" :size="16" />
+          提交工具
+        </button>
+      </span>
     </div>
   </section>
-  <p class="reward">
-    <button class="link" @click="emit('submitTool')">提交工具</button>
-    <template v-if="site.config?.points?.toolApproved">
-      被采纳 +{{ site.config.points.toolApproved }} 积分
-    </template>
-  </p>
   <SuccessFeedback v-model="feedback" />
   <p role="alert" v-if="status && !code">{{ status }}</p>
   <dialog ref="guide" aria-label="如何赚积分">
-    <h2>如何赚积分</h2>
+    <div class="dialoghead">
+      <h2>如何赚积分</h2>
+      <button class="plain" type="button" aria-label="关闭" @click="guide?.close()">
+        <AppIcon name="close" :size="20" />
+      </button>
+    </div>
     <p>
-      每天可签到一次，北京时间零点重置。也可以使用兑换码，或提交工具，在首次被采纳后按站点规则获得积分。
+      每天可签到一次，北京时间零点重置。也可以使用兑换码，或提交工具，首次被采纳后获得积分。
+      <template v-if="site.config?.points?.toolApproved">
+        每个工具奖励 {{ site.config.points.toolApproved }} 积分。
+      </template>
     </p>
     <button class="primary" @click="guide?.close()">知道了</button>
   </dialog>
   <dialog ref="redeemDialog" aria-label="输入兑换码" @cancel="busy && $event.preventDefault()">
     <form @submit.prevent="exchange">
-      <h2>输入兑换码</h2>
+      <div class="dialoghead">
+        <h2>输入兑换码</h2>
+        <button
+          class="plain"
+          type="button"
+          aria-label="关闭"
+          :disabled="busy"
+          @click="redeemDialog?.close()"
+        >
+          <AppIcon name="close" :size="20" />
+        </button>
+      </div>
       <label>
         兑换码
         <AppInput
+          autofocus
           required
           maxlength="50"
           pattern="[A-Za-z0-9\-]+"

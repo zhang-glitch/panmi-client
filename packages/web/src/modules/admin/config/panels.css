@@ -31,8 +31,8 @@
 .config-actions .flipped {
   transform: rotate(180deg);
 }
-.config-actions :is(a, button):hover {
-  color: var(--blue);
+.config-actions :is(a, button:enabled):hover {
+  color: var(--accent);
 }
 .config-panels.el-collapse {
   border: 0;

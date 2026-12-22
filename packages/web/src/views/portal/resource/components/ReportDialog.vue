@@ -35,7 +35,12 @@ function openReport() {
     @cancel="busy && $event.preventDefault()"
   >
     <form class="stack" @submit.prevent="submit">
-      <h2>举报问题</h2>
+      <div class="dialoghead">
+        <h2>举报问题</h2>
+        <button class="plain" type="button" aria-label="关闭" :disabled="busy" @click="modal?.close()">
+          <AppIcon name="close" :size="20" />
+        </button>
+      </div>
       <AppRadioGroup
         v-model="reason"
         :disabled="busy"

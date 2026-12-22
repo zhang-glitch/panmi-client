@@ -68,7 +68,13 @@ fieldset:disabled :is(.app-select, .app-date, .app-switch, .app-input, .app-text
   line-height: 38px;
   padding: 0 14px;
 }
+.app-picker .el-select-dropdown__item.is-hovering:not(.is-disabled, .is-selected) {
+  background: var(--weak);
+  color: var(--ink);
+}
 .app-picker .el-select-dropdown__item.is-selected {
+  color: var(--accent);
+  font-weight: 600;
   background: var(--tint);
 }
 .app-picker .el-date-picker {
@@ -186,17 +192,27 @@ dialog:not(.admin-dialog) label > :is(.app-input, .app-textarea) {
   background: transparent;
   box-shadow: none;
 }
+/* 输入行按文字高度居中，剩余的点击区域由 wrapper 承接。 */
 .app-input.is-embedded .el-input__inner {
-  height: 100%;
+  height: 1.5em;
+  line-height: 1.5;
+}
+.app-input .el-input__inner:not(:focus),
+.app-select .el-select__input[readonly] {
+  caret-color: transparent;
+}
+.app-input .el-input__inner:focus {
+  caret-color: var(--ink);
 }
 .app-switch.el-switch {
   --el-switch-on-color: var(--button);
   --el-switch-off-color: var(--muted);
 }
-.app-switch:has(:focus-visible) .el-switch__core,
-.app-radio-group .el-radio:has(:focus-visible) {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
+:root:not([data-pointer]) .app-switch:has(:focus-visible) .el-switch__core,
+:root:not([data-pointer]) .app-radio-group .el-radio:has(:focus-visible) {
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 4px var(--accent);
 }
 .app-radio-group.el-radio-group {
   display: grid;
@@ -239,6 +255,28 @@ dialog:not(.admin-dialog) label > :is(.app-input, .app-textarea) {
   }
 }
 @media (max-width: 720px) {
+  .app-picker .el-date-picker__header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-inline: 4px;
+  }
+  .app-picker .el-date-picker__header .el-picker-panel__icon-btn {
+    width: 36px;
+    height: 40px;
+    margin: 0;
+    border-radius: 10px;
+  }
+  .app-picker .el-date-picker__header .el-picker-panel__icon-btn:active {
+    background: var(--tint);
+  }
+  .app-picker .el-date-picker__header-label {
+    padding: 0 3px;
+  }
+  .app-picker .el-select-dropdown__item {
+    height: 44px;
+    line-height: 44px;
+  }
   .app-input.el-input,
   .app-textarea.el-textarea {
     font-size: 16px;
@@ -256,7 +294,7 @@ dialog:not(.admin-dialog) label > :is(.app-input, .app-textarea) {
   flex: 1 1 180px;
   min-width: 0;
 }
-.app-radio-group .el-radio.is-bordered:not(.is-checked):hover {
+.app-radio-group .el-radio.is-bordered:not(.is-checked, .is-disabled):hover {
   border-color: var(--blue);
   background: var(--weak);
 }

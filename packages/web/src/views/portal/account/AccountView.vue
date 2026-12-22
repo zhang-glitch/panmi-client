@@ -12,11 +12,11 @@ import SettingsPanel from './panels/SettingsPanel.vue'
 import SubmissionDialog from '@/modules/tools/SubmissionDialog.vue'
 
 const tabs = [
-  { key: 'unlocked', name: '已解锁资源', panel: UnlockedPanel },
-  { key: 'transactions', name: '积分流水', panel: TransactionsPanel },
-  { key: 'favorites', name: '我的收藏（工具）', panel: FavoritesPanel },
-  { key: 'submissions', name: '我提交的工具', panel: SubmissionsPanel },
-  { key: 'settings', name: '设置', panel: SettingsPanel },
+  { key: 'unlocked', name: '已解锁资源', short: '已解锁', icon: 'file', panel: UnlockedPanel },
+  { key: 'favorites', name: '我的收藏（工具）', short: '收藏', icon: 'heart', panel: FavoritesPanel },
+  { key: 'transactions', name: '积分流水', short: '积分', icon: 'points', panel: TransactionsPanel },
+  { key: 'submissions', name: '我提交的工具', short: '投稿', icon: 'tools', panel: SubmissionsPanel },
+  { key: 'settings', name: '设置', short: '设置', icon: 'user', panel: SettingsPanel },
 ]
 const session = useSessionStore()
 const route = useRoute()
@@ -49,32 +49,36 @@ function submitted() {
 </script>
 <template>
   <div class="wrap account">
-    <div class="account-heading">
-      <h1>个人中心</h1>
-      <div v-if="session.user" class="account-identity">
-        <img v-if="session.user.avatar" :src="session.user.avatar" alt="" width="42" height="42" />
-        <span v-else class="account-placeholder" aria-hidden="true"><AppIcon name="user" /></span>
-        <div>
-          <strong>{{ session.user.nickname }}</strong>
-          <small v-if="!session.user.avatar">在小程序「我的」中设置头像和昵称</small>
-        </div>
-      </div>
-    </div>
+    <h1 :class="{ 'visually-hidden': session.user }">个人中心</h1>
     <template v-if="session.user" :key="session.user.id">
       <PointsCard
         @changed="active.key === 'transactions' && revision++"
         @submit-tool="submitting = true"
-      />
+      >
+        <div class="account-identity">
+          <img v-if="session.user.avatar" :src="session.user.avatar" alt="" width="52" height="52" />
+          <span v-else class="account-placeholder" aria-hidden="true">
+            <AppIcon name="user" :size="26" />
+          </span>
+          <div>
+            <strong :title="session.user.nickname">{{ session.user.nickname || '盘觅用户' }}</strong>
+            <small>个人中心</small>
+          </div>
+        </div>
+      </PointsCard>
       <button v-if="fromResource" class="quiet resume" @click="router.back()">返回查看详情</button>
       <div class="account-tabs" role="group" aria-label="个人中心栏目">
         <button
           class="chip"
           v-for="tab in tabs"
           :key="tab.key"
+          :aria-label="tab.name"
           :aria-pressed="active === tab"
           @click="select(tab.key)"
         >
-          {{ tab.name }}
+          <AppIcon :name="tab.icon" :size="18" />
+          <span class="tab-long">{{ tab.key === 'favorites' ? '收藏的工具' : tab.name }}</span>
+          <span class="tab-short">{{ tab.short }}</span>
         </button>
       </div>
       <div class="account-content" :data-section="active.key">

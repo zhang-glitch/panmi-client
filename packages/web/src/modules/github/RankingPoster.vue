@@ -103,9 +103,6 @@ a {
   width: 90%;
   border-radius: 10px;
 }
-a:focus-visible {
-  outline: 2px solid var(--teal);
-}
 a > span {
   position: absolute;
   inset: 0;

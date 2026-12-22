@@ -73,9 +73,18 @@ textarea {
   min-width: 0;
   outline: 0;
 }
-:focus-visible:not(input, textarea, select) {
-  outline: 2px solid color-mix(in srgb, var(--accent) 78%, transparent);
-  outline-offset: 2px;
+@media (forced-colors: none) {
+  :root :is(button, a, summary, input, textarea, select, dialog, [tabindex]):focus,
+  :root .el-switch__input:focus-visible ~ .el-switch__core,
+  :root .el-radio__original:focus-visible + .el-radio__inner {
+    outline: none !important;
+  }
+  :root:not([data-pointer])
+    :is(button, a, summary, [tabindex]):focus-visible:not(input, textarea, select, [tabindex='-1']) {
+    box-shadow:
+      0 0 0 2px var(--surface),
+      0 0 0 4px var(--accent);
+  }
 }
 @media (forced-colors: active) {
   :focus-visible {

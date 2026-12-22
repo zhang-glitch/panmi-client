@@ -104,7 +104,7 @@ test('从工具库核对两版，编辑判重定位，并发审核刷新后再�
   await dialog.getByText('确认编辑').click()
   await expect(url).toBeFocused()
   await expect(dialog).toContainText('网址已被收录')
-  await dialog.getByText('关闭').click()
+  await dialog.getByRole('button', { name: '关闭', exact: true }).click()
   await page.locator('.app-confirm .el-button--primary').click()
   await first.getByText('通过', { exact: true }).click()
   await expect(dialog).toContainText(online.url)

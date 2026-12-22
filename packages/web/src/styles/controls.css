@@ -107,6 +107,21 @@ body:has(dialog[open]) {
 .dialoghead {
   margin-bottom: 18px;
 }
+.dialoghead > .plain {
+  color: var(--muted);
+  margin-right: -6px;
+}
+.dialoghead > .plain:enabled:hover {
+  color: var(--accent);
+}
+@media (max-width: 720px) {
+  .dialoghead > .plain,
+  .editor-heading > .plain,
+  .admin-dialog > .admin-row > .plain {
+    width: 44px;
+    height: 44px;
+  }
+}
 dialog p {
   margin: 12px 0;
   color: var(--secondary);

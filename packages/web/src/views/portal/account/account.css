@@ -1,98 +1,101 @@
-.account-heading,
-.account-identity {
+.account.wrap {
+  padding-top: 24px;
+}
+.balance-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: clamp(16px, 3vw, 48px);
+  padding: 26px 30px;
+  border: var(--edge);
+  border-radius: 20px;
+  background: linear-gradient(110deg, var(--surface) 12%, var(--tint) 100%);
+  box-shadow: var(--soft);
+}
+.account-identity,
+.balance-info,
+.earn-actions,
+.account-tabs {
   display: flex;
   align-items: center;
   gap: 12px;
-}
-.account-heading {
-  justify-content: space-between;
-  flex-wrap: wrap;
-}
-.account-identity {
   min-width: 0;
-  overflow-wrap: anywhere;
+}
+.account-identity > div {
+  min-width: 0;
+}
+.account-identity strong {
+  display: block;
+  font-size: 20px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .account-identity small {
-  display: block;
-  font-size: 12px;
+  color: var(--muted);
+  font-size: 13px;
 }
 .account-identity img,
 .account-placeholder {
+  width: 52px;
+  height: 52px;
+  object-fit: cover;
   flex: none;
   border-radius: 50%;
-  box-shadow: 0 0 0 3px var(--surface);
 }
 .account-placeholder {
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
   background: var(--tint);
   color: var(--accent);
 }
-@media (max-width: 540px) {
-  .account-heading {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 18px;
-  }
-  .account-identity {
-    max-width: 100%;
-    padding-left: 4px;
-  }
-  .account .balance-card {
-    margin-top: 16px;
-  }
+.balance-info {
+  gap: 10px;
 }
-
-.balance-card {
-  display: flex;
-  align-items: center;
-  gap: 25px;
-  position: relative;
-  margin-top: 24px;
-  padding: 32px;
-  border: var(--edge);
-  border-radius: var(--radius);
-  background: linear-gradient(110deg, var(--tint), var(--weak));
-  box-shadow: var(--soft);
+.balance-art {
+  width: 78px;
+}
+.account .balance-info .link {
+  font-size: 13px;
+  gap: 5px;
+  color: var(--secondary);
+  min-height: 30px;
 }
 .balance-value {
   display: block;
-  font:
-    700 52px/1.2 'Segoe UI',
-    sans-serif;
-  margin: 6px 0 12px;
+  font-size: 28px;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-.balance-art {
-  width: 20%;
-  max-width: 202px;
-  margin-right: auto;
-}
-.earn-actions,
-.account-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
 .earn-actions {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.earn-actions button {
   min-height: 42px;
-  justify-content: flex-end;
+  padding: 0 16px;
+  font-size: 14px;
+  border-radius: 12px;
 }
 .earn-actions .quiet {
   background: var(--surface);
+  color: var(--accent);
 }
 .earn-actions .quiet:enabled:is(:hover, :focus-visible) {
-  background: var(--surface);
   color: var(--accent);
   box-shadow: inset 0 0 0 1px currentColor;
 }
-.account .link,
-.reward {
+.earn-actions .reward .link {
+  padding: 0 6px;
+  gap: 4px;
+}
+.earn-actions .reward .link:hover {
+  background: var(--surface);
+}
+.account .link {
   font-size: 14px;
 }
-.reward,
 .account > [role='status']:not(.success-feedback),
 .account [role='alert'] {
   margin-top: 12px;
@@ -131,10 +134,30 @@
 .login-account {
   margin-top: 16px;
 }
+
 .account-tabs {
-  margin: 24px 0 0;
-  padding-bottom: 16px;
-  border-bottom: var(--edge);
+  gap: 6px;
+  margin-top: 18px;
+  padding: 5px;
+  background: var(--surface);
+  border: var(--edge);
+  border-radius: 16px;
+}
+.account-tabs .chip {
+  min-height: 44px;
+  flex: 1;
+  gap: 8px;
+  padding: 0 6px;
+}
+.account-tabs .chip[aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--accent);
+  font-weight: 600;
+  box-shadow: none;
+  text-shadow: none;
+}
+.tab-short {
+  display: none;
 }
 .account-content {
   padding-top: 20px;
@@ -156,15 +179,10 @@
   min-height: 216px;
   padding: 12px;
 }
-.account :is(.reward, .balance-card, .record-footer) .link {
-  min-height: 36px;
+.account .record-footer .link {
+  min-height: 40px;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-.account-tabs .chip {
-  padding: 0 13px;
 }
 .unlocked-search {
   z-index: 2;
@@ -175,9 +193,9 @@
   gap: 10px;
   color: var(--muted);
   background: var(--surface);
-  height: 56px;
+  height: 48px;
   border: var(--edge);
-  border-radius: 28px;
+  border-radius: 14px;
   padding: 0 18px;
   margin-bottom: 16px;
   box-shadow: var(--soft);
@@ -212,6 +230,27 @@
   display: block;
   color: var(--muted);
   margin-top: 5px;
+}
+.unlocked-row small {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.unlocked-row small span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.unlocked-row time {
+  white-space: nowrap;
+  color: var(--muted);
+}
+.open-resource svg {
+  display: none;
+}
+.account-settings .profile-note {
+  font-size: 14px;
+  color: var(--muted);
 }
 .account-row .credit {
   color: var(--accent);
@@ -252,11 +291,8 @@
   border: 0;
   cursor: pointer;
 }
-.account-settings summary::after {
-  content: '＋';
-}
-.account-settings details[open] summary::after {
-  content: '−';
+.account-settings details[open] summary svg {
+  transform: rotate(180deg);
 }
 .account-settings details p {
   padding-bottom: 16px;
@@ -273,55 +309,87 @@
   margin-inline: 4px;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 980px) {
   .balance-card {
-    padding: 17px;
-    align-items: flex-start;
-    flex-direction: column;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 14px;
-  }
-  .balance-art {
-    position: absolute;
-    right: 6%;
-    top: 12%;
-    width: 39%;
-    max-width: 145px;
-  }
-  .balance-value {
-    font-size: 48px;
-    max-width: 50vw;
+    padding: 18px 22px;
   }
   .earn-actions {
-    width: 100%;
+    grid-column: 1/-1;
+  }
+  .earn-actions .reward {
+    margin-left: auto;
+  }
+}
+@media (max-width: 720px) {
+  .account.wrap {
+    padding-top: 8px;
+  }
+  .balance-card {
+    padding: 12px 14px;
+    gap: 10px;
+    border-radius: 16px;
+  }
+  .account-identity {
+    gap: 10px;
+  }
+  .account-identity strong {
+    font-size: 17px;
+  }
+  .account-identity img,
+  .account-placeholder {
+    width: 44px;
+    height: 44px;
+  }
+  .balance-art {
+    width: 54px;
+  }
+  .balance-info {
+    max-width: 38vw;
+  }
+  .balance-value {
+    font-size: 23px;
+    text-align: right;
+  }
+  .earn-actions {
     gap: 6px;
+    flex-wrap: nowrap;
   }
-  .earn-actions button {
-    flex: 1;
-    padding: 0 8px;
-    border-radius: 24px;
+  .earn-actions button,
+  .earn-actions .reward .link {
+    font-size: 13px;
+    padding: 0 6px;
+    min-height: 42px;
+    gap: 3px;
   }
-  .account :is(.reward, .balance-card, .record-footer) .link,
-  .account-tabs .chip,
-  .account-row > button {
-    min-height: 44px;
+  .earn-actions > button {
+    flex: 1 1 auto;
   }
   .account-tabs {
-    padding: 5px;
-    gap: 3px;
-    margin: 18px 0 0;
-    background: var(--surface);
-    border: var(--edge);
-    border-radius: 18px;
+    margin-top: 12px;
+    gap: 2px;
+    padding: 4px;
   }
   .account-tabs .chip {
+    flex-direction: column;
+    min-width: 0;
+    gap: 3px;
+    min-height: 54px;
+    padding: 0;
     font-size: 13px;
-    padding: 0 8px;
-    flex: 1 1 auto;
-    min-height: 42px;
-    border-radius: 12px;
+  }
+  .tab-short {
+    display: inline;
+  }
+  .tab-long {
+    display: none;
   }
   .account-content {
     padding-top: 16px;
+  }
+  .unlocked-search {
+    margin-bottom: 10px;
   }
   .account-content .account-row,
   .account-settings {
@@ -337,26 +405,56 @@
   .account-row .quiet {
     padding: 0 12px;
   }
-}
-@media (max-width: 500px) {
-  .account-tabs {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+  .unlocked-row {
+    position: relative;
+    gap: 4px;
   }
-  .account-tabs .chip {
-    grid-column: span 2;
+  .unlocked-row small {
+    font-size: 12px;
+  }
+  .unlocked-row time {
+    margin-left: auto;
+  }
+  .unlocked-row strong {
+    font-size: 15px;
+  }
+  .account .unlocked-row .open-resource {
+    width: 24px;
     padding: 0;
-    white-space: normal;
+    background: transparent;
+    color: var(--muted);
   }
-  .account-tabs .chip:nth-child(n + 4) {
-    grid-column: span 3;
+  .open-resource::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .open-resource svg {
+    display: block;
+  }
+  .open-resource span {
+    display: none;
+  }
+  .unlocked-row:has(.open-resource:active) {
+    background: var(--weak);
+  }
+  .earn-actions > button {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }
-@media (max-width: 360px) {
-  .earn-actions button {
-    font-size: 13px;
+@media (max-width: 440px) {
+  .balance-art {
+    display: none;
   }
-  .account-tabs .chip {
+  .earn-actions .reward svg {
+    display: none;
+  }
+}
+@media (max-width: 359px) {
+  .earn-actions button,
+  .earn-actions .reward .link {
+    padding: 0 4px;
     font-size: 12px;
   }
 }

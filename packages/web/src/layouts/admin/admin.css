@@ -391,9 +391,6 @@ body:has(.admin-dialog[open]) {
 .admin-nav {
   margin-bottom: 16px;
 }
-.admin-tabs a:focus-visible {
-  outline-offset: -3px;
-}
 .config-status {
   display: flex;
   align-items: center;

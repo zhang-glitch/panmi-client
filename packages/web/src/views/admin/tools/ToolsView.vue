@@ -343,7 +343,7 @@ const ask = useConfirm()
   color: var(--muted);
   border-radius: 10px;
 }
-.category-actions button:hover {
+.category-actions button:enabled:hover {
   background: var(--tint);
   color: var(--accent);
 }
