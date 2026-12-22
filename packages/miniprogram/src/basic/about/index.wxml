@@ -1,6 +1,7 @@
 <import src="../parts.wxml"/>
 <view class="basic">
   <template wx:if="{{error}}" is="failure" data="{{error:error}}"/>
+  <template wx:elif="{{!name}}" is="loading" data="{{label:'加载中…'}}"/>
   <view wx:else class="card">
     <view class="title">{{name}}</view>
     <view class="row">{{disclaimer}}</view>

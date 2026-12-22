@@ -19,7 +19,7 @@ type States = {
   dynamic: typeof import('../src/basic/dynamic/model').initial
   account: typeof Account
   detail: typeof Detail
-  about: { target: string; error: string }
+  about: typeof import('../src/basic/about/model').initial
 }
 type Instance<K extends keyof States> = {
   data: States[K]
@@ -79,7 +79,13 @@ async function mount<K extends keyof States>(name: K) {
 const input = (value: string) => ({ detail: { value } })
 const tap = (value: string, key = '') => ({ currentTarget: { dataset: { value, key } } })
 const cfg = () => ({
-  site: { siteName: '盘觅', slogan: '搜索', feedbackTarget: '', disclaimer: '说明' },
+  site: {
+    siteName: '盘觅',
+    slogan: '搜索',
+    hotKeywords: ['默认推荐'],
+    feedbackTarget: '',
+    disclaimer: '说明',
+  },
   panTypes: [
     { label: '云盘', code: 'a', enabled: true },
     { label: '其他', code: 'hidden', enabled: false },
@@ -637,6 +643,12 @@ it('反馈地址严格按配置，失败重试，退出忽略回调', async () =
   expect(p.data.error).toBe('')
   await p.retry()
   expect(p.data.error).toContain('网络')
+  intercept = () => false
+  config.site.siteName = ''
+  const retry = p.retry()
+  expect(p.data.error).toBe('')
+  await retry
+  expect(p.data.name).toBe('盘觅')
 })
 
 it('会话切换重新取得游标，切后台中断后可继续', async () => {
@@ -803,7 +815,9 @@ it('动态密钥仅前台刷新，复制后切回重新核对，使用后停止�
       return true
     }
     const page = await mount('dynamic')
-    await page.onShow()
+    const first = page.onShow()
+    expect(page.data).toMatchObject({ loading: true, renewing: false, digits: [] })
+    await first
     expect(page.data.seconds).toBe(60)
     await page.copyKey()
     expect(host.setClipboardData).toHaveBeenCalledWith(expect.objectContaining({ data: 'ANBKY2' }))
@@ -813,6 +827,9 @@ it('动态密钥仅前台刷新，复制后切回重新核对，使用后停止�
     expect(patches).toHaveBeenCalledTimes(59)
     expect(patches).toHaveBeenLastCalledWith({ seconds: 1 })
     await vi.advanceTimersByTimeAsync(1000)
+    expect(patches).toHaveBeenCalledWith(
+      expect.objectContaining({ loading: true, renewing: true, digits: [] }),
+    )
     expect(page.data.digits.join('')).toBe('ANBKY3')
     await page.onHide()
     expect(page.data.digits).toEqual([])
@@ -1032,4 +1049,228 @@ it('签发返回时已过期或身份已变化，不显示也不允许复制', a
   } finally {
     issue.mockRestore()
   }
+})
+
+it('小程序首页热词异常或为空时使用配置推荐，已登录时不额外请求带头像的资料', async () => {
+  const account = await mount('account')
+  await account.login()
+  const count = calls('/me').length
+  for (const empty of [false, true]) {
+    const page = await mount('search')
+    intercept = (op) => {
+      if (!op.url.endsWith('/hot-keywords')) return false
+      if (empty) ok(op, { items: [] })
+      else fail(op, 'BUSY', 503)
+      return true
+    }
+    await page.onShow()
+    expect(page.data.hot).toEqual(['默认推荐'])
+    expect(page.data.drives).toHaveLength(1)
+    expect(page.data.error).toBe('')
+    expect(calls('/me')).toHaveLength(count)
+  }
+})
+
+it('旧版预览网关的启动命令不会显示给用户', async () => {
+  vi.doMock('../src/config', () => ({ apiBase: base, local: null, preview: { pair: 'preview' } }))
+  const me = await mount('account')
+  await me.login()
+  intercept = (op) => {
+    op.success({
+      statusCode: 403,
+      data: { code: 'FORBIDDEN', message: '请重新启动 dev:mini:wechat 并重新预览' },
+    })
+    return true
+  }
+  const page = await mount('dynamic')
+  await page.onShow()
+  expect(page.data.note).toBe('预览连接已失效，请重新打开最新预览')
+  expect(page.data.retry).toBe(false)
+})
+
+it('复用小程序搜索列表时离开页面，迟到的会话查询不会触发刷新', async () => {
+  const me = await mount('account')
+  await me.login()
+  const page = await mount('search')
+  await page.onShow()
+  await page.hot(tap('星空'))
+  await page.onHide()
+  const pending = page.onShow()
+  await page.onHide()
+  await pending
+  expect(calls('/search?')).toHaveLength(1)
+})
+
+it('积分操作只刷新余额，刷新故障不丢成功提示或自动重复兑换', async () => {
+  const me = await mount('account')
+  await me.login()
+  await me.sign()
+  expect(me.data.signedToday).toBe(true)
+  expect(calls('/me')).toHaveLength(1)
+  expect(calls('/config/public')).toHaveLength(1)
+  me.open()
+  me.input(input('DEMO'))
+  intercept = (op) => {
+    if (!op.url.endsWith('/points/balance')) return false
+    fail(op, '余额查询失败', 503)
+    return true
+  }
+  await me.redeem()
+  expect(me.data.panel).toBe(false)
+  expect(me.data.notice).toContain('兑换成功')
+  expect(me.data.error).toBe('余额查询失败')
+  intercept = () => false
+  await me.retry()
+  expect(me.data.balance).toBe(3)
+  expect(calls('/points/redeem')).toHaveLength(1)
+})
+
+it('积分写入后离开页面，迟到的余额和错误都不能恢复旧页面', async () => {
+  const me = await mount('account')
+  await me.login()
+  for (const success of [true, false]) {
+    let pending!: Request
+    intercept = (op) => {
+      if (!op.url.endsWith('/points/balance')) return false
+      pending = op
+      return true
+    }
+    me.open()
+    me.input(input('PANMI'))
+    const submit = me.redeem()
+    await vi.waitFor(() => expect(pending).toBeDefined())
+    me.onHide()
+    if (success) ok(pending, { balance: 10, signedToday: true })
+    else pending.fail()
+    await submit
+    expect(me.data.nickname).toBe('')
+    expect(me.data.error).toBe('')
+    expect(me.data.balance).toBe(0)
+    intercept = () => false
+    await me.onShow()
+  }
+})
+
+it('首页切回复用配置和热词，过期后静默请求，断网仍能搜索', async () => {
+  const page = await mount('search')
+  const now = vi.spyOn(Date, 'now').mockReturnValue(1000)
+  try {
+    await page.onShow()
+    expect(page.data.homeReady).toBe(true)
+    page.onHide()
+    patches.mockClear()
+    await page.onShow()
+    expect(calls('/config/public')).toHaveLength(1)
+    expect(calls('/hot-keywords')).toHaveLength(1)
+    expect(patches).not.toHaveBeenCalled()
+    now.mockReturnValue(62000)
+    intercept = (op) => {
+      op.fail()
+      return true
+    }
+    await page.onShow()
+    expect(calls('/config/public')).toHaveLength(2)
+    expect(page.data).toMatchObject({ loading: '', error: '', hot: ['星空'] })
+    intercept = () => false
+    await page.hot(tap('星空'))
+    expect(page.data.rows).toHaveLength(20)
+  } finally {
+    now.mockRestore()
+  }
+})
+
+it('搜索框可先于热词使用，迟到的热词不能覆盖查询', async () => {
+  const page = await mount('search')
+  let hot!: Request
+  intercept = (op) => {
+    if (!op.url.endsWith('/hot-keywords')) return false
+    hot = op
+    return true
+  }
+  const home = page.onShow()
+  await vi.waitFor(() => expect(page.data.homeReady).toBe(true))
+  const search = page.hot(tap('星空'))
+  expect(page.data.loading).toBe('search')
+  await search
+  ok(hot, { items: ['迟到'] })
+  await home
+  expect(page.data).toMatchObject({ hot: [], query: '星空', loading: '' })
+})
+
+it('只有触底续页显示底部加载，离开时丢弃未完成续页，切回只复核会话', async () => {
+  const me = await mount('account')
+  await me.login()
+  const page = await mount('search')
+  await page.onShow()
+  await page.hot(tap('星空'))
+  page.open()
+  await page.onReachBottom()
+  expect(calls('/search?')).toHaveLength(1)
+  page.close()
+  const next = page.onReachBottom()
+  expect(page.data.loading).toBe('more')
+  page.onHide()
+  await next
+  expect(page.data.loading).toBe('')
+  patches.mockClear()
+  const back = page.onShow()
+  expect(page.data.loading).toBe('')
+  await back
+  expect(patches).not.toHaveBeenCalled()
+  expect(page.data.rows).toHaveLength(20)
+  await page.onReachBottom()
+  expect(page.data.rows).toHaveLength(40)
+  page.open()
+  page.onHide()
+  expect(page.data.panel).toBe(false)
+  intercept = (op) => {
+    op.fail()
+    return true
+  }
+  await page.onShow()
+  expect(page.data.error).toContain('网络')
+  expect(page.data.rows).toHaveLength(40)
+})
+
+it('空结果切回不重复搜索，相同筛选组合只收起面板，不跳回顶部', async () => {
+  const page = await mount('search')
+  await page.onShow()
+  intercept = (op) => {
+    ok(op, { items: [] })
+    return true
+  }
+  await page.hot(tap('无结果'))
+  page.open()
+  page.choose(tap('a', 'types'))
+  page.choose(tap('b', 'types'))
+  await page.apply()
+  page.onHide()
+  await page.onShow()
+  page.open()
+  page.choose(tap('a', 'types'))
+  page.choose(tap('a', 'types'))
+  await page.apply()
+  expect(page.data).toMatchObject({ panel: false, loading: '', rows: [] })
+  expect(calls('/search?')).toHaveLength(2)
+  expect(host.pageScrollTo).toHaveBeenCalledTimes(2)
+})
+
+it('个人页读取时不展示游客资料，解锁复核保留资源卡片', async () => {
+  const me = await mount('account')
+  await me.login()
+  me.onHide()
+  const read = me.onShow()
+  expect(me.data.ready).toBe(false)
+  await read
+  expect(me.data).toMatchObject({ ready: true, logged: true })
+  const sign = me.sign()
+  expect(me.data.signing).toBe(true)
+  await sign
+  expect(me.data.signing).toBe(false)
+  const detail = await mount('detail')
+  await detail.onShow()
+  patches.mockClear()
+  await detail.unlock()
+  expect(patches.mock.calls.every(([patch]) => patch.item?.id === '25')).toBe(true)
+  expect(detail.data.link).not.toBeNull()
 })

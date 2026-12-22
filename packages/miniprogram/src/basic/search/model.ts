@@ -10,7 +10,8 @@ export const initial = {
   word: '',
   query: '',
   rows: [] as ReturnType<typeof present>[],
-  busy: false,
+  loading: '' as '' | 'search' | 'more',
+  homeReady: false,
   error: '',
   more: false,
   partial: false,
@@ -30,6 +31,9 @@ export function searchModel(render: Render<Patch>) {
     cursor = '',
     serial = 0,
     scope = api.identity()
+  let homeFreshUntil = 0
+  let completed = false
+  let syncing = false
   // 输入与筛选只同步变化字段，避免每个按键都跨线程复制整张列表。
   const paint = (changes: Partial<typeof initial>) => {
     state = { ...state, ...changes }
@@ -41,7 +45,7 @@ export function searchModel(render: Render<Patch>) {
   // 同一页只保留最后一次查询，分页重试沿用该页游标。返回时不重置原生滚动位置。
   async function fetchRows(append: boolean) {
     const id = ++serial
-    paint({ busy: true, error: '' })
+    if (append) paint({ loading: 'more', error: '' })
     try {
       const result = await api.search(state.query, filter, cursor)
       if (id !== serial) return
@@ -57,23 +61,39 @@ export function searchModel(render: Render<Patch>) {
       scope = api.identity()
       cursor = result.nextCursor || ''
       // 仅跨线程发送本页新增或更新的行。首次查询已由 submit 清空旧数据。
-      const changes = { busy: false, more: !!cursor, partial: state.partial || !!result.partial }
+      completed = true
+      const changes = {
+        loading: '' as const,
+        more: !!cursor,
+        partial: state.partial || !!result.partial,
+      }
       state = { ...state, ...changes }
       render({ ...patch, ...changes })
     } catch (error) {
       if (id !== serial) return
       if (append && error instanceof api.ApiError && error.code === 'CURSOR_INVALID')
         return submit(state.query)
-      paint({ busy: false, error: message(error), rows: marks() })
+      paint({ loading: '', error: message(error) })
+      updateMarks()
     }
   }
-  function marks() {
-    return state.rows.map((row) => ({ ...row, isUnlocked: api.granted(row.id) }))
+  // 返回时仅同步变化的授权标记，避免切一次标签就把整个长列表发给视图层。
+  function updateMarks(hidden = false) {
+    const patch: Patch = {}
+    state.rows.forEach((row, index) => {
+      const isUnlocked = !hidden && api.granted(row.id)
+      if (row.isUnlocked === isUnlocked) return
+      state.rows[index] = { ...row, isUnlocked }
+      patch[`rows[${index}]`] = state.rows[index]
+    })
+    if (Object.keys(patch).length) render(patch)
   }
   function submit(value: string): Promise<void> {
     const word = value.trim()
     cursor = ''
     positions.clear()
+    completed = false
+    syncing = false
     ++serial
     if (!word || word !== state.query) filter = defaults()
     const filtered = !!filter.types.length || filter.range !== 'all' || filter.sort !== 'latest'
@@ -86,29 +106,47 @@ export function searchModel(render: Render<Patch>) {
       error: '',
       more: false,
       partial: false,
-      busy: false,
+      loading: word ? 'search' : '',
     })
     wx.pageScrollTo({ scrollTop: 0, duration: 0 })
     return word ? fetchRows(false) : show()
   }
   async function show() {
     const id = ++serial
-    paint({ busy: true, error: '' })
+    if (!state.query && Date.now() < homeFreshUntil) return
+    syncing = true
+    if (state.query && !completed) paint({ loading: 'search', error: '' })
+    else if (state.error) paint({ error: '' })
     try {
-      if (api.active()) await api.me()
-      if (id !== serial) return
-      if (!state.query || !state.drives.length) {
-        const [cfg, hot] = await Promise.all([api.config(), api.hot()])
+      if (!state.query || !state.homeReady) {
+        const config = api.config()
+        const hot = !state.query && api.hot().catch(() => null)
+        const cfg = await config
         if (id !== serial) return
         paint({
           name: cfg.site.siteName,
           slogan: cfg.site.slogan,
           drives: cfg.panTypes.filter((p) => p.enabled),
-          hot: hot.items,
+          homeReady: true,
         })
+        if (hot) {
+          const keywords = await hot
+          if (id !== serial) return
+          homeFreshUntil = Date.now() + 60_000
+          paint({ hot: keywords?.items.length ? keywords.items : cfg.site.hotKeywords })
+        }
+      } else if (api.active()) {
+        // 复用搜索结果时静默复核登录状态，不显示分页加载。
+        await api.me()
+        if (id !== serial) return
+      }
+      if (!state.query) return
+      if (!completed) {
+        syncing = false
+        return fetchRows(false)
       }
       // 游客与登录用户的游标签名不同。换号后重取已展示的页数，整体替换，避免清空列表把第 25 项滚回顶部。
-      if (state.query && state.rows.length && scope !== api.identity()) {
+      if (scope !== api.identity()) {
         const rows: Row[] = []
         const restored = new Map<string, number>()
         let partial = false
@@ -128,11 +166,13 @@ export function searchModel(render: Render<Patch>) {
         cursor = next
         scope = api.identity()
         positions = restored
-        paint({ rows, more: !!cursor, partial, busy: false })
-      } else paint({ busy: false, rows: marks() })
-      if (state.query && !state.rows.length) await fetchRows(false)
+        paint({ rows, more: !!cursor, partial })
+      } else updateMarks()
     } catch (error) {
-      if (id === serial) paint({ busy: false, error: message(error) })
+      if (id === serial && (state.query || !state.homeReady))
+        paint({ loading: '', error: message(error) })
+    } finally {
+      if (id === serial) syncing = false
     }
   }
   return {
@@ -140,13 +180,17 @@ export function searchModel(render: Render<Patch>) {
     submit,
     hide() {
       ++serial
-      paint({ panel: false, rows: state.rows.map((row) => ({ ...row, isUnlocked: false })) })
+      syncing = false
+      if (state.panel) paint({ panel: false })
+      if (state.loading === 'more') paint({ loading: '' })
+      updateMarks(true)
     },
     input(word: string) {
       paint({ word })
     },
     next() {
-      if (state.more && !state.busy && !state.error) return fetchRows(true)
+      if (state.more && !syncing && !state.loading && !state.error && !state.panel)
+        return fetchRows(true)
     },
     retry() {
       return state.more && scope === api.identity() ? fetchRows(true) : show()
@@ -175,6 +219,14 @@ export function searchModel(render: Render<Patch>) {
         })
     },
     apply() {
+      const { range, sort, types } = state.draft
+      if (
+        range === filter.range &&
+        sort === filter.sort &&
+        types.length === filter.types.length &&
+        types.every((type) => filter.types.includes(type))
+      )
+        return paint({ panel: false })
       filter = state.draft
       return submit(state.query)
     },

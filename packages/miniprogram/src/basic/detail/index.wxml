@@ -1,8 +1,8 @@
 <import src="../parts.wxml"/>
 <view class="basic">
   <template wx:if="{{error}}" is="failure" data="{{error:error}}"/>
-  <view wx:elif="{{!item}}" class="note"><view class="brand-loading"></view>正在核对资源信息…</view>
-  <view wx:else class="card">
+  <template wx:elif="{{!item && busy}}" is="loading" data="{{label:'正在核对资源信息…'}}"/>
+  <view wx:elif="{{item}}" class="card">
     <view class="title">{{item.title}}</view>
     <template is="metadata" data="{{item:item}}"/>
     <view class="between row">来源<text>{{item.source}}</text></view>
@@ -17,9 +17,9 @@
       <view class="between row">本次解锁<text>{{cost}} 积分</text></view>
       <view wx:if="{{logged}}" class="between row">当前余额<text>{{balance}} 积分</text></view>
       <view wx:if="{{notice}}" class="notice">{{notice}}</view>
-      <button class="primary full" wx:if="{{!logged}}" bindtap="login" disabled="{{busy}}"><view wx:if="{{busy}}" class="brand-loading"></view>{{loginLabel}}后查看</button>
+      <button class="primary full" wx:if="{{!logged}}" bindtap="login" disabled="{{busy}}">{{busy?'登录中…':loginLabel+'后查看'}}</button>
       <button class="primary full" wx:elif="{{balance < cost}}" bindtap="credits">去签到或兑换</button>
-      <button class="primary full" wx:else bindtap="unlock" disabled="{{busy}}"><view wx:if="{{busy}}" class="brand-loading"></view>{{cost?'确认消耗 '+cost+' 积分解锁':'免费解锁'}}</button>
+      <button class="primary full" wx:else bindtap="unlock" disabled="{{busy}}">{{busy?'解锁中…':cost?'确认消耗 '+cost+' 积分解锁':'免费解锁'}}</button>
       <view class="note">{{logged && balance < cost?'积分不足，获取积分后再回来确认':'同一资源只需解锁一次'}}</view>
     </block>
   </view>

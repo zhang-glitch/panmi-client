@@ -1,16 +1,20 @@
+<import src="../parts.wxml"/>
 <view class="basic">
-  <view class="card key-card">
-    <view class="title">网页登录密钥</view>
-    <view class="hint">在盘觅网页登录窗口选择「动态密钥」</view>
-    <view class="key-state" wx:if="{{loading}}"><view class="brand-loading"></view>正在获取密钥…</view>
-    <view class="key-state" wx:elif="{{note}}">{{note}}</view>
-    <block wx:else>
-      <view class="digits"><view wx:for="{{[0,1,2,3,4,5]}}" wx:key="*this">{{digits[item]}}</view></view>
-      <view class="track"><view style="width: {{seconds / 60 * 100}}%"></view></view>
-      <view class="seconds">{{seconds}} 秒后自动刷新</view>
-    </block>
-    <button class="primary full" wx:if="{{seconds}}" bindtap="copyKey">复制密钥</button>
-    <button class="primary full" wx:elif="{{retry}}" bindtap="retry">重新获取</button>
-  </view>
-  <view class="safety">密钥仅限本人登录，一次有效。请勿转发、截图或发给他人，包括客服。</view>
+  <template wx:if="{{loading && !renewing}}" is="loading" data="{{label:'正在获取密钥…'}}"/>
+  <block wx:elif="{{renewing || seconds || note}}">
+    <view class="card key-card">
+      <view class="title">网页登录密钥</view>
+      <view class="hint">在盘觅网页选择「动态密钥」登录</view>
+      <view class="key-state" wx:if="{{note}}">{{note}}</view>
+      <view class="key-state key-loading" wx:elif="{{!seconds}}"><view class="brand-loading" aria-hidden="true"></view>正在获取密钥…</view>
+      <block wx:else>
+        <view class="digits"><view wx:for="{{[0,1,2,3,4,5]}}" wx:key="*this">{{digits[item]}}</view></view>
+        <view class="track"><view style="width: {{seconds / 60 * 100}}%"></view></view>
+        <view class="seconds">{{seconds}} 秒后自动刷新</view>
+      </block>
+      <button class="primary full" wx:if="{{!note}}" disabled="{{!seconds}}" bindtap="copyKey">复制密钥</button>
+      <button class="primary full" wx:elif="{{retry}}" bindtap="retry">重新获取</button>
+    </view>
+    <view class="safety">密钥仅限本人登录，请勿截图或转发。</view>
+  </block>
 </view>

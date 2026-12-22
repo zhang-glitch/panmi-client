@@ -1,7 +1,14 @@
 import * as api from '../api'
 import { copy, message, type Render } from '../state'
 
-export const initial = { digits: [] as string[], seconds: 0, loading: false, note: '', retry: false }
+export const initial = {
+  digits: [] as string[],
+  seconds: 0,
+  loading: false,
+  renewing: false,
+  note: '',
+  retry: false,
+}
 const checkInterval = 10000
 type Key = { code: string; ticket: string; until: number; identity: number }
 
@@ -50,7 +57,7 @@ export function keyModel(render: Render<Partial<typeof initial>>) {
     const seconds = Math.ceil((cached.until - now) / 1000)
     if (seconds <= 0) {
       cached = undefined
-      void refresh()
+      void refresh(true)
       return
     }
     render({ seconds })
@@ -60,22 +67,28 @@ export function keyModel(render: Render<Partial<typeof initial>>) {
   function issue(identity: number) {
     if (issuing?.identity === identity) return issuing.request
     const start = Date.now()
-    const request = api.newDynamicKey()
-      .then(({ code, ticket, expiresIn }) => ({ code, ticket, until: start + expiresIn * 1000, identity }))
+    const request = api
+      .newDynamicKey()
+      .then(({ code, ticket, expiresIn }) => ({
+        code,
+        ticket,
+        until: start + expiresIn * 1000,
+        identity,
+      }))
       .finally(() => {
         if (issuing?.request === request) issuing = undefined
       })
     issuing = { identity, request }
     return request
   }
-  async function refresh() {
+  async function refresh(renewing = false) {
     if (!visible || loading) return
     stop()
     if (!api.active()) return end('请返回「我的」登录后再获取密钥', false)
     const job = version
     const identity = api.identity()
     loading = true
-    render({ ...initial, loading: true })
+    render({ ...initial, loading: true, renewing })
     try {
       // 前台恢复只核对一次。在等待期间跨过过期点时，直接续签，避免在 loading 内递归刷新。
       if (cached && cached.until > Date.now() && cached.identity === identity) {
@@ -117,7 +130,13 @@ export function keyModel(render: Render<Partial<typeof initial>>) {
     },
     refresh,
     copyKey() {
-      if (visible && !loading && cached && cached.identity === api.identity() && cached.until > Date.now())
+      if (
+        visible &&
+        !loading &&
+        cached &&
+        cached.identity === api.identity() &&
+        cached.until > Date.now()
+      )
         copy(cached.code)
     },
   }

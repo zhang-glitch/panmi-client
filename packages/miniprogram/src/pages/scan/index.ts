@@ -1,9 +1,8 @@
 import { scanFlow } from '../../scan/flow'
-import { view } from '../../scan/state'
 import { apiBase, local } from '../../config'
 import * as api from '../../api/scan'
 Page({
-  data: view('invalid'),
+  data: { heading: '', hint: '', actionable: false, busy: false },
   flow: undefined as ReturnType<typeof scanFlow> | undefined,
   onLoad(options: { scene?: string }) {
     // 兼容开发者工具保留的旧扫码启动路径。没有场景号时直接进入搜索。

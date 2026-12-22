@@ -8,6 +8,7 @@ Page({
     return this.retry()
   },
   retry() {
+    if (this.data.error) this.setData({ error: '' })
     return this.model!.read()
   },
   onUnload() {

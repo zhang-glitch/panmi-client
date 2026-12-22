@@ -1,3 +1,9 @@
+<template name="loading">
+  <view class="page-loading">
+    <view class="brand-loading" aria-hidden="true"></view>
+    <view>{{label}}</view>
+  </view>
+</template>
 <template name="metadata">
   <view class="metadata"><text class="tag">{{item.label}}</text><text wx:if="{{item.date}}">{{item.date}}</text><text wx:if="{{item.size}}">{{item.size}}</text></view>
 </template>

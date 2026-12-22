@@ -1,53 +1,59 @@
 <page-meta page-style="{{panel ? 'overflow: hidden;' : ''}}"/>
 <import src="../parts.wxml"/>
 <view class="basic">
-  <view class="hero" wx:if="{{!query}}">
-    <view class="logo"><view class="brand-mark"></view>{{name}}</view>
-    <view class="subtitle">{{slogan}}</view>
-  </view>
-  <view class="bar {{query?'sticky':''}}">
-    <view class="field">
-      <view class="glass"></view>
-      <input value="{{word}}" bindinput="input" confirm-type="search" bindconfirm="submit" placeholder="搜索网盘资料" maxlength="50"/>
-      <button wx:if="{{word}}" class="clear" aria-label="清空" bindtap="clear">×</button>
-      <button class="primary" bindtap="submit">搜索</button>
+  <template wx:if="{{!query && !homeReady && !error}}" is="loading" data="{{label:'加载中…'}}"/>
+  <block wx:else>
+    <view class="hero" wx:if="{{!query}}">
+      <view class="logo"><view class="brand-mark"></view>{{name}}</view>
+      <view class="subtitle">{{slogan}}</view>
     </view>
-    <button wx:if="{{query}}" class="filter {{filtered?'active':''}}" bindtap="open">筛选{{filtered?' •':''}}</button>
-  </view>
-  <view wx:if="{{!query && hot.length}}" class="hot">
-    <view class="heading">热门搜索</view>
-    <view class="options"><button wx:for="{{hot}}" wx:key="*this" data-value="{{item}}" bindtap="hot">{{item}}</button></view>
-  </view>
-  <view wx:if="{{rows.length}}" class="card list">
-    <button wx:for="{{rows}}" wx:key="id" class="result" data-value="{{item.id}}" bindtap="detail">
-      <view class="heading">{{item.title}}</view>
-      <template is="metadata" data="{{item:item}}"/>
-      <view class="between foot"><text>来源：{{item.source}}</text><view class="next">{{item.isUnlocked?'已解锁 · ':''}}查看详情<view class="chevron" aria-hidden="true"></view></view></view>
-    </button>
-  </view>
-  <view wx:if="{{partial}}" class="note">部分来源暂时不可用</view>
-  <template wx:if="{{error}}" is="failure" data="{{error:error}}"/>
-  <view wx:elif="{{busy}}" class="note"><view class="brand-loading"></view>加载中…</view>
-  <block wx:elif="{{query}}">
-    <view wx:if="{{rows.length}}" class="note">{{more?'继续上滑加载':'已显示全部结果'}}</view>
-    <view wx:else class="note">没有符合条件的资源<button wx:if="{{filtered}}" class="soft" bindtap="open">调整筛选</button></view>
+    <view class="bar {{query?'sticky':''}}">
+      <view class="field">
+        <view class="glass"></view>
+        <input value="{{word}}" bindinput="input" confirm-type="search" bindconfirm="submit" placeholder="搜索网盘资料" maxlength="50"/>
+        <button wx:if="{{word}}" class="clear" aria-label="清空" bindtap="clear">×</button>
+        <button class="primary" bindtap="submit">搜索</button>
+      </view>
+      <button wx:if="{{query}}" class="filter {{filtered?'active':''}}" bindtap="open">筛选{{filtered?' •':''}}</button>
+    </view>
+    <view wx:if="{{!query && hot.length}}" class="hot">
+      <view class="heading">热门搜索</view>
+      <view class="options"><button wx:for="{{hot}}" wx:key="*this" data-value="{{item}}" bindtap="hot">{{item}}</button></view>
+    </view>
+    <view wx:if="{{rows.length}}" class="card list">
+      <button wx:for="{{rows}}" wx:key="id" class="result" data-value="{{item.id}}" bindtap="detail">
+        <view class="heading">{{item.title}}</view>
+        <template is="metadata" data="{{item:item}}"/>
+        <view class="between foot"><text>来源：{{item.source}}</text><view class="next">{{item.isUnlocked?'已解锁 · ':''}}查看详情<view class="chevron" aria-hidden="true"></view></view></view>
+      </button>
+    </view>
+    <view wx:if="{{partial}}" class="note">部分来源暂时不可用</view>
+    <template wx:if="{{error}}" is="failure" data="{{error:error}}"/>
+    <template wx:elif="{{loading==='search'}}" is="loading" data="{{label:'正在搜索…'}}"/>
+    <view wx:elif="{{loading==='more'}}" class="note">正在加载更多…</view>
+    <block wx:elif="{{query}}">
+      <view wx:if="{{rows.length}}" class="note">{{more?'继续上滑加载':'已显示全部结果'}}</view>
+      <view wx:else class="note">没有符合条件的资源<button wx:if="{{filtered}}" class="soft" bindtap="open">调整筛选</button></view>
+    </block>
   </block>
   <block wx:if="{{panel}}">
     <view class="mask" catchtouchmove="true" bindtap="close"></view>
     <view class="sheet filter-sheet">
       <view class="between title">筛选<button class="clear" bindtap="close" aria-label="取消">×</button></view>
-      <view class="heading">网盘类型（多选）</view>
-      <view class="options">
-        <button class="{{draft.types.length?'':'active'}}" bindtap="choose" data-key="types" data-value="">全部</button>
-        <button wx:for="{{drives}}" wx:key="code" class="{{checked[item.code]?'active':''}}" data-key="types" data-value="{{item.code}}" bindtap="choose">{{item.label}}</button>
-      </view>
-      <view class="heading">时间范围</view>
-      <view class="options">
-        <button wx:for="{{['all','day','week','month']}}" wx:key="*this" class="{{draft.range===item?'active':''}}" data-key="range" data-value="{{item}}" bindtap="choose">{{['全部','一天内','一周内','一月内'][index]}}</button>
-      </view>
-      <view class="heading">排序</view>
-      <view class="options">
-        <button wx:for="{{['latest','relevance']}}" wx:key="*this" class="{{draft.sort===item?'active':''}}" data-key="sort" data-value="{{item}}" bindtap="choose">{{index?'相关度':'最新'}}</button>
+      <view class="filter-body">
+        <view class="heading">网盘类型<text class="multiple">{{draft.types.length?'已选 '+draft.types.length+' 项':'可多选'}}</text></view>
+        <view class="options">
+          <button class="{{draft.types.length?'':'active'}}" bindtap="choose" data-key="types" data-value="">全部</button>
+          <button wx:for="{{drives}}" wx:key="code" class="{{checked[item.code]?'active':''}}" data-key="types" data-value="{{item.code}}" bindtap="choose">{{item.label}}</button>
+        </view>
+        <view class="heading">时间范围</view>
+        <view class="options">
+          <button wx:for="{{['all','day','week','month']}}" wx:key="*this" class="{{draft.range===item?'active':''}}" data-key="range" data-value="{{item}}" bindtap="choose">{{['全部','一天内','一周内','一月内'][index]}}</button>
+        </view>
+        <view class="heading">排序</view>
+        <view class="options sort-options">
+          <button wx:for="{{['latest','relevance']}}" wx:key="*this" class="{{draft.sort===item?'active':''}}" data-key="sort" data-value="{{item}}" bindtap="choose">{{index?'相关度':'最新'}}</button>
+        </view>
       </view>
       <view class="buttons"><button class="soft" bindtap="reset">重置</button><button class="primary" bindtap="apply">确定</button></view>
     </view>

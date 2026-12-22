@@ -1,6 +1,6 @@
 import { config } from '../api'
 import { message } from '../state'
-export const initial = { name: '盘觅', disclaimer: '', target: '', error: '' }
+export const initial = { name: '', disclaimer: '', target: '', error: '' }
 export function aboutModel(render: (value: typeof initial) => void) {
   let serial = 0
   return {
@@ -11,7 +11,7 @@ export function aboutModel(render: (value: typeof initial) => void) {
         const target = site.feedbackTarget.trim()
         if (id === serial)
           render({
-            name: site.siteName,
+            name: site.siteName || '盘觅',
             disclaimer: site.disclaimer,
             target: /^(https:\/\/[^\s/@]+(?:\/\S*)?|(?:mailto:)?[^\s@]+@[^\s@]+\.[^\s@]+)$/i.test(target)
               ? target.replace(/^mailto:/i, '')

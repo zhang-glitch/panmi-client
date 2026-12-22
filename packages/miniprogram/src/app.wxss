@@ -1,3 +1,6 @@
+page {
+  background: #f5f8fc;
+}
 .basic {
   min-height: 100vh;
   box-sizing: border-box;
@@ -202,13 +205,36 @@
   overscroll-behavior: contain;
 }
 
+.page-loading {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 26rpx;
+  pointer-events: none;
+  color: #536984;
+  font-size: 26rpx;
+  animation: loading-appear 100ms 180ms both;
+}
+@keyframes loading-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.page-loading .brand-loading {
+  width: 64rpx;
+  height: 68rpx;
+}
 .brand-loading {
   position: relative;
   display:inline-block;
   vertical-align: middle;
   width:44rpx;
   height:46rpx;
-  margin:0 18rpx 6rpx 6rpx;
 }
 .brand-loading::before {
   content:'';

@@ -14,6 +14,8 @@ export const initial = {
   balance: 0,
   signedToday: false,
   points: 0,
+  ready: false,
+  signing: false,
   busy: false,
   error: '',
   notice: '',
@@ -32,12 +34,14 @@ export function accountModel(render: Render<typeof initial>) {
   }
   async function read(notice = '') {
     const step = ++serial
-    paint({ ...initial, busy: true })
-    if (!api.active()) return paint({ busy: false, notice })
+    if (!api.active()) return paint({ ...initial, ready: true, notice })
+    if (!state.editing) paint({ ...initial, busy: true })
     try {
       const [user, wallet, cfg] = await Promise.all([api.me(), api.balance(), api.config()])
       if (step === serial)
         paint({
+          ...initial,
+          ready: true,
           nickname: user.nickname,
           avatar: user.avatar ?? '',
           logged: true,
@@ -45,7 +49,6 @@ export function accountModel(render: Render<typeof initial>) {
           balance: wallet.balance,
           signedToday: wallet.signedToday,
           points: cfg.points?.signin ?? 0,
-          busy: false,
           resume: api.pending(),
           notice,
         })
@@ -60,7 +63,7 @@ export function accountModel(render: Render<typeof initial>) {
     const code = state.code.trim()
     if (kind === 'redeem' && !/^[a-zA-Z0-9-]{1,50}$/.test(code))
       return paint({ notice: '请填写有效兑换码' })
-    paint({ busy: true, notice: '' })
+    paint({ busy: true, signing: kind === 'sign', notice: '' })
     let notice = ''
     try {
       if (kind === 'login') await api.signIn(() => step === serial)
@@ -80,11 +83,24 @@ export function accountModel(render: Render<typeof initial>) {
         claim.clear()
         notice = '兑换成功，积分 +' + result.delta
       }
-      if (step === serial) await read(notice)
+      if (step !== serial) return
+      if (kind === 'sign' || kind === 'redeem') {
+        // 交易已经成功，关闭表单。余额刷新失败时只重读资料，不再次提交。
+        paint({ panel: false, code: '', notice })
+        try {
+          const wallet = await api.balance()
+          if (step === serial) paint({ ...wallet, busy: false, signing: false })
+        } catch (error) {
+          if (step === serial) paint({ ...initial, notice, error: message(error) })
+        }
+        return
+      }
+      await read(notice)
     } catch (error) {
       if (step !== serial) return
-      if (!api.active()) paint(initial)
-      paint({ busy: false, notice: kind === 'logout' ? '已退出本机，服务端注销未确认' : message(error) })
+      const notice = kind === 'logout' ? '已退出本机，服务端注销未确认' : message(error)
+      if (!api.active()) return paint({ ...initial, ready: true, notice })
+      paint({ busy: false, signing: false, notice })
     }
   }
   async function save(value: string) {
@@ -101,7 +117,7 @@ export function accountModel(render: Render<typeof initial>) {
       if (step === serial) await read('资料已保存')
     } catch (error) {
       if (step !== serial) return
-      if (!api.active()) paint(initial)
+      if (!api.active()) return paint({ ...initial, ready: true, notice: message(error) })
       paint({ busy: false, notice: message(error) })
     }
   }

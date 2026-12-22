@@ -36,11 +36,20 @@
   color: #255d9d;
 }
 .key-state {
-  margin: 68rpx 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22rpx;
+  min-height: 268rpx;
   color: #445e76;
 }
+.key-loading {
+  animation: loading-appear 100ms 180ms both;
+}
 .safety {
-  padding: 32rpx 26rpx;
+  text-align: center;
+  padding: 26rpx 0;
   color: #526a81;
   line-height: 1.8;
   font-size: 26rpx;

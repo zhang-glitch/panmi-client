@@ -71,6 +71,11 @@ async function request<T>(path: string, opts?: Parameters<typeof send>[1]) {
       (error.status === 401 || error.code === 'USER_BANNED')
     )
       change('')
+    // 旧版局域网转发服务可能直接返回启动命令。只处理预览配对错误，保留业务拒绝原因。
+    if ((preview || local) && error instanceof ApiError && error.code === 'FORBIDDEN' &&
+        error.message.includes('dev:mini:')) {
+      throw new ApiError(403, '预览连接已失效，请重新打开最新预览', 'PREVIEW_EXPIRED')
+    }
     throw error
   }
 }

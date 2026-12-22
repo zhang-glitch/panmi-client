@@ -25,7 +25,8 @@ export function detailModel(id: string, render: Render<typeof initial>) {
   // 打开、前台恢复、登录及写入结果不明时一律从摘要复核。只有用户再次按确认才允许写入。
   async function read(notice = '') {
     const step = ++serial
-    paint({ ...initial, busy: true })
+    // 登录或解锁后在原卡片内等待复核，离开页面仍立即清除链接和余额。
+    if (!state.busy) paint({ ...initial, busy: true })
     try {
       const [item, cfg, wallet] = await Promise.all([
         api.summary(id),

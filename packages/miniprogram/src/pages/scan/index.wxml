@@ -1,4 +1,4 @@
-<view class="scan">
+<view wx:if="{{heading}}" class="scan">
   <view class="screen" aria-hidden="true">
     <view class="brand-mark"></view>
   </view>
@@ -8,6 +8,6 @@
     <button class="primary" bindtap="confirm">确认登录</button>
     <button class="cancel" bindtap="cancel">取消</button>
   </block>
-  <button wx:if="{{busy}}" class="primary" disabled><view class="brand-loading"></view>正在提交</button>
+  <button wx:if="{{busy}}" class="primary" disabled>正在提交…</button>
   <navigator wx:if="{{!actionable && !busy}}" open-type="switchTab" url="/basic/search/index" class="back">进入搜索</navigator>
 </view>
