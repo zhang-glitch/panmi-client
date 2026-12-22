@@ -1,10 +1,11 @@
+import { requestId } from '@/utils/requestId'
 import { ref, watch, onScopeDispose } from 'vue'
 import { ApiError } from '@panmi/shared'
 import { useSessionStore } from '@/stores/session'
 import { errorMessage } from '@/api/http'
 import { getBalance, redeem, signIn, type Balance } from '@/api/points'
 
-/** 按账号隔离余额与待重试的操作。兑换码仅保留在当前输入框中。 */
+/** 按账号隔离余额与待重试的操作。未决兑换只保留在当前页面内存中。 */
 export function usePoints(userId: () => string | undefined) {
   const session = useSessionStore()
   const code = ref('')
@@ -13,7 +14,7 @@ export function usePoints(userId: () => string | undefined) {
   const busy = ref(false)
   const revision = ref(0)
   let signInKey: string | undefined
-  let redeemKey: string | undefined
+  let pendingRedeem: { code: string; key: string } | undefined
   let generation = 0
   onScopeDispose(() => {
     generation++
@@ -22,7 +23,6 @@ export function usePoints(userId: () => string | undefined) {
   watch(
     code,
     () => {
-      redeemKey = undefined
       status.value = ''
     },
     { flush: 'sync' },
@@ -31,7 +31,7 @@ export function usePoints(userId: () => string | undefined) {
     userId,
     () => {
       generation++
-      signInKey = undefined
+      signInKey = pendingRedeem = undefined
       code.value = ''
       points.value = undefined
       status.value = ''
@@ -45,21 +45,25 @@ export function usePoints(userId: () => string | undefined) {
   async function run(action?: 'signin' | 'redeem') {
     if (!userId() || busy.value) return
     if (action === 'signin' && (!points.value || points.value.signedToday)) return
-    if (action === 'redeem' && (!points.value || !code.value)) return
+    const submitted = code.value.trim()
+    if (action === 'redeem' && (!points.value || !submitted)) return
     const current = generation
     busy.value = true
     status.value = ''
     try {
       if (action === 'signin') {
-        signInKey ??= crypto.randomUUID()
+        signInKey ??= requestId()
         await signIn(signInKey)
         if (current !== generation) return
         signInKey = undefined
         status.value = '今日已签到'
       } else if (action === 'redeem') {
-        redeemKey ??= crypto.randomUUID()
-        await redeem(code.value, redeemKey)
+        // 和服务端的兑换码标准化保持一致。断网后重新粘贴同一码仍属于同一次领取。
+        const normalized = submitted.toUpperCase()
+        if (pendingRedeem?.code !== normalized) pendingRedeem = { code: normalized, key: requestId() }
+        await redeem(submitted, pendingRedeem.key)
         if (current !== generation) return
+        pendingRedeem = undefined
         code.value = ''
         status.value = '兑换成功'
       }
@@ -72,6 +76,10 @@ export function usePoints(userId: () => string | undefined) {
       if (current === generation) points.value = balance
     } catch (e) {
       if (current !== generation) return
+      if (e instanceof ApiError && e.code === 'IDEMPOTENCY_CONFLICT') {
+        if (action === 'signin') signInKey = undefined
+        if (action === 'redeem') pendingRedeem = undefined
+      }
       if (e instanceof ApiError && e.status === 401) session.requireLogin()
       else status.value = errorMessage(e)
     } finally {

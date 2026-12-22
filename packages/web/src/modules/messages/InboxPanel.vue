@@ -12,7 +12,7 @@ const props = defineProps<{ publicOnly?: boolean; unread?: number }>()
 const emit = defineEmits<{ refresh: []; navigate: [] }>()
 // 页头切换身份时卸载面板，关于弹窗始终只读公开公告。
 const personal = !props.publicOnly && !!useSessionStore().user
-const { notes, snapshot, cursor, busy, error, reports, load, mark, expand } = useInbox(personal, () =>
+const { notes, snapshot, cursor, busy, markingAll, error, reports, load, mark, expand } = useInbox(personal, () =>
   emit('refresh'),
 )
 const categories = { notice: '系统公告', redeem: '积分兑换', tool: '工具投稿', report: '举报反馈' }
@@ -50,7 +50,7 @@ function toggle(event: Event, note: Note) {
           仅看未读
           <AppSwitch v-model="onlyUnread" size="small" aria-label="仅看未读" />
         </label>
-        <button v-if="snapshot" class="link" :disabled="unread === 0" @click="mark()">全部已读</button>
+        <button v-if="snapshot" class="link" :disabled="unread === 0 || busy || markingAll" @click="mark()">全部已读</button>
       </template>
     </div>
     <details
@@ -101,6 +101,7 @@ function toggle(event: Event, note: Note) {
     <button
       v-else-if="(cursor && (!onlyUnread || unread !== 0)) || (error && !notes.length)"
       class="more"
+      :disabled="markingAll"
       @click="load"
     >
       {{ error ? '重试' : onlyUnread && !visible.length ? '继续查找更早的未读消息' : '加载更多' }}

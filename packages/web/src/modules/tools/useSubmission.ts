@@ -1,3 +1,4 @@
+import { requestId } from '@/utils/requestId'
 import { useConfirm } from '@/components/useConfirm'
 import { inject, nextTick, onScopeDispose, ref, watch } from 'vue'
 import { routerKey } from 'vue-router'
@@ -23,10 +24,10 @@ export function useSubmission(
   const source = entry?.candidate ?? entry?.approved
   const model = useToolDraft(source)
   const { draft, tags, dirty, validate } = model
-  let key = crypto.randomUUID()
+  let key = requestId()
   watch(draft, () => {
     // 只有载荷改变才开始新动作。超时未改动时保留原幂等键。
-    key = crypto.randomUUID()
+    key = requestId()
     error.value = urlError.value = ''
   })
   const controller = new AbortController()
@@ -82,7 +83,7 @@ export function useSubmission(
         error.value = errorMessage(e)
         if (e instanceof ApiError) {
           if (e.status === 401) session.requireLogin()
-          if (e.code === 'IDEMPOTENCY_CONFLICT') key = crypto.randomUUID()
+          if (e.code === 'IDEMPOTENCY_CONFLICT') key = requestId()
           if (e.code === 'VERSION_CONFLICT' && entry)
             await compare(entry.id).catch((err) => {
               error.value = errorMessage(err)

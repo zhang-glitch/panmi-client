@@ -1,3 +1,4 @@
+import { requestId } from '@/utils/requestId'
 import type { Board } from '@/api/admin/config'
 import { publicLink, type Template } from '@/modules/github/ranking'
 // 预设与模板显式对应，模板选择器调整显示顺序不应改变预设。
@@ -19,7 +20,7 @@ export const suggestions = presets.map(([name, q, template]) => ({
 }))
 export function newBoard(boards: Board[]): Board {
   return {
-    id: crypto.randomUUID(),
+    id: requestId(),
     name: '',
     enabled: true,
     order: boards.length + 1,

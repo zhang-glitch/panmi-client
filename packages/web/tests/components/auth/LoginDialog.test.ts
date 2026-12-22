@@ -79,6 +79,10 @@ test('密钥无效、限流与重试，重复点击只提交一次', async () =>
   const session = useSessionStore()
   session.login = true
   const view = mobileDialog()
+  expect(view.get('#key-guide').text()).toContain('我的')
+  expect(view.get('#key-guide').text()).toContain('60 秒')
+  expect(view.text()).not.toContain('管理员')
+  expect(view.find('#key-help').exists()).toBe(false)
   const input = view.get('input')
   const submit = () => view.get('form').trigger('submit')
   await input.setValue('abc')

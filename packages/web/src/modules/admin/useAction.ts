@@ -1,3 +1,4 @@
+import { requestId } from '@/utils/requestId'
 import { ref, onScopeDispose } from 'vue'
 import { errorMessage } from '@/api/http'
 import { ApiError } from '@panmi/shared'
@@ -16,7 +17,7 @@ export function useAction() {
     const next = JSON.stringify(payload)
     if (next !== previous) {
       previous = next
-      key = crypto.randomUUID()
+      key = requestId()
     }
     return key
   }

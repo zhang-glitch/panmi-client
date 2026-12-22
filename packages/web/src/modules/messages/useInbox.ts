@@ -12,6 +12,9 @@ export function useInbox(personal: boolean, refresh: () => void) {
   const snapshot = ref('')
   const cursor = ref('')
   const busy = ref(false)
+  const markingAll = ref(false)
+  const marking = new Set<string>()
+  let revision = 0
   const error = ref('')
   const reports = ref(new Set<string>())
   const controller = new AbortController()
@@ -24,6 +27,7 @@ export function useInbox(personal: boolean, refresh: () => void) {
       if (e.status === 401) session.requireLogin()
       if (e.status === 404 || e.code === 'CURSOR_INVALID') {
         // 公告和个人消息都必须丢弃已失效的续页位置。重试从首屏读取。
+        revision++
         notes.value = []
         reports.value.clear()
         snapshot.value = ''
@@ -34,26 +38,37 @@ export function useInbox(personal: boolean, refresh: () => void) {
     }
   }
   async function load() {
+    if (busy.value || markingAll.value) return
+    const current = revision
     busy.value = true
     error.value = ''
     try {
       const p = await getInbox(personal, cursor.value, signal)
+      if (current !== revision || signal.aborted) return
       // 续页不扩大首屏已读快照，避免将期间新到的消息标为已读。
       if (!cursor.value) {
         snapshot.value = p.snapshot || ''
         // 拉取首屏时服务端会同步新公告，再对齐铃铛和面板的未读数。
-        if (personal && !signal.aborted) refresh()
+        if (personal) refresh()
       }
       notes.value.push(...p.items)
       cursor.value = p.nextCursor || ''
     } catch (e) {
-      failed(e)
+      if (current === revision) failed(e)
     } finally {
       busy.value = false
     }
   }
   async function mark(note?: Note) {
-    if (!personal || note?.read) return
+    if (!personal || note?.read || markingAll.value) return
+    // 同一消息只提交一次。整页已读和翻页互斥，避免旧分页把已读状态倒退。
+    if (note) {
+      if (marking.has(note.id)) return
+      marking.add(note.id)
+    } else {
+      if (!snapshot.value || busy.value) return
+      markingAll.value = true
+    }
     error.value = ''
     try {
       if (note) await markRead(note.id)
@@ -65,6 +80,9 @@ export function useInbox(personal: boolean, refresh: () => void) {
       } else refresh()
     } catch (e) {
       failed(e)
+    } finally {
+      if (note) marking.delete(note.id)
+      else markingAll.value = false
     }
   }
   function expand(note: Note) {
@@ -78,5 +96,5 @@ export function useInbox(personal: boolean, refresh: () => void) {
     return mark(note)
   }
   load()
-  return { notes, snapshot, cursor, busy, error, reports, load, mark, expand }
+  return { notes, snapshot, cursor, busy, markingAll, error, reports, load, mark, expand }
 }

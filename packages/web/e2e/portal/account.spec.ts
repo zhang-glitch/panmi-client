@@ -3,6 +3,8 @@ import { choose } from '../fixtures/fields'
 import { test, expect } from '../fixtures/portal'
 
 test('余额不足去签到、兑换并返回，确认解锁后从个人中心复看', async ({ page, calls }, info) => {
+  // 模拟手机通过局域网 HTTP 预览，验证签到、兑换、解锁和举报组件。
+  await page.addInitScript(() => Object.defineProperty(crypto, 'randomUUID', { value: undefined }))
   await page.goto('/resource/low')
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   await button('登录后查看链接').click()

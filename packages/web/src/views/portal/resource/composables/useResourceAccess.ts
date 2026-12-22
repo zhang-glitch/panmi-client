@@ -1,3 +1,4 @@
+import { requestId } from '@/utils/requestId'
 import { ref, watch } from 'vue'
 import { ApiError, type ResourceLink, type ResourceSummary } from '@panmi/shared'
 import { getDetail, getSummary, unlockResource } from '@/api/resource'
@@ -64,8 +65,8 @@ export function useResourceAccess(resourceId: () => string) {
     busy.value = true
     error.value = ''
     // 同一报价超时后复用幂等键。写请求可能已在服务端完成，过期响应不得写回新页面。
-    if (pending?.cost !== quote.cost) pending = { cost: quote.cost, key: crypto.randomUUID() }
     try {
+      if (pending?.cost !== quote.cost) pending = { cost: quote.cost, key: requestId() }
       const detail = await unlockResource(quote.id, quote.cost, pending.key)
       if (item.value !== quote) return
       link.value = detail

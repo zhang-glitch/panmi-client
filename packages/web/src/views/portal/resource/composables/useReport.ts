@@ -1,3 +1,4 @@
+import { requestId } from '@/utils/requestId'
 import { ref, watch } from 'vue'
 import { errorMessage } from '@/api/http'
 import { reportResource } from '@/api/resource'
@@ -14,9 +15,9 @@ export function useReport(
   const reason = ref<ReportReason>('invalid')
   const description = ref('')
   // 只在举报内容变更时换键，网络失败后可安全重试原表单。
-  let key = crypto.randomUUID()
+  let key = requestId()
   watch([reason, description], () => {
-    key = crypto.randomUUID()
+    key = requestId()
     error.value = ''
   })
   async function submit() {

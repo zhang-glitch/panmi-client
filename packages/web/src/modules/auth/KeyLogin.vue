@@ -57,16 +57,15 @@ async function submit() {
 </script>
 <template>
   <form class="key-login" @submit.prevent="submit">
-    <p class="key-guide">
-      打开「{{ site.config?.site.siteName || '盘觅' }}」微信小程序
-      <br />
-      进入「我的」→「动态密钥」
-    </p>
+    <div id="key-guide" class="key-guide">
+      <p>「{{ site.config?.site.siteName || '盘觅' }}」小程序 → 我的 → 动态密钥</p>
+      <p>60 秒内有效，仅可使用一次，请勿转发</p>
+    </div>
     <input
       ref="field"
       aria-label="动态密钥"
       :aria-invalid="!!error"
-      aria-describedby="key-help"
+      :aria-describedby="error ? 'key-guide key-help' : 'key-guide'"
       :value="code"
       @input="input"
       type="text"
@@ -79,11 +78,8 @@ async function submit() {
       placeholder="输入 6 位动态密钥"
       :readonly="busy"
     />
-    <p id="key-help" :class="{ problem: error }" role="status">
-      {{ error || '密钥 60 秒内有效，只能使用一次' }}
-    </p>
+    <p id="key-help" role="alert" v-if="error">{{ error }}</p>
     <ActionButton class="primary" :busy="busy" :disabled="busy || !code">登录</ActionButton>
-    <small>请勿将密钥透露给他人。管理员请扫码登录。</small>
   </form>
 </template>
 <style scoped>
@@ -94,6 +90,7 @@ async function submit() {
 }
 .key-guide {
   text-align: center;
+  text-wrap: balance;
   overflow-wrap: anywhere;
 }
 p {
@@ -111,7 +108,7 @@ input {
   letter-spacing: 0.36em;
   text-align: center;
   padding: 0 0 0 0.36em;
-  margin: 16px 0 6px;
+  margin: 18px 0 0;
 }
 input:placeholder-shown {
   font: inherit;
@@ -126,23 +123,20 @@ input:focus {
 input[aria-invalid='true'] {
   border-color: var(--error);
 }
-#key-help,
-small {
-  font-size: 13px;
+.key-guide p + p {
   color: var(--muted);
+  font-size: 13px;
+  margin-top: 4px;
 }
-#key-help.problem {
+#key-help {
   color: var(--error);
+  font-size: 13px;
+  margin-top: 6px;
 }
 .primary {
   width: 100%;
-  margin: 18px 0 12px;
+  margin: 16px 0 0;
   min-height: 46px;
   font-size: 16px;
-}
-small {
-  display: block;
-  text-align: center;
-  font-size: 12px;
 }
 </style>

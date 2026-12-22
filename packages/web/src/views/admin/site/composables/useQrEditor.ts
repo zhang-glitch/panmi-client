@@ -1,3 +1,4 @@
+import { requestId } from '@/utils/requestId'
 import { computed, shallowRef, reactive, onScopeDispose } from 'vue'
 import { uploadQr, qrUrl, type QrEntry } from '@/api/admin/site'
 import { useAction } from '@/modules/admin/useAction'
@@ -21,7 +22,7 @@ export function useQrEditor(source: QrEntry, done: (row: QrEntry) => void) {
       try {
         const url = await previewFile(file)
         if (signal.aborted) URL.revokeObjectURL(url)
-        else pending.value = { file, url, key: crypto.randomUUID() }
+        else pending.value = { file, url, key: requestId() }
       } catch (e) {
         error.value = (e as Error).message
       }

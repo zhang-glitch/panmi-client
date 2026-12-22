@@ -114,3 +114,37 @@ test('读取余额时会话过期，提示重新登录', async () => {
   await refresh()
   expect(useSessionStore().login).toBe(true)
 })
+
+test('兑换响应丢失后清空重贴和改变大小写不重复领取，成功后再领使用新键', async () => {
+  const { code, exchange, fetchMock, reply, request } = await start()
+  code.value = 'demo'
+  fetchMock.mockRejectedValueOnce(new Error('offline'))
+  await exchange()
+  code.value = ''
+  code.value = ' DEMO '
+  reply({})
+  reply(balance)
+  await exchange()
+  expect(request(2).body).toEqual({ code: 'DEMO' })
+  expect(request(2).key).toBe(request(1).key)
+  code.value = 'DEMO'
+  reply({})
+  reply(balance)
+  await exchange()
+  expect(request(4).key).not.toBe(request(2).key)
+})
+
+test('跨日签到和兑换发生请求标识冲突时仅在用户下次确认后换键', async () => {
+  const { code, checkIn, exchange, request, reply, fetchMock } = await start()
+  for (const run of [checkIn, exchange]) {
+    if (run === exchange) code.value = 'DEMO'
+    const index = fetchMock.mock.calls.length
+    reply({ code: 'IDEMPOTENCY_CONFLICT' }, 409)
+    await run()
+    expect(fetchMock.mock.calls).toHaveLength(index + 1)
+    reply({})
+    reply(balance)
+    await run()
+    expect(request(index + 1).key).not.toBe(request(index).key)
+  }
+})
