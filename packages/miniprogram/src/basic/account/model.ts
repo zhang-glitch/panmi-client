@@ -24,21 +24,35 @@ export const initial = {
   resume: '',
 }
 
-export function accountModel(render: Render<typeof initial>) {
+export function accountModel(render: Render<Partial<typeof initial>>) {
   let serial = 0,
     state = { ...initial }
+  let freshUntil = 0
+  let walletVersion = api.walletRevision()
+  let unsubscribe: (() => void) | undefined
   const claim = attempt(),
     sign = attempt()
   function paint(changes: Partial<typeof initial>) {
-    render((state = { ...state, ...changes }))
+    // 只传变化字段，余额更新时无需重新发送头像或重建资料区。
+    const patch = { ...changes }
+    for (const key of Object.keys(patch) as (keyof typeof initial)[]) {
+      if (patch[key] === state[key]) delete patch[key]
+    }
+    if (!Object.keys(patch).length) return
+    state = { ...state, ...patch }
+    render(patch)
   }
-  async function read(notice = '') {
+  async function read(notice = '', background = false) {
     const step = ++serial
     if (!api.active()) return paint({ ...initial, ready: true, notice })
-    if (!state.editing) paint({ ...initial, busy: true })
+    const identity = api.identity()
+    const version = api.walletRevision()
+    if (!background && !state.editing) paint({ ...initial, busy: true })
     try {
       const [user, wallet, cfg] = await Promise.all([api.me(), api.balance(), api.config()])
-      if (step === serial)
+      if (step === serial) {
+        walletVersion = version
+        freshUntil = Date.now() + 60_000
         paint({
           ...initial,
           ready: true,
@@ -52,8 +66,15 @@ export function accountModel(render: Render<typeof initial>) {
           resume: api.pending(),
           notice,
         })
+      }
     } catch (error) {
-      if (step === serial) paint({ ...initial, error: message(error), notice })
+      // 编辑中的表单可忽略过时的资料响应，但会话失效时仍要清除私人数据。
+      if (background && state.logged && !api.active())
+        return paint({ ...initial, ready: true, notice: '登录已失效，请重新登录' })
+      if (step !== serial) return
+      if (background && identity === api.identity())
+        return paint({ notice: '同步失败，当前显示上次的资料' })
+      paint({ ...initial, error: message(error), notice })
     }
   }
   async function act(kind: 'login' | 'logout' | 'sign' | 'redeem') {
@@ -123,19 +144,38 @@ export function accountModel(render: Render<typeof initial>) {
   }
   return {
     read,
+    show() {
+      const retained = !!unsubscribe
+      unsubscribe?.()
+      unsubscribe = undefined
+      if (!retained || !state.ready) return read()
+      // 短时间往返不发请求、不调用 setData。停留较久时在原页面上更新。
+      if (!state.logged) return
+      if (state.resume !== api.pending()) paint({ resume: api.pending() })
+      if (walletVersion !== api.walletRevision() || Date.now() >= freshUntil) return read('', true)
+    },
     save,
     edit() {
+      if (state.busy) return
+      ++serial
       paint({ editing: true, notice: '' })
     },
     chooseAvatar(avatarPath: string) {
       paint({ avatarPath, notice: '' })
     },
     act,
-    hide() {
+    hide(keep = false) {
       ++serial
-      paint(initial)
+      unsubscribe?.()
+      unsubscribe = undefined
+      if (keep && state.ready && !state.busy && !state.editing && !state.panel) {
+        // 子页面可能收到会话失效响应，返回手势露出旧页之前就清除私人数据。
+        unsubscribe = api.onSessionChange(() => paint(initial))
+      } else paint(initial)
     },
     open() {
+      if (state.busy) return
+      ++serial
       paint({ panel: true, notice: '' })
     },
     close() {

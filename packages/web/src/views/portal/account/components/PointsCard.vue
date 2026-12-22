@@ -12,8 +12,10 @@ import { usePoints } from '../composables/usePoints'
 const session = useSessionStore()
 const site = useSiteStore()
 const emit = defineEmits<{ changed: []; submitTool: [] }>()
+// 父级按账号重建卡片，旧实例只负责取消旧状态，不抢先请求新用户的余额。
+const owner = session.user?.id
 const { code, points, status, busy, refresh, checkIn, exchange, revision } = usePoints(
-  () => session.user?.id,
+  () => (session.user?.id === owner ? owner : undefined),
 )
 const retrying = ref(false)
 async function retry() {

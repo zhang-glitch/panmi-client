@@ -33,7 +33,7 @@ export function useHomeNotice() {
     ([key, enabled], _, cleanup) => {
       if (!enabled) return
       dismissed.value = read(key) || ''
-      latest.value = undefined
+      if (seen?.key !== key) latest.value = undefined
       let pending: AbortController | undefined
       async function refresh() {
         pending?.abort()

@@ -1,5 +1,4 @@
 import { test as base, expect } from '@playwright/test'
-import { existsSync } from 'node:fs'
 import type { Config } from '@panmi/shared'
 
 const config: Config = {
@@ -91,12 +90,6 @@ export const test = base.extend<{ calls: string[] }>({
       const request = route.request()
       const url = new URL(request.url())
       if (url.origin !== baseURL) return route.abort()
-      // 独立检出无部署素材时只用合成底图测试画布和下载，不读私库。
-      if (url.pathname.startsWith('/ranking-art/') && !existsSync('dist' + url.pathname))
-        return route.fulfill({
-          contentType: 'image/svg+xml',
-          body: '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1440"><rect width="1080" height="1440" fill="white"/></svg>',
-        })
       if (!url.pathname.startsWith('/api/')) return route.continue()
       const path = url.pathname.slice(4)
       const key = request.method() + ' ' + path

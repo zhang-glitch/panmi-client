@@ -113,7 +113,9 @@ packages/
 
 ### GitHub 榜单素材
 
-海报预览与 PNG 下载共用 `packages/web/src/modules/github/poster` 中的绘制逻辑。构建前将获授权的十套定稿底图和 `github-ink.png` 放入 `packages/web/public/ranking-art/`，或在部署环境提供同源 `/ranking-art/` 路径。该目录不纳入 Git。更新底图时同步调整 `poster/renderer.ts` 的资源版本。缺少素材时可使用列表和复制文案。浏览器测试在无底图时用合成图验证绘制流程，视觉验收需要正式素材。
+仓库已包含 [十张海报底图和笔触图](packages/web/public/ranking-art/)。Web 构建会将它们复制到 `packages/web/dist/ranking-art/`，部署完整的 `dist` 目录即可，无需单独准备素材。
+
+海报预览与 PNG 下载共用 [绘制逻辑](packages/web/src/modules/github/poster/)。更换底图时更新 `poster/templates.ts` 中的资源版本，更换 `github-ink.png` 时更新 `poster/renderer.ts` 中的资源版本。图片加载失败时，浏览器会绘制备用背景或笔触，仍可预览和下载海报。
 
 ## 自动化测试
 

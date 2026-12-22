@@ -144,3 +144,32 @@ test('手机榜单展开与收起使用居中图标，选中后保留当前榜�
   await expect(last).toHaveAttribute('aria-pressed', 'true')
   await expect.poll(() => calls).toContain('GET /github/rankings/dev/results')
 })
+
+test('缺图时保留预览和下载，跨页面返回复用画布和榜单请求', async ({ page, calls }, info) => {
+  let artRequests = 0
+  await page.route('**/ranking-art/**', (route) => {
+    artRequests++
+    return route.fulfill({ status: 404, body: '' })
+  })
+  await page.goto('/github')
+  const canvas = page.locator('.poster canvas')
+  await expect(canvas).toBeVisible()
+  const original = await canvas.elementHandle()
+  await expect(page.locator('.poster a')).toHaveCount(3)
+  if (page.viewportSize()!.width <= 900) await page.getByRole('button', { name: '筛选与模板' }).click()
+  await expect(page.locator('.swatch')).toBeVisible()
+  await expect(page.locator('.swatch img')).toBeHidden()
+  await page.screenshot({ path: info.outputPath('no-art.png') })
+  const count = artRequests
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: '保存 PNG' }).click()
+  const bytes = await readFile(await (await download).path())
+  expect(bytes.readUInt32BE(16)).toBe(1620)
+  expect(artRequests).toBe(count)
+  await page.getByRole('button', { name: '工具库', exact: true }).first().click()
+  await expect(page).toHaveURL(/tools/)
+  await page.goBack()
+  await expect(canvas).toBeVisible()
+  expect(await canvas.evaluate((node, old) => node === old, original)).toBe(true)
+  expect(calls.filter((call) => call.includes('/results'))).toHaveLength(1)
+})

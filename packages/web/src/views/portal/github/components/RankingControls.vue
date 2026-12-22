@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
-import { scenes, sceneUrl } from '@/modules/github/poster/templates'
+import { scenes, sceneUrl, specs } from '@/modules/github/poster/templates'
 import type { Template } from '@/modules/github/ranking'
 import AppSelect from '@/components/AppSelect.vue'
 import { templates, languages, modes, periods } from '@/modules/github/ranking'
@@ -20,6 +20,10 @@ function select(value: string | number | boolean) {
 }
 const expanded = ref(false)
 const themes = Object.keys(templates) as Template[]
+function hideImage(event: Event) {
+  const image = event.target as HTMLImageElement
+  image.hidden = true
+}
 function step(offset: number) {
   select(themes[(themes.indexOf(props.selected) + offset + themes.length) % themes.length])
 }
@@ -97,7 +101,15 @@ function step(offset: number) {
             :options="templates"
           >
             <template #prefix>
-              <img :src="sceneUrl(scenes[selected])" alt="" crossorigin="anonymous" />
+              <span class="swatch" :style="{ '--tone': specs[scenes[selected]][1] }" aria-hidden="true">
+                <img
+                  :key="selected"
+                  :src="sceneUrl(scenes[selected])"
+                  alt=""
+                  crossorigin="anonymous"
+                  @error="hideImage"
+                />
+              </span>
             </template>
           </AppSelect>
           <div class="steps">
@@ -202,9 +214,16 @@ function step(offset: number) {
 .ranking-controls :deep(.el-select__wrapper.is-focused) {
   box-shadow: inset 0 0 0 1px var(--blue);
 }
-.theme-picker img {
+.swatch {
+  display: block;
   width: 28px;
   height: 26px;
+  border-radius: 5px;
+  background: linear-gradient(155deg, #fff7dc 24%, var(--tone) 80%);
+}
+.swatch img {
+  width: 100%;
+  height: 100%;
   object-fit: cover;
   object-position: bottom;
   border-radius: 5px;
@@ -278,7 +297,7 @@ function step(offset: number) {
     padding-inline: 8px;
     gap: 5px;
   }
-  .theme-picker img {
+  .swatch {
     width: 22px;
     height: 22px;
   }

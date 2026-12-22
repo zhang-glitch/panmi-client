@@ -1,3 +1,4 @@
+import { createAccountCache } from './accountCache'
 import { ApiError } from '@panmi/shared'
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
@@ -6,6 +7,8 @@ import { getCurrentUser, logout, type User } from '@/api/auth'
 export const useSessionStore = defineStore('session', () => {
   const user = ref<User>()
   const isAdmin = computed(() => user.value?.role === 'admin' || user.value?.role === 'super_admin')
+  const accountCache = createAccountCache()
+  watch([() => user.value?.id, () => user.value?.role], accountCache.clear, { flush: 'sync' })
   const login = ref(false)
   const localLogin =
     import.meta.env.MODE === 'development' && import.meta.env.VITE_AUTH_MODE !== 'wechat'
@@ -27,15 +30,19 @@ export const useSessionStore = defineStore('session', () => {
     { flush: 'sync' },
   )
   // 弹窗确认可能与启动时的身份探测交错，只接受最后一次操作的结果。
+  const identifying = ref(false)
   let revision = 0
   async function identify(signal?: AbortSignal) {
     const current = ++revision
+    identifying.value = true
     try {
       const result = await getCurrentUser(signal)
       if (current === revision && !signal?.aborted) user.value = result
     } catch {
       if (current === revision && (!signal?.aborted || signal.reason?.name === 'TimeoutError'))
         user.value = undefined
+    } finally {
+      if (current === revision) identifying.value = false
     }
   }
   async function signOut() {
@@ -49,6 +56,7 @@ export const useSessionStore = defineStore('session', () => {
   }
   function expire(prompt: boolean) {
     revision++
+    identifying.value = false
     user.value = undefined
     login.value = prompt
   }
@@ -56,6 +64,7 @@ export const useSessionStore = defineStore('session', () => {
     expire(true)
   }
   return {
+    accountCache,
     favoriteChange,
     lastAdmin,
     isAdmin,
@@ -64,6 +73,7 @@ export const useSessionStore = defineStore('session', () => {
     login,
     inboxRevision,
     unlocked,
+    identifying,
     identify,
     expire,
     signOut,

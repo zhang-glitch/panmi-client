@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BrandLoading from './components/BrandLoading.vue'
 import BackToTop from './components/BackToTop.vue'
 import { useSessionLifecycle } from '@/modules/auth/useSessionLifecycle'
 import { defineAsyncComponent } from 'vue'
@@ -17,6 +18,9 @@ const generation = useSessionLifecycle()
 </script>
 
 <template>
+  <div v-if="session.user && session.identifying" class="session-check">
+    <BrandLoading>正在确认登录状态…</BrandLoading>
+  </div>
   <RouterView :key="generation" />
   <BackToTop v-if="$route.name !== 'search'" />
   <LoginDialog
@@ -29,5 +33,19 @@ const generation = useSessionLifecycle()
 html[data-checking-session] body,
 html[data-checking-session] body * {
   visibility: hidden !important;
+}
+.session-check {
+  display: none;
+}
+html[data-checking-session] body .session-check,
+html[data-checking-session] body .session-check * {
+  visibility: visible !important;
+}
+html[data-checking-session] .session-check {
+  display: grid;
+  position: fixed;
+  inset: 0;
+  place-items: center;
+  pointer-events: none;
 }
 </style>

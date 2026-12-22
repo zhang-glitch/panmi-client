@@ -116,7 +116,7 @@ export function keyModel(render: Render<Partial<typeof initial>>) {
   return {
     show() {
       visible = true
-      return refresh()
+      return refresh(!!cached && cached.identity === api.identity())
     },
     hide() {
       visible = false

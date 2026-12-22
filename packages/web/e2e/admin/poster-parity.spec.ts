@@ -35,6 +35,17 @@ async function digest(canvas: Locator, height: number) {
 
 test('同一榜单十套模板的门户、下载及管理草稿画面逐一相同', async ({ page, viewport, calls }) => {
   test.setTimeout(150000)
+  // 预览和导出都能在缺图时降级，需单独确认构建产物提供了全部正式素材。
+  const artwork = new Set<string>()
+  page.on('response', (response) => {
+    const path = new URL(response.url()).pathname
+    if (
+      path.startsWith('/ranking-art/') &&
+      response.ok() &&
+      response.headers()['content-type']?.startsWith('image/png')
+    )
+      artwork.add(path)
+  })
   const count = viewport!.width <= 375 ? 1 : viewport!.width <= 980 ? 3 : 10
   const data = {
     ...sheet,
@@ -61,6 +72,8 @@ test('同一榜单十套模板的门户、下载及管理草稿画面逐一相�
     expect(Array.from(createHash('sha256').update(bytes).digest())).toEqual(png)
     pngs.set(template, png)
   }
+  expect(artwork.has('/ranking-art/github-ink.png')).toBe(true)
+  expect(artwork.size).toBe(Object.keys(heights).length + 1)
   await page.route('**/api/me', (r) =>
     r.fulfill({ json: { id: 'test-admin', role: 'admin', nickname: '测试' } }),
   )

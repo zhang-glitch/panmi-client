@@ -21,12 +21,18 @@ const expired = '登录已失效，请重新登录'
 let token = ''
 let generation = 0
 const grants = new Set<string>()
+const sessionListeners = new Set<() => void>()
+export function onSessionChange(listener: () => void) {
+  sessionListeners.add(listener)
+  return () => sessionListeners.delete(listener)
+}
 let resume = ''
 function change(value: string) {
   token = value
   generation++
   resume = ''
   grants.clear()
+  for (const listener of sessionListeners) listener()
 }
 export const active = () => !!token
 export const identity = () => generation
@@ -35,6 +41,8 @@ export function remember(id: string, owned: boolean) {
   if (owned) grants.add(id)
   else grants.delete(id)
 }
+let walletVersion = 0
+export const walletRevision = () => walletVersion
 export const pending = () => resume
 export function returnTo(id: string) {
   resume = id
@@ -123,8 +131,15 @@ export const balance = () => request<Balance>('/points/balance')
 function write<T>(url: string, key: string, body?: unknown) {
   return request<T>(url, { method: 'POST', headers: { 'Idempotency-Key': key }, body })
 }
-export const unlock = (id: string, expectedCost: number, key: string) =>
-  write<ResourceLink>(path(id) + '/unlock', key, { expectedCost })
+export async function unlock(id: string, expectedCost: number, key: string) {
+  // 详情可能在扣分响应返回前关闭，断线也需要重新核对余额。
+  walletVersion++
+  try {
+    return await write<ResourceLink>(path(id) + '/unlock', key, { expectedCost })
+  } finally {
+    walletVersion++
+  }
+}
 export const signin = (key: string) => write<Balance>('/points/signin', key)
 export const redeem = (code: string, key: string) =>
   write<{ delta: number; balance: number }>('/points/redeem', key, { code })

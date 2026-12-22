@@ -341,3 +341,43 @@ test.each([
   await flushPromises()
   expect(session.user).toEqual(user)
 })
+
+test('个人中心切换栏目及从详情返回，复用同账号记录和余额，换号后重新读取', async () => {
+  const { pinia, fetchMock, view } = await openPortal()
+  const requests = (path: string) =>
+    fetchMock.mock.calls.filter(([url]) => String(url).includes(path)).length
+  for (const target of [
+    '/points',
+    '/points?tab=transactions',
+    '/resource/file',
+    '/points',
+    '/points?tab=transactions',
+  ]) {
+    await router.push(target)
+    await flushPromises()
+  }
+  expect(requests('/points/balance')).toBe(1)
+  expect(requests('/resources/unlocked')).toBe(1)
+  expect(requests('/points/transactions')).toBe(1)
+  expect(view.get('.balance-value').text()).toBe('0')
+  expect(view.find('.account-content .brand-loading').exists()).toBe(false)
+  useSessionStore(pinia).user = { ...user, id: 'next' }
+  await flushPromises()
+  expect(requests('/points/transactions')).toBe(2)
+  expect(requests('/points/balance')).toBe(2)
+})
+
+test('从主导航重回 GitHub 榜沿用视图和筛选，不因其他路由参数发起新请求', async () => {
+  const { fetchMock, view } = await openPortal()
+  await router.push('/github?board=new&view=list')
+  await flushPromises()
+  const card = view.get('.content-card').element
+  await router.push('/points?tab=settings')
+  await flushPromises()
+  await navigateByClick(() => view.findAll('#bottom button')[2].trigger('click'))
+  expect(router.currentRoute.value.fullPath).toBe('/github?board=new&view=list')
+  expect(view.get('.content-card').element).toBe(card)
+  expect(fetchMock.mock.calls.filter(([url]) => String(url).includes('/github/rankings/'))).toHaveLength(
+    1,
+  )
+})

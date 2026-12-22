@@ -1,8 +1,13 @@
 <script setup lang="ts">
+import { watch } from 'vue'
 import { getTransactions } from '@/api/points'
+import { useSessionStore } from '@/stores/session'
 import { useRecords } from '@/modules/records/useRecords'
 import RecordFooter from '../components/RecordFooter.vue'
-const { rows, loading, error, cursor, next } = useRecords(getTransactions)
+const { rows, loading, error, cursor, next, refilter } = useRecords(
+  getTransactions,
+  useSessionStore().accountCache.transactions,
+)
 const labels = {
   signin: '每日签到',
   tool: '工具采纳',
@@ -16,6 +21,8 @@ const clock = new Intl.DateTimeFormat('zh-CN', {
   timeStyle: 'short',
   hour12: false,
 })
+const props = defineProps<{ revision?: number }>()
+watch(() => props.revision, refilter)
 </script>
 <template>
   <article class="account-row" v-for="entry in rows" :key="entry.id">

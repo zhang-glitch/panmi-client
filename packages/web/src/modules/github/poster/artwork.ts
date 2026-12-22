@@ -9,8 +9,8 @@ export function drawArtwork(
   ctx: CanvasRenderingContext2D,
   data: Sheet,
   geo: Geometry,
-  paper: HTMLImageElement,
-  sheet: HTMLImageElement,
+  paper: HTMLImageElement | null,
+  sheet: HTMLImageElement | null,
 ) {
   const { id, head, start, step } = geo
   const [ink, accent, dim, , , tones] = specs[id],

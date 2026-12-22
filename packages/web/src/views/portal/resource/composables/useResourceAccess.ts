@@ -9,6 +9,8 @@ import { useSessionStore } from '@/stores/session'
 export function useResourceAccess(resourceId: () => string) {
   const session = useSessionStore()
   const item = ref<ResourceSummary>()
+  // 报价重新核实时保留公开标题和元数据，旧链接和确认按钮立即撤下。
+  const preview = ref<Pick<ResourceSummary, 'title' | 'source' | 'publishedAt' | 'sizeBytes' | 'type'>>()
   const link = ref<ResourceLink>()
   const changed = ref(false)
   const insufficient = ref(false)
@@ -31,6 +33,7 @@ export function useResourceAccess(resourceId: () => string) {
         controller.abort()
         item.value = undefined
       })
+      if (previous[0] !== id) preview.value = undefined
       if (previous[0] !== id || previous[1] !== userId) {
         pending = undefined
         changed.value = false
@@ -42,6 +45,8 @@ export function useResourceAccess(resourceId: () => string) {
       try {
         const summary = await getSummary(id, signal)
         if (signal.aborted) return
+        const { title, source, publishedAt, sizeBytes, type } = summary
+        preview.value = { title, source, publishedAt, sizeBytes, type }
         item.value = summary
         if (pending && pending.cost !== summary.cost) changed.value = true
         if (userId && summary.isUnlocked) {
@@ -67,7 +72,10 @@ export function useResourceAccess(resourceId: () => string) {
     // 同一报价超时后复用幂等键。写请求可能已在服务端完成，过期响应不得写回新页面。
     try {
       if (pending?.cost !== quote.cost) pending = { cost: quote.cost, key: requestId() }
-      const detail = await unlockResource(quote.id, quote.cost, pending.key)
+      const detail = await session.accountCache.change(
+        ['unlocked', 'balance', 'transactions'],
+        unlockResource(quote.id, quote.cost, pending.key),
+      )
       if (item.value !== quote) return
       link.value = detail
       quote.isUnlocked = true
@@ -94,5 +102,5 @@ export function useResourceAccess(resourceId: () => string) {
       if (item.value === quote) busy.value = false
     }
   }
-  return { item, link, busy, changed, insufficient, error, refresh, unlock }
+  return { item, preview, link, busy, changed, insufficient, error, refresh, unlock }
 }

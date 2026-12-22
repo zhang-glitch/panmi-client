@@ -8,7 +8,10 @@ import { renderPoster } from '@/modules/github/poster/renderer'
 import { download } from '@/modules/github/poster/export'
 import type { Sheet } from '@/modules/github/poster/geometry'
 import { posterLabels, rankingText, publicLink } from '@/modules/github/ranking'
-const props = defineProps<{ data: Sheet }>()
+const props = defineProps<{
+  data: Sheet
+  canvas?: (sheet: Sheet) => HTMLCanvasElement | null | undefined
+}>()
 const saving = ref(false)
 
 const error = ref('')
@@ -23,7 +26,7 @@ async function save() {
   saving.value = true
   error.value = ''
   try {
-    await download(snapshot, await renderPoster(snapshot))
+    await download(snapshot, props.canvas?.(snapshot) ?? (await renderPoster(snapshot)))
   } catch {
     error.value = '生成失败，请重试或复制文案'
   } finally {

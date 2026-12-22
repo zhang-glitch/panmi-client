@@ -18,7 +18,7 @@ export function useSearchReturn(results: ReturnType<typeof useSearchResults>) {
   async function restore(refresh: boolean, retain = false) {
     const current = ++revision
     const anchor = history.state?.searchAnchor
-    if (refresh || expired()) await load(true, retain)
+    if (refresh || (expired() && !results.loading.value)) await load(true, retain)
     if (!anchor) return
     // 详情刷新或身份改变后，按原批次有界重查。切换筛选立即停止，不抢新页面焦点。
     while (current === revision && !error.value && cursor.value && rows.value.length < anchor.count) {

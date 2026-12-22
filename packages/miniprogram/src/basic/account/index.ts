@@ -4,19 +4,36 @@ import type { Input } from '../state'
 Page({
   data: { ...initial, canScan: !!preview },
   model: undefined as ReturnType<typeof accountModel> | undefined,
+  // 切换标签仍在同一小程序内，真正退到后台才清除资料。
+  background: undefined as (() => void) | undefined,
+  hidden: false,
+  pendingScan: '',
   onLoad() {
     this.model = accountModel((value) => this.setData(value))
+    this.background = () => this.model!.hide()
+    wx.onAppHide(this.background)
   },
   onShow() {
-    return this.retry()
+    this.hidden = false
+    const shown = this.model!.show()
+    // 部分设备先回调扫码结果，再恢复页面。等页面可见后再打开确认页。
+    if (this.pendingScan) {
+      this.visit(this.pendingScan)
+      this.pendingScan = ''
+    }
+    return shown
   },
   retry() {
     return this.model!.read()
   },
   onHide() {
-    this.model!.hide()
+    this.hidden = true
+    this.model!.hide(true)
   },
   onUnload() {
+    this.hidden = true
+    this.pendingScan = ''
+    wx.offAppHide(this.background!)
     this.model!.hide()
   },
   login() {
@@ -52,21 +69,32 @@ Page({
   resume() {
     wx.navigateTo({ url: '/basic/detail/index?id=' + encodeURIComponent(this.model!.resume()) })
   },
+  visit(url: string) {
+    wx.navigateTo({
+      url,
+      fail: () => {
+        wx.showToast({ title: '页面打开失败，请重试', icon: 'none' })
+      },
+    })
+  },
   dynamicKey() {
-    if (this.data.allowKey && !this.data.busy) wx.navigateTo({ url: '/basic/dynamic/index' })
+    if (this.data.allowKey && !this.data.busy) this.visit('/basic/dynamic/index')
   },
   scan() {
     // 开发者工具预览包直接识别同一小程序的登录码。仅接受固定页面和场景号。
+    // 相机和扫码确认页可能分别触发一次隐藏、显示。
     wx.scanCode({
       onlyFromCamera: true,
-      success({ path }) {
+      success: ({ path }) => {
         const match = /^\/?pages\/scan\/index\?scene=([a-f0-9]{32})$/.exec(path ?? '')
         if (!match) return wx.showToast({ title: '请扫描盘觅网页登录码', icon: 'none' })
-        wx.navigateTo({ url: '/pages/scan/index?scene=' + match[1] })
+        const url = '/pages/scan/index?scene=' + match[1]
+        if (this.hidden) this.pendingScan = url
+        else this.visit(url)
       },
     })
   },
   about() {
-    wx.navigateTo({ url: '/basic/about/index' })
+    this.visit('/basic/about/index')
   },
 })

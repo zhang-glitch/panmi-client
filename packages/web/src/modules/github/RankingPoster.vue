@@ -12,7 +12,10 @@ const attempt = ref(0)
 const ready = ref(false)
 const drawing = ref(false)
 const failed = ref(false)
-defineExpose({ ready })
+function currentCanvas(sheet: Sheet) {
+  if (ready.value && !drawing.value && sheet === props.data) return host.value?.querySelector('canvas')
+}
+defineExpose({ ready, currentCanvas })
 watch(
   [() => props.data, attempt],
   async ([data], _, cleanup) => {
@@ -48,7 +51,7 @@ watch(
 <template>
   <div v-if="!ready" class="end">
     <div v-if="failed" role="alert">
-      海报素材加载失败
+      海报绘制失败
       <button class="link" @click="attempt++">重试</button>
     </div>
     <BrandLoading v-else />

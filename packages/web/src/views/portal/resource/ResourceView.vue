@@ -13,7 +13,7 @@ const props = defineProps<{ id: string }>()
 const router = useRouter()
 const session = useSessionStore()
 const site = useSiteStore()
-const { item, link, busy, changed, insufficient, error, refresh, unlock } = useResourceAccess(
+const { item, preview, link, busy, changed, insufficient, error, refresh, unlock } = useResourceAccess(
   () => props.id,
 )
 
@@ -30,41 +30,41 @@ function back() {
       {{ fromAccount ? '返回已解锁资源' : '返回搜索' }}
     </button>
     <section class="resource-card">
-      <template v-if="item">
+      <template v-if="preview">
         <div class="resource-heading">
-          <h1>{{ item.title }}</h1>
-          <span v-if="item.isUnlocked" class="status">已解锁</span>
+          <h1>{{ preview.title }}</h1>
+          <span v-if="item?.isUnlocked" class="status">已解锁</span>
         </div>
         <div class="resource-meta">
           <span>
             <AppIcon name="source" :size="18" />
-            {{ item.source }}
+            {{ preview.source }}
           </span>
-          <time v-if="item.publishedAt">
+          <time v-if="preview.publishedAt">
             <AppIcon name="calendar" :size="18" />
-            {{ formatDate(item.publishedAt) }}
+            {{ formatDate(preview.publishedAt) }}
           </time>
-          <span v-if="item.sizeBytes != null">
+          <span v-if="preview.sizeBytes != null">
             <AppIcon name="size" :size="18" />
-            {{ formatBytes(item.sizeBytes) }}
+            {{ formatBytes(preview.sizeBytes) }}
           </span>
         </div>
         <div class="provider">
           网盘服务
           <span class="provider-name">
             <AppIcon name="cloud" :size="18" />
-            {{ site.driveLabel(item.type) }}
+            {{ site.driveLabel(preview.type) }}
           </span>
         </div>
         <ResourceAccess
-          v-if="link && session.user"
+          v-if="item && link && session.user"
           :resource-id="id"
           :link="link"
           :status="item.reportStatus"
           @refresh="refresh"
         />
         <UnlockGate
-          v-else-if="!item.isUnlocked"
+          v-else-if="item && !item.isUnlocked"
           :signed-in="!!session.user"
           :cost="item.cost"
           :changed="changed"
@@ -74,6 +74,7 @@ function back() {
           @points="router.push('/points')"
           @unlock="unlock"
         />
+        <p v-else-if="!error"><BrandLoading compact /></p>
       </template>
       <p v-else-if="!error"><BrandLoading /></p>
       <p v-if="error" role="alert">
@@ -81,7 +82,7 @@ function back() {
         <button class="link" @click="refresh">刷新详情</button>
       </p>
     </section>
-    <section v-if="item" class="resource-note">
+    <section v-if="preview" class="resource-note">
       <h2>
         <AppIcon name="info" :size="19" />
         说明

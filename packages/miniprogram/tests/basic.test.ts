@@ -103,6 +103,8 @@ const row = (id: number): Resource => ({
 })
 const readFile = vi.fn<ReturnType<typeof wx.getFileSystemManager>['readFile']>()
 const host = {
+  onAppHide: vi.fn<typeof wx.onAppHide>(),
+  offAppHide: vi.fn<typeof wx.offAppHide>(),
   showModal: vi.fn<typeof wx.showModal>(),
   compressImage: vi.fn<typeof wx.compressImage>(),
   getFileSystemManager: () => ({ readFile }),
@@ -195,7 +197,7 @@ it('真机预览使用独立配对，扫码只进入本小程序的确认页', a
   expect(host.navigateTo).not.toHaveBeenCalled()
   const path = 'pages/scan/index?scene=' + 'f'.repeat(32)
   scan.success({ path })
-  expect(host.navigateTo).toHaveBeenCalledWith({ url: '/' + path })
+  expect(host.navigateTo).toHaveBeenCalledWith({ url: '/' + path, fail: expect.any(Function) })
 })
 
 it('本地身份选择支持取消、独立凭证、局域网配对和换人清理', async () => {
@@ -422,7 +424,7 @@ it('第25项登录、签到、涨价、兑换、确认、复制及退出，拒�
   expect(p.data.rows[24].isUnlocked).toBe(false)
   await a.onShow()
   a.about()
-  expect(host.navigateTo).toHaveBeenCalledWith({ url: '/basic/about/index' })
+  expect(host.navigateTo).toHaveBeenCalledWith({ url: '/basic/about/index', fail: expect.any(Function) })
   await a.logout()
   expect(calls('/auth/mini/session')[1]).toMatchObject({
     method: 'DELETE',
@@ -804,7 +806,10 @@ it('动态密钥仅前台刷新，复制后切回重新核对，使用后停止�
     const me = await mount('account')
     await me.login()
     await me.dynamicKey()
-    expect(host.navigateTo).toHaveBeenCalledWith({ url: '/basic/dynamic/index' })
+    expect(host.navigateTo).toHaveBeenCalledWith({
+      url: '/basic/dynamic/index',
+      fail: expect.any(Function),
+    })
     let count = 0,
       active = true
     intercept = (op) => {
@@ -1259,6 +1264,7 @@ it('个人页读取时不展示游客资料，解锁复核保留资源卡片', a
   const me = await mount('account')
   await me.login()
   me.onHide()
+  host.onAppHide.mock.lastCall![0]()
   const read = me.onShow()
   expect(me.data.ready).toBe(false)
   await read
@@ -1273,4 +1279,203 @@ it('个人页读取时不展示游客资料，解锁复核保留资源卡片', a
   await detail.unlock()
   expect(patches.mock.calls.every(([patch]) => patch.item?.id === '25')).toBe(true)
   expect(detail.data.link).not.toBeNull()
+})
+
+it('动态密钥、关于和扫码确认返回我的，保留原视图且不重复请求', async () => {
+  const me = await mount('account')
+  await me.login()
+  await me.sign()
+  const before = structuredClone(me.data)
+  patches.mockClear()
+  host.request.mockClear()
+  for (const open of ['dynamicKey', 'about', 'scan'] as const) {
+    await me[open]()
+    if (open === 'scan') {
+      me.onHide()
+      const path = 'pages/scan/index?scene=' + 'c'.repeat(32)
+      host.scanCode.mock.lastCall![0].success({ path })
+      expect(host.navigateTo).toHaveBeenCalledTimes(2)
+      await me.onShow()
+      expect(host.navigateTo.mock.lastCall![0].url).toBe('/' + path)
+    }
+    me.onHide()
+    expect(me.data).toEqual(before)
+    await me.onShow()
+    expect(me.data).toEqual(before)
+  }
+  expect(patches).not.toHaveBeenCalled()
+  expect(host.request).not.toHaveBeenCalled()
+})
+
+it('我的与搜索之间切换复用视图，退到后台和卸载时清除私人资料', async () => {
+  const me = await mount('account')
+  await me.login()
+  patches.mockClear()
+  host.request.mockClear()
+  me.onHide()
+  await me.onShow()
+  expect(patches).not.toHaveBeenCalled()
+  expect(host.request).not.toHaveBeenCalled()
+  me.about()
+  host.navigateTo.mock.lastCall![0].fail()
+  expect(host.showToast).toHaveBeenCalled()
+  host.onAppHide.mock.lastCall![0]()
+  me.onHide()
+  expect(me.data.nickname).toBe('')
+  me.onUnload()
+  expect(host.offAppHide).toHaveBeenCalledWith(host.onAppHide.mock.lastCall![0])
+})
+
+it('详情解锁后返回我的原位复核余额，不复用旧积分或已消费的返回入口', async () => {
+  const me = await mount('account')
+  balance = 5
+  await me.login()
+  me.onHide()
+  const detail = await mount('detail')
+  await detail.onShow()
+  detail.credits()
+  await me.onShow()
+  expect(me.data.resume).toBe('25')
+  me.resume()
+  me.onHide()
+  await detail.unlock()
+  const back = me.onShow()
+  expect(me.data.ready).toBe(true)
+  await back
+  expect(me.data).toMatchObject({ balance: 4, resume: '' })
+})
+
+it('子页面会话失效时立即清除用户信息，卸载后不再更新', async () => {
+  const me = await mount('account')
+  await me.login()
+  me.dynamicKey()
+  me.onHide()
+  const api = await import('../src/basic/api')
+  intercept = (op) => {
+    fail(op, 'LOGIN_REQUIRED', 401)
+    return true
+  }
+  await expect(api.newDynamicKey()).rejects.toThrow()
+  expect(me.data).toMatchObject({ nickname: '', logged: false, balance: 0 })
+  await me.onShow()
+  expect(me.data).toMatchObject({ ready: true, logged: false })
+  me.about()
+  me.onHide()
+  patches.mockClear()
+  await me.onShow()
+  expect(patches).not.toHaveBeenCalled()
+  intercept = () => false
+  await me.login()
+  me.about()
+  me.onHide()
+  me.onUnload()
+  patches.mockClear()
+  await api.logout()
+  expect(patches).not.toHaveBeenCalled()
+})
+
+it('停留较久后原位更新积分，断网保留原资料，过期请求不能覆盖正在编辑的表单', async () => {
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(1000)
+  try {
+    const me = await mount('account')
+    await me.login()
+    const back = () => {
+      me.about()
+      me.onHide()
+      return me.onShow()
+    }
+    clock.mockReturnValue(62000)
+    balance = 10
+    patches.mockClear()
+    const update = back()
+    expect(me.data).toMatchObject({ ready: true, busy: false, nickname: '读者', balance: 0 })
+    await update
+    expect(me.data.balance).toBe(10)
+    expect(patches).toHaveBeenCalledExactlyOnceWith({ balance: 10 })
+    clock.mockReturnValue(125000)
+    patches.mockClear()
+    await back()
+    expect(patches).not.toHaveBeenCalled()
+    clock.mockReturnValue(190000)
+    intercept = (op) => {
+      op.fail()
+      return true
+    }
+    await back()
+    expect(me.data).toMatchObject({ ready: true, nickname: '读者', balance: 10, error: '' })
+    expect(me.data.notice).toContain('同步失败')
+    intercept = () => false
+    const pending = back()
+    me.edit()
+    await pending
+    expect(me.data.editing).toBe(true)
+    me.close()
+    const login = me.login()
+    me.edit()
+    me.open()
+    expect(me.data).toMatchObject({ editing: false, panel: false })
+    await login
+  } finally {
+    clock.mockRestore()
+  }
+})
+
+it('静默刷新时开始编辑，网络错误不打断编辑，登录失效仍清空资料', async () => {
+  const me = await mount('account')
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(1000)
+  try {
+    await me.login()
+    clock.mockReturnValue(62000)
+    for (const status of [503, 401]) {
+      intercept = (op) => {
+        if (!op.url.endsWith('/me')) return false
+        fail(op, 'ERROR', status)
+        return true
+      }
+      me.about()
+      me.onHide()
+      const back = me.onShow()
+      me.edit()
+      await back
+      if (status === 503) {
+        expect(me.data).toMatchObject({ editing: true, nickname: '读者' })
+        me.close()
+      } else {
+        expect(me.data).toMatchObject({
+          ready: true,
+          logged: false,
+          editing: false,
+          nickname: '',
+          avatar: '',
+        })
+        expect(me.data.notice).toContain('重新登录')
+      }
+    }
+  } finally {
+    clock.mockRestore()
+  }
+})
+
+it('详情恢复期间保留公开标题，重新核对前不展示授权、余额和分享链接', async () => {
+  const me = await mount('account')
+  await me.login()
+  owned = true
+  balance = 8
+  const detail = await mount('detail')
+  await detail.onShow()
+  expect(detail.data.link).not.toBeNull()
+  const title = detail.data.item!.title
+  detail.onHide()
+  expect(detail.data).toMatchObject({
+    item: null,
+    preview: { title, isUnlocked: false },
+    logged: false,
+    balance: 0,
+    link: null,
+  })
+  owned = false
+  const back = detail.onShow()
+  expect(detail.data).toMatchObject({ verifying: true, item: null, preview: { title }, link: null })
+  await back
+  expect(detail.data).toMatchObject({ verifying: false, balance: 8, link: null })
 })

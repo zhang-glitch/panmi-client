@@ -6,7 +6,7 @@ import { errorMessage } from '@/api/http'
 import { useRecords } from '@/modules/records/useRecords'
 export function useFavorites() {
   const session = useSessionStore()
-  const records = useRecords(getFavorites)
+  const records = useRecords(getFavorites, session.accountCache.favorites)
   const { rows } = records
   const removing = ref('')
   const failure = ref('')
@@ -22,7 +22,7 @@ export function useFavorites() {
     removing.value = id
     failure.value = ''
     try {
-      await setFavorite(id, false)
+      await session.accountCache.change(['favorites'], setFavorite(id, false))
       if (user !== session.user?.id) return
       session.favoriteChange = { id, favorite: false }
       rows.value = rows.value.filter((row) => row.id !== id)
@@ -43,7 +43,7 @@ export function useFavorites() {
     restoring.value = true
     failure.value = ''
     try {
-      await setFavorite(tool.id, true)
+      await session.accountCache.change(['favorites'], setFavorite(tool.id, true))
       if (user !== session.user?.id) return
       session.favoriteChange = { id: tool.id, favorite: true }
       const items = rows.value.filter((row) => row.id !== tool.id)

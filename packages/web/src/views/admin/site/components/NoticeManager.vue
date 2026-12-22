@@ -6,7 +6,7 @@ import { formatDateTime } from '@/utils/format'
 import { useRecords } from '@/modules/records/useRecords'
 import PageStatus from '@/modules/admin/PageStatus.vue'
 import NoticeEditor from './NoticeEditor.vue'
-const { rows, cursor, error, loading, next, reset } = useRecords(adminNotices)
+const { rows, cursor, replacing, error, loading, next, refilter } = useRecords(adminNotices)
 const emit = defineEmits<{ count: [value: string] }>()
 watchEffect(() =>
   emit('count', loading.value || error.value ? '' : rows.value.length + (cursor.value ? '+ 条' : ' 条')),
@@ -16,7 +16,7 @@ const notice = ref('')
 function reload(text: string) {
   editing.value = undefined
   notice.value = text
-  reset()
+  refilter()
 }
 </script>
 <template>
@@ -26,7 +26,7 @@ function reload(text: string) {
       <button class="quiet" @click="editing = {}">新增公告</button>
     </div>
     <SuccessFeedback v-model="notice" />
-    <article v-for="row in rows" :key="row.id" class="admin-row admin-entry">
+    <article v-for="row in rows" :inert="replacing" :key="row.id" class="admin-row admin-entry">
       <div class="record-info">
         <strong>{{ row.title }}</strong>
         <small>

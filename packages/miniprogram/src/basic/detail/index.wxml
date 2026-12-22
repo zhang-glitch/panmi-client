@@ -1,13 +1,14 @@
 <import src="../parts.wxml"/>
 <view class="basic">
   <template wx:if="{{error}}" is="failure" data="{{error:error}}"/>
-  <template wx:elif="{{!item && busy}}" is="loading" data="{{label:'正在核对资源信息…'}}"/>
-  <view wx:elif="{{item}}" class="card">
-    <view class="title">{{item.title}}</view>
-    <template is="metadata" data="{{item:item}}"/>
-    <view class="between row">来源<text>{{item.source}}</text></view>
+  <template wx:elif="{{!item && !preview && busy}}" is="loading" data="{{label:'正在核对资源信息…'}}"/>
+  <view wx:elif="{{item || preview}}" class="card">
+    <view class="title">{{item ? item.title : preview.title}}</view>
+    <template is="metadata" data="{{item:item || preview}}"/>
+    <view class="between row">来源<text>{{item ? item.source : preview.source}}</text></view>
     <view class="divider"></view>
-    <block wx:if="{{link}}">
+    <view wx:if="{{verifying}}" class="note">正在核对资源信息…</view>
+    <block wx:elif="{{link}}">
       <view class="between heading">分享链接<text class="tag owned">已解锁</text></view>
       <view class="box"><text user-select="{{true}}">{{link.url}}</text></view>
       <view class="between row" wx:if="{{link.extractionCode}}">提取码<text>{{link.extractionCode}}</text></view>

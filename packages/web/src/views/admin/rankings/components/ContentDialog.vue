@@ -22,7 +22,7 @@ const {
   resolve,
   toggle,
 } = useContent(props.board)
-const { rows: loaded, loading, error: listError, cursor, next } = list
+const { rows: loaded, loading, replacing, error: listError, cursor, next } = list
 </script>
 <template>
   <FormDialog title="仓库内容维护" :busy :dirty @close="$emit('close')">
@@ -72,7 +72,12 @@ const { rows: loaded, loading, error: listError, cursor, next } = list
       >
         {{ tab }}
       </button>
-      <div class="admin-row admin-entry" v-for="row in rows" :key="row.repoId || row.fullName">
+      <div
+        class="admin-row admin-entry"
+        :inert="replacing"
+        v-for="row in rows"
+        :key="row.repoId || row.fullName"
+      >
         <div class="grow">
           {{ row.fullName }}
           <small>{{ row.usage }}</small>

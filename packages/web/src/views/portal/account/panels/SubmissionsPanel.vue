@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { watch } from 'vue'
 import ActionButton from '@/components/ActionButton.vue'
 import { useSiteStore } from '@/stores/site'
 import type { Submission } from '@/api/tools'
@@ -6,18 +7,32 @@ import { formatDate } from '@/utils/format'
 import { useSubmissions } from '../composables/useSubmissions'
 import RecordFooter from '../components/RecordFooter.vue'
 import SubmissionDialog from '@/modules/tools/SubmissionDialog.vue'
-const { rows, loading, error, cursor, next, editing, deleting, failure, remove, saved } =
-  useSubmissions()
+const {
+  rows,
+  loading,
+  replacing,
+  error,
+  cursor,
+  next,
+  refilter,
+  editing,
+  deleting,
+  failure,
+  remove,
+  saved,
+} = useSubmissions()
 const site = useSiteStore()
 function category(entry: Submission) {
   const code = (entry.candidate ?? entry.approved)?.category
   return site.config?.tools.categories.find((item) => item.code === code)?.label || code
 }
 const labels = { pending: '待审核', approved: '已通过', rejected: '已拒绝' }
+const props = defineProps<{ revision?: number }>()
+watch(() => props.revision, refilter)
 </script>
 <template>
   <p role="alert" v-if="failure">{{ failure }}</p>
-  <article class="account-row submission" v-for="entry in rows" :key="entry.id">
+  <article class="account-row submission" :inert="replacing" v-for="entry in rows" :key="entry.id">
     <div>
       <strong>{{ (entry.candidate ?? entry.approved)?.name }}</strong>
       <small>

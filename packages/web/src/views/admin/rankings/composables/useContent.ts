@@ -28,7 +28,7 @@ export function useContent(board: string) {
   const dirty = computed(() => !!draft.value)
   function search() {
     applied = query.value
-    list.reset()
+    list.refilter()
   }
   function edit(row: Revision) {
     error.value = ''
@@ -47,7 +47,7 @@ export function useContent(board: string) {
         await saveContent(board, { ...value, usage: value.usage?.trim() || null })
         draft.value = undefined
         // 编辑会改变服务端游标顺序，重新加载避免重复或漏行。
-        list.reset()
+        list.refilter()
       } catch (e) {
         if (!(e instanceof ApiError && e.status === 409)) throw e
         let cursor = ''

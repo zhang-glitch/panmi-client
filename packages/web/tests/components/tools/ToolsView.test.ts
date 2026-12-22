@@ -7,7 +7,7 @@ import { config, user } from '../../fixtures/portal'
 import { routerKey } from 'vue-router'
 import ToolsView from '@/views/portal/tools/ToolsView.vue'
 import { setupWeb } from '../../setup'
-import { mockHttp } from '../../mocks/http'
+import { mockHttp, pendingResponse } from '../../mocks/http'
 
 setupWeb()
 test('输入防抖、空结果与部分结果，翻页失败保留工具并允许重试', async () => {
@@ -41,7 +41,7 @@ test('多条件编码，图标失败回退，收藏失败不改状态，空结�
   vi.useFakeTimers()
   useSiteStore().config = config
   useSessionStore().user = user
-  const { reply, request } = mockHttp()
+  const { reply, request, fetchMock } = mockHttp()
   const tool = { name: 'demo', id: 'a/b', tags: ['图像'], iconUrl: '/icon.png', isFavorite: false }
   reply({ items: [tool] })
   const view = mount(ToolsView, { global: { provide: { [routerKey as symbol]: {} } } })
@@ -64,14 +64,18 @@ test('多条件编码，图标失败回退，收藏失败不改状态，空结�
   expect(request(2)).toMatchObject({ method: 'PUT', path: '/api/tools/a%2Fb/favorite' })
   expect(request(3).method).toBe('DELETE')
   expect(heart.attributes('aria-pressed')).toBe('false')
-  reply({ items: [] })
+  const delayed = pendingResponse()
+  fetchMock.mockReturnValueOnce(delayed.promise)
   await view.findAll('.tags button')[1].trigger('click')
   expect(view.get('.content-card').text()).toContain('demo')
+  expect(view.find('.brand-loading').exists()).toBe(false)
+  await vi.advanceTimersByTimeAsync(251)
   expect(view.findAll('.brand-loading')).toHaveLength(1)
   expect(view.get('.grid').classes()).toContain('updating')
   await vi.advanceTimersByTimeAsync(1)
   expect(request(4).path).toContain('category=pic')
-  await vi.advanceTimersByTimeAsync(199)
+  delayed.reply({ items: [] })
+  await vi.advanceTimersByTimeAsync(1)
   expect(view.find('.brand-loading').exists()).toBe(false)
   expect(view.get('.catalog-empty').text()).toContain('C++')
   reply({ items: [] })

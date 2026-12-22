@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { flushPromises } from '@vue/test-utils'
-import { test, expect } from 'vitest'
+import { test, expect, vi } from 'vitest'
 import { getTransactions } from '@/api/points'
 import { useRecords } from '@/modules/records/useRecords'
 import { useSessionStore } from '@/stores/session'
@@ -46,4 +46,32 @@ test.each([200, 401])('切换筛选忽略旧响应 %i，当前会话失效才发
   await state.next()
   expect(session.user).toBeUndefined()
   expect(session.login).toBe(true)
+})
+
+test('保留分页与游标，相关写入、跨条件或超时后不再复用', async () => {
+  const { reply, fetchMock, request } = mockHttp()
+  const cache = useSessionStore().accountCache
+  const mountPage = (key = 'a') =>
+    mountLogic(() => useRecords(getTransactions, cache.transactions, () => key))
+  reply({ items: [{ id: '1' }], nextCursor: 'second' })
+  const first = mountPage()
+  await flushPromises()
+  first.unmount()
+  const second = mountPage()
+  expect(second.state.rows.value[0].id).toBe('1')
+  expect(fetchMock).toHaveBeenCalledTimes(1)
+  reply({ items: [{ id: '2' }] })
+  await second.state.next()
+  expect(request(1).path).toContain('cursor=second')
+  second.unmount()
+  expect(mountPage().state.rows.value).toHaveLength(2)
+  expect(cache.transactions.read('b')).toBeUndefined()
+  const late = cache.transactions.writer('a')
+  await cache.change(['transactions'], Promise.resolve())
+  late({ items: [] })
+  expect(cache.transactions.read('a')).toBeUndefined()
+  vi.useFakeTimers()
+  cache.transactions.writer('a')({ items: [] })
+  vi.advanceTimersByTime(60001)
+  expect(cache.transactions.read('a')).toBeUndefined()
 })

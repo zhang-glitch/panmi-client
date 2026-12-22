@@ -35,8 +35,8 @@ export function useToolsCatalog() {
       if (current[4] !== previous?.[4]) rows.value = []
       cursor.value = error.value = warning.value = ''
       loading.value = true
-      showProgress.value = !typing
-      const timer = setTimeout(() => fetchPage(switched), typing ? 200 : 0)
+      showProgress.value = !rows.value.length && !typing
+      const timer = setTimeout(() => fetchPage(), typing ? 200 : 0)
       cleanup(() => {
         controller.abort()
         clearTimeout(timer)
@@ -47,7 +47,7 @@ export function useToolsCatalog() {
   function load() {
     if (!loading.value) return fetchPage()
   }
-  async function fetchPage(switched = false) {
+  async function fetchPage() {
     const { signal } = controller
     const more = !!cursor.value
     const spinner = showProgress.value
@@ -58,11 +58,7 @@ export function useToolsCatalog() {
     loading.value = true
     error.value = ''
     try {
-      const request = getTools(keyword.value, category.value, tag.value, cursor.value, signal)
-      // 切换筛选时立即请求，给本地缓存命中也留一小段可见反馈，避免 Logo 闪烁。
-      const page = switched
-        ? (await Promise.all([request, new Promise((resolve) => setTimeout(resolve, 180))]))[0]
-        : await request
+      const page = await getTools(keyword.value, category.value, tag.value, cursor.value, signal)
       if (signal.aborted) return
       if (more) rows.value.push(...page.items)
       else rows.value = page.items

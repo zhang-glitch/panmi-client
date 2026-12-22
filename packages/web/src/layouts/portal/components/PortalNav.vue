@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useSiteStore } from '@/stores/site'
 import { useSessionStore } from '@/stores/session'
@@ -10,6 +10,15 @@ const route = useRoute()
 const router = useRouter()
 const session = useSessionStore()
 const site = useSiteStore()
+// 榜单导航沿用上次筛选。个人中心的直接入口始终打开已解锁资源。
+let lastGithub = '/github'
+watch(
+  () => route.fullPath,
+  (path) => {
+    if (route.name === 'github') lastGithub = path
+  },
+  { immediate: true },
+)
 const links = computed(() => [
   { url: '/', icon: 'search', label: '搜索' },
   { url: '/tools', icon: 'tools', label: '工具库' },
@@ -35,7 +44,7 @@ const active = computed(() =>
       v-for="link in links"
       :key="link.url"
       :aria-current="link.url === active ? 'page' : undefined"
-      @click="router.push(link.url)"
+      @click="router.push(link.url === '/github' ? lastGithub : link.url)"
     >
       <AppIcon :name="link.icon" :size="mobile ? 20 : 18" />
       {{ link.label }}

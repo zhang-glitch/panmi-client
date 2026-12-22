@@ -60,7 +60,7 @@ export function useToolActions(rows: Ref<Tool[]>, refresh: () => void) {
     active.add(id)
     failure.value = ''
     try {
-      await setFavorite(id, value)
+      await session.accountCache.change(['favorites'], setFavorite(id, value))
       // 等写入成功再改心形，筛选后只同步同一工具。
       if (active !== pending.value) return
       const tool = rows.value.find((item) => item.id === id)

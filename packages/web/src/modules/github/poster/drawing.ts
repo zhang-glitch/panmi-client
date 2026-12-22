@@ -1,5 +1,5 @@
 type Context = CanvasRenderingContext2D
-function makeBrush(ctx: Context, sheet: HTMLImageElement) {
+function makeBrush(ctx: Context, sheet: HTMLImageElement | null) {
   // 四种真实笔触。保留透明纤维，将墨色和透明度分别交给各主题控制。
   const cuts = [
     [112, 321],
@@ -19,6 +19,18 @@ function makeBrush(ctx: Context, sheet: HTMLImageElement) {
     opacity = 1,
     rotate = 0,
   ) => {
+    if (!sheet) {
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(rotate)
+      ctx.globalAlpha = opacity
+      ctx.fillStyle = color
+      ctx.beginPath()
+      ctx.roundRect(-w / 2, -h / 2, w, h, Math.min(18, h / 3))
+      ctx.fill()
+      ctx.restore()
+      return
+    }
     const [a, b] = cuts[kind],
       scale = sheet.naturalWidth / 1280
     stamp.width = Math.ceil(w * 1.5)
@@ -47,7 +59,7 @@ function makeBrush(ctx: Context, sheet: HTMLImageElement) {
 }
 
 // 每张画布独享笔触缓存与调色，避免下载和预览互相覆盖。
-export function createDrawing(ctx: Context, sheet: HTMLImageElement, ink: string, sage: string) {
+export function createDrawing(ctx: Context, sheet: HTMLImageElement | null, ink: string, sage: string) {
   const brush = makeBrush(ctx, sheet)
   const sans = 'Arial,"Microsoft YaHei",sans-serif'
   function label(

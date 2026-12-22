@@ -11,7 +11,7 @@ import PageStatus from '@/modules/admin/PageStatus.vue'
 import IssueDialog from './components/IssueDialog.vue'
 import RecordsDialog from './components/RecordsDialog.vue'
 import { status } from './code'
-const { rows, loading, error, cursor, next, reset } = useRecords(codes)
+const { rows, loading, error, cursor, replacing, next, refilter } = useRecords(codes)
 const { busy, error: failure, run } = useAction()
 const issuing = ref(false),
   selected = ref('')
@@ -24,7 +24,7 @@ async function stop(id: string) {
       try {
         await disable(id)
         message.value = '兑换码已停用'
-        await reset()
+        await refilter()
       } finally {
         stopping.value = ''
       }
@@ -39,7 +39,7 @@ const ask = useConfirm()
   </div>
   <p v-if="failure" role="alert">{{ failure }}</p>
   <SuccessFeedback v-model="message" />
-  <div class="admin-entry code-item" v-for="row in rows" :key="row.id">
+  <div class="admin-entry code-item" :inert="replacing" v-for="row in rows" :key="row.id">
     <div>
       <div class="record-title">
         <strong>{{ row.maskedCode }}</strong>
@@ -65,7 +65,7 @@ const ask = useConfirm()
     </div>
   </div>
   <PageStatus :loading :error :cursor :empty="!rows.length" @next="next" />
-  <IssueDialog v-if="issuing" @issued="reset" @close="issuing = false" />
+  <IssueDialog v-if="issuing" @issued="refilter" @close="issuing = false" />
   <RecordsDialog v-if="selected" :id="selected" @close="selected = ''" />
 </template>
 <style scoped>

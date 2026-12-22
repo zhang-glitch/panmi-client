@@ -5,11 +5,13 @@ import { local } from '../../config'
 export const initial = {
   loginLabel: local?.label ?? '微信登录',
   item: null as ReturnType<typeof present> | null,
+  preview: null as ReturnType<typeof present> | null,
   link: null as ResourceLink | null,
   cost: 0,
   balance: 0,
   disclaimer: '',
   logged: false,
+  verifying: false,
   busy: false,
   error: '',
   notice: '',
@@ -26,7 +28,7 @@ export function detailModel(id: string, render: Render<typeof initial>) {
   async function read(notice = '') {
     const step = ++serial
     // 登录或解锁后在原卡片内等待复核，离开页面仍立即清除链接和余额。
-    if (!state.busy) paint({ ...initial, busy: true })
+    if (!state.busy) paint({ busy: true, verifying: true, error: '' })
     try {
       const [item, cfg, wallet] = await Promise.all([
         api.summary(id),
@@ -40,11 +42,13 @@ export function detailModel(id: string, render: Render<typeof initial>) {
       if (link) charge.clear()
       paint({
         item: present(item, cfg.panTypes),
+        preview: null,
         cost: item.cost,
         disclaimer: cfg.site.disclaimer,
         balance: wallet?.balance ?? 0,
         logged: !!wallet,
         link,
+        verifying: false,
         busy: false,
         notice: link ? '' : notice,
       })
@@ -56,7 +60,9 @@ export function detailModel(id: string, render: Render<typeof initial>) {
     read,
     hide() {
       ++serial
-      paint(initial)
+      // 暂离仅保留公开摘要，恢复时重新核对授权和价格，不复用链接与余额。
+      const preview = state.item ? { ...state.item, isUnlocked: false } : state.preview
+      paint({ ...initial, preview, verifying: true })
     },
     async login() {
       if (state.busy) return

@@ -79,12 +79,7 @@ function saved() {
     </div>
     <div class="catalog-results" :aria-busy="loading">
       <div v-if="replacing" class="catalog-loading"><BrandLoading /></div>
-      <div
-        v-if="rows.length"
-        class="grid"
-        :inert="loading && !cursor"
-        :class="{ updating: loading && !cursor }"
-      >
+      <div v-if="rows.length" class="grid" :inert="loading && !cursor" :class="{ updating: replacing }">
         <ToolCard
           v-for="tool in rows"
           :key="tool.id"

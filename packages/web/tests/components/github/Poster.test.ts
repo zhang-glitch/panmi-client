@@ -59,7 +59,7 @@ test('按模板绘制 1、3、10 项，固定行高、名次、头像和指标',
   const texts = fillText.mock.calls.map((c) => c[0])
   expect(texts).toEqual(expect.arrayContaining(['+7', '总 123,456', 'A', '用途', '123,456']))
 })
-test('跨域头像超时回退首字母，素材失败可重试，换版后丢弃旧任务', async () => {
+test('跨域头像超时回退首字母，绘制失败可重试，换版后丢弃旧任务', async () => {
   vi.useFakeTimers()
   decode
     .mockResolvedValueOnce(null)
@@ -69,10 +69,12 @@ test('跨域头像超时回退首字母，素材失败可重试，换版后丢�
   await vi.advanceTimersByTimeAsync(6000)
   expect(view.get('canvas').attributes('height')).toBe('1650')
   expect(fillText.mock.calls.some((c) => c[0] === 'A')).toBe(true)
-  decode.mockRejectedValueOnce(Error())
+  fillText.mockImplementationOnce(() => {
+    throw new Error('canvas')
+  })
   await view.setProps({ data: { ...sheet, template: 'paper' } })
   await flushPromises()
-  expect(view.text()).toContain('素材加载失败')
+  expect(view.text()).toContain('绘制失败')
   expect(view.find('.brand-loading').exists()).toBe(false)
   await view.get('button').trigger('click')
   await flushPromises()
@@ -144,4 +146,15 @@ test('搜索榜暴露查询 API 链接并保留时区转义', () => {
     props: { data: { ...sheet, mode: 'active', links: { web: 'https://github.com/search', api } } },
   })
   expect(actions.get('a:last-child').attributes('href')).toBe(api)
+})
+
+test('十种模板在缺少底图和笔触时均可绘制，保留标题、名次与数据', async () => {
+  decode.mockRejectedValue(new Error('404'))
+  for (const template of Object.keys(templates) as Template[]) {
+    fillText.mockClear()
+    const canvas = await renderPoster({ ...sheet, template })
+    expect(canvas.width).toBe(1620)
+    const labels = fillText.mock.calls.map(([s]) => s)
+    expect(labels).toEqual(expect.arrayContaining([sheet.name, 'board', '+7']))
+  }
 })

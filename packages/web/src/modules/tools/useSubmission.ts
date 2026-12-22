@@ -68,8 +68,10 @@ export function useSubmission(
     busy.value = true
     const body = { ...draft, tags: tags.value }
     try {
-      if (version.value) await editSubmission(version.value, body)
-      else await createSubmission(body, key)
+      await session.accountCache.change(
+        ['submissions'],
+        version.value ? editSubmission(version.value, body) : createSubmission(body, key),
+      )
       if (!signal.aborted) saved()
     } catch (e) {
       if (signal.aborted) return

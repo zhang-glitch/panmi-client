@@ -7,10 +7,12 @@ import RankingPoster from '@/modules/github/RankingPoster.vue'
 import RankingControls from './components/RankingControls.vue'
 import RankingList from './components/RankingList.vue'
 import RankingActions from './components/RankingActions.vue'
+import { useSiteStore } from '@/stores/site'
 import { useGithubRanking } from './composables/useGithubRanking'
 import { useTemplate } from './composables/useTemplate'
 const { boards, board, view, filter, change, unavailable, result, loading, warning, error, retry } =
   useGithubRanking()
+const site = useSiteStore()
 const expanded = ref(false)
 function selectBoard(board: string) {
   expanded.value = false
@@ -72,7 +74,7 @@ const showInfo = computed(() => !showPoster.value || poster.value?.ready)
             <button class="link" @click="retry">重试</button>
           </p>
           <div v-if="sheet && showInfo" class="rank-info">
-            <RankingActions :data="sheet" />
+            <RankingActions :data="sheet" :canvas="showPoster ? poster?.currentCanvas : undefined" />
           </div>
         </aside>
         <div class="rank-output">
@@ -91,6 +93,7 @@ const showInfo = computed(() => !showPoster.value || poster.value?.ready)
         </div>
       </div>
     </template>
+    <div class="end" v-else-if="!site.config"><BrandLoading v-if="!site.failed" /></div>
     <EmptyState v-else title="暂无公开榜单">
       <RouterLink to="/" class="link">返回首页</RouterLink>
     </EmptyState>

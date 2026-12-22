@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useSessionStore } from '@/stores/session'
+import BrandLoading from '@/components/BrandLoading.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import PointsCard from './components/PointsCard.vue'
 import UnlockedPanel from './panels/UnlockedPanel.vue'
@@ -83,10 +84,15 @@ function submitted() {
       </div>
       <div class="account-content" :data-section="active.key">
         <UnlockedPanel v-if="active.key === 'unlocked'" @keyword="unlockedKeyword = $event" />
-        <component v-else :is="active.panel" :key="revision" />
+        <component
+          v-else
+          :is="active.panel"
+          v-bind="active.key === 'transactions' || active.key === 'submissions' ? { revision } : {}"
+        />
       </div>
       <SubmissionDialog v-if="submitting" @close="submitting = false" @saved="submitted" />
     </template>
+    <section v-else-if="session.identifying" class="guest-account"><BrandLoading /></section>
     <section v-else class="guest-account">
       <AppIcon name="user" :size="32" />
       <h2>登录后查看你的记录</h2>

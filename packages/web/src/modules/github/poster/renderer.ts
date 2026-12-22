@@ -36,7 +36,6 @@ export async function renderPoster(data: Sheet) {
     Promise.all(data.items.map((item) => image(item.avatarUrl))),
     document.fonts.ready,
   ])
-  if (!paper || !sheet) throw Error('海报素材加载失败')
   const canvas = document.createElement('canvas')
   canvas.width = 1620
   canvas.height = height * 1.5

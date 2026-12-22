@@ -36,7 +36,10 @@ export function usePoints(userId: () => string | undefined) {
       points.value = undefined
       status.value = ''
       busy.value = false
-      if (userId()) refresh()
+      if (userId()) {
+        points.value = session.accountCache.balance.read(userId())
+        if (!points.value) refresh()
+      }
     },
     { immediate: true, flush: 'sync' },
   )
@@ -53,7 +56,7 @@ export function usePoints(userId: () => string | undefined) {
     try {
       if (action === 'signin') {
         signInKey ??= requestId()
-        await signIn(signInKey)
+        await session.accountCache.change(['balance', 'transactions'], signIn(signInKey))
         if (current !== generation) return
         signInKey = undefined
         status.value = '今日已签到'
@@ -61,7 +64,10 @@ export function usePoints(userId: () => string | undefined) {
         // 和服务端的兑换码标准化保持一致。断网后重新粘贴同一码仍属于同一次领取。
         const normalized = submitted.toUpperCase()
         if (pendingRedeem?.code !== normalized) pendingRedeem = { code: normalized, key: requestId() }
-        await redeem(submitted, pendingRedeem.key)
+        await session.accountCache.change(
+          ['balance', 'transactions'],
+          redeem(submitted, pendingRedeem.key),
+        )
         if (current !== generation) return
         pendingRedeem = undefined
         code.value = ''
@@ -69,11 +75,15 @@ export function usePoints(userId: () => string | undefined) {
       }
       // 以写入成功为准通知流水和消息，即使后续余额查询失败也不重做交易。
       if (action) revision.value++
+      const save = session.accountCache.balance.writer(userId())
       const balance = await getBalance().catch((e) => {
         if (current === generation) points.value = undefined
         throw e
       })
-      if (current === generation) points.value = balance
+      if (current === generation) {
+        points.value = balance
+        save(balance)
+      }
     } catch (e) {
       if (current !== generation) return
       if (e instanceof ApiError && e.code === 'IDEMPOTENCY_CONFLICT') {
