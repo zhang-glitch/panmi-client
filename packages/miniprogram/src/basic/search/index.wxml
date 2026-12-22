@@ -1,3 +1,4 @@
+<page-meta page-style="{{panel ? 'overflow: hidden;' : ''}}"/>
 <import src="../parts.wxml"/>
 <view class="basic">
   <view class="hero" wx:if="{{!query}}">
@@ -21,7 +22,7 @@
     <button wx:for="{{rows}}" wx:key="id" class="result" data-value="{{item.id}}" bindtap="detail">
       <view class="heading">{{item.title}}</view>
       <template is="metadata" data="{{item:item}}"/>
-      <view class="between foot"><text>来源：{{item.source}}</text><text class="next">{{item.isUnlocked?'已解锁 · ':''}}查看详情 ›</text></view>
+      <view class="between foot"><text>来源：{{item.source}}</text><view class="next">{{item.isUnlocked?'已解锁 · ':''}}查看详情<view class="chevron" aria-hidden="true"></view></view></view>
     </button>
   </view>
   <view wx:if="{{partial}}" class="note">部分来源暂时不可用</view>
@@ -32,7 +33,7 @@
     <view wx:else class="note">没有符合条件的资源<button wx:if="{{filtered}}" class="soft" bindtap="open">调整筛选</button></view>
   </block>
   <block wx:if="{{panel}}">
-    <view class="mask" bindtap="close"></view>
+    <view class="mask" catchtouchmove="true" bindtap="close"></view>
     <view class="sheet filter-sheet">
       <view class="between title">筛选<button class="clear" bindtap="close" aria-label="取消">×</button></view>
       <view class="heading">网盘类型（多选）</view>

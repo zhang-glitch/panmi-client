@@ -21,6 +21,8 @@ watch(keyword, (value) => emit('keyword', value), { immediate: true, flush: 'syn
     <AppInput
       embedded
       type="search"
+      enterkeyhint="search"
+      dismiss-on-enter
       maxlength="50"
       v-model.trim="keyword"
       placeholder="搜索已解锁资源"

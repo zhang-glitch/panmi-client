@@ -64,8 +64,9 @@
     width: 19px;
   }
   .bar .clear {
-    width: 24px;
-    height: 34px;
+    width: 40px;
+    height: 40px;
+    flex: none;
   }
 
   .go {
@@ -75,7 +76,7 @@
 }
 @media (max-width: 370px) {
   .bar .clear {
-    width: 17px;
+    width: 36px;
   }
 }
 

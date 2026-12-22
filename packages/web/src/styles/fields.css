@@ -229,6 +229,15 @@ dialog:not(.admin-dialog) label > :is(.app-input, .app-textarea) {
   background: var(--tint);
   color: var(--accent);
 }
+/* iOS 聚焦小字号输入框会放大页面。限定输入元素，不改变控件外侧文案。 */
+@media (max-width: 720px), (pointer: coarse) {
+  .app-select .el-select__input,
+  .app-date .el-input__inner,
+  .app-input .el-input__inner,
+  .app-textarea .el-textarea__inner {
+    font-size: 16px;
+  }
+}
 @media (max-width: 720px) {
   .app-input.el-input,
   .app-textarea.el-textarea {

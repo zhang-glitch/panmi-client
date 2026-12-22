@@ -24,11 +24,11 @@ const { copy, copied, manual } = useCopy()
       </a>
       <button class="quiet" @click="copy(link.url, 'url')">
         <AppIcon :name="copied === 'url' ? 'check' : 'copy'" :size="16" />
-        复制链接
+        {{ copied === 'url' ? '已复制链接' : '复制链接' }}
       </button>
       <button class="quiet" v-if="link.extractionCode" @click="copy(link.extractionCode, 'code')">
         <AppIcon :name="copied === 'code' ? 'check' : 'copy'" :size="16" />
-        复制提取码
+        {{ copied === 'code' ? '已复制' : '复制提取码' }}
         <span class="access-code">{{ link.extractionCode }}</span>
       </button>
     </div>

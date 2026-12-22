@@ -443,10 +443,8 @@ body:has(.admin-dialog[open]) {
   font-size: 18px;
   overflow-wrap: anywhere;
 }
-.admin-dialog > .admin-row:first-child button {
-  min-height: 40px;
-  padding: 0 6px;
-  color: var(--accent);
+.admin-dialog > .admin-row:first-child .plain {
+  margin-right: -8px;
 }
 .admin-dialog form > fieldset > .dialog-actions {
   position: sticky;

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from '@/components/AppIcon.vue'
 import ActionButton from '@/components/ActionButton.vue'
 import { onMounted, ref, computed, useTemplateRef } from 'vue'
 import type { Submission } from '@/api/tools'
@@ -32,7 +33,9 @@ async function cancel() {
     <form novalidate @submit.prevent="submit">
       <div class="editor-heading">
         <h2 id="submission-title">{{ entry ? '编辑投稿' : '提交工具' }}</h2>
-        <button type="button" class="link" :disabled="busy" @click="cancel">关闭</button>
+        <button type="button" class="plain" aria-label="关闭" :disabled="busy" @click="cancel">
+          <AppIcon name="close" :size="20" />
+        </button>
       </div>
       <fieldset :disabled="busy">
         <ToolFields ref="fields" :model :url-error="urlError" />
@@ -80,8 +83,8 @@ async function cancel() {
   padding: 12px 20px;
   border-bottom: var(--edge);
 }
-.editor-heading button {
-  min-height: 38px;
+.editor-heading .plain {
+  margin-right: -8px;
 }
 .tool-editor fieldset {
   overflow-y: auto;

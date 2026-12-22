@@ -82,7 +82,7 @@ watch(selected, measure, { flush: 'post' })
       @click="expanded = !expanded"
     >
       {{ expanded ? '收起' : '展开' }}
-      <AppIcon name="down" :size="15" />
+      <AppIcon name="down" :size="16" />
     </button>
   </div>
 </template>
@@ -150,7 +150,9 @@ watch(selected, measure, { flush: 'post' })
   .filter-row {
     column-gap: 4px;
   }
-  .choices button {
+  .choices button,
+  .toggle {
+    min-height: 44px;
     font-size: 13px;
     padding-inline: 8px;
   }

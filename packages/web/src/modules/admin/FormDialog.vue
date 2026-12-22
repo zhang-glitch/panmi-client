@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from '@/components/AppIcon.vue'
 import { useConfirm } from '@/components/useConfirm'
 import { routerKey } from 'vue-router'
 import { inject, onBeforeUnmount, onMounted, ref } from 'vue'
@@ -31,7 +32,9 @@ async function close() {
   <dialog ref="modal" class="admin-dialog" :aria-label="title" @cancel.prevent="close">
     <div class="admin-row">
       <h2>{{ title }}</h2>
-      <button type="button" :disabled="busy" aria-label="关闭" @click="close">关闭</button>
+      <button type="button" class="plain" aria-label="关闭" :disabled="busy" @click="close">
+        <AppIcon name="close" :size="20" />
+      </button>
     </div>
     <slot :close="close" />
   </dialog>

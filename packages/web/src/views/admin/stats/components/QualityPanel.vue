@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from '@/components/AppIcon.vue'
 import AppSelect from '@/components/AppSelect.vue'
 import AppInput from '@/components/AppInput.vue'
 import { computed, ref, watch } from 'vue'
@@ -71,7 +72,10 @@ function turn(delta: number) {
   <section class="admin-sheet quality" aria-label="搜索质量">
     <div class="admin-row">
       <h2>搜索质量</h2>
-      <button v-if="totalIssues" class="link" @click="showIssues">异常来源 {{ totalIssues }} ↓</button>
+      <button v-if="totalIssues" class="link" @click="showIssues">
+        异常来源 {{ totalIssues }}
+        <AppIcon name="down" :size="16" />
+      </button>
       <template v-if="rows.length">
         <AppSelect
           aria-label="配置版本"

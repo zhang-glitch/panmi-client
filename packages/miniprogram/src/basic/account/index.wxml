@@ -1,3 +1,4 @@
+<page-meta page-style="{{panel || editing ? 'overflow: hidden;' : ''}}"/>
 <import src="../parts.wxml"/>
 <view class="basic">
   <view class="profile">
@@ -18,14 +19,14 @@
   <button wx:if="{{switchLabel && (logged || error)}}" class="soft full" bindtap="login" disabled="{{busy}}">{{switchLabel}}</button>
   <view class="notice" wx:if="{{notice && !panel && !editing}}">{{notice}}</view>
   <view class="card list">
-    <button class="between" wx:if="{{logged}}" bindtap="open" disabled="{{busy}}">兑换码<text>›</text></button>
-    <button class="between" wx:if="{{canScan}}" bindtap="scan">扫码登录网页版<text>›</text></button>
-    <button class="between" bindtap="about">关于我们<text>›</text></button>
+    <button class="between" wx:if="{{logged}}" bindtap="open" disabled="{{busy}}">兑换码<view class="chevron" aria-hidden="true"></view></button>
+    <button class="between" wx:if="{{canScan}}" bindtap="scan">扫码登录网页版<view class="chevron" aria-hidden="true"></view></button>
+    <button class="between" bindtap="about">关于我们<view class="chevron" aria-hidden="true"></view></button>
   </view>
   <button wx:if="{{resume}}" class="soft full" bindtap="resume" disabled="{{busy}}">返回资源详情</button>
   <button wx:if="{{logged}}" class="quiet full" bindtap="logout" disabled="{{busy}}">退出登录</button>
   <block wx:if="{{editing}}">
-    <view class="mask" bindtap="close"></view>
+    <view class="mask" catchtouchmove="true" bindtap="close"></view>
     <form class="sheet" bindsubmit="save">
       <view class="between title">编辑资料<button class="clear" disabled="{{busy}}" bindtap="close" aria-label="取消">×</button></view>
       <button class="pick" open-type="chooseAvatar" bindchooseavatar="chooseAvatar" disabled="{{busy}}">
@@ -34,7 +35,7 @@
         选择微信头像
       </button>
       <label>昵称
-        <input type="nickname" name="nickname" class="box" placeholder="填写昵称或使用微信昵称" value="{{nickname}}" maxlength="24" disabled="{{busy}}"/>
+        <input cursor-spacing="32" type="nickname" name="nickname" class="box" placeholder="填写昵称或使用微信昵称" value="{{nickname}}" maxlength="24" disabled="{{busy}}"/>
       </label>
       <view class="note">保存后，网页版和小程序将使用同一份资料</view>
       <view class="notice" wx:if="{{notice}}">{{notice}}</view>
@@ -42,10 +43,10 @@
     </form>
   </block>
   <block wx:if="{{panel}}">
-    <view class="mask" bindtap="close"></view>
+    <view class="mask" catchtouchmove="true" bindtap="close"></view>
     <view class="sheet">
       <view class="between title">兑换码<button class="clear" disabled="{{busy}}" bindtap="close" aria-label="取消">×</button></view>
-      <input class="box" maxlength="50" bindinput="input" value="{{code}}" disabled="{{busy}}" placeholder="输入兑换码" confirm-type="done" bindconfirm="redeem"/>
+      <input class="box" cursor-spacing="32" maxlength="50" bindinput="input" value="{{code}}" disabled="{{busy}}" placeholder="输入兑换码" confirm-type="done" bindconfirm="redeem"/>
       <view class="notice" wx:if="{{notice}}">{{notice}}</view>
       <button class="primary full" bindtap="redeem" disabled="{{busy}}"><view wx:if="{{busy}}" class="brand-loading"></view>确认兑换</button>
     </view>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from '@/components/AppIcon.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import BrandLoading from '@/components/BrandLoading.vue'
 import { computed, ref, useTemplateRef } from 'vue'
@@ -38,7 +39,8 @@ const showInfo = computed(() => !showPoster.value || poster.value?.ready)
           :aria-expanded="expanded"
           @click="expanded = !expanded"
         >
-          {{ expanded ? '收起' : '全部榜单' }} {{ expanded ? '⌃' : '⌄' }}
+          {{ expanded ? '收起' : '全部榜单' }}
+          <AppIcon name="down" :size="16" />
         </button>
         <div class="boards" :class="{ collapsed: boards.length > 3 && !expanded }">
           <button
@@ -190,9 +192,14 @@ const showInfo = computed(() => !showPoster.value || poster.value?.ready)
   .all-boards {
     display: inline-flex;
     order: 2;
+    align-items: center;
+    gap: 6px;
     min-height: 44px;
-    font-size: 13px;
+    font-size: 14px;
     padding: 0 4px;
+  }
+  .all-boards[aria-expanded='true'] svg {
+    transform: rotate(180deg);
   }
   .boards {
     flex: 1;
@@ -201,6 +208,7 @@ const showInfo = computed(() => !showPoster.value || poster.value?.ready)
     padding: 0;
   }
   .boards .chip {
+    min-height: 44px;
     padding: 0 9px;
     font-size: 13px;
   }

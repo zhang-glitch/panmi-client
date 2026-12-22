@@ -59,6 +59,8 @@ function saved() {
       <AppInput
         embedded
         type="search"
+        enterkeyhint="search"
+        dismiss-on-enter
         v-model.trim="keyword"
         maxlength="50"
         placeholder="搜索名称、简介或标签"

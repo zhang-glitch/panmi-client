@@ -104,3 +104,43 @@ test('请求和绘制期间同一个 Logo 原位显示，画布完成后才允�
   await expect(page.getByRole('button', { name: '保存 PNG' })).toBeEnabled()
   expect(calls).toContain('GET /github/rankings/weekly/results')
 })
+
+test('手机榜单展开与收起使用居中图标，选中后保留当前榜单', async ({ page, calls }) => {
+  test.skip(page.viewportSize()!.width > 720)
+  await page.route('**/api/config/public', (route) =>
+    route.fulfill({
+      json: {
+        site: { siteName: '盘觅', hotKeywords: [], qrCodes: [] },
+        points: {},
+        panTypes: [],
+        tools: {
+          categories: [],
+          suggestedTags: [],
+          githubRankingVersion: 2,
+          githubBoards: Array.from({ length: 5 }, (_, i) => ({
+            id: i === 0 ? 'weekly' : i === 4 ? 'dev' : 'board' + i,
+            name: '榜单' + i,
+            source: i === 0 ? 'trending' : 'search',
+            template: 'code',
+          })),
+        },
+      },
+    }),
+  )
+  await page.goto('/github?view=list')
+  const toggle = page.locator('.all-boards')
+  await expect(toggle).toBeVisible()
+  expect(
+    await toggle.evaluate((el) => {
+      const box = el.getBoundingClientRect()
+      const icon = el.querySelector('svg')!.getBoundingClientRect()
+      return Math.abs(box.y + box.height / 2 - icon.y - icon.height / 2)
+    }),
+  ).toBeLessThan(1)
+  await toggle.click()
+  const last = page.getByRole('button', { name: '榜单4', exact: true })
+  await last.click()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await expect(last).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(() => calls).toContain('GET /github/rankings/dev/results')
+})

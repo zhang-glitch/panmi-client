@@ -54,6 +54,7 @@ function step(offset: number) {
         <div v-if="filter.available.length > 1">
           <span>排行方式</span>
           <AppSelect
+            mobile-sheet
             aria-label="排行方式"
             :model-value="filter.mode"
             @change="emit('change', { mode: String($event), period: '' })"
@@ -63,6 +64,7 @@ function step(offset: number) {
         <div v-if="filter.ranges.length > 1">
           <span>统计周期</span>
           <AppSelect
+            mobile-sheet
             aria-label="统计周期"
             :model-value="filter.period"
             @change="emit('change', { period: String($event) })"
@@ -72,6 +74,7 @@ function step(offset: number) {
         <div v-if="filter.mode === 'trend'">
           <span>编程语言</span>
           <AppSelect
+            mobile-sheet
             aria-label="编程语言"
             :model-value="filter.language"
             @change="emit('change', { language: String($event) })"
@@ -86,7 +89,13 @@ function step(offset: number) {
           <button v-else-if="personal" class="link" @click="emit('choose', '')">恢复默认</button>
         </div>
         <div class="theme-picker">
-          <AppSelect aria-label="海报模板" :model-value="selected" @change="select" :options="templates">
+          <AppSelect
+            mobile-sheet
+            aria-label="海报模板"
+            :model-value="selected"
+            @change="select"
+            :options="templates"
+          >
             <template #prefix>
               <img :src="sceneUrl(scenes[selected])" alt="" crossorigin="anonymous" />
             </template>
@@ -168,6 +177,16 @@ function step(offset: number) {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;
 }
+.ranking-controls :deep(.mobile-picker) {
+  justify-content: space-between;
+  background: color-mix(in srgb, var(--weak) 65%, var(--surface));
+  width: 100%;
+  border-radius: 10px;
+  padding-inline: 10px;
+}
+.ranking-controls :deep(.mobile-picker span) {
+  margin-right: auto;
+}
 .ranking-controls .app-select.el-select {
   width: 100%;
 }
@@ -228,6 +247,7 @@ function step(offset: number) {
     gap: 12px;
   }
   .switcher .quiet {
+    min-height: 44px;
     padding: 0 4px;
     gap: 5px;
   }

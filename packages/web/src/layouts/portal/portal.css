@@ -208,6 +208,10 @@ nav button[aria-current] {
   }
 }
 @media (max-width: 720px) {
+  .logo,
+  .footer .foot-links > :is(a, button) {
+    min-height: 44px;
+  }
   .logo {
     font-size: 20px;
     gap: 4px;

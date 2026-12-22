@@ -154,8 +154,7 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.disk-chip.active,
-#chosen button {
+.disk-chip.active {
   background: var(--tint);
   color: var(--accent);
 }
@@ -174,50 +173,75 @@
 }
 .selected-drives {
   border-top: 1px solid var(--weak);
-  margin: 0 5px;
-  padding-block: 4px;
+  margin: 0 4px;
   display: flex;
-  gap: 6px;
-  align-items: flex-start;
+  align-items: center;
+  padding-block: 3px;
 }
-.selected-drives > button {
-  min-height: 42px;
-  min-width: 40px;
-  font-size: 13px;
-}
+/* 标签在同一行内原生横滑，删除和清空不改变吸顶栏高度。 */
 #chosen {
+  display: flex;
   flex: 1;
   min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
-  max-height: 42px;
-  overflow: hidden;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  gap: 7px;
+  padding-right: 12px;
+  scroll-padding-inline: 8px;
+}
+#chosen::-webkit-scrollbar {
+  display: none;
 }
 #chosen button {
-  max-width: calc(100% - 6px);
-  gap: 4px;
+  position: relative;
+  flex: none;
+  max-width: 100%;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0 9px 0 12px;
+  font-size: 13px;
+  color: var(--accent);
+  isolation: isolate;
+  outline-offset: -2px;
+}
+#chosen button::before {
+  content: '';
+  position: absolute;
+  inset: 6px 0;
+  z-index: -1;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--tint) 65%, var(--surface));
+}
+#chosen button:active::before {
+  background: var(--tint);
 }
 #chosen button span {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-#chosen.expanded {
-  max-height: min(30dvh, 210px);
-  overflow: auto;
+#chosen svg {
+  opacity: 0.8;
 }
-
-#chosen:empty {
-  display: none;
-}
-#chosen button {
+.clear-selected {
+  position: relative;
   flex: none;
-  min-height: 36px;
-  font-size: 13px;
-  border-radius: 18px;
-  padding: 0 10px 0 13px;
-  margin: 3px 6px 3px 0;
-  background: var(--weak);
+  min-height: 44px;
+  padding: 0 3px 0 12px;
+  gap: 4px;
   color: var(--secondary);
+  font-size: 13px;
+}
+.clear-selected::before {
+  content: '';
+  position: absolute;
+  inset: 10px 100% 10px -14px;
+  background: linear-gradient(to right, transparent, var(--surface));
+  border-right: var(--edge);
+  pointer-events: none;
+}
+.clear-selected:active {
+  color: var(--accent);
 }
 .pending-filters {
   overflow-wrap: anywhere;
@@ -479,7 +503,9 @@
     margin-bottom: 10px;
   }
   .find > .plain {
-    width: 30px;
+    width: 40px;
+    height: 44px;
+    margin-left: -4px;
     flex: none;
   }
   .find {
@@ -501,7 +527,7 @@
     margin-top: 4px;
   }
   .results .filters #diskBtn,
-  .results .filters .el-select__wrapper {
+  .results .filters .mobile-picker {
     min-height: 44px;
     font-size: 14px;
     padding: 0;
@@ -516,20 +542,20 @@
     margin-left: 2px;
     min-width: 18px;
     padding-inline: 4px;
-    font: 600 12px/18px 'Segoe UI', sans-serif;
+    font:
+      600 12px/18px 'Segoe UI',
+      sans-serif;
     border-radius: 9px;
     background: var(--tint);
   }
-  .results .filters .app-select,
-  .results .filters .app-select + .app-select {
+  .results .filters .mobile-picker,
+  .results .filters .app-select + .mobile-picker {
     flex: 1;
     width: auto;
     margin: 0;
     position: relative;
   }
-  .results .filters .app-select::before {
-    z-index: 1;
-    pointer-events: none;
+  .results .filters .mobile-picker::before {
     content: '';
     position: absolute;
     left: 0;
@@ -537,33 +563,13 @@
     height: 14px;
     border-left: var(--edge);
   }
-  .results .filters .el-select__wrapper {
-    justify-content: center;
-  }
-  .results .filters .el-select__selection {
-    flex: none;
-  }
-  .results .filters .el-select__placeholder {
-    position: static;
-    transform: none;
-    color: inherit;
-    width: auto;
-  }
-  .results .filters .el-select__input-wrapper {
-    position: absolute;
-  }
-  .results .filters .el-select__caret {
-    color: inherit;
-  }
   .results .filters #diskBtn:is(.has-selection, [aria-expanded='true']),
-  .results .filters .has-selection .el-select__wrapper,
-  .results .filters .el-select__wrapper:is(.is-focused, :hover) {
-    background: transparent;
+  .results .filters .mobile-picker:is(.has-selection, [aria-expanded='true']) {
     color: var(--accent);
     font-weight: 600;
   }
-  .selected-drives > button {
-    color: var(--muted);
+  #diskBtn[aria-expanded='true'] svg {
+    transform: rotate(180deg);
   }
   #diskMenu {
     position: fixed;
@@ -582,15 +588,21 @@
     padding: 0 13px;
   }
 
-  .result:has(.actions small) h3 {
-    padding-right: 48px;
-  }
   .result {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     padding: 14px 0;
-    gap: 5px;
+    gap: 0 8px;
+  }
+  .result .itemtext {
+    display: contents;
+  }
+  .result .meta {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    min-width: 0;
   }
   .result h3 {
-    padding-right: 24px;
     font-size: 16px;
     line-height: 1.5;
   }
@@ -602,9 +614,8 @@
     opacity: 0.65;
   }
   .result .actions {
-    position: absolute;
-    top: 17px;
-    right: 0;
+    grid-area: 1 / 2;
+    align-self: center;
     pointer-events: none;
     flex-direction: column;
     font-size: 13px;
@@ -612,7 +623,7 @@
 }
 @media (max-width: 359px) {
   .results .filters #diskBtn,
-  .results .filters .el-select__wrapper {
+  .results .filters .mobile-picker {
     font-size: 13px;
     gap: 2px;
   }

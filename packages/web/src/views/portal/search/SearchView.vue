@@ -88,7 +88,7 @@ function sync() {
   const retain = owner === session.user?.id && next.keyword === query.keyword
   if (!retain) viewed.value.clear()
   owner = session.user?.id
-  // 详情返回时复用原筛选数组，避免触发已选网盘收起、改变列表高度。
+  // 详情返回时复用原筛选数组，保留已选网盘的横向滚动位置。
   if (refresh) Object.assign(query, next)
   restore(refresh, retain)
 }

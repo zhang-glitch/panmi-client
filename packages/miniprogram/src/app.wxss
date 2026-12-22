@@ -53,7 +53,21 @@
   font-size: 31rpx;
   line-height: 54rpx;
 }
+.basic .chevron {
+  flex: none;
+  width: 14rpx;
+  height: 14rpx;
+  margin: 0 6rpx 0 10rpx;
+  border-top: 3rpx solid currentColor;
+  border-right: 3rpx solid currentColor;
+  transform: rotate(45deg);
+}
 .basic .clear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  min-width: 40px;
   font-size: 42rpx;
   padding: 6rpx 18rpx;
   color: #60748d;
@@ -185,6 +199,7 @@
   box-sizing: border-box;
   max-height: 82vh;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .brand-loading {

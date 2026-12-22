@@ -236,15 +236,40 @@ test('快速换词取消旧查询，首屏失败后保留关键词重试', async
   expect(calls).not.toContain('POST /auth/qrcode')
 })
 
+test('手机多选网盘单行横滑，清空固定，打开排序不聚焦输入框', async ({ page, calls }) => {
+  test.skip(page.viewportSize()!.width > 720)
+  const types = Array.from({ length: 10 }, (_, i) => '&type=drive' + i).join('')
+  await page.goto('/search?keyword=合集' + types)
+  const rail = page.locator('#chosen')
+  await expect(rail.locator('button')).toHaveCount(10)
+  const clear = page.locator('.clear-selected')
+  const before = await clear.boundingBox()
+  expect(
+    await rail.evaluate((el) => {
+      el.scrollLeft = el.scrollWidth
+      return el.scrollLeft > 0 && el.scrollHeight === el.clientHeight
+    }),
+  ).toBe(true)
+  expect(await clear.boundingBox()).toEqual(before)
+  await page.getByRole('button', { name: /^排序，/ }).click()
+  await expect(page.getByRole('dialog', { name: '排序' })).toBeVisible()
+  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('BUTTON')
+  await page.keyboard.press('Escape')
+  await expect(rail.locator('button')).toHaveCount(10)
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    ),
+  ).toBe(true)
+  expect(calls).toContain('GET /search')
+})
+
 test('手机筛选项可直接移除，清空网盘保留时间、排序和关键词', async ({ page, calls }) => {
   test.skip(page.viewportSize()!.width > 720)
   await page.goto('/search?keyword=合集&type=drive&type=cloud&range=day&sort=relevance')
   const bar = page.locator('.search-toolbar')
   await expect(bar.locator('.filter-count')).toHaveText('2')
-  await expect(bar.locator('.el-select__wrapper').first()).toHaveCSS(
-    'background-color',
-    'rgba(0, 0, 0, 0)',
-  )
+  await expect(bar.locator('.mobile-picker').first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
   await bar.getByRole('button', { name: '移除测试网盘' }).click()
   await expect(bar.locator('.filter-count')).toHaveText('1')
   await bar.getByRole('button', { name: '清空已选网盘' }).click()
