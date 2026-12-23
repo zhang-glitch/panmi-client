@@ -214,14 +214,24 @@ test('长链接整格放大、窄屏收起与按需加载', async ({ page, calls
   await expect(access).not.toContainText('Ab12Cd34')
   await expect(code).toBeVisible()
   expect((await code.boundingBox())!.width).toBeCloseTo((await pageCopy.boundingBox())!.width, 0)
-  const color = await code.evaluate((el) => getComputedStyle(el).color)
-  await code.focus()
-  await code.hover()
-  await expect(code).toHaveCSS('color', color)
+  for (const action of [open, pageCopy, code]) {
+    const [color, background] = await action.evaluate((el) => {
+      const style = getComputedStyle(el)
+      return [style.color, style.backgroundColor]
+    })
+    await action.focus()
+    await action.hover()
+    await expect(action).toHaveCSS('color', color)
+    await expect(action).toHaveCSS('background-color', background)
+  }
   const manual = access.getByRole('textbox', { name: '分享链接' })
   await expect(manual).toHaveCount(0)
   await page.setViewportSize({ width: 721, height: 550 })
-  await pageCopy.click()
+  await pageCopy.hover()
+  await page.mouse.down()
+  await expect(pageCopy).not.toHaveCSS('background-image', 'none')
+  await page.mouse.up()
+  await expect(pageCopy).toHaveCSS('background-image', 'none')
   await expect(manual).toBeFocused()
   await expect
     .poll(() =>

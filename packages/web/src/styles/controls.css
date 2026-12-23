@@ -30,20 +30,19 @@
   border-radius: 30px;
   margin-left: 12px;
 }
-.primary:where(:not(:disabled)):hover,
-.login:enabled:hover {
-  background: #235889;
-  color: white;
-  box-shadow: 0 4px 16px #1b497730;
-}
 .quiet,
 .detail {
   background: var(--tint);
   color: var(--accent);
 }
-.quiet:where(:not(:disabled)):hover,
-.detail:where(:not(:disabled)):hover {
-  background: color-mix(in srgb, var(--tint) 87%, var(--accent));
+/* 悬停只描边，松开后即使仍有焦点也不保留按压底色。 */
+@media (hover: hover) and (pointer: fine) {
+  :is(.primary, .login, .quiet):where(:not(:disabled, [aria-pressed])):hover {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 45%, transparent);
+  }
+}
+:is(.primary, .login, .quiet):where(:not(:disabled, [aria-pressed])):active {
+  background-image: linear-gradient(#071a361a, #071a361a);
 }
 button:is(.primary, .quiet, .detail):disabled:not([aria-busy='true']) {
   color: var(--muted);

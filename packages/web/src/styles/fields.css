@@ -139,7 +139,7 @@ dialog form .buttonrow > button:not(.primary, .quiet) {
 dialog form .buttonrow .primary {
   border-radius: 12px;
 }
-dialog form .buttonrow > button:not(.primary):enabled:hover {
+dialog form .buttonrow > button:not(.primary, .quiet):enabled:hover {
   background: var(--tint);
   color: var(--accent);
 }
