@@ -162,3 +162,18 @@ test('危险操作保护外层弹窗，默认聚焦取消且不抢走用户焦�
   unmount()
   expect(await task).toBe(false)
 })
+
+test('必填项首次失焦不催填，提交时按字段名提示，关闭弹窗后重置', async () => {
+  const view = mount({
+    components: { AppInput },
+    template: '<dialog><form><label>公告标题<AppInput required /></label></form></dialog>',
+  })
+  const input = view.get('input')
+  await input.trigger('blur')
+  expect(view.find('[role=alert]').exists()).toBe(false)
+  await input.trigger('invalid')
+  expect(view.get('[role=alert]').text()).toBe('请输入公告标题')
+  await view.get('dialog').trigger('close')
+  expect(view.find('[role=alert]').exists()).toBe(false)
+  expect(input.attributes('aria-invalid')).toBeUndefined()
+})

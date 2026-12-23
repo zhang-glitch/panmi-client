@@ -32,11 +32,11 @@ const { draft, pending, src, busy, dirty, error, valid, clear, select, submit } 
         </label>
         <div class="labels">
           <label>
-            名称
+            <span class="required-label">名称</span>
             <AppInput v-model.trim="draft.name" maxlength="20" required />
           </label>
           <label>
-            短名
+            <span class="required-label">短名</span>
             <AppInput v-model.trim="draft.shortName" maxlength="4" required />
           </label>
         </div>

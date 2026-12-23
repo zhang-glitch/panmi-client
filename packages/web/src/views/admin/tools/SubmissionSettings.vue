@@ -32,7 +32,7 @@ function apply() {
     <form @submit.prevent="apply">
       <fieldset>
         <label>
-          每日投稿上限
+          <span class="required-label">每日投稿上限</span>
           <AppInput type="number" required min="1" max="100" v-model.number="draft.dailySubmitLimit" />
         </label>
         <WordList :problem="invalid" label="建议标签" v-model="draft.suggestedTags" />

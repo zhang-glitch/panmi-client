@@ -14,8 +14,8 @@ const site = useSiteStore()
 const emit = defineEmits<{ changed: []; submitTool: [] }>()
 // 父级按账号重建卡片，旧实例只负责取消旧状态，不抢先请求新用户的余额。
 const owner = session.user?.id
-const { code, points, status, busy, refresh, checkIn, exchange, revision } = usePoints(
-  () => (session.user?.id === owner ? owner : undefined),
+const { code, points, status, busy, refresh, checkIn, exchange, revision } = usePoints(() =>
+  session.user?.id === owner ? owner : undefined,
 )
 const retrying = ref(false)
 async function retry() {
@@ -101,7 +101,12 @@ watch(revision, () => {
     </p>
     <button class="primary" @click="guide?.close()">知道了</button>
   </dialog>
-  <dialog ref="redeemDialog" aria-label="输入兑换码" @cancel="busy && $event.preventDefault()">
+  <dialog
+    class="entry-dialog"
+    ref="redeemDialog"
+    aria-label="输入兑换码"
+    @cancel="busy && $event.preventDefault()"
+  >
     <form @submit.prevent="exchange">
       <div class="dialoghead">
         <h2>输入兑换码</h2>
@@ -115,24 +120,36 @@ watch(revision, () => {
           <AppIcon name="close" :size="20" />
         </button>
       </div>
-      <label>
-        兑换码
+      <div class="redeem-body">
         <AppInput
           autofocus
           required
           maxlength="50"
           pattern="[A-Za-z0-9\-]+"
-          placeholder="输入兑换码"
+          aria-label="兑换码"
+          :aria-invalid="status && code ? true : undefined"
+          :aria-errormessage="status && code ? 'redeem-error' : undefined"
+          validation-hint="仅支持英文字母、数字和连字符"
+          placeholder="输入或粘贴兑换码"
           autocomplete="off"
           :disabled="busy"
           v-model.trim="code"
         />
-      </label>
-      <p role="alert" v-if="status && code">{{ status }}</p>
+        <p id="redeem-error" class="input-problem" role="alert" v-if="status && code">{{ status }}</p>
+      </div>
       <div class="buttonrow">
         <button type="button" :disabled="busy" @click="redeemDialog?.close()">取消</button>
-        <ActionButton class="primary" :busy="busy" :disabled="!code">兑换积分</ActionButton>
+        <ActionButton class="primary" :busy="busy">兑换积分</ActionButton>
       </div>
     </form>
   </dialog>
 </template>
+
+<style scoped>
+.redeem-body {
+  padding: 4px var(--form-pad) 20px;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+</style>

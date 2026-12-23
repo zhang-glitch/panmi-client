@@ -53,7 +53,7 @@ function openReport() {
         }"
       />
       <label v-if="reason === 'other'">
-        问题说明
+        <span class="required-label">问题说明</span>
         <AppTextarea
           required
           maxlength="300"

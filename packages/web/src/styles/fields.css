@@ -169,15 +169,72 @@ dialog:not(.admin-dialog) label > :is(.app-input, .app-textarea) {
   line-height: 1.6;
   border-radius: 12px;
 }
+/* 投稿和兑换共用弹窗骨架，正文单独滚动。 */
+dialog.entry-dialog {
+  --form-pad: clamp(16px, 4vw, 24px);
+  padding: 0;
+  overflow: hidden;
+  max-height: 92dvh;
+}
+.entry-dialog form {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-height: calc(92dvh - 2px);
+}
+.entry-dialog .dialoghead {
+  margin: 0;
+  padding: 14px var(--form-pad) 12px;
+}
+.entry-dialog h2 {
+  font-size: 19px;
+  line-height: 1.4;
+}
+.entry-dialog form .buttonrow {
+  margin: 0;
+  padding: 14px var(--form-pad) calc(14px + env(safe-area-inset-bottom));
+}
+.entry-dialog
+  :is(
+    .app-input:not(.is-embedded) .el-input__wrapper,
+    .app-textarea .el-textarea__inner,
+    .app-select .el-select__wrapper
+  ) {
+  border-radius: 10px;
+}
+.entry-dialog
+  form
+  :is(.el-input__wrapper.is-focus, .el-textarea__inner:focus, .el-select__wrapper.is-focused) {
+  box-shadow:
+    inset 0 0 0 1px var(--accent),
+    0 0 0 3px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.required-label::before {
+  content: '*';
+  color: var(--error);
+  margin-right: 4px;
+  font-weight: 600;
+}
 .input-problem {
   display: block;
+  margin: 5px 0 0;
   color: var(--error);
   font-size: 13px;
-  font-weight: 500;
+  line-height: 1.45;
+  font-weight: 400;
+  overflow-wrap: anywhere;
 }
-.app-input .el-input__wrapper:has([aria-invalid='true']),
-.app-textarea .el-textarea__inner[aria-invalid='true'] {
-  box-shadow: inset 0 0 0 1px var(--error);
+:root
+  :is(
+    .app-input:not(.is-embedded) .el-input__wrapper:has([aria-invalid='true']),
+    .app-textarea .el-textarea__inner[aria-invalid='true'],
+    .app-select[aria-invalid='true'] .el-select__wrapper
+  ) {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--error) 46%, var(--line));
+  &:is(.is-focus, .is-focused, :focus) {
+    box-shadow:
+      inset 0 0 0 1px var(--error),
+      0 0 0 3px color-mix(in srgb, var(--error) 9%, transparent);
+  }
 }
 .app-input.filter .el-input__wrapper {
   border-radius: 12px;

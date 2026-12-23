@@ -24,14 +24,14 @@ async function cancel() {
 </script>
 <template>
   <dialog
-    class="tool-editor"
+    class="tool-editor entry-dialog"
     ref="modal"
     aria-labelledby="submission-title"
     @cancel.prevent="cancel"
     @close="emit('close')"
   >
     <form novalidate @submit.prevent="submit">
-      <div class="editor-heading">
+      <div class="dialoghead">
         <h2 id="submission-title">{{ entry ? '编辑投稿' : '提交工具' }}</h2>
         <button type="button" class="plain" aria-label="关闭" :disabled="busy" @click="cancel">
           <AppIcon name="close" :size="20" />
@@ -39,9 +39,6 @@ async function cancel() {
       </div>
       <fieldset :disabled="busy">
         <ToolFields ref="fields" :model :url-error="urlError" />
-        <small v-if="!entry && site.config?.points">
-          首次采纳 +{{ site.config.points.toolApproved }} 积分
-        </small>
         <p v-if="error" role="alert">{{ error }}</p>
         <section v-if="comparison">
           <p>
@@ -56,6 +53,10 @@ async function cancel() {
         </section>
       </fieldset>
       <div class="buttonrow">
+        <small v-if="!entry && site.config?.points?.toolApproved" class="bonus">
+          <AppIcon name="points" :size="16" />
+          首次采纳 +{{ site.config.points.toolApproved }} 积分
+        </small>
         <button type="button" :disabled="busy" @click="cancel">取消</button>
         <ActionButton type="submit" class="primary" :busy="busy" :disabled="!!latest">
           {{ entry ? '提交重审' : '提交审核' }}
@@ -66,38 +67,30 @@ async function cancel() {
 </template>
 <style scoped>
 .tool-editor {
-  padding: 0;
-  overflow: hidden;
-  width: min(480px, 94vw);
-  max-height: 92dvh;
-}
-.tool-editor form {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  max-height: 92dvh;
-}
-.editor-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px 20px;
-  border-bottom: var(--edge);
-}
-.editor-heading .plain {
-  margin-right: -8px;
+  width: min(560px, 94vw);
 }
 .tool-editor fieldset {
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0 20px 14px;
-  scroll-padding-block: 12px;
+  padding: 2px var(--form-pad) 18px;
+  scroll-padding-block: 14px;
+  scrollbar-width: thin;
 }
-.tool-editor .buttonrow {
-  margin: 0;
-  padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
-  background: var(--surface);
+.bonus {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-right: auto;
+  color: var(--muted);
+  font-size: 13px;
 }
-
+@media (max-width: 400px) {
+  .bonus {
+    width: 100%;
+    font-size: 12px;
+  }
+}
 section {
   overflow-wrap: anywhere;
 }
@@ -106,7 +99,6 @@ section {
 }
 fieldset {
   border: 0;
-  padding: 0;
   margin: 0;
   min-width: 0;
 }

@@ -43,7 +43,19 @@ test('余额不足去签到、兑换并返回，确认解锁后从个人中心�
   const cancel = dialog.getByRole('button', { name: '取消' })
   await expect(cancel).toBeFocused()
   await expect(cancel).not.toHaveCSS('box-shadow', 'none')
+  await expect(dialog.getByRole('alert')).toHaveCount(0)
+  await button('兑换积分').click()
+  await expect(dialog.getByRole('alert')).toHaveText('请输入兑换码')
+  await expect(dialog.locator('label')).toHaveCount(0)
+  expect(
+    await dialog.getByRole('alert').evaluate((el) => getComputedStyle(el, '::before').content),
+  ).toBe('none')
+  await page
+    .locator('dialog.entry-dialog[open]')
+    .screenshot({ path: info.outputPath('redeem.png'), animations: 'disabled' })
+  await expect(field).toBeFocused()
   await field.fill('OLD')
+  await expect(dialog.getByRole('alert')).toHaveCount(0)
   await button('兑换积分').click()
   await expect(dialog.getByRole('alert')).toHaveText('兑换码已过期')
   await dialog.getByLabel('兑换码').fill('DEMO')
@@ -80,7 +92,7 @@ test('余额不足去签到、兑换并返回，确认解锁后从个人中心�
   expect(charges()).toHaveLength(1)
 })
 
-test('暗色主题下管理收藏、提交工具、访问设置并退出', async ({ page, calls }) => {
+test('暗色主题下管理收藏、提交工具、访问设置并退出', async ({ page, calls }, info) => {
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto('/points?tab=favorites')
   const button = (name: string) => page.getByRole('button', { name, exact: true })
@@ -97,6 +109,9 @@ test('暗色主题下管理收藏、提交工具、访问设置并退出', async
   await button('取消收藏').click()
   await expect(page.getByText('还没有收藏工具', { exact: false })).toBeVisible()
   await button('提交工具').click()
+  await page
+    .locator('dialog.entry-dialog[open]')
+    .screenshot({ path: info.outputPath('empty.png'), animations: 'disabled' })
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('工具名称').fill('配色板')
   await dialog.getByLabel('工具网址').fill('https://example.test/colors')

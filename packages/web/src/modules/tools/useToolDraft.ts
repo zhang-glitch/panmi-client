@@ -33,7 +33,9 @@ export function useToolDraft(source?: ToolInput) {
     url:
       /^https?:\/\//i.test(draft.url) && URL.canParse(draft.url)
         ? ''
-        : '请填写完整的 HTTP 或 HTTPS 网址，例如 https://example.com',
+        : draft.url.trim()
+          ? '请填写完整的 HTTP 或 HTTPS 网址'
+          : '请填写工具网址',
     category: draft.category ? '' : '请选择分类',
     description: draft.description.trim() ? '' : '请填写工具简介',
   }))

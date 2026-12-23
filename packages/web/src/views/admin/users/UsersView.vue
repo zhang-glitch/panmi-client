@@ -135,7 +135,7 @@ function clear() {
       <fieldset :disabled="busy">
         <template v-if="action === '调整积分'">
           <label>
-            调整积分（负数为扣减）
+            <span class="required-label">调整积分（负数为扣减）</span>
             <AppInput type="number" :min="-member.balance" required v-model.number="delta" />
           </label>
           <p>余额 {{ member.balance }} → {{ balance }}</p>
@@ -146,7 +146,7 @@ function clear() {
           <p>变更后，该用户的 Web 和小程序会话立即失效，需重新登录。</p>
         </template>
         <label>
-          操作原因
+          <span class="required-label">操作原因</span>
           <AppTextarea required v-model.trim="reason" :maxlength="changingRole ? 200 : undefined" />
         </label>
         <p role="alert" v-if="error">{{ error }}</p>

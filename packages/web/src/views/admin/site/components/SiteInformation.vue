@@ -11,7 +11,7 @@ defineProps<{ data: SiteFields; guidance?: boolean; issues: ReturnType<typeof si
   <section v-if="!guidance">
     <div class="site-fields">
       <label>
-        站点名称
+        <span class="required-label">站点名称</span>
         <AppInput
           v-model.trim="data.siteName"
           required
@@ -39,7 +39,7 @@ defineProps<{ data: SiteFields; guidance?: boolean; issues: ReturnType<typeof si
     <div class="site-fields words">
       <label>
         <span class="admin-row">
-          免责声明
+          <span class="required-label">免责声明</span>
           <small>{{ data.disclaimer.length }} / 2000</small>
         </span>
         <AppTextarea

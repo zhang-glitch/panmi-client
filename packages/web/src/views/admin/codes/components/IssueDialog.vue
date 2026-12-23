@@ -79,7 +79,7 @@ function submit() {
           />
         </label>
         <label>
-          积分
+          <span class="required-label">积分</span>
           <AppInput required type="number" min="1" v-model.number="points" />
         </label>
         <label>
@@ -92,11 +92,11 @@ function submit() {
         </label>
         <div v-if="type === 'limited'" class="admin-grid">
           <label>
-            总次数
+            <span class="required-label">总次数</span>
             <AppInput required min="1" type="number" v-model.number="maxUses" />
           </label>
           <label>
-            每人次数
+            <span class="required-label">每人次数</span>
             <AppInput required min="1" :max="maxUses" type="number" v-model.number="perUser" />
           </label>
         </div>

@@ -64,7 +64,7 @@ async function checkLink() {
           />
         </label>
         <label>
-          处理理由
+          <span class="required-label">处理理由</span>
           <AppTextarea
             class="record-reason"
             v-model.trim="reason"

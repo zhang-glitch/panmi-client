@@ -5,7 +5,17 @@ function message(input: Field, hint?: string) {
   const state = input.validity
   if (state.valid) return ''
   if (state.badInput) return '请输入有效数字'
-  if (state.valueMissing) return '请填写此项'
+  if (state.valueMissing) {
+    const label = input.labels?.[0]
+    const caption =
+      label?.querySelector('.required-label')?.textContent ||
+      (label &&
+        Array.from(label.childNodes).find(
+          (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
+        )?.textContent)
+    const name = (input.getAttribute('aria-label') || caption || '').split('（')[0].trim()
+    return name ? '请输入' + name : '请填写此项'
+  }
   if (state.patternMismatch) return hint || '请按要求填写，不能只输入空格'
   if (input instanceof HTMLInputElement) {
     if (state.rangeOverflow || state.rangeUnderflow) {
@@ -34,6 +44,11 @@ export function useFieldValidation(field: Ref<InstanceType<typeof ElInput> | und
       input.removeAttribute('aria-errormessage')
     }
   }
+  function onBlur() {
+    // 自行校验的表单由业务层统一展示错误。空白必填项等到提交再提示。
+    if (input?.form?.noValidate || (input?.form && input.validity.valueMissing && !problem.value)) return
+    update()
+  }
   function clear() {
     if (problem.value) update()
   }
@@ -50,15 +65,23 @@ export function useFieldValidation(field: Ref<InstanceType<typeof ElInput> | und
       break
     }
   }
+  function resetError() {
+    if (!input || !problem.value) return
+    problem.value = ''
+    input.removeAttribute('aria-invalid')
+    input.removeAttribute('aria-errormessage')
+  }
   onMounted(() => {
     input = field.value?.input ?? field.value?.textarea
     input?.addEventListener('invalid', invalid)
-    input?.addEventListener('blur', update)
+    input?.closest('dialog')?.addEventListener('close', resetError)
+    input?.addEventListener('blur', onBlur)
     input?.addEventListener('input', clear)
   })
   onBeforeUnmount(() => {
     input?.removeEventListener('invalid', invalid)
-    input?.removeEventListener('blur', update)
+    input?.closest('dialog')?.removeEventListener('close', resetError)
+    input?.removeEventListener('blur', onBlur)
     input?.removeEventListener('input', clear)
   })
   return { problem, errorId }

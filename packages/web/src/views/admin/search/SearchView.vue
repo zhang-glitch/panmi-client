@@ -11,12 +11,12 @@ const { value } = state
     <h3>搜索与缓存</h3>
     <div v-if="value" class="admin-grid">
       <label>
-        搜索窗口（毫秒）
+        <span class="required-label">搜索窗口（毫秒）</span>
         <AppInput type="number" required min="1000" max="30000" v-model.number="value.search.windowMs" />
         <small>1000–30000 毫秒</small>
       </label>
       <label>
-        重复搜索缓存（秒）
+        <span class="required-label">重复搜索缓存（秒）</span>
         <AppInput type="number" required min="0" max="86400" v-model.number="value.search.cacheTTL" />
         <small>0–86400 秒，填 0 关闭缓存</small>
       </label>

@@ -29,11 +29,11 @@ const { draft, dirty, busy, error, stale, valid, label, submit } = useNoticeEdit
           <p>{{ draft.body }}</p>
         </article>
         <label v-show="!preview">
-          公告标题
+          <span class="required-label">公告标题</span>
           <AppInput v-model.trim="draft.title" maxlength="200" required />
         </label>
         <label v-show="!preview">
-          公告正文
+          <span class="required-label">公告正文</span>
           <AppTextarea v-model.trim="draft.body" :rows="7" maxlength="4000" required />
         </label>
         <label>

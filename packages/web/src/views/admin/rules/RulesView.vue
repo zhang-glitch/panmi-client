@@ -9,15 +9,15 @@ const { value } = state
   <ConfigPanel title="积分规则" :state>
     <div v-if="value" class="admin-grid rules">
       <label>
-        每日签到奖励
+        <span class="required-label">每日签到奖励</span>
         <AppInput type="number" min="0" max="1000" required v-model.number="value.rules.signin" />
       </label>
       <label>
-        工具采纳奖励
+        <span class="required-label">工具采纳奖励</span>
         <AppInput type="number" min="0" max="1000" required v-model.number="value.rules.toolApproved" />
       </label>
       <label>
-        查看详情消耗
+        <span class="required-label">查看详情消耗</span>
         <AppInput
           type="number"
           min="0"

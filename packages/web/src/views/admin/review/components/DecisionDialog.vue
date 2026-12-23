@@ -62,7 +62,7 @@ const tips = {
           </p>
         </template>
         <label v-if="requiresReason">
-          {{ actions[action] }}原因
+          <span class="required-label">{{ actions[action] }}原因</span>
           <AppTextarea
             class="record-reason"
             v-model.trim="reason"
