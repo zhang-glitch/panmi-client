@@ -16,7 +16,7 @@ function build() {
 }
 
 watch('src', { recursive: true }, schedule)
-watch('../shared/src/api', schedule)
+watch('../shared/src', { recursive: true }, schedule)
 if (process.argv.includes('--lan')) {
   watchFile('../../../panmi-server/.panmi-dev/mini-lan.json', { interval: 1000 }, schedule)
 }

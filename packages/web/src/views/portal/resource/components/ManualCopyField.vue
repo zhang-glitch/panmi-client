@@ -3,13 +3,14 @@ import { onMounted, ref } from 'vue'
 
 defineProps<{ value: string; label: string }>()
 defineEmits<{ done: [] }>()
-const field = ref<HTMLInputElement>()
+const field = ref<HTMLInputElement | HTMLTextAreaElement>()
 // 仅在自动复制失败后挂载。全选原文，同时让长链接从域名开始显示。
 function selectText() {
   const input = field.value!
   input.focus()
   input.select()
   input.scrollLeft = 0
+  input.scrollTop = 0
 }
 onMounted(() => {
   selectText()
@@ -22,7 +23,23 @@ onMounted(() => {
       <span role="status">已选中，请手动复制</span>
       <button type="button" class="link" @click="$emit('done')">返回</button>
     </div>
-    <input ref="field" readonly type="text" :value="value" :aria-label="label" @click="selectText" />
+    <textarea
+      v-if="value.includes('\n')"
+      ref="field"
+      readonly
+      :value="value"
+      :aria-label="label"
+      @click="selectText"
+    />
+    <input
+      v-else
+      ref="field"
+      readonly
+      type="text"
+      :value="value"
+      :aria-label="label"
+      @click="selectText"
+    />
   </div>
 </template>
 <style scoped>
@@ -45,7 +62,7 @@ onMounted(() => {
   padding-inline: 6px;
   font-size: inherit;
 }
-.manual-copy input {
+.manual-copy :is(input, textarea) {
   width: 100%;
   height: 36px;
   padding: 0 10px;
@@ -55,7 +72,13 @@ onMounted(() => {
   border: var(--edge);
   border-radius: 10px;
 }
-.manual-copy input:focus {
+.manual-copy textarea {
+  height: 112px;
+  padding-block: 8px;
+  resize: vertical;
+  line-height: 1.5;
+}
+.manual-copy :is(input, textarea):focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 2px var(--tint);
 }

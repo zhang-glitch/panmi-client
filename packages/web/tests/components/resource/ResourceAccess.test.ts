@@ -12,7 +12,7 @@ import { mockHttp, pendingResponse } from '../../mocks/http'
 
 setupWeb()
 beforeEach(stubDialogs)
-const source = { resourceId: 'a', drive: '夸克网盘', title: '星空摄影指南' }
+const source = { resourceId: 'a', drive: '夸克网盘', driveType: 'quark', title: '星空摄影指南' }
 test('确认、取消、登录和查看积分各自独立，仅确认触发解锁', async () => {
   const decide = mockConfirm().mockReturnValueOnce(false)
   const gate = mount(UnlockGate, { props: { signedIn: false, busy: false, cost: 3, changed: true } })
@@ -109,6 +109,54 @@ async function openScan(view: ReturnType<typeof mount>) {
   await view.get('.scan-save').trigger('click')
   return view.get('dialog.save-qr')
 }
+
+test.each([
+  ['aliyun', 'https://www.aliyundrive.com/s/demo?pwd=Ab12', 'B234', 'Ab12'],
+  ['aliyun', 'https://alipan.com/s/demo?pwd=Ab12', undefined, 'Ab12'],
+  ['uc', 'https://drive.uc.cn/s/a?code=Q1w2', 'B234', 'Q1w2'],
+  ['uc', 'https://drive.uc.cn/s/a?code=Q1w2', undefined, 'Q1w2'],
+  ['quark', 'https://pan.quark.cn/g/demo?%70wd=A%3123#folder', 'B234', 'A123'],
+  ['quark', 'http://pan.quark.cn/s/demo?pwd=A123', 'B234', 'A123'],
+  ['quark', 'https://pan.quark.cn:443/s/demo?pwd=A123', 'B234', 'A123'],
+  ['quark', 'https://pan.quark.cn/s/demo?pwd=A123', undefined, 'A123'],
+  ['quark', 'https://pan.quark.cn/s/demo?pwd=&from=a%2Fb#doc', 'B234', 'B234'],
+  ['quark', 'https://pan.quark.cn/s/demo', 'B234', 'B234'],
+] as const)(
+  '桌面端详情和扫码弹窗统一提取码，地址保持不变 %s',
+  async (driveType, url, extractionCode, expected) => {
+    const { worker } = stubScan()
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { clipboard: { writeText } })
+    const link = { url, extractionCode }
+    const view = mount(ResourceAccess, { props: { ...source, driveType, link, status: 'none' } })
+    expect(view.get('a').attributes('href')).toBe(url)
+    expect(view.find('.copy-options').exists()).toBe(false)
+    await view.get('.resource-actions .quiet:not(.scan-save)').trigger('click')
+    await view.get('.code-copy').trigger('click')
+    const dialog = await openScan(view)
+    expect(worker.postMessage).toHaveBeenCalledWith(new TextEncoder().encode(url))
+    expect(dialog.get('.manual-code').text()).toBe(expected)
+    await dialog.get('.copy-link').trigger('click')
+    await dialog.get('.scan-password button').trigger('click')
+    expect(writeText.mock.calls).toEqual([[url], [expected], [url], [expected]])
+  },
+)
+
+test('同一地址的提取码更新后清除手动复制内容，不重新生成二维码', async () => {
+  const { worker } = stubScan()
+  vi.stubGlobal('navigator', {})
+  const url = 'https://pan.quark.cn/s/demo'
+  const link = { url, extractionCode: 'A123' }
+  const view = mount(ResourceAccess, { props: { ...source, link, status: 'none' } })
+  const dialog = await openScan(view)
+  await dialog.get('.scan-password button').trigger('click')
+  await flushPromises()
+  expect(dialog.get<HTMLInputElement>('input').element.value).toBe('A123')
+  await view.setProps({ link: { url, extractionCode: 'B234' } })
+  expect(dialog.find('input').exists()).toBe(false)
+  expect(dialog.get('.manual-code').text()).toBe('B234')
+  expect(worker.postMessage).toHaveBeenCalledOnce()
+})
 
 test('打开、复制与扫码使用同一个清理后的完整链接，放大不重新编码', async () => {
   const { worker } = stubScan()
@@ -215,19 +263,140 @@ test('绘制失败或链接超长时提供复制与手选，无提取码时省�
   expect(worker.postMessage).toHaveBeenCalledOnce()
 })
 
-test('切到窄屏立即取消编码并移除监听，焦点转到打开网盘', async () => {
+test('切到窄屏立即取消编码，焦点转到打开网盘，卸载时移除监听', async () => {
   const { narrow, worker } = stubScan()
   const remove = vi.spyOn(narrow, 'removeEventListener')
   const link = { url: 'https://example.test/file' }
   const view = mount(ResourceAccess, { props: { ...source, link, status: 'none' } })
   const focus = vi.spyOn(view.get('a').element, 'focus')
   await openScan(view)
+  Object.assign(narrow, { matches: true })
   narrow.dispatchEvent(new Event('change'))
   await flushPromises()
   expect(view.find('.save-qr').exists()).toBe(false)
-  expect(remove).toHaveBeenCalledOnce()
   expect(worker.terminate).toHaveBeenCalledOnce()
   expect(focus).toHaveBeenCalledOnce()
+  Object.assign(narrow, { matches: false })
+  narrow.dispatchEvent(new Event('change'))
+  await flushPromises()
+  expect(view.find('.plain-copy').exists()).toBe(false)
+  expect(view.get('a').text()).toContain('打开网盘')
+  expect(focus).toHaveBeenCalledOnce()
+  view.unmount()
+  expect(remove).toHaveBeenCalledOnce()
+})
+
+test('手机可以复制多行分享内容或仅复制链接，手动复制保留换行', async () => {
+  Object.assign(stubScan().narrow, { matches: true })
+  const writeText = vi.fn().mockResolvedValue(undefined)
+  vi.stubGlobal('navigator', { clipboard: { writeText } })
+  const link = { url: 'https://example.test/s/123?a=%2F#x', extractionCode: 'ABC1' }
+  const view = mount(ResourceAccess, { props: { ...source, link, status: 'none' } })
+  expect(view.get('a').text()).toContain('打开夸克网盘')
+  const share = view.get('.resource-actions .quiet:not(.scan-save)')
+  expect(share.text()).toContain('复制口令')
+  expect(view.get('.share-guide').text()).toBe('打不开？点「复制口令」，打开夸克 App 粘贴。')
+  await share.trigger('click')
+  await flushPromises()
+  const text = writeText.mock.calls[0][0]
+  expect(text).toContain('夸克网盘给你分享了「星空摄影指南」')
+  expect(text).toContain('\n链接：' + link.url + '\n提取码：ABC1')
+  expect(view.get('.share-guide').text()).toBe('已复制，请打开夸克 App 粘贴。')
+  expect(view.text()).not.toContain('ABC1')
+  expect(view.find('.code-copy').exists()).toBe(false)
+  await view.get('.plain-copy').trigger('click')
+  await flushPromises()
+  expect(writeText).toHaveBeenLastCalledWith(link.url)
+  expect(view.get('.share-guide').text()).toContain('浏览器')
+  await view.get('.pin-copy').trigger('click')
+  await flushPromises()
+  expect(writeText).toHaveBeenLastCalledWith('ABC1')
+  expect(view.get('.share-guide').text()).toContain('提取码已复制')
+  writeText.mockRejectedValueOnce(Error())
+  await share.trigger('click')
+  await flushPromises()
+  expect(view.get<HTMLTextAreaElement>('.manual-copy textarea').element.value).toBe(text)
+  writeText.mockRejectedValueOnce(Error())
+  await view.get('.plain-copy').trigger('click')
+  await flushPromises()
+  expect(view.get<HTMLInputElement>('.manual-copy input').element.value).toBe(link.url)
+  await view.get('.manual-head button').trigger('click')
+  await view.setProps({ driveType: 'baidu', drive: '百度网盘' })
+  expect(view.get('.share-guide').text()).toContain('打开百度网盘 App 粘贴')
+  await view.setProps({ link: { url: 'magnet:?xt=test' } })
+  expect(view.find('.plain-copy').exists()).toBe(false)
+  expect(view.find('a').exists()).toBe(false)
+  expect(view.get('.share-guide').text()).toContain('下载工具')
+})
+
+test.each([
+  ['aliyun', 'https://www.aliyundrive.com/s/demo', '?pwd=Ab12', '?pwd=Ab12', 'Ab12'],
+  ['aliyun', 'https://alipan.com/s/demo', '?pwd=Ab12', '?pwd=Ab12', 'Ab12', 'no-api'],
+  ['aliyun', 'https://alipan.com/s/demo', '', '', 'B234'],
+  ['uc', 'https://drive.uc.cn/s/a', '?code=Q1w2', '?code=Q1w2', 'Q1w2'],
+  ['uc', 'https://drive.uc.cn/s/a', '?%63ode=Q1w2', '?%63ode=Q1w2', 'Q1w2', 'no-api'],
+  ['uc', 'https://drive.uc.cn/s/a', '', '?pwd=B234', 'B234'],
+  ['quark', 'https://pan.quark.cn/s/demo', '?pwd=A123', '?pwd=A123', 'A123'],
+  ['baidu', 'http://pan.baidu.com/s/demo', '?pwd=A123', '?pwd=A123', 'A123'],
+  ['baidu', 'https://pan.baidu.com:443/s/demo', '?pwd=A123', '?pwd=A123', 'A123'],
+  ['baidu', 'http://pan.baidu.com/s/demo', '?pwd=', '?pwd=', 'B234'],
+  ['quark', 'https://pan.quark.cn/s/demo', '?pwd=&from=a%2Fb#doc', '?pwd=B234&from=a%2Fb#doc', 'B234'],
+  ['quark', 'https://pan.quark.cn/s/demo', '?from=abc?#doc', '?from=abc?&pwd=B234#doc', 'B234'],
+  ['quark', 'https://pan.quark.cn/g/demo', '?%70wd=A123', '?%70wd=A123', 'A123'],
+  ['123', 'https://www.123pan.com/s/demo.html', '?%70wd=#doc', '?%70wd=B234#doc', 'B234'],
+])(
+  '手机端打开、复制口令、链接与提取码保持一致 %s %s%s',
+  async (driveType, base, suffix, expected, pin, mode?: string) => {
+    Object.assign(stubScan().narrow, { matches: true })
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { clipboard: { writeText } })
+    const extractionCode = mode === 'no-api' ? undefined : 'B234'
+    const link = { url: base + suffix, extractionCode }
+    const view = mount(ResourceAccess, { props: { ...source, driveType, link, status: 'none' } })
+    expect(view.get('a').attributes('href')).toBe(base + expected)
+    for (const selector of ['.resource-actions .quiet:not(.scan-save)', '.plain-copy', '.pin-copy']) {
+      await view.get(selector).trigger('click')
+      await flushPromises()
+    }
+    expect(writeText.mock.calls).toEqual([
+      [
+        expect.stringContaining(
+          (driveType === 'uc' || driveType === 'aliyun' ? '\n' : '\n链接：') +
+            base +
+            expected +
+            '\n提取码：' +
+            pin,
+        ),
+      ],
+      [base + expected],
+      [pin],
+    ])
+    expect(link.url).toBe(base + suffix)
+    expect(link.extractionCode).toBe(extractionCode)
+  },
+)
+
+test('手机磁力地址与密码独立复制，失败可单独选中密码', async () => {
+  Object.assign(stubScan().narrow, { matches: true })
+  const writeText = vi.fn().mockResolvedValue(undefined)
+  vi.stubGlobal('navigator', { clipboard: { writeText } })
+  const link = { url: 'magnet:?xt=urn:btih:abc&dn=demo', extractionCode: 'test9' }
+  const view = mount(ResourceAccess, { props: { ...source, driveType: 'magnet', link, status: 'none' } })
+  expect(view.get('.code-copy').text()).toContain('复制密码')
+  await view.get('.primary').trigger('click')
+  await flushPromises()
+  expect(writeText).toHaveBeenLastCalledWith(link.url)
+  await view.get('.code-copy').trigger('click')
+  await flushPromises()
+  expect(writeText).toHaveBeenLastCalledWith('test9')
+  expect(view.get('.share-guide').text()).toContain('密码已复制')
+  writeText.mockRejectedValueOnce(Error())
+  await view.get('.code-copy').trigger('click')
+  await flushPromises()
+  expect(view.get<HTMLInputElement>('[aria-label="密码"]').element.value).toBe('test9')
+  await view.setProps({ link: { url: link.url } })
+  expect(view.find('.manual-copy').exists()).toBe(false)
+  expect(view.find('.code-copy').exists()).toBe(false)
 })
 
 test('浏览器禁止后台线程时保留复制入口', async () => {

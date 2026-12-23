@@ -90,8 +90,12 @@ async function submit() {
 }
 .key-guide {
   text-align: center;
-  text-wrap: balance;
   overflow-wrap: anywhere;
+}
+@media (min-width: 721px) {
+  .key-guide {
+    text-wrap: balance;
+  }
 }
 p {
   margin: 0;

@@ -2,6 +2,9 @@ import {
   ApiError,
   client,
   nextSigninReset,
+  formatDriveShare,
+  resolveShareLink,
+  drivePasteHint,
   type MiniSession,
   type Resource,
   type ResourceLink,
@@ -11,7 +14,7 @@ import {
 } from '@panmi/shared'
 import { apiBase, local, preview } from '../config'
 import { login } from '../api/scan'
-export { ApiError, nextSigninReset }
+export { ApiError, nextSigninReset, formatDriveShare, drivePasteHint, resolveShareLink }
 export type Filter = { types: string[]; range: string; sort: string }
 export type Balance = { balance: number; signedToday: boolean }
 const sessionPath = '/auth/mini/session'

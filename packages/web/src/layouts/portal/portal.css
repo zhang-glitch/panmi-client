@@ -323,6 +323,9 @@ nav button[aria-current] {
   gap: 16px;
 }
 @media (max-width: 720px) {
+  .footnote {
+    text-wrap: wrap;
+  }
   #panel {
     top: 60px;
   }

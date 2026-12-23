@@ -1,7 +1,7 @@
 import { test as base, expect } from '@playwright/test'
 import type { Config } from '@panmi/shared'
 
-const config: Config = {
+export const config: Config = {
   site: {
     siteName: '盘觅',
     slogan: '搜索云端，发现好资料',

@@ -9,10 +9,26 @@
     <view class="divider"></view>
     <view wx:if="{{verifying}}" class="note">正在核对资源信息…</view>
     <block wx:elif="{{link}}">
-      <view class="between heading">分享链接<text class="tag owned">已解锁</text></view>
-      <view class="box"><text user-select="{{true}}">{{link.url}}</text></view>
-      <view class="between row" wx:if="{{link.extractionCode}}">提取码<text>{{link.extractionCode}}</text></view>
-      <button class="primary full" bindtap="copy">复制链接{{link.extractionCode?'及提取码':''}}</button>
+      <view class="between">
+        <view class="heading">{{webLink?'分享内容':'磁力链接'}}</view>
+        <text class="tag owned">已解锁</text>
+      </view>
+      <view class="share-actions">
+        <button class="primary" bindtap="copy">{{hasShare?'复制口令':'复制链接'}}</button>
+        <button wx:if="{{hasShare}}" class="soft" bindtap="copyUrl">复制链接</button>
+        <button wx:elif="{{link.extractionCode}}" class="soft" bindtap="copyCode">复制密码</button>
+      </view>
+      <view class="share-hint">
+        <block wx:if="{{manual}}">
+          <view class="note">复制失败，请长按下方内容复制</view>
+          <view class="box"><text user-select="{{true}}">{{manual}}</text></view>
+        </block>
+        <view class="note" wx:elif="{{copyStatus === 'code'}}">{{webLink?'提取码':'密码'}}已复制，请在需要时粘贴。</view>
+        <view class="note" wx:elif="{{!webLink}}">复制后，在下载工具中新建任务并粘贴。</view>
+        <view class="note" wx:elif="{{copyStatus === 'plain'}}">链接已复制，可粘贴到浏览器地址栏。</view>
+        <view class="note" wx:else>{{copyStatus === 'success'?'已复制，请':(hasShare?'复制口令后，':'复制链接后，')}}{{pasteHint}}</view>
+      </view>
+      <button wx:if="{{hasShare && link.extractionCode}}" class="copy-code" bindtap="copyCode">复制提取码</button>
     </block>
     <block wx:else>
       <view class="between row">本次解锁<text>{{cost}} 积分</text></view>

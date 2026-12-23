@@ -52,6 +52,8 @@ type Instance<K extends keyof States> = {
   | 'login'
   | 'logout'
   | 'copy'
+  | 'copyUrl'
+  | 'copyCode'
   | 'resume'
   | 'credits'
   | 'unlock',
@@ -458,8 +460,21 @@ it('第25项登录、签到、涨价、兑换、确认、复制及退出，拒�
   d.copy()
   expect(host.setClipboardData.mock.lastCall![0].data).toBe('https://share.test 提取码：AB12')
   host.setClipboardData.mock.lastCall![0].fail()
-  expect(host.showToast).toHaveBeenCalled()
+  expect(d.data.manual).toBe('https://share.test 提取码：AB12')
+  d.copy()
+  const retry = host.setClipboardData.mock.lastCall![0]
+  retry.success!()
+  expect(d.data.copyStatus).toBe('success')
+  d.copyUrl()
+  const plain = host.setClipboardData.mock.lastCall![0]
+  expect(plain.data).toBe('https://share.test')
+  plain.fail()
+  expect(d.data.manual).toBe('https://share.test')
   d.onHide()
+  retry.success!()
+  expect(d.data.copyStatus).toBe('')
+  expect(d.data.hasShare).toBe(false)
+  expect(d.data.manual).toBe('')
   expect(d.data.link).toBeNull()
   pin = undefined
   await d.onShow()
@@ -741,6 +756,8 @@ it('反馈地址严格按配置，失败重试，退出忽略回调', async () =
   await p.retry()
   p.copy()
   expect(host.setClipboardData.mock.lastCall![0].data).toBe('hello@example.test')
+  host.setClipboardData.mock.lastCall![0].fail()
+  expect(host.showToast).toHaveBeenCalledWith({ title: '复制失败，请重试', icon: 'none' })
   config.site.feedbackTarget = 'https://example.test/help'
   await p.retry()
   expect(p.data.target).toBe(config.site.feedbackTarget)
@@ -1421,7 +1438,8 @@ it('个人页读取时不展示游客资料，解锁复核保留资源卡片', a
   await detail.onShow()
   patches.mockClear()
   await detail.unlock()
-  expect(patches.mock.calls.every(([patch]) => patch.item?.id === '25')).toBe(true)
+  expect(patches.mock.calls.every(([patch]) => !('item' in patch) || patch.item?.id === '25')).toBe(true)
+  expect(detail.data.item?.id).toBe('25')
   expect(detail.data.link).not.toBeNull()
 })
 
@@ -1669,6 +1687,154 @@ it('详情恢复期间保留公开标题，重新核对前不展示授权、余�
   expect(detail.data).toMatchObject({ verifying: true, item: null, preview: { title }, link: null })
   await back
   expect(detail.data).toMatchObject({ verifying: false, balance: 8, link: null })
+})
+
+it('小程序的口令和单独链接均自动补码，保留查询参数和片段', async () => {
+  owned = true
+  const url = 'https://pan.quark.cn/s/example?x=%2F#file'
+  intercept = (op) => {
+    if (op.url.endsWith('/resource/25')) ok(op, { ...row(25), type: 'quark', cost, isUnlocked: true })
+    else if (op.url.endsWith('/detail')) ok(op, { url: ' ' + url + ' ', extractionCode: 'Ab12' })
+    else return false
+    return true
+  }
+  const d = await mount('detail')
+  await d.login()
+  d.copy()
+  const share = host.setClipboardData.mock.lastCall![0]
+  expect(d.data.pasteHint).toBe('打开夸克 App 粘贴。')
+  expect(share.data).toContain('夸克网盘给你分享了「星空25」')
+  const filled = url.replace('#file', '&pwd=Ab12#file')
+  expect(share.data).toContain('\n链接：' + filled)
+  patches.mockClear()
+  d.copyUrl()
+  const plain = host.setClipboardData.mock.lastCall![0]
+  plain.success!()
+  share.fail()
+  expect(d.data.copyStatus).toBe('plain')
+  expect(d.data.manual).toBe('')
+  expect(plain.data).toBe(filled)
+  expect(patches).toHaveBeenCalledExactlyOnceWith({ copyStatus: 'plain' })
+  d.copyUrl()
+  expect(patches).toHaveBeenLastCalledWith({ copyStatus: '' })
+  host.setClipboardData.mock.lastCall![0].success!()
+  expect(patches).toHaveBeenLastCalledWith({ copyStatus: 'plain' })
+  d.copyCode()
+  expect(d.data.copyStatus).toBe('')
+  expect(host.setClipboardData.mock.lastCall![0].data).toBe('Ab12')
+  host.setClipboardData.mock.lastCall![0].success!()
+  expect(patches).toHaveBeenLastCalledWith({ copyStatus: 'code' })
+})
+
+it('重新复制立即撤下手动内容，迟到的回调不会覆盖当前操作', async () => {
+  owned = true
+  const d = await mount('detail')
+  await d.login()
+  d.copy()
+  const share = host.setClipboardData.mock.lastCall![0]
+  share.fail()
+  expect(d.data.manual).toBe(share.data)
+  patches.mockClear()
+  d.copyUrl()
+  const plain = host.setClipboardData.mock.lastCall![0]
+  expect(patches).toHaveBeenCalledExactlyOnceWith({ manual: '' })
+  expect(d.data).toMatchObject({ manual: '', copyStatus: '' })
+  d.copyCode()
+  plain.fail()
+  expect(d.data).toMatchObject({ manual: '', copyStatus: '' })
+  host.setClipboardData.mock.lastCall![0].success!()
+  expect(d.data.copyStatus).toBe('code')
+  d.onHide()
+  expect(d.data).toMatchObject({ manual: '', copyStatus: '', link: null })
+  patches.mockClear()
+  d.onUnload()
+  expect(patches).not.toHaveBeenCalled()
+})
+
+it.each([
+  ['aliyun', 'https://www.aliyundrive.com/s/demo', '?pwd=Ab12', '?pwd=Ab12', 'Ab12'],
+  ['aliyun', 'https://alipan.com/s/demo', '?pwd=Ab12', '?pwd=Ab12', 'Ab12', 'no-api'],
+  ['aliyun', 'https://alipan.com/s/demo', '', '', 'B234'],
+  ['uc', 'https://drive.uc.cn/s/a', '?code=Q1w2', '?code=Q1w2', 'Q1w2'],
+  ['uc', 'https://drive.uc.cn/s/a', '?%63ode=Q1w2', '?%63ode=Q1w2', 'Q1w2', 'no-api'],
+  ['uc', 'https://drive.uc.cn/s/a', '', '?pwd=B234', 'B234'],
+  ['baidu', 'http://pan.baidu.com/s/demo', '?pwd=A123', '?pwd=A123', 'A123'],
+  ['baidu', 'https://pan.baidu.com:443/s/demo', '?pwd=A123', '?pwd=A123', 'A123'],
+  ['baidu', 'http://pan.baidu.com/s/demo', '?pwd=', '?pwd=', 'B234'],
+  ['115', 'https://115.com/s/demo', '?password=A123', '?password=A123', 'A123'],
+  [
+    '115',
+    'https://115.com/s/demo',
+    '?password=&from=a%2Fb#doc',
+    '?password=B234&from=a%2Fb#doc',
+    'B234',
+  ],
+  ['115', 'https://115.com/s/demo', '?from=abc?#doc', '?from=abc?&password=B234#doc', 'B234'],
+  ['quark', 'https://pan.quark.cn/g/demo', '?%70wd=#doc', '?%70wd=B234#doc', 'B234'],
+  ['123', 'https://123912.com/s/demo.html', '?%70wd=A123', '?%70wd=A123', 'A123'],
+])('小程序解锁与复看时口令、链接、访问码一致 %s %s%s', async (type, base, suffix, expected, code, mode?: string) => {
+  balance = 5
+  const link = { url: base + suffix, extractionCode: mode === 'no-api' ? undefined : 'B234' }
+  intercept = (op) => {
+    if (op.url.endsWith('/resource/25')) ok(op, { ...row(25), type, cost, isUnlocked: owned })
+    else if (op.url.endsWith('/unlock')) {
+      owned = true
+      ok(op, { ...link, balance: 4, charged: 1 })
+    } else if (op.url.endsWith('/detail')) ok(op, link)
+    else return false
+    return true
+  }
+  const d = await mount('detail')
+  await d.login()
+  await d.unlock()
+  function checkCopies() {
+    expect(d.data.link).toEqual({ url: base + expected, extractionCode: code })
+    d.copy()
+    expect(host.setClipboardData.mock.lastCall![0].data).toContain(
+      base + expected + (type === '115' ? '\n访问码：' : '\n提取码：') + code,
+    )
+    d.copyUrl()
+    expect(host.setClipboardData.mock.lastCall![0].data).toBe(base + expected)
+    d.copyCode()
+    expect(host.setClipboardData.mock.lastCall![0].data).toBe(code)
+  }
+  checkCopies()
+  d.onHide()
+  await d.onShow()
+  checkCopies()
+  expect(calls('/unlock')).toHaveLength(1)
+})
+
+it('磁力链接和密码分别复制，长链接不重复发送给视图，页面关闭后丢弃回调', async () => {
+  owned = true
+  const url = 'magnet:?xt=urn:btih:'.padEnd(8192, 'a')
+  intercept = (op) => {
+    if (op.url.endsWith('/resource/25')) ok(op, { ...row(25), type: 'magnet', cost, isUnlocked: true })
+    else if (op.url.endsWith('/detail')) ok(op, { url, extractionCode: pin })
+    else return false
+    return true
+  }
+  const d = await mount('detail')
+  await d.login()
+  expect(d.data.hasShare).toBe(false)
+  patches.mockClear()
+  d.copy()
+  const link = host.setClipboardData.mock.lastCall![0]
+  expect(link.data).toBe(url)
+  link.success!()
+  expect(patches).toHaveBeenCalledExactlyOnceWith({ copyStatus: 'success' })
+  d.copyCode()
+  const code = host.setClipboardData.mock.lastCall![0]
+  expect(code.data).toBe('AB12')
+  code.fail()
+  expect(d.data.manual).toBe('AB12')
+  d.onHide()
+  code.fail()
+  expect(d.data.manual).toBe('')
+  pin = undefined
+  await d.onShow()
+  d.copyCode()
+  expect(host.setClipboardData).toHaveBeenCalledTimes(2)
 })
 
 it('确认解锁直接展示本次回执，故障的二次查询不能遮住已付费的链接', async () => {

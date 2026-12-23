@@ -59,6 +59,7 @@ function back() {
         <ResourceAccess
           v-if="item && link && session.user"
           :resource-id="id"
+          :drive-type="preview.type"
           :drive="site.driveLabel(preview.type)"
           :title="preview.title"
           :link="link"

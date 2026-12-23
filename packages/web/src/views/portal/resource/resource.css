@@ -162,12 +162,12 @@
   padding: 8px 12px 12px;
   background: var(--bg);
 }
-.shared-link > .manual-copy input {
+.shared-link > .manual-copy :is(input, textarea) {
   scroll-margin-block: 110px 24px;
 }
 @media (max-width: 980px) {
   /* 给固定底栏和底部安全区留出空间。 */
-  .shared-link > .manual-copy input {
+  .shared-link > .manual-copy :is(input, textarea) {
     scroll-margin-bottom: calc(90px + env(safe-area-inset-bottom));
   }
 }
@@ -237,8 +237,59 @@
   }
 }
 @media (max-width: 720px) {
-  .resource-actions .scan-save {
+  .shared-link .resource-actions .scan-save {
     display: none;
+  }
+  .shared-link {
+    gap: 8px;
+  }
+  .shared-link .resource-actions {
+    flex-basis: 100%;
+    gap: 8px;
+  }
+  .shared-link .resource-actions > :is(a, button) {
+    flex: 1 1 auto;
+    padding-inline: 8px;
+    gap: 5px;
+  }
+  .shared-link .share-guide {
+    flex: 0 0 100%;
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--secondary);
+    margin: 2px 0 0;
+  }
+  .shared-link .copy-options {
+    display: flex;
+    align-items: center;
+    margin-bottom: -6px;
+  }
+  .copy-options button {
+    min-height: 40px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--accent);
+  }
+  .copy-options .plain-copy {
+    min-width: 4em;
+  }
+  .copy-options .pin-copy {
+    min-width: calc(5em + 21px);
+  }
+  .copy-options .pin-copy::before {
+    content: '';
+    height: 13px;
+    border-left: var(--edge);
+    margin-left: 10px;
+    margin-right: 3px;
+  }
+  .shared-link .issue {
+    font-size: 13px;
+  }
+  .shared-link .issue button {
+    font-size: inherit;
   }
   .return {
     font-size: 14px;
@@ -281,34 +332,18 @@
     padding-top: 20px;
     font-size: 14px;
   }
+  .gate p {
+    text-wrap: wrap;
+  }
   .issue {
     margin-bottom: -6px;
-  }
-}
-@media (max-width: 560px) {
-  .shared-link {
-    gap: 8px;
-  }
-  .shared-link .resource-actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    flex-basis: 100%;
-  }
-  .shared-link .resource-actions > :is(a, button) {
-    padding-inline: 6px;
-    gap: 5px;
-  }
-  .shared-link .resource-actions > :only-child,
-  .shared-link .resource-actions:has(.code-copy) > a {
-    grid-column: 1/-1;
   }
 }
 @media (max-width: 370px) {
   .resource-meta {
     gap: 7px;
   }
-  .shared-link .resource-actions > button {
+  .shared-link .resource-actions > :is(a, button) {
     font-size: 13px;
     gap: 4px;
     padding-inline: 3px;

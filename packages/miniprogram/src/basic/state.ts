@@ -38,6 +38,7 @@ export function present(item: Resource, types: Config['panTypes']) {
   const label = types.find((p) => p.code === item.type)?.label || item.type
   return {
     id: item.id,
+    type: item.type,
     title: item.title,
     source: item.source,
     label,

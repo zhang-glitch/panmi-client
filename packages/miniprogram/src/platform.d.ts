@@ -42,7 +42,7 @@ declare const wx: {
   navigateTo(options: { url: string; fail?(): void }): void
   switchTab(options: { url: string }): void
   pageScrollTo(options: { scrollTop: number; duration: number }): void
-  setClipboardData(options: { data: string; fail(): void }): void
+  setClipboardData(options: { data: string; success?(): void; fail(): void }): void
   showToast(options: { title: string; icon: 'none' }): void
   login(options: { timeout: number; success(res: { code?: string }): void; fail(): void }): void
   request(options: {

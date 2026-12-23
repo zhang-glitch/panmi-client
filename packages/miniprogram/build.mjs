@@ -55,7 +55,7 @@ const files = new Map()
 // 微信宿主不能解析工作区包名。保留 shared 运行时模块的相对目录，类型文件不打包。
 const sources = readdirSync('src', { recursive: true }).map((path) => path.replaceAll('\\', '/'))
 const sharedRoot = '../shared/src/'
-sources.push(...['index.ts', 'api/client.ts', 'signin.ts'].map(path => sharedRoot + path))
+sources.push(...['index.ts', 'api/client.ts', 'signin.ts', 'share.ts'].map(path => sharedRoot + path))
 for (const path of sources) {
   if (path.endsWith('.d.ts') || !/\.(ts|wxml|wxss|json|png)$/.test(path)) continue
   const shared = path.startsWith(sharedRoot)

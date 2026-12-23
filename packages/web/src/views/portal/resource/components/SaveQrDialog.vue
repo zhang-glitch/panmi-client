@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onScopeDispose, ref } from 'vue'
+import { computed, onMounted, onScopeDispose, ref, watch } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { useCopy } from '@/components/useCopy'
 import ManualCopyField from './ManualCopyField.vue'
@@ -15,6 +15,7 @@ const props = defineProps<{
 defineEmits<{ close: [] }>()
 const dialog = ref<HTMLDialogElement>()
 const { copy, copied, manual, reset } = useCopy()
+watch(() => props.code, reset)
 const linkButton = ref<HTMLButtonElement>()
 const codeButton = ref<HTMLButtonElement>()
 function finishManual() {

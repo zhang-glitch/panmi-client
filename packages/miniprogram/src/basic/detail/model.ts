@@ -1,5 +1,5 @@
 import * as api from '../api'
-import { attempt, copy, message, present, type Render } from '../state'
+import { attempt, message, present, type Render } from '../state'
 import type { ResourceLink } from '@panmi/shared'
 import { local } from '../../config'
 export const initial = {
@@ -7,6 +7,11 @@ export const initial = {
   item: null as ReturnType<typeof present> | null,
   preview: null as ReturnType<typeof present> | null,
   link: null as ResourceLink | null,
+  webLink: false,
+  hasShare: false,
+  pasteHint: '',
+  manual: '',
+  copyStatus: '',
   cost: 0,
   balance: 0,
   disclaimer: '',
@@ -17,13 +22,31 @@ export const initial = {
   notice: '',
 }
 
-export function detailModel(id: string, render: Render<typeof initial>) {
+export function detailModel(id: string, render: Render<Partial<typeof initial>>) {
   const charge = attempt()
+  // 完整口令留在逻辑层，只有手动复制时才发给视图。
+  let shareText = ''
   let unsubscribe: (() => void) | undefined
   let serial = 0,
     state = { ...initial }
   function paint(changes: Partial<typeof initial>) {
+    const previous = state
     state = { ...state, ...changes }
+    if ('link' in changes) {
+      if (state.link && state.item) {
+        state.link = api.resolveShareLink(state.item.type, state.link)
+      }
+      state.webLink = /^https?:\/\//i.test(state.link?.url ?? '')
+      state.pasteHint =
+        state.webLink && state.item ? api.drivePasteHint(state.item.type, state.item.label) : ''
+      shareText =
+        state.item && state.link
+          ? api.formatDriveShare(state.item.type, state.item.title, state.link)
+          : ''
+      state.hasShare = !!state.link && shareText !== state.link.url
+      state.manual = ''
+      state.copyStatus = ''
+    }
     if (changes.logged !== undefined) {
       unsubscribe?.()
       if (state.logged) {
@@ -33,7 +56,10 @@ export function detailModel(id: string, render: Render<typeof initial>) {
         })
       }
     }
-    render(state)
+    const patch = Object.fromEntries(
+      Object.entries(state).filter(([key, value]) => previous[key as keyof typeof initial] !== value),
+    )
+    if (Object.keys(patch).length) render(patch)
   }
   // 打开、前台恢复、登录及写入结果不明时一律从摘要复核。只有用户再次按确认才允许写入。
   async function read(notice = '') {
@@ -116,10 +142,22 @@ export function detailModel(id: string, render: Render<typeof initial>) {
     credits() {
       api.returnTo(id)
     },
-    copy() {
-      if (!state.link) return
-      const { url, extractionCode } = state.link
-      copy(url + (extractionCode ? ' 提取码：' + extractionCode : ''))
+    copy(kind: 'share' | 'plain' | 'code' = 'share') {
+      if (!state.link || state.verifying) return
+      const data =
+        kind === 'plain' ? state.link.url : kind === 'code' ? state.link.extractionCode : shareText
+      if (!data) return
+      const step = ++serial
+      if (state.manual || state.copyStatus) paint({ manual: '', copyStatus: '' })
+      wx.setClipboardData({
+        data,
+        success() {
+          if (step === serial) paint({ copyStatus: kind === 'share' ? 'success' : kind, manual: '' })
+        },
+        fail() {
+          if (step === serial) paint({ manual: data, copyStatus: '' })
+        },
+      })
     },
   }
 }

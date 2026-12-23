@@ -30,4 +30,10 @@ Page({
   copy() {
     this.model!.copy()
   },
+  copyUrl() {
+    this.model!.copy('plain')
+  },
+  copyCode() {
+    this.model!.copy('code')
+  },
 })

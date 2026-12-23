@@ -69,7 +69,7 @@ test('余额不足去签到、兑换并返回，确认解锁后从个人中心�
   const charges = () => calls.filter((key) => key === 'POST /resource/low/unlock')
   expect(charges()).toHaveLength(0)
   await button('确认解锁').click()
-  await expect(page.getByRole('link', { name: '打开网盘' })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: /^打开(测试)?网盘$/ })).toHaveAttribute(
     'href',
     'https://example.org/sample',
   )
@@ -82,7 +82,7 @@ test('余额不足去签到、兑换并返回，确认解锁后从个人中心�
   } else {
     await button('查看详情').click()
   }
-  await expect(page.getByRole('link', { name: '打开网盘' })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: /^打开(测试)?网盘$/ })).toHaveAttribute(
     'href',
     'https://example.org/sample',
   )

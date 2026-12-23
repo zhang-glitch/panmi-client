@@ -1,7 +1,117 @@
 import jsQR from 'jsqr'
-import type { Locator } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { selectScan } from '../fixtures/fields'
-import { test, expect } from '../fixtures/portal'
+import { test, expect, config } from '../fixtures/portal'
+
+async function openDriveShare(
+  page: Page,
+  url: string,
+  extractionCode: string | undefined,
+  type = 'quark',
+  label = '夸克网盘',
+) {
+  await page.route('**/api/config/public', (route) =>
+    route.fulfill({
+      json: { ...config, panTypes: [{ code: type, label, enabled: true }] },
+    }),
+  )
+  await page.route('**/api/me', (route) =>
+    route.fulfill({ json: { id: 'reader', nickname: '读者', role: 'user' } }),
+  )
+  await page.route('**/api/resource/alpha', (route) =>
+    route.fulfill({
+      json: {
+        id: 'alpha',
+        title: '星空摄影指南',
+        source: '公开样本',
+        type,
+        isUnlocked: true,
+        cost: 1,
+        reportStatus: 'none',
+      },
+    }),
+  )
+  await page.route('**/api/resource/alpha/detail', (route) =>
+    route.fulfill({ json: { url, extractionCode } }),
+  )
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
+  await page.goto('/resource/alpha')
+}
+
+test('手机分享文案与链接自动补码，也能单独复制提取码', async ({ page, calls }, info) => {
+  test.skip(page.viewportSize()!.width > 720)
+  const url = 'https://pan.quark.cn/g/example?x=%2F&%70wd=#file'
+  await openDriveShare(page, url, 'Aa12')
+  const filled = 'https://pan.quark.cn/g/example?x=%2F&%70wd=Aa12#file'
+  await expect(page.getByRole('link', { name: '打开夸克网盘' })).toHaveAttribute('href', filled)
+  const card = page.locator('.resource-card')
+  await expect(card).not.toContainText('Aa12')
+  await card.screenshot({ path: info.outputPath('quark.png') })
+  await page.getByRole('button', { name: '复制口令' }).click()
+  const text = page.getByRole('textbox', { name: '分享内容' })
+  await expect(text).toHaveValue(/夸克网盘给你分享了「星空摄影指南」/)
+  expect(await text.inputValue()).toContain('\n链接：' + filled + '\n提取码：Aa12')
+  const plain = page.getByRole('button', { name: '复制链接', exact: true })
+  await plain.click()
+  await expect(page.getByRole('textbox', { name: '分享链接' })).toHaveValue(filled)
+  await card.getByRole('button', { name: '返回', exact: true }).click()
+  await expect(plain).toBeFocused()
+  const pin = card.getByRole('button', { name: '复制提取码' })
+  await pin.click()
+  await expect(card.getByRole('textbox', { name: '提取码' })).toHaveValue('Aa12')
+  await card.getByRole('button', { name: '返回', exact: true }).click()
+  await expect(pin).toBeFocused()
+  await page.setViewportSize({ width: 980, height: 850 })
+  await expect(card.getByRole('link', { name: '打开网盘' })).toHaveAttribute('href', url)
+  expect(calls.some((path) => path.endsWith('/unlock'))).toBe(false)
+})
+
+test('桌面端原链接扫码，切换屏宽和手动复制始终优先使用链接内的提取码', async ({ page, calls }) => {
+  test.skip(page.viewportSize()!.width <= 720)
+  const url = 'https://pan.quark.cn:443/g/example?from=a%2Fb&%70wd=A%3123#file'
+  await openDriveShare(page, url, 'B234')
+  const card = page.locator('.resource-card')
+  await expect(card.getByRole('link', { name: '打开网盘' })).toHaveAttribute('href', url)
+  await card.getByRole('button', { name: '扫码保存' }).click()
+  const dialog = page.getByRole('dialog', { name: '扫码保存' })
+  expect(await readShare(dialog.getByRole('img'))).toBe(url)
+  await expect(dialog.locator('.manual-code')).toHaveText('A123')
+  await dialog.getByRole('button', { name: '复制提取码' }).click()
+  await expect(dialog.getByRole('textbox', { name: '提取码' })).toHaveValue('A123')
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  for (const width of [980, 375, 1440]) {
+    await page.setViewportSize({ width, height: 850 })
+    await card.getByRole('button', { name: '复制提取码' }).click()
+    await expect(card.getByRole('textbox', { name: '提取码' })).toHaveValue('A123')
+    await card.getByRole('button', { name: '返回', exact: true }).click()
+  }
+  expect(calls.some((path) => path.endsWith('/unlock'))).toBe(false)
+})
+
+for (const [type, label, url, pin, apiCode] of [
+  ['aliyun', '阿里云盘', 'https://www.alipan.com/s/demo?pwd=Ab12', 'Ab12', 'B234'],
+  ['uc', 'UC网盘', 'https://drive.uc.cn/s/a?code=Q1w2', 'Q1w2', undefined],
+] as const) {
+  test(label + '链接内提取码用于扫码和口令复制', async ({ page, calls }) => {
+    await openDriveShare(page, url, apiCode, type, label)
+    const card = page.locator('.resource-card')
+    if (page.viewportSize()!.width > 720) {
+      await card.getByRole('button', { name: '扫码保存' }).click()
+      const dialog = page.getByRole('dialog', { name: '扫码保存' })
+      expect(await readShare(dialog.getByRole('img'))).toBe(url)
+      await expect(dialog.locator('.manual-code')).toHaveText(pin)
+      await page.keyboard.press('Escape')
+    } else {
+      await card.getByRole('button', { name: '复制口令' }).click()
+      const text = card.getByRole('textbox', { name: '分享内容' })
+      expect(await text.inputValue()).toContain(url + '\n提取码：' + pin)
+    }
+    await card.getByRole('button', { name: '复制提取码' }).click()
+    await expect(card.getByRole('textbox', { name: '提取码' })).toHaveValue(pin)
+    expect(calls.some((path) => path.endsWith('/unlock'))).toBe(false)
+  })
+}
 
 // 用独立解码器读取显示尺寸下的实际像素，避免把数十万个数字逐项传出浏览器。
 async function readShare(image: Locator) {
@@ -89,7 +199,7 @@ test('搜索续页、确认解锁、举报及返回列表', async ({ page, calls
   expect(unlockCount()).toBe(0)
   await unlock.click()
   await page.getByRole('button', { name: '确认解锁' }).click()
-  await expect(page.getByRole('link', { name: '打开网盘' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /^打开(测试)?网盘$/ })).toBeVisible()
   expect(unlockCount()).toBe(1)
 
   const access = page.locator('.shared-link .resource-actions')
@@ -97,9 +207,8 @@ test('搜索续页、确认解锁、举报及返回列表', async ({ page, calls
     .locator(':scope > *:visible')
     .evaluateAll((items) => items.map((el) => el.getBoundingClientRect().top))
   const desktop = page.viewportSize()!.width > 720
-  expect(actions).toHaveLength(desktop ? 4 : 3)
-  expect(actions[1]).toBe(actions[2])
-  expect(new Set(actions).size).toBe(page.viewportSize()!.width <= 560 ? 2 : 1)
+  expect(actions).toHaveLength(desktop ? 4 : 2)
+  expect(new Set(actions).size).toBe(1)
   await page.screenshot({ path: info.outputPath('resource.png'), animations: 'disabled' })
   if (desktop) {
     await scan.dblclick({ delay: 40 })
@@ -166,7 +275,7 @@ test('搜索续页、确认解锁、举报及返回列表', async ({ page, calls
   const searches = () => calls.filter((key) => key === 'GET /search').length
   const before = searches()
   await details.click()
-  await expect(page.getByRole('link', { name: '打开网盘' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /^打开(测试)?网盘$/ })).toBeVisible()
   await back.click()
   await expect(details).toBeVisible()
   expect(searches()).toBe(before)
@@ -208,16 +317,22 @@ test('长链接整格放大、窄屏收起与按需加载', async ({ page, calls
     await route.fallback()
   })
   await page.goto('/resource/alpha')
-  const open = page.getByRole('link', { name: '打开网盘' })
+  const open = page.getByRole('link', { name: /^打开(测试)?网盘$/ })
   await expect(open).toHaveAttribute('href', url)
   const access = page.locator('.shared-link')
   await expect(access).not.toContainText(url)
-  const pageCopy = access.getByRole('button', { name: '复制链接', exact: true })
+  const pageCopy = access.locator('.resource-actions').getByRole('button', { name: /^复制(链接|口令)$/ })
   const code = access.getByRole('button', { name: '复制提取码', exact: true })
-  await expect(access).not.toContainText('Ab12Cd34')
-  await expect(code).toBeVisible()
-  expect((await code.boundingBox())!.width).toBeCloseTo((await pageCopy.boundingBox())!.width, 0)
-  for (const action of [open, pageCopy, code]) {
+  if (initial.width <= 720) {
+    await expect(access).not.toContainText('Ab12Cd34')
+    await expect(access.getByRole('button', { name: '复制链接', exact: true })).toBeVisible()
+    await expect(code).toBeVisible()
+  } else {
+    await expect(access).not.toContainText('Ab12Cd34')
+    await expect(code).toBeVisible()
+    expect((await code.boundingBox())!.width).toBeCloseTo((await pageCopy.boundingBox())!.width, 0)
+  }
+  for (const action of initial.width <= 720 ? [open, pageCopy] : [open, pageCopy, code]) {
     const [color, background] = await action.evaluate((el) => {
       const style = getComputedStyle(el)
       return [style.color, style.backgroundColor]

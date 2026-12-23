@@ -1,0 +1,21 @@
+.share-actions {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 28rpx;
+}
+.basic .share-actions button {
+  flex: 1;
+  padding: 24rpx 8rpx;
+}
+.basic .box {
+  white-space: pre-wrap;
+}
+.basic .share-hint .note {
+  margin-top: 20rpx;
+}
+.basic button.copy-code {
+  color: #185ebf;
+  margin: 4rpx auto -14rpx;
+  padding: 18rpx 36rpx;
+  font-size: 26rpx;
+}

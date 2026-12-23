@@ -8,6 +8,7 @@ import { stubScan } from '../../mocks/scan'
 setupWeb()
 const props = {
   resourceId: 'a',
+  driveType: 'quark',
   drive: '夸克网盘',
   title: '星空摄影指南',
   link: { url: 'https://example.test/file' },
