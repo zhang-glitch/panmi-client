@@ -32,22 +32,28 @@
   background: var(--tint);
   color: var(--accent);
 }
-/* 悬停只描边，松开后即使仍有焦点也不保留按压底色。 */
+/* 只为操作按钮提供反馈，导航、标签和选项保留各自的选中样式。 */
 :root
-  :is(button:enabled, a.primary, a.login, a.quiet):where(
-    :not(.is-disabled, [aria-disabled='true'], .result-title)
-  ) {
-  /* 二维码和筛选标签的可见按钮面分别在子元素和伪元素上。 */
+  :is(button:enabled, a):is(
+    .primary,
+    .quiet,
+    .login,
+    .action-button,
+    .go,
+    .el-button,
+    .buttonrow > button,
+    .scan-password button,
+    .copy-url,
+    .member-id,
+    .moderation-actions button,
+    .category-actions button
+  ):where(:not(.is-disabled, [aria-disabled='true'], [aria-pressed], [role='tab'], nav *)) {
   @media (hover: hover) and (pointer: fine) {
-    &:hover:where(:not(.scan-frame, #chosen button)),
-    &.scan-frame:hover .zoom,
-    &:where(#chosen button):hover::before {
+    &:hover {
       box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 45%, transparent);
     }
   }
-  &:active:where(:not(.scan-frame, #chosen button)),
-  &.scan-frame:active .zoom,
-  &:where(#chosen button):active::before {
+  &:active {
     background-image: linear-gradient(#071a361a, #071a361a);
   }
 }

@@ -8,7 +8,16 @@ test('榜单操作按钮悬停只描边，松开恢复原色', async ({ page, ca
   await expect.poll(() => calls).toContain('GET /github/rankings/weekly/results')
   if (page.viewportSize()!.width <= 900) await page.getByRole('button', { name: '榜单筛选' }).click()
   await page.addStyleTag({ content: 'button { transition: none !important }' })
-  for (const name of ['保存 PNG', '复制文案', '海报', '列表']) {
+  for (const name of ['海报', '列表']) {
+    const tab = page.getByRole('button', { name, exact: true })
+    await tab.hover()
+    await expect(tab).not.toHaveCSS('box-shadow', /inset/)
+    await page.mouse.down()
+    await expect(tab).toHaveCSS('background-image', 'none')
+    await page.mouse.move(0, 0)
+    await page.mouse.up()
+  }
+  for (const name of ['保存 PNG', '复制文案']) {
     const button = page.getByRole('button', { name, exact: true })
     await expect(button).toBeEnabled()
     const appearance = () =>
