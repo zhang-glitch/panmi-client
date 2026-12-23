@@ -360,6 +360,14 @@ const ask = useConfirm()
   color: var(--muted);
   border-radius: 10px;
 }
+.category-actions button:enabled:hover {
+  background: var(--tint);
+  color: var(--accent);
+}
+.category-actions .remove-category:enabled:hover {
+  color: var(--error);
+  background: color-mix(in srgb, var(--error) 8%, transparent);
+}
 @media (max-width: 680px) {
   .categories {
     --sort: 74px;

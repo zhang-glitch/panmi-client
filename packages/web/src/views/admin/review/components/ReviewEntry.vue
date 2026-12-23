@@ -154,6 +154,10 @@ const category = computed(
   justify-content: center;
   border-radius: 8px;
 }
+.address .copy-url:hover {
+  background: var(--weak);
+  color: var(--accent);
+}
 .publication {
   font-size: 12px;
   color: var(--muted);

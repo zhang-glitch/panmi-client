@@ -377,6 +377,9 @@ h3 {
   border-radius: 10px;
   color: var(--accent);
 }
+.scan-password button:hover {
+  background: var(--tint);
+}
 .caption {
   position: relative;
   padding-top: 10px;

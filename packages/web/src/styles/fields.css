@@ -268,6 +268,9 @@ dialog:not(.admin-dialog) label > :is(.app-input, .app-textarea) {
     margin: 0;
     border-radius: 10px;
   }
+  .app-picker .el-date-picker__header .el-picker-panel__icon-btn:active {
+    background: var(--tint);
+  }
   .app-picker .el-date-picker__header-label {
     padding: 0 3px;
   }

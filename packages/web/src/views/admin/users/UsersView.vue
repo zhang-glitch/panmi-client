@@ -303,6 +303,7 @@ function clear() {
   width: 40px;
   color: var(--secondary);
 }
+.member-actions .more-actions:enabled:hover,
 .member-actions .more-actions[aria-expanded='true'] {
   background: var(--tint);
   color: var(--accent);

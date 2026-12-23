@@ -584,6 +584,7 @@ body:has(.admin-dialog[open]) {
   width: 40px;
   color: var(--muted);
 }
+.admin-sheet .moderation-actions .more-actions:hover,
 .admin-sheet .moderation-actions .more-actions[aria-expanded='true'] {
   background: var(--weak);
   color: var(--accent);

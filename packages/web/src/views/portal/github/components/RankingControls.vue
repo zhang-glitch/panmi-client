@@ -236,6 +236,9 @@ function step(offset: number) {
   height: 42px;
   border-radius: 10px;
 }
+.steps button:hover {
+  background: var(--tint);
+}
 .steps button:first-child svg {
   transform: rotate(90deg);
 }

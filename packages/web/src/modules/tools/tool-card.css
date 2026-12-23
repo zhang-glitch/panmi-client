@@ -103,9 +103,13 @@ h3 a:focus-visible {
   margin-right: -4px;
   color: var(--muted);
 }
-.plain[aria-pressed='true'] {
+.plain[aria-pressed='true'],
+.plain:enabled:hover {
   color: light-dark(#cf3b61, #ff89a6);
   background: color-mix(in srgb, currentColor 9%, transparent);
+}
+.plain[aria-pressed='true']:enabled:hover {
+  background: color-mix(in srgb, currentColor 16%, transparent);
 }
 .plain[aria-pressed='true'] svg {
   fill: currentColor;

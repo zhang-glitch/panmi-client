@@ -93,8 +93,15 @@ function up(event: MouseEvent) {
   border: none;
   background: var(--tint);
 }
+.back-top.inline:hover {
+  background: var(--button);
+}
 .back-top svg {
   transform: rotate(-90deg);
+}
+.back-top:hover {
+  color: white;
+  background: var(--button);
 }
 body:has(dialog[open], #panel, .app-confirm) .back-top {
   display: none;
