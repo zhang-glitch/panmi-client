@@ -155,11 +155,21 @@
   flex-wrap: wrap;
   gap: 16px 20px;
 }
-.shared-link .url,
-.shared-link > [role='status']:not(.visually-hidden) {
+.shared-link > .manual-copy {
   flex: 0 0 100%;
   min-width: 0;
-  user-select: all;
+  border-radius: 12px;
+  padding: 8px 12px 12px;
+  background: var(--bg);
+}
+.shared-link > .manual-copy input {
+  scroll-margin-block: 110px 24px;
+}
+@media (max-width: 980px) {
+  /* 给固定底栏和底部安全区留出空间。 */
+  .shared-link > .manual-copy input {
+    scroll-margin-bottom: calc(90px + env(safe-area-inset-bottom));
+  }
 }
 .shared-link .resource-actions {
   flex: 1 1 auto;
@@ -170,9 +180,8 @@
 }
 .access-code {
   max-width: 9ch;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
   font-family: Consolas, monospace;
   font-weight: 600;
 }
@@ -209,18 +218,6 @@
 [data-theme='dark'] .gate .error {
   color: #ffaebd;
 }
-.shared-link .url {
-  padding: 12px 14px;
-  background: var(--bg);
-  border: var(--edge);
-  border-radius: 12px;
-}
-.url {
-  overflow-wrap: anywhere;
-  font:
-    15px/1.55 'Segoe UI',
-    sans-serif;
-}
 .issue {
   min-height: 40px;
   color: var(--muted);
@@ -235,7 +232,24 @@
 .issue > button:hover {
   color: var(--accent);
 }
+/* 为「已复制链接」和「复制提取码」保留等宽反馈，避免相邻按钮移动。 */
+@media (min-width: 561px) {
+  .shared-link .copy-label {
+    display: inline-flex;
+    justify-content: center;
+    min-width: 5em;
+  }
+}
+/* 平板竖屏为较长的提取码留出空间，四个操作保持在同一行。 */
+@media (721px <= width <= 800px) {
+  .shared-link .resource-actions > :is(a, button) {
+    padding-inline: 12px;
+  }
+}
 @media (max-width: 720px) {
+  .resource-actions .scan-save {
+    display: none;
+  }
   .return {
     font-size: 14px;
     margin: 0 0 5px;
@@ -277,11 +291,6 @@
     padding-top: 20px;
     font-size: 14px;
   }
-  .url {
-    user-select: all;
-    font-size: 14px;
-    overflow-wrap: anywhere;
-  }
   .issue {
     margin-bottom: -6px;
   }
@@ -295,21 +304,32 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     flex-basis: 100%;
-    margin-top: 8px;
   }
   .shared-link .resource-actions > :is(a, button) {
     padding-inline: 6px;
     gap: 5px;
   }
-  .shared-link .resource-actions > :first-child:is(:only-child, :nth-last-child(3)) {
+  .shared-link .resource-actions > :only-child,
+  .shared-link .resource-actions:has(.access-code) > a {
     grid-column: 1/-1;
   }
-  .shared-link .resource-actions:has(:nth-child(3)),
-  .shared-link .resource-actions:not(:has(a)):has(.access-code) {
+  .shared-link .resource-actions:has(.access-code) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
   }
   .access-code {
     min-width: 0;
+  }
+}
+/* 操作图标已表示复制，窄屏为完整的八位提取码保留空间。 */
+@media (max-width: 400px) {
+  .code-copy .copy-verb {
+    display: none;
+  }
+  .code-copy .access-code {
+    flex-shrink: 0;
+  }
+  .shared-link .resource-actions:has(.access-code) {
+    grid-template-columns: minmax(0, 1fr) minmax(142px, 1.5fr);
   }
 }
 @media (max-width: 370px) {

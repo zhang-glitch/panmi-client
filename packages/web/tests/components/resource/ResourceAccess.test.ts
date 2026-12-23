@@ -3,6 +3,7 @@ import { mockConfirm } from '../../fields'
 import { mount, flushPromises } from '@vue/test-utils'
 import { expect, test, vi, beforeEach } from 'vitest'
 import { useSessionStore } from '@/stores/session'
+import { stubScan } from '../../mocks/scan'
 import ResourceAccess from '@/views/portal/resource/components/ResourceAccess.vue'
 import ReportDialog from '@/views/portal/resource/components/ReportDialog.vue'
 import UnlockGate from '@/views/portal/resource/components/UnlockGate.vue'
@@ -11,6 +12,7 @@ import { mockHttp, pendingResponse } from '../../mocks/http'
 
 setupWeb()
 beforeEach(stubDialogs)
+const source = { resourceId: 'a', drive: '夸克网盘', title: '星空摄影指南' }
 test('确认、取消、登录和查看积分各自独立，仅确认触发解锁', async () => {
   const decide = mockConfirm().mockReturnValueOnce(false)
   const gate = mount(UnlockGate, { props: { signedIn: false, busy: false, cost: 3, changed: true } })
@@ -34,9 +36,9 @@ test('链接和提取码独立复制，拒绝权限时提示手动复制，非�
   const writeText = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(Error())
   vi.stubGlobal('navigator', { clipboard: { writeText } })
   const link = { url: 'https://example.test', extractionCode: 'demo' }
-  const view = mount(ResourceAccess, { props: { link, status: 'pending', resourceId: 'a' } })
+  const view = mount(ResourceAccess, { props: { ...source, link, status: 'pending' } })
   expect(view.get('a').attributes('href')).toBe(link.url)
-  const buttons = view.findAll('.quiet')
+  const buttons = view.findAll('.quiet:not(.scan-save)')
   await buttons[0].trigger('click')
   await flushPromises()
   expect(view.get('[role=status]').text()).toBe('已复制')
@@ -49,7 +51,210 @@ test('链接和提取码独立复制，拒绝权限时提示手动复制，非�
   expect(buttons[1].text()).toContain('已复制')
   await view.setProps({ link: { url: 'other:example' } })
   expect(view.find('a').exists()).toBe(false)
+  expect(view.find('.scan-save').exists()).toBe(false)
   expect(view.findAll('.quiet')).toHaveLength(1)
+})
+
+test('默认隐藏地址，手动复制链接或提取码时全选对应原文，返回后收起并还焦', async () => {
+  const writeText = vi.fn().mockRejectedValue(Error())
+  vi.stubGlobal('navigator', { clipboard: { writeText } })
+  const url = 'https://example.test/share?x=%2F&文档='.padEnd(1600, 'a') + '#anchor'
+  const link = { url: '  ' + url + '  ', extractionCode: 'Ab12Cd34' }
+  const view = mount(ResourceAccess, {
+    props: { ...source, link, status: 'none' },
+    attachTo: document.body,
+  })
+  expect(view.text()).not.toContain(url)
+  expect(view.find('.manual-copy').exists()).toBe(false)
+  for (const [i, value] of [url, link.extractionCode].entries()) {
+    const button = view.findAll('.resource-actions .quiet:not(.scan-save)')[i]
+    await button.trigger('click')
+    await flushPromises()
+    const field = view.get('.manual-copy input').element as HTMLInputElement
+    expect(field.value).toBe(value)
+    expect(field.value.slice(field.selectionStart!, field.selectionEnd!)).toBe(value)
+    expect(document.activeElement).toBe(field)
+    await view.get('.manual-head button').trigger('click')
+    expect(view.find('.manual-copy').exists()).toBe(false)
+    expect(document.activeElement).toBe(button.element)
+  }
+  await view.get('.resource-actions .quiet:not(.scan-save)').trigger('click')
+  await flushPromises()
+  await view.setProps({ link: { url: 'magnet:?xt=next' } })
+  expect(view.find('.manual-copy').exists()).toBe(false)
+  expect(view.text()).not.toContain('magnet:')
+  expect(writeText.mock.calls).toEqual([[url], [link.extractionCode], [url]])
+})
+
+test('浏览器缺少剪贴板接口时，再次点击同一按钮仍会全选并还焦到输入框', async () => {
+  vi.stubGlobal('navigator', {})
+  const link = { url: 'https://example.test/share' }
+  const view = mount(ResourceAccess, {
+    props: { ...source, link, status: 'none' },
+    attachTo: document.body,
+  })
+  const button = view.get<HTMLButtonElement>('.resource-actions .quiet:not(.scan-save)')
+  for (let i = 0; i < 2; i++) {
+    button.element.focus()
+    await button.trigger('click')
+    await flushPromises()
+    const field = view.get<HTMLInputElement>('.manual-copy input').element
+    expect(document.activeElement).toBe(field)
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, link.url.length])
+    field.setSelectionRange(0, 0)
+  }
+})
+
+async function openScan(view: ReturnType<typeof mount>) {
+  await view.get('.scan-save').trigger('click')
+  return view.get('dialog.save-qr')
+}
+
+test('打开、复制与扫码使用同一个清理后的完整链接，放大不重新编码', async () => {
+  const { worker } = stubScan()
+  const writeText = vi.fn().mockRejectedValueOnce(Error()).mockResolvedValueOnce(undefined)
+  vi.stubGlobal('navigator', { clipboard: { writeText } })
+  const url = 'https://example.test/s/a?x=%2F&y=文档#abc'
+  const link = { url: '  ' + url + '\n', extractionCode: 'a1b2' }
+  const view = mount(ResourceAccess, { props: { ...source, link, status: 'none' } })
+  expect(view.get('a').attributes('href')).toBe(url)
+  expect(worker.postMessage).not.toHaveBeenCalled()
+  expect(view.find('.save-qr').exists()).toBe(false)
+  const dialog = await openScan(view)
+  expect(worker.postMessage).toHaveBeenCalledWith(new TextEncoder().encode(url))
+  expect(dialog.text()).toContain('正在生成')
+  worker.onmessage({ data: {} })
+  await flushPromises()
+  expect(dialog.element.hasAttribute('open')).toBe(true)
+  expect(dialog.text()).toContain(source.title)
+  expect(dialog.get('canvas').attributes('aria-label')).toContain(source.drive)
+  const frame = dialog.get('.scan-frame')
+  await frame.trigger('click')
+  expect(frame.attributes('aria-label')).toBe('缩小二维码')
+  await frame.trigger('click')
+  expect(frame.attributes('aria-label')).toBe('放大二维码')
+  expect(worker.postMessage).toHaveBeenCalledOnce()
+  expect(worker.terminate).toHaveBeenCalledOnce()
+  const copy = dialog.get('.scan-password button')
+  await copy.trigger('click')
+  await flushPromises()
+  expect(dialog.get('[role=status]').text()).toContain('手动复制')
+  expect(dialog.get('input').element.value).toBe('a1b2')
+  await dialog.get('.manual-head button').trigger('click')
+  expect(dialog.find('input').exists()).toBe(false)
+  await copy.trigger('click')
+  await flushPromises()
+  expect(writeText).toHaveBeenLastCalledWith('a1b2')
+  expect(copy.attributes('aria-label')).toBe('已复制提取码')
+  await dialog.get('.copy-link').trigger('click')
+  await flushPromises()
+  expect(writeText).toHaveBeenLastCalledWith(url)
+  expect(dialog.get('.copy-link').text()).toBe('已复制链接')
+  await dialog.get('.plain').trigger('click')
+  expect(dialog.element.hasAttribute('open')).toBe(false)
+  await dialog.trigger('close')
+  expect(view.find('.save-qr').exists()).toBe(false)
+  await view.get('.quiet:not(.scan-save)').trigger('click')
+  expect(writeText).toHaveBeenLastCalledWith(url)
+})
+
+test('绘制失败或链接超长时提供复制与手选，无提取码时省略对应区域', async () => {
+  const { worker, paint } = stubScan()
+  paint.mockImplementationOnce(() => {
+    throw Error('canvas disabled')
+  })
+  const writeText = vi.fn().mockRejectedValueOnce(Error()).mockResolvedValueOnce(undefined)
+  vi.stubGlobal('navigator', { clipboard: { writeText } })
+  const url = 'https://example.test/file'.padEnd(1024, 'a')
+  const view = mount(ResourceAccess, { props: { ...source, link: { url }, status: 'none' } })
+  const dialog = await openScan(view)
+  worker.onmessage({ data: {} })
+  await flushPromises()
+  expect(dialog.classes()).toContain('wide')
+  vi.stubGlobal('innerWidth', 721)
+  vi.stubGlobal('innerHeight', 550)
+  window.dispatchEvent(new Event('resize'))
+  await flushPromises()
+  expect(dialog.attributes('style')).toContain('387px')
+  expect(dialog.find('.zoom').exists()).toBe(false)
+  vi.stubGlobal('innerHeight', 390)
+  window.dispatchEvent(new Event('resize'))
+  await flushPromises()
+  expect(dialog.attributes('style')).toContain('258px')
+  vi.stubGlobal('devicePixelRatio', 1.25)
+  window.dispatchEvent(new Event('resize'))
+  await flushPromises()
+  // 横屏的 129 格需要 387 个物理像素，按 125% 换算回 CSS 宽度。
+  const side = Number.parseFloat((dialog.element as HTMLElement).style.getPropertyValue('--side'))
+  expect(side * 1.25).toBeCloseTo(387)
+  expect(dialog.get('.scan-frame').attributes('aria-label')).toBe('夸克网盘分享二维码')
+  expect(dialog.find('.scan-password').exists()).toBe(false)
+  expect(dialog.get('[role=alert]').text()).toContain('显示失败')
+  await dialog.get('.copy-link').trigger('click')
+  await flushPromises()
+  const field = dialog.get('input')
+  expect(field.element.value).toBe(url)
+  expect(field.element.selectionStart).toBe(0)
+  expect(field.element.selectionEnd).toBe(url.length)
+  await field.trigger('click')
+  await dialog.get('.manual-head button').trigger('click')
+  expect(dialog.find('input').exists()).toBe(false)
+  await dialog.trigger('click')
+  expect(dialog.element.hasAttribute('open')).toBe(false)
+  await dialog.trigger('close')
+  const long = url + 'x'.repeat(4000)
+  await view.setProps({ link: { url: long } })
+  await openScan(view)
+  expect(view.get('.save-qr [role=alert]').text()).toContain('链接较长')
+  await view.get('.save-qr .copy-link').trigger('click')
+  await flushPromises()
+  expect(writeText).toHaveBeenLastCalledWith(long)
+  expect(view.get('.save-qr .copy-link').text()).toBe('已复制链接')
+  await view.setProps({ link: { url: 'https://example.test/file' + '文'.repeat(340) } })
+  expect(view.get('.save-qr [role=alert]').text()).toContain('链接较长')
+  expect(worker.postMessage).toHaveBeenCalledOnce()
+})
+
+test('切到窄屏立即取消编码并移除监听，焦点转到打开网盘', async () => {
+  const { narrow, worker } = stubScan()
+  const remove = vi.spyOn(narrow, 'removeEventListener')
+  const link = { url: 'https://example.test/file' }
+  const view = mount(ResourceAccess, { props: { ...source, link, status: 'none' } })
+  const focus = vi.spyOn(view.get('a').element, 'focus')
+  await openScan(view)
+  narrow.dispatchEvent(new Event('change'))
+  await flushPromises()
+  expect(view.find('.save-qr').exists()).toBe(false)
+  expect(remove).toHaveBeenCalledOnce()
+  expect(worker.terminate).toHaveBeenCalledOnce()
+  expect(focus).toHaveBeenCalledOnce()
+})
+
+test('浏览器禁止后台线程时保留复制入口', async () => {
+  stubScan()
+  vi.stubGlobal('Worker', undefined)
+  const link = { url: 'https://example.test/file' }
+  const view = mount(ResourceAccess, { props: { ...source, link, status: 'none' } })
+  const dialog = await openScan(view)
+  expect(dialog.get('[role=alert]').text()).toContain('生成失败')
+  expect(dialog.get('.copy-link').text()).toBe('复制链接')
+})
+
+test.each(['error', 'timeout'])('编码 %s 时终止后台任务并保留提取码和链接', async (reason) => {
+  const { worker } = stubScan()
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  const link = { url: 'https://example.test/'.padEnd(1024, 'a'), extractionCode: '7531' }
+  const view = mount(ResourceAccess, { props: { ...source, link, status: 'none' } })
+  const dialog = await openScan(view)
+  expect(worker.postMessage).toHaveBeenCalledWith(new TextEncoder().encode(link.url))
+  if (reason === 'timeout') vi.advanceTimersByTime(8000)
+  else worker.onerror()
+  await flushPromises()
+  expect(dialog.text()).toContain('7531')
+  expect(dialog.get('.copy-link').text()).toBe('复制链接')
+  expect(dialog.get('[role=alert]').text()).toContain(reason === 'timeout' ? '加载超时' : '生成失败')
+  expect(worker.terminate).toHaveBeenCalledOnce()
+  expect(vi.getTimerCount()).toBe(0)
 })
 
 test('举报失败保留键，换原因后更新键，忙碌和成功时禁止再提交', async () => {
@@ -130,7 +335,7 @@ test.each([200, 503])('身份失效时放弃仍在路上的余额响应 %i', asy
 test('其他窗口已举报，通知详情刷新服务端处理状态', async () => {
   mockHttp().reply({ code: 'REPORT_EXISTS' }, 409)
   const view = mount(ResourceAccess, {
-    props: { resourceId: 'r', status: 'none', link: { url: 'https://example.test' } },
+    props: { ...source, status: 'none', link: { url: 'https://example.test' } },
   })
   await view.get('form').trigger('submit')
   await flushPromises()

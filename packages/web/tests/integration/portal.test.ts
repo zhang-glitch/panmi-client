@@ -139,8 +139,8 @@ test('热词进入搜索，切换排序后复看详情，返回保留列表', as
   await navigateByClick(() => choose(view, 'relevance', 1))
   expect(router.currentRoute.value.query.sort).toBe('relevance')
   await navigateByClick(() => view.get('.detail').trigger('click'))
-  expect(view.find('.url').exists()).toBe(true)
-  expect(view.get('.url').text()).toBe('https://example.test')
+  expect(view.get('.shared-link a').attributes('href')).toBe('https://example.test')
+  expect(view.get('.shared-link').text()).not.toContain('https://example.test')
   const calls = () =>
     fetchMock.mock.calls.filter(([url]) => String(url).startsWith('/api/search?')).length
   const before = calls()
@@ -310,7 +310,7 @@ test('后台复核完成前遮挡私人页面，身份失效后消除链接和�
   const { view, pinia, fetchMock } = await openPortal()
   await router.push('/resource/file')
   await flushPromises()
-  expect(view.find('.url').exists()).toBe(true)
+  expect(view.find('.shared-link a').exists()).toBe(true)
   const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
   document.dispatchEvent(new Event('visibilitychange'))
   const slow = pendingResponse()
@@ -321,7 +321,7 @@ test('后台复核完成前遮挡私人页面，身份失效后消除链接和�
   slow.reply({}, 401)
   await flushPromises()
   expect(document.documentElement.hasAttribute('data-checking-session')).toBe(false)
-  expect(view.find('.url').exists()).toBe(false)
+  expect(view.find('.shared-link a').exists()).toBe(false)
   expect(useSessionStore(pinia).login).toBe(false)
   document.dispatchEvent(new Event('visibilitychange'))
 })

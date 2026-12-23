@@ -59,6 +59,8 @@ function back() {
         <ResourceAccess
           v-if="item && link && session.user"
           :resource-id="id"
+          :drive="site.driveLabel(preview.type)"
+          :title="preview.title"
           :link="link"
           :status="item.reportStatus"
           @refresh="refresh"
@@ -87,7 +89,7 @@ function back() {
         <AppIcon name="info" :size="19" />
         说明
       </h2>
-      <p>在「个人中心」的「已解锁资源」中可以再次查看链接，无需重复扣分。</p>
+      <p>在「个人中心」的「已解锁资源」中可以再次打开或复制链接，无需重复扣分。</p>
       <p>如链接失效、提取码错误或内容不符，可在解锁后提交举报。处理结果会发送到页顶消息。</p>
     </section>
   </div>

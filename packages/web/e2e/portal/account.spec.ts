@@ -52,7 +52,11 @@ test('余额不足去签到、兑换并返回，确认解锁后从个人中心�
   const charges = () => calls.filter((key) => key === 'POST /resource/low/unlock')
   expect(charges()).toHaveLength(0)
   await button('确认解锁').click()
-  await expect(page.locator('.url')).toBeVisible()
+  await expect(page.getByRole('link', { name: '打开网盘' })).toHaveAttribute(
+    'href',
+    'https://example.org/sample',
+  )
+  await expect(page.locator('.shared-link')).not.toContainText('https://example.org/sample')
   await page.getByRole('navigation').getByText('个人中心').click()
   await page.getByLabel('搜索已解锁资源').fill('星空')
   await expect(page).toHaveURL(/keyword=/)
@@ -61,7 +65,11 @@ test('余额不足去签到、兑换并返回，确认解锁后从个人中心�
   } else {
     await button('查看详情').click()
   }
-  await expect(page.locator('.url')).toBeVisible()
+  await expect(page.getByRole('link', { name: '打开网盘' })).toHaveAttribute(
+    'href',
+    'https://example.org/sample',
+  )
+  await expect(page.locator('.shared-link')).not.toContainText('https://example.org/sample')
   await button('返回已解锁资源').click()
   await expect(page.getByLabel('搜索已解锁资源')).toHaveValue('星空')
   expect(charges()).toHaveLength(1)
