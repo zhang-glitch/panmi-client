@@ -96,6 +96,15 @@ fieldset:disabled :is(.app-select, .app-date, .app-switch, .app-input, .app-text
 .app-confirm .el-message-box__btns {
   padding-top: 20px;
 }
+.app-file-picker .el-button,
+.app-confirm .el-button {
+  --el-button-hover-bg-color: var(--el-button-bg-color);
+  --el-button-hover-text-color: var(--el-button-text-color);
+  --el-button-hover-border-color: var(--el-button-border-color);
+  --el-button-active-bg-color: var(--el-button-bg-color);
+  --el-button-active-text-color: var(--el-button-text-color);
+  --el-button-active-border-color: var(--el-button-border-color);
+}
 .app-confirm .el-button {
   min-height: 38px;
   padding-inline: 20px;
@@ -112,10 +121,6 @@ fieldset:disabled :is(.app-select, .app-date, .app-switch, .app-input, .app-text
 .app-confirm .el-message-box__message p {
   margin: 0;
   color: var(--secondary);
-}
-.app-confirm .el-button--primary:is(:hover, :focus-visible) {
-  background: var(--blue);
-  color: white;
 }
 .app-picker .el-date-table td.disabled .el-date-table-cell {
   background: var(--weak);
@@ -138,10 +143,6 @@ dialog form .buttonrow > button:not(.primary, .quiet) {
 }
 dialog form .buttonrow .primary {
   border-radius: 12px;
-}
-dialog form .buttonrow > button:not(.primary, .quiet):enabled:hover {
-  background: var(--tint);
-  color: var(--accent);
 }
 
 :is(dialog, .admin-sheet) label:not(.switch, .el-radio) {
@@ -267,9 +268,6 @@ dialog:not(.admin-dialog) label > :is(.app-input, .app-textarea) {
     margin: 0;
     border-radius: 10px;
   }
-  .app-picker .el-date-picker__header .el-picker-panel__icon-btn:active {
-    background: var(--tint);
-  }
   .app-picker .el-date-picker__header-label {
     padding: 0 3px;
   }
@@ -303,10 +301,6 @@ dialog:not(.admin-dialog) label > :is(.app-input, .app-textarea) {
   --el-button-bg-color: #b43143;
   --el-button-border-color: #b43143;
   --el-button-text-color: #fff;
-}
-.app-confirm.destructive .el-button--primary:is(:hover, :focus-visible) {
-  background: #992638;
-  border-color: #992638;
 }
 .app-confirm .el-message-box__btns {
   gap: 8px;

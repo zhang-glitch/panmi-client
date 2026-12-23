@@ -65,9 +65,6 @@ watch(() => props.revision, refilter)
   padding-inline: 9px;
   border-radius: 9px;
 }
-.submission button:hover {
-  background: var(--weak);
-}
 @media (max-width: 560px) {
   .submission {
     display: grid;

@@ -72,9 +72,6 @@ const dialog = ref<HTMLDialogElement>()
   margin-left: 3px;
   color: var(--ink);
 }
-.preview:hover span {
-  color: var(--accent);
-}
 .preview svg:last-child {
   transform: rotate(-90deg);
 }

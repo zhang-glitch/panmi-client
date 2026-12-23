@@ -126,11 +126,6 @@ watch(selected, measure, { flush: 'post' })
   border-radius: 10px;
   min-height: 36px;
 }
-@media (hover: hover) {
-  .tags button[aria-pressed='false']:hover {
-    background: var(--weak);
-  }
-}
 .tags button[aria-pressed='true'] {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
   background: var(--tint);
@@ -144,9 +139,6 @@ watch(selected, measure, { flush: 'post' })
   color: var(--accent);
   font-size: 13px;
   border-radius: 10px;
-}
-.toggle:hover {
-  background: var(--tint);
 }
 .toggle[aria-expanded='true'] svg {
   transform: rotate(180deg);

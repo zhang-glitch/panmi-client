@@ -56,7 +56,6 @@ button {
     background-color 0.16s,
     box-shadow 0.16s;
 }
-button:where(:enabled):where(:not(.primary, .login, .quiet)):hover,
 .link,
 a:where(:not(.primary, .login, .quiet)):hover {
   color: var(--accent);

@@ -154,10 +154,6 @@ const category = computed(
   justify-content: center;
   border-radius: 8px;
 }
-.address .copy-url:hover {
-  background: var(--weak);
-  color: var(--accent);
-}
 .publication {
   font-size: 12px;
   color: var(--muted);
@@ -182,9 +178,6 @@ const category = computed(
   color: var(--error);
   background: color-mix(in srgb, var(--error) 8%, var(--surface));
   padding: 0 14px;
-}
-.moderation-actions .reject-action:hover {
-  background: color-mix(in srgb, var(--error) 14%, var(--surface));
 }
 @media (max-width: 460px) {
   .moderation-actions .edit-action {

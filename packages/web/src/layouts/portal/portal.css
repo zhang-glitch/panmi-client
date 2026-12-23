@@ -136,9 +136,6 @@ nav button[aria-current] {
   gap: 9px;
   justify-content: flex-start;
 }
-#panel > button:hover {
-  background: var(--weak);
-}
 #panel > button[aria-pressed='true'] {
   background: var(--tint);
   color: var(--accent);
@@ -306,11 +303,6 @@ nav button[aria-current] {
   min-height: 37px;
   font-weight: 500;
   letter-spacing: 0.025em;
-}
-.foot-links button:hover {
-  color: var(--accent);
-  text-decoration: underline;
-  text-underline-offset: 5px;
 }
 .foot-links i {
   width: 3px;

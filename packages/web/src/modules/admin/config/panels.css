@@ -31,7 +31,7 @@
 .config-actions .flipped {
   transform: rotate(180deg);
 }
-.config-actions :is(a, button:enabled):hover {
+.config-actions a:hover {
   color: var(--accent);
 }
 .config-panels.el-collapse {
@@ -59,9 +59,6 @@
   border: 0;
   border-radius: inherit;
   color: var(--ink);
-}
-.config-panels .el-collapse-item__header:is(:hover, :focus-visible) {
-  background: color-mix(in srgb, var(--tint) 38%, transparent);
 }
 .config-panels .el-collapse-item__header:focus-visible {
   box-shadow: inset 0 0 0 2px var(--blue);

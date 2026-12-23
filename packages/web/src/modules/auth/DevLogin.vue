@@ -72,9 +72,6 @@ async function select(account: string) {
   padding: 12px 14px;
   border-radius: 12px;
 }
-.identities button:hover {
-  background: var(--tint);
-}
 small {
   color: var(--muted);
 }

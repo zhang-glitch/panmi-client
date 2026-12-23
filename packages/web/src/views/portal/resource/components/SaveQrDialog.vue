@@ -318,10 +318,6 @@ p {
   color: var(--accent);
   box-shadow: var(--soft);
 }
-.scan-frame:hover .zoom {
-  background: var(--button);
-  color: white;
-}
 .scan-drive {
   display: flex;
   align-items: center;
@@ -380,9 +376,6 @@ h3 {
   min-height: 42px;
   border-radius: 10px;
   color: var(--accent);
-}
-.scan-password button:hover {
-  background: var(--tint);
 }
 .caption {
   position: relative;

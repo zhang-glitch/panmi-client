@@ -584,7 +584,6 @@ body:has(.admin-dialog[open]) {
   width: 40px;
   color: var(--muted);
 }
-.admin-sheet .moderation-actions :is(.edit-action, .more-actions):hover,
 .admin-sheet .moderation-actions .more-actions[aria-expanded='true'] {
   background: var(--weak);
   color: var(--accent);
@@ -614,9 +613,6 @@ body:has(.admin-dialog[open]) {
 .admin-dialog .dialog-actions button.primary.destructive {
   background: #b63642;
   color: white;
-}
-.admin-dialog .dialog-actions button.primary.destructive:enabled:hover {
-  background: #982b35;
 }
 .admin-dialog .context-note {
   background: var(--bg);

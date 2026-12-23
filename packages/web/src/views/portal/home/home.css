@@ -167,10 +167,6 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.space .words button:is(:hover, :focus-visible) {
-  background: var(--surface);
-  color: var(--accent);
-}
 #firstTip span,
 .orbit-title p {
   overflow-wrap: anywhere;

@@ -254,7 +254,6 @@ function clear() {
 .member-id svg {
   flex: none;
 }
-.members .person .member-id:hover,
 .privileged {
   color: var(--accent);
 }
@@ -304,7 +303,6 @@ function clear() {
   width: 40px;
   color: var(--secondary);
 }
-.member-actions button:enabled:hover,
 .member-actions .more-actions[aria-expanded='true'] {
   background: var(--tint);
   color: var(--accent);

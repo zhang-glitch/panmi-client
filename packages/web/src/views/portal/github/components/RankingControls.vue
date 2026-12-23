@@ -160,10 +160,7 @@ function step(offset: number) {
   background: transparent;
   box-shadow: none;
 }
-.switcher .quiet:hover {
-  color: var(--ink);
-}
-.switcher .quiet[aria-pressed='true'] {
+:where(.switcher) .quiet[aria-pressed='true'] {
   background: var(--surface);
   color: var(--accent);
   box-shadow: 0 2px 6px #06152d19;
@@ -238,9 +235,6 @@ function step(offset: number) {
   width: 42px;
   height: 42px;
   border-radius: 10px;
-}
-.steps button:hover {
-  background: var(--tint);
 }
 .steps button:first-child svg {
   transform: rotate(90deg);

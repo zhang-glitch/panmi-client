@@ -222,9 +222,6 @@
   min-height: 40px;
   color: inherit;
 }
-.issue > button:hover {
-  color: var(--accent);
-}
 /* 为「已复制链接」和「复制提取码」保留等宽反馈，避免相邻按钮移动。 */
 @media (min-width: 561px) {
   .shared-link .copy-label {

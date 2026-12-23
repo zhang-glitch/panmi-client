@@ -79,9 +79,3 @@
     width: 36px;
   }
 }
-
-.go:hover {
-  background: #235889;
-  color: white;
-  box-shadow: 0 4px 16px #1b497730;
-}

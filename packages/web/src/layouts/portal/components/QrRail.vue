@@ -75,8 +75,7 @@ const current = computed(() => props.codes[selected.value])
   border-radius: 17px;
   color: var(--secondary);
 }
-.qr-trigger[aria-expanded='true'],
-.qr-choice:hover {
+.qr-trigger[aria-expanded='true'] {
   background: var(--tint);
   color: var(--accent);
 }

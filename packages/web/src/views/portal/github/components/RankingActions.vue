@@ -119,14 +119,6 @@ const labels = computed(() => posterLabels(props.data))
   padding: 0 6px;
   min-height: 44px;
   border-radius: 10px;
-  box-shadow: none;
-}
-.exports .quiet {
-  background: var(--tint);
-  color: var(--accent);
-}
-.exports button:not(:disabled):hover {
-  filter: brightness(1.09);
 }
 .source {
   border-top: var(--edge);

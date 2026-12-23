@@ -145,7 +145,4 @@ header button {
   color: var(--accent);
   font-weight: 600;
 }
-.picker-options button:active {
-  background: var(--weak);
-}
 </style>

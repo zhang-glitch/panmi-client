@@ -3,6 +3,32 @@ import { readFile } from 'node:fs/promises'
 import { test, expect } from '../fixtures/portal'
 import { repo, sheet } from '../../tests/fixtures/ranking'
 
+test('榜单操作按钮悬停只描边，松开恢复原色', async ({ page, calls }) => {
+  await page.goto('/github?view=list')
+  await expect.poll(() => calls).toContain('GET /github/rankings/weekly/results')
+  if (page.viewportSize()!.width <= 900) await page.getByRole('button', { name: '榜单筛选' }).click()
+  await page.addStyleTag({ content: 'button { transition: none !important }' })
+  for (const name of ['保存 PNG', '复制文案', '海报', '列表']) {
+    const button = page.getByRole('button', { name, exact: true })
+    await expect(button).toBeEnabled()
+    const appearance = () =>
+      button.evaluate((el) => {
+        const { color, backgroundColor, backgroundImage, filter } = getComputedStyle(el)
+        return { color, backgroundColor, backgroundImage, filter }
+      })
+    const initial = await appearance()
+    await button.hover()
+    expect(await appearance()).toEqual(initial)
+    await expect(button).toHaveCSS('box-shadow', /inset/)
+    await page.mouse.down()
+    await expect(button).not.toHaveCSS('background-image', initial.backgroundImage)
+    await page.mouse.move(0, 0)
+    await page.mouse.up()
+    await button.hover()
+    expect(await appearance()).toEqual(initial)
+  }
+})
+
 test('双位排名保持单行，长简介不挤偏头像与仓库名', async ({ page, calls }) => {
   const items = Array.from({ length: 10 }, (_, i) => ({
     ...repo,
