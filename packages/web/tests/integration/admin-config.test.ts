@@ -7,19 +7,16 @@ import { user } from '../fixtures/portal'
 import { searchConfig, pointsConfig, toolConfig } from '../fixtures/admin'
 import { adminPage, response } from '../mocks/admin'
 setupWeb()
-test('同键草稿隔离，保存后一页沿用新版本，撤销不写库，离开前提示', async () => {
-  const { view, go, click, fill, writes, confirm, router, buttons, session } = await adminPage(
-    'sources',
-    (call) => {
-      if (call.method === 'PUT')
-        return response(
-          { key: call.path.split('/').at(-1), version: 2, ...call.body.value },
-          200,
-          '"2"',
-          'applied',
-        )
-    },
-  )
+test('同键草稿隔离，保存后一页沿用新版本', async () => {
+  const { view, go, click, fill, writes, buttons } = await adminPage('sources', (call) => {
+    if (call.method === 'PUT')
+      return response(
+        { key: call.path.split('/').at(-1), version: 2, ...call.body.value },
+        200,
+        '"2"',
+        'applied',
+      )
+  })
   await click('重新确认')
   await fill('[aria-label="main"]', false)
   await go('search')
@@ -47,7 +44,12 @@ test('同键草稿隔离，保存后一页沿用新版本，撤销不写库，�
   expect(writes()[1].headers.get('If-Match')).toBe('"2"')
   expect(writes()[1].body.value.search.cacheTTL).toBe(0)
   expect(buttons('重新确认')).toHaveLength(0)
-  await go('rules')
+})
+test('积分规则撤销不写库，离开前提示，保存后解除提醒', async () => {
+  const { view, fill, confirm, router, click, writes, session } = await adminPage('rules', (call) => {
+    if (call.method === 'PUT')
+      return response({ ...pointsConfig, ...call.body.value }, 200, '"2"', 'applied')
+  })
   await fill('input', '0')
   const event = new Event('beforeunload', { cancelable: true })
   window.dispatchEvent(event)
@@ -56,10 +58,11 @@ test('同键草稿隔离，保存后一页沿用新版本，撤销不写库，�
   await router.push('/')
   expect(view.text()).toContain('每日签到')
   await click('撤销修改')
+  expect(writes()).toHaveLength(0)
   expect((view.get('input').element as HTMLInputElement).value).toBe('1')
   await fill('input', '0')
   await click('保存并生效')
-  expect(writes()[2].body.value.rules).toEqual({ ...pointsConfig.rules, signin: 0 })
+  expect(writes()[0].body.value.rules).toEqual({ ...pointsConfig.rules, signin: 0 })
   expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true)
   await router.push('/')
   expect(view.text()).toBe('首页')
@@ -132,7 +135,7 @@ test('审计按键重新查询并续页，明细显示前后值', async () => {
             id: call.path,
             adminId: 'operator',
             reason: '变更',
-            action: 'saveConfig',
+            action: call.path.includes('cursor') ? 'customEvent' : 'saveConfig',
             before: { a: 1 },
             after: { a: 2 },
           },
@@ -145,6 +148,7 @@ test('审计按键重新查询并续页，明细显示前后值', async () => {
   await click('加载更多')
   expect(calls.at(-1)!.path).toBe('/admin/audit?key=tool_config&cursor=next')
   expect(view.text()).toContain('operator')
+  expect(view.text()).toContain('customEvent')
   await click('关闭')
   expect(view.find('dialog').exists()).toBe(false)
 })
@@ -166,6 +170,8 @@ test('分类调整与榜单分别提交，保留未保存分类和二期字段',
   await view.findAll('textarea')[1].setValue('example.org')
   await fill('textarea', 'a'.repeat(33))
   expect(view.text()).toContain('最多 32 字')
+  await view.get('dialog form').trigger('submit')
+  expect(view.find('dialog').exists()).toBe(true)
   await fill('textarea', '标签')
   await view.get('dialog form').trigger('submit')
   expect(writes()).toHaveLength(0)

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import AppDatePicker from '@/components/AppDatePicker.vue'
+import SuccessFeedback from '@/components/SuccessFeedback.vue'
 import { test, expect, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { setupWeb } from '../setup'
@@ -89,6 +90,9 @@ test('同一原因和金额的调分重试带原键，改金额与身份动作�
   expect(keys[1]).not.toBe(keys[2])
   expect(writes()[0].path).toContain('id%2Fa')
   expect(view.text()).toContain('交易后余额 5')
+  view.getComponent(SuccessFeedback).vm.$emit('update:modelValue', '')
+  await flushPromises()
+  expect(view.find('.success-feedback').exists()).toBe(false)
   await view
     .findAll('[role=menuitem]')
     .find((item) => item.text() === '封禁')!
@@ -118,7 +122,12 @@ test('创建码的截止日、明码隔离和重放掩码，停用与领取记�
   const { view, click, fill, confirm, writes } = await adminPage('codes', (call) => {
     if (call.method === 'POST') return response(issued++ ? gift : { ...gift, code: 'ONCE-123' })
     if (call.path.includes('/records'))
-      return response({ items: [{ userId: 'id', nickname: '领取人', points: 5 }] })
+      return response({
+        items: [
+          { userId: 'id', nickname: '领取人', points: 5, createdAt: '2026-02-01T02:00:00Z' },
+          { userId: 'old', nickname: '历史记录', points: 1 },
+        ],
+      })
     if (call.path.includes('redeem-codes')) return response({ items: [gift] })
   })
   await click('＋ 创建兑换码')
@@ -149,6 +158,11 @@ test('创建码的截止日、明码隔离和重放掩码，停用与领取记�
     expiresAt: new Date(gift.expiresAt).toISOString(),
   })
   expect(view.get('output').text()).toBe('ONCE-123')
+  const writeText = vi.fn().mockResolvedValue(undefined)
+  vi.stubGlobal('navigator', { clipboard: { writeText } })
+  await click('复制兑换码')
+  expect(writeText).toHaveBeenCalledWith('ONCE-123')
+  expect(view.text()).toContain('已复制')
   await click('关闭')
   expect(view.text()).not.toContain('ONCE-123')
   await click('＋ 创建兑换码')
@@ -159,6 +173,7 @@ test('创建码的截止日、明码隔离和重放掩码，停用与领取记�
   await click('关闭')
   await click('领取记录')
   expect(view.text()).toContain('领取人')
+  expect(view.get('.redemption').text()).toContain('10:00')
   await click('关闭')
   confirm.mockReturnValueOnce(false)
   await click('停用')
@@ -168,4 +183,35 @@ test('创建码的截止日、明码隔离和重放掩码，停用与领取记�
   expect(view.text()).toContain('停用失败')
   await click('停用')
   expect(writes().at(-1)?.path).toBe('/admin/redeem-codes/gift/disable')
+  view.getComponent(SuccessFeedback).vm.$emit('update:modelValue', '')
+  await flushPromises()
+  expect(view.find('.success-feedback').exists()).toBe(false)
+})
+
+test('无昵称使用默认头像，复制 ID 失败可手动复制，空搜索能清除查询', async () => {
+  const { view, fill, click, calls } = await adminPage('users', (c) =>
+    c.path.includes('/users')
+      ? response({
+          items: c.path.includes('keyword')
+            ? []
+            : [{ id: 'unique', nickname: '', role: 'user', balance: 2, status: 'active' }],
+        })
+      : undefined,
+  )
+  const writeText = vi.fn().mockRejectedValueOnce(Error()).mockResolvedValue(undefined)
+  vi.stubGlobal('navigator', { clipboard: { writeText } })
+  expect(view.get('.avatar').text()).toBe('用')
+  await view.get('.member-id').trigger('click')
+  await flushPromises()
+  expect(view.text()).toContain('请手动复制 unique')
+  await view.get('.member-id').trigger('click')
+  await flushPromises()
+  expect(writeText).toHaveBeenCalledWith('unique')
+  expect(view.text()).not.toContain('请手动复制')
+  await fill('input', 'missing')
+  await view.get('form').trigger('submit')
+  await flushPromises()
+  await click('查看全部用户')
+  expect(calls.at(-1)?.path).not.toContain('keyword')
+  expect(view.find('.member-id').exists()).toBe(true)
 })

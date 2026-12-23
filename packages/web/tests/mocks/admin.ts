@@ -1,5 +1,5 @@
 import { choose, mockConfirm } from '../fields'
-import { vi, expect } from 'vitest'
+import { vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import { adminRoute } from '@/router/admin'
@@ -14,7 +14,7 @@ export function response(data: unknown, status = 200, etag = '"1"', applied = 's
 // 使用真实路由与请求适配，仅在传输边界替换响应。
 export async function adminPage(
   page: string,
-  reply: (call: Call) => Response | undefined = () => undefined,
+  reply: (call: Call) => Response | Promise<Response> | undefined = () => undefined,
 ) {
   stubDialogs()
   const confirm = mockConfirm()
@@ -58,7 +58,7 @@ export async function adminPage(
     view.findAll('button').filter((x) => (x.text() || x.attributes('aria-label')) === text)
   async function click(text: string, i = 0) {
     const b = buttons(text)[i]
-    expect(b, '缺少 ' + text + ' ' + view.text().slice(-250)).toBeDefined()
+    if (!b) throw new Error('缺少 ' + text + ' ' + view.text().slice(-250))
     await b.trigger('click')
     await flushPromises()
   }

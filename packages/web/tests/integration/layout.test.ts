@@ -4,7 +4,10 @@ import { createRouter, createMemoryHistory } from 'vue-router'
 import { mount, flushPromises } from '@vue/test-utils'
 import App from '@/App.vue'
 import { portalRoute } from '@/router/portal'
-import { setupWeb } from '../setup'
+import { setupWeb, stubDialogs } from '../setup'
+import AdminLayout from '@/layouts/admin/AdminLayout.vue'
+import { useSessionStore } from '@/stores/session'
+import { user } from '../fixtures/portal'
 import { config } from '../fixtures/portal'
 
 setupWeb()
@@ -32,4 +35,87 @@ test('离开门户时卸载页面与导航，返回首页时恢复首页样式',
   expect(document.body.classList.contains('landing')).toBe(true)
   view.unmount()
   expect(document.body.classList.contains('landing')).toBe(false)
+})
+
+test('公告详情与关闭，展开第十三个热词并导航，主题面板键盘循环', async () => {
+  stubDialogs()
+  const router = createRouter({ history: createMemoryHistory(), routes: [portalRoute] })
+  const words = Array.from({ length: 13 }, (_, i) => '热词' + i)
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) =>
+      Response.json(
+        url.endsWith('/config/public')
+          ? config
+          : url.endsWith('/notices/latest')
+            ? { notice: { id: '1', title: '最新', body: '全文', publishedAt: '2026-12-20T09:00:00Z' } }
+            : { items: words },
+      ),
+    ),
+  )
+  await router.push('/')
+  const view = mount(App, { attachTo: document.body, global: { plugins: [router] } })
+  await flushPromises()
+  const open = view.get('.notice-bar .preview')
+  for (const selector of ['.plain', '.primary']) {
+    await open.trigger('click')
+    const dialog = view.get('dialog[aria-labelledby=notice-title]')
+    expect(dialog.text()).toContain('全文')
+    await dialog.get(selector).trigger('click')
+    expect(dialog.attributes('open')).toBeUndefined()
+  }
+  await view.get('dialog[aria-labelledby=notice-title]').trigger('close')
+  expect(view.find('.notice-bar').exists()).toBe(false)
+  await view.get('[aria-label^=主题切换]').trigger('click')
+  const panel = view.get('#panel')
+  const buttons = panel.findAll('button')
+  await panel.trigger('keydown', { key: 'Tab' })
+  for (const b of buttons)
+    vi.spyOn(b.element, 'getClientRects').mockReturnValue([new DOMRect()] as unknown as DOMRectList)
+  buttons[0].element.focus()
+  await panel.trigger('keydown', { key: 'Tab', shiftKey: true })
+  expect(document.activeElement).toBe(buttons.at(-1)!.element)
+  await panel.trigger('keydown', { key: 'Tab' })
+  expect(document.activeElement).toBe(buttons[0].element)
+  buttons[1].element.focus()
+  for (const shiftKey of [false, true]) await panel.trigger('keydown', { key: 'Tab', shiftKey })
+  expect(document.activeElement).toBe(buttons[1].element)
+  await panel.trigger('keydown', { key: 'Escape' })
+  expect(view.get('.more-words').text()).toContain('全部热词')
+  await view.get('.more-words').trigger('click')
+  expect(view.get('.more-words').text()).toContain('收起热词')
+  const push = vi.spyOn(router, 'push').mockResolvedValue(undefined)
+  await view.get('#extra-hot-keywords button').trigger('click')
+  expect(push).toHaveBeenCalledWith(
+    expect.objectContaining({ query: expect.objectContaining({ keyword: '热词12' }) }),
+  )
+})
+test('管理员切换身份前询问工作区，未授权用户可直接切换', async () => {
+  const session = useSessionStore()
+  session.localLogin = true
+  session.user = { ...user, role: 'admin' }
+  const canLeave = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+  const router = createRouter({ history: createMemoryHistory(), routes: [portalRoute] })
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => Response.json({ count: 0 })),
+  )
+  const view = mount(AdminLayout, {
+    global: {
+      plugins: [router],
+      stubs: { AdminWorkspace: { methods: { canLeave }, template: '<div/>' }, PortalNav: true },
+    },
+  })
+  for (const expected of [false, true]) {
+    await view.get('.login').trigger('click')
+    await flushPromises()
+    expect(session.login).toBe(expected)
+  }
+  session.user = user
+  session.login = false
+  await view.vm.$nextTick()
+  await view.get('.login').trigger('click')
+  await flushPromises()
+  expect(session.login).toBe(true)
+  expect(canLeave).toHaveBeenCalledTimes(2)
 })

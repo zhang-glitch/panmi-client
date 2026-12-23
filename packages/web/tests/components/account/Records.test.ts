@@ -121,3 +121,17 @@ test('未展示投稿的已停用分类显示原代码', async () => {
   expect(view.text()).toContain('old')
   expect(view.text()).toContain('未展示')
 })
+
+test('撤销入口只在取消成功后保留六秒', async () => {
+  vi.useFakeTimers()
+  const { reply } = mockHttp()
+  reply({ items: [{ id: 'x', ...tool }] })
+  const view = mount(FavoritesPanel, { global })
+  await flushPromises()
+  reply({})
+  await view.get('button').trigger('click')
+  await flushPromises()
+  expect(view.get('.undo-favorite').text()).toContain('画板')
+  await vi.advanceTimersByTimeAsync(6000)
+  expect(view.find('.undo-favorite').exists()).toBe(false)
+})

@@ -37,7 +37,7 @@ onDeactivated(close)
     class="app-select mobile-picker"
     type="button"
     :disabled="disabled"
-    :aria-label="label + '，' + selected?.label"
+    :aria-label="selected ? label + '，' + selected.label : label"
     aria-haspopup="dialog"
     :aria-expanded="open"
     @click="show"

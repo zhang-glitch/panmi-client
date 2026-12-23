@@ -178,7 +178,7 @@ beforeEach(() => {
       else if (path.endsWith('/unlock')) {
         owned = true
         balance -= cost
-        done({})
+        done({ url: 'https://share.test', extractionCode: pin, charged: cost, balance })
       } else throw Error('意外操作 ' + path)
     }
     return { abort: vi.fn() }
@@ -1669,4 +1669,246 @@ it('详情恢复期间保留公开标题，重新核对前不展示授权、余�
   expect(detail.data).toMatchObject({ verifying: true, item: null, preview: { title }, link: null })
   await back
   expect(detail.data).toMatchObject({ verifying: false, balance: 8, link: null })
+})
+
+it('确认解锁直接展示本次回执，故障的二次查询不能遮住已付费的链接', async () => {
+  balance = 7
+  const detail = await mount('detail')
+  await detail.login()
+  host.request.mockClear()
+  intercept = (op) => {
+    if (op.url.endsWith('/unlock'))
+      ok(op, { url: 'https://receipt.test', extractionCode: 'ABCD', balance: 6, charged: 1 })
+    else op.fail()
+    return true
+  }
+  await Promise.all([detail.unlock(), detail.unlock()])
+  expect(host.request).toHaveBeenCalledTimes(1)
+  expect(detail.data).toMatchObject({
+    busy: false, balance: 6, error: '', item: { isUnlocked: true },
+    link: { url: 'https://receipt.test', extractionCode: 'ABCD' },
+  })
+  const api = await import('../src/basic/api')
+  expect(api.granted('25')).toBe(true)
+  detail.copy()
+  expect(host.setClipboardData.mock.lastCall![0].data).toBe('https://receipt.test 提取码：ABCD')
+  detail.onHide()
+  detail.copy()
+  expect(host.setClipboardData).toHaveBeenCalledTimes(1)
+})
+
+it('解锁明确发生幂等冲突时重新报价，下一次手动确认才更换请求键', async () => {
+  balance = 5
+  const detail = await mount('detail')
+  await detail.login()
+  intercept = (op) => {
+    if (!op.url.endsWith('/unlock')) return false
+    fail(op, 'IDEMPOTENCY_CONFLICT', 409)
+    return true
+  }
+  await detail.unlock()
+  expect(detail.data.notice).toContain('IDEMPOTENCY_CONFLICT')
+  expect(calls('/unlock')).toHaveLength(1)
+  intercept = () => false
+  await detail.unlock()
+  const keys = calls('/unlock').map(op => op.header!['Idempotency-Key'])
+  expect(keys).toHaveLength(2)
+  expect(keys[1]).not.toBe(keys[0])
+  expect(detail.data.link?.url).toBe('https://share.test')
+})
+
+it('换号后仅恢复原页数，新列表重叠时不会为了凑行数连续请求', async () => {
+  const search = await mount('search')
+  await search.onShow()
+  await search.hot(tap('资料'))
+  await search.onReachBottom()
+  search.onHide()
+  const me = await mount('account')
+  await me.login()
+  let pages = 0
+  intercept = (op) => {
+    if (!op.url.includes('/search?')) return false
+    pages++
+    ok(op, { items: [row(pages), row(pages + 1)], nextCursor: pages < 4 ? 'new-' + pages : '' })
+    return true
+  }
+  await search.onShow()
+  expect(pages).toBe(2)
+  expect(search.data.rows.map(r => r.id)).toEqual(['1', '2', '3'])
+  expect(search.data.more).toBe(true)
+  await search.onReachBottom()
+  expect(calls('/search?').slice(-1)[0].url).toContain('cursor=new-2')
+  expect(search.data.rows).toHaveLength(4)
+})
+
+it('普通翻页与换号恢复都能终止循环游标，避免反复请求同一页', async () => {
+  const search = await mount('search')
+  await search.onShow()
+  let count = 0
+  intercept = op => {
+    if (!op.url.includes('/search?')) return false
+    count++
+    ok(op, { items: [row(count)], nextCursor: count < 6 ? 'repeated' : '' })
+    return true
+  }
+  await search.hot(tap('教材'))
+  await search.onReachBottom()
+  await search.onReachBottom()
+  expect(count).toBe(2)
+  expect(search.data.more).toBe(false)
+  search.onHide()
+  await (await mount('account')).login()
+  await search.onShow()
+  expect(search.data.more).toBe(false)
+  await search.onReachBottom()
+  expect(count).toBe(4)
+})
+
+it('免费解锁无提取码时只复制地址，注销后立即清空详情和授权', async () => {
+  cost = 0
+  const page = await mount('detail')
+  await page.login()
+  intercept = op => {
+    if (!op.url.endsWith('/unlock')) return false
+    ok(op, { url: 'https://free.test', charged: 0, balance: 0 })
+    return true
+  }
+  await page.unlock()
+  page.copy()
+  expect(host.setClipboardData.mock.lastCall![0].data).toBe('https://free.test')
+  const api = await import('../src/basic/api')
+  await api.logout()
+  expect(page.data).toMatchObject({ link: null, balance: 0, logged: false })
+  expect(api.granted('25')).toBe(false)
+  page.copy()
+  expect(host.setClipboardData).toHaveBeenCalledTimes(1)
+  page.onUnload()
+})
+
+it('解锁断线回调晚于隐藏时不再触发复核，也不会改写页面', async () => {
+  balance = 3
+  const page = await mount('detail')
+  await page.login()
+  let pending!: Request
+  intercept = op => { pending = op; return true }
+  const unlock = page.unlock()
+  page.onHide()
+  patches.mockClear()
+  pending.fail()
+  await unlock
+  expect(calls('/resource/25')).toHaveLength(2)
+  expect(patches).not.toHaveBeenCalled()
+})
+
+it('返回个人页后旧页面请求才报告失效，立刻关闭表单并清空资料', async () => {
+  const page = await mount('account')
+  balance = 12
+  await page.login()
+  const api = await import('../src/basic/api')
+  page.onHide()
+  let pending!: Request
+  intercept = op => { pending = op; return true }
+  const check = api.verifySession()
+  await page.onShow()
+  page.open()
+  page.input(input('PRIVATE-CODE'))
+  fail(pending, 'EXPIRED', 401)
+  await expect(check).rejects.toThrow('EXPIRED')
+  expect(page.data).toMatchObject({
+    nickname: '', balance: 0, logged: false, code: '', panel: false, ready: true,
+  })
+  expect(page.data.notice).toContain('重新登录')
+  page.onUnload()
+})
+
+it('选择头像后压缩期间切换账号，旧账号头像和昵称不能写入新账号', async () => {
+  const page = await mount('account')
+  await page.login()
+  page.edit()
+  page.chooseAvatar({ detail: { avatarUrl: 'wxfile://first' } })
+  let compress!: Parameters<typeof wx.compressImage>[0]
+  host.compressImage.mockImplementationOnce(op => { compress = op })
+  const save = page.save({ detail: { value: { nickname: '上个账号' } } })
+  const api = await import('../src/basic/api')
+  await api.signIn(() => true)
+  compress.success({ tempFilePath: 'small.jpg' })
+  await save
+  expect(calls('/me/profile')).toHaveLength(0)
+  expect(page.data).toMatchObject({ editing: false, avatarPath: '', busy: false, nickname: '' })
+  await page.onShow()
+  expect(page.data.logged).toBe(true)
+})
+
+it('快速重复点退出只弹一次，确认期间换账号不注销新会话', async () => {
+  const page = await mount('account')
+  await page.login()
+  let modal!: Parameters<typeof wx.showModal>[0]
+  host.showModal.mockImplementationOnce(op => { modal = op })
+  const first = page.logout()
+  await page.logout()
+  expect(host.showModal).toHaveBeenCalledTimes(1)
+  const api = await import('../src/basic/api')
+  await api.signIn(() => true)
+  modal.success({ confirm: true })
+  await first
+  expect(api.active()).toBe(true)
+  expect(calls('/auth/mini/session').filter(op => op.method === 'DELETE')).toHaveLength(0)
+})
+
+it('以游客身份离开我的，在详情登录后返回直接加载新会话', async () => {
+  const page = await mount('account')
+  await page.onShow()
+  page.onHide()
+  const detail = await mount('detail')
+  await detail.login()
+  detail.credits()
+  detail.onUnload()
+  await page.onShow()
+  expect(page.data).toMatchObject({ logged: true, nickname: '读者', resume: '25' })
+  expect(calls('/me')).toHaveLength(1)
+})
+
+it('已展示的搜索授权随会话失效清除，触底不得继续用旧游标', async () => {
+  const me = await mount('account')
+  await me.login()
+  me.onHide()
+  const page = await mount('search')
+  await page.onShow()
+  intercept = op => {
+    if (!op.url.includes('/search?')) return false
+    ok(op, { items: [{ ...row(25), isUnlocked: true }], nextCursor: 'private' })
+    return true
+  }
+  await page.hot(tap('资料'))
+  expect(page.data.rows[0].isUnlocked).toBe(true)
+  intercept = () => false
+  const api = await import('../src/basic/api')
+  await api.logout()
+  expect(page.data.rows[0].isUnlocked).toBe(false)
+  await page.onReachBottom()
+  expect(calls('/search?')).toHaveLength(2)
+  expect(calls('/search?')[1].url).not.toContain('cursor=')
+  expect(calls('/search?')[1].header).not.toHaveProperty('Authorization')
+  page.onUnload()
+  patches.mockClear()
+  await api.signIn(() => true)
+  expect(patches).not.toHaveBeenCalled()
+})
+
+it('解锁成功响应缺少链接时用摘要核实，保留已购授权且不再扣费', async () => {
+  balance = 3
+  const detail = await mount('detail')
+  await detail.login()
+  intercept = op => {
+    if (!op.url.endsWith('/unlock')) return false
+    owned = true
+    balance--
+    ok(op, {})
+    return true
+  }
+  await detail.unlock()
+  await detail.unlock()
+  expect(calls('/unlock')).toHaveLength(1)
+  expect(calls('/detail')).toHaveLength(1)
+  expect(detail.data).toMatchObject({ link: { url: 'https://share.test' }, balance: 2 })
 })

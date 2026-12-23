@@ -141,7 +141,9 @@ export async function unlock(id: string, expectedCost: number, key: string) {
   // 详情可能在扣分响应返回前关闭，断线也需要重新核对余额。
   walletVersion++
   try {
-    return await write<ResourceLink>(path(id) + '/unlock', key, { expectedCost })
+    return await write<ResourceLink & { charged: number; balance: number }>(
+      path(id) + '/unlock', key, { expectedCost },
+    )
   } finally {
     walletVersion++
   }

@@ -25,7 +25,8 @@ function move(from: number, to: number) {
     'change',
     list.map((item, i) => ({ ...item, order: i + 1 })),
   )
-  nextTick(() => host.value!.querySelectorAll<HTMLButtonElement>('.handle')[to].focus())
+  // 排序后父页可能已经切换或移除该行。
+  nextTick(() => host.value?.querySelectorAll<HTMLButtonElement>('.handle')[to]?.focus())
 }
 function start(event: PointerEvent, index: number) {
   const handle = event.currentTarget as HTMLElement
@@ -68,7 +69,9 @@ function drop(event: PointerEvent) {
       >
         ⠿
       </button>
+      <!-- 每行都能选序号，仅在展开时挂载菜单，避免 20 行预先挂载 400 个选项。 -->
       <AppSelect
+        :persistent="false"
         :aria-label="'序号 ' + identify(row)"
         :disabled
         :model-value="i"

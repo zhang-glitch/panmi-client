@@ -27,3 +27,10 @@ test('新稿无历史版本时只展示候选，不虚构差异', () => {
   expect(view.findAll('dd').at(-1)?.text()).toMatch(/候选版本\s*无$/)
   expect(view.find('b').exists()).toBe(false)
 })
+
+test('两份历史稿件均不可读取时明确提示', () => {
+  const view = mount(ToolComparison, {
+    props: { entry: { ...reviewItem, approved: undefined, candidate: undefined } },
+  })
+  expect(view.text()).toContain('稿件内容不可用')
+})

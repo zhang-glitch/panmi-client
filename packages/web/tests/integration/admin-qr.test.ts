@@ -5,7 +5,7 @@ import { flushPromises } from '@vue/test-utils'
 import { adminPage, response } from '../mocks/admin'
 import { pendingResponse } from '../mocks/http'
 import { setupWeb } from '../setup'
-import { siteConfig } from '../fixtures/site'
+import { siteConfig, qrRows } from '../fixtures/site'
 import { previewFile } from '@/views/admin/site/qr'
 setupWeb()
 const png = new File(['sample'], 'example.png', { type: 'image/png' })
@@ -157,4 +157,16 @@ test.each(['decode', 'upload'])('离开管理页后丢弃迟到的 %s 结果，�
   await go('site')
   await click('预览')
   expect(view.get('dialog img').attributes('src')).toContain('code0.png')
+})
+
+test('删除二维码确认时重新排序仍移除原来选中的入口', async () => {
+  const { view } = await adminPage('site', (call) => {
+    if (call.path.endsWith('site_config')) return response({ ...siteConfig, qrCodes: qrRows(2) })
+  })
+  const remove = view.get('.record-actions .danger').trigger('click')
+  await view.get('.handle').trigger('keydown.down')
+  await remove
+  await flushPromises()
+  expect(view.findAll('.ordered-item')).toHaveLength(1)
+  expect(view.get('.ordered-item').text()).toContain('盘觅小程序')
 })

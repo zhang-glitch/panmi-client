@@ -183,3 +183,25 @@ test('仅看未读可继续翻页，打开消息后保留正文到收起', async
   await toggle(view.get('details').element)
   expect(view.text()).toContain('暂无未读消息')
 })
+
+test('未读上限与标签切换，收起已读消息后焦点回到面板', async () => {
+  useSessionStore().user = user
+  const { reply } = mockHttp()
+  reply({ items: [note] })
+  const panel = document.createElement('div')
+  panel.id = 'panel'
+  panel.tabIndex = -1
+  document.body.append(panel)
+  const view = mount(InboxPanel, { props: { unread: 101 }, attachTo: panel })
+  await flushPromises()
+  expect(view.get('.count').text()).toBe('99+')
+  await view.get('label').trigger('click')
+  reply({})
+  const row = view.get('details').element
+  await toggle(row)
+  view.get('summary').element.focus()
+  await toggle(row)
+  expect(view.find('details').exists()).toBe(false)
+  expect(document.activeElement).toBe(panel)
+  panel.remove()
+})

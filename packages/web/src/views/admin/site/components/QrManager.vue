@@ -17,9 +17,11 @@ function save(row: QrEntry) {
   else rows.value[index] = row
   editing.value = undefined
 }
-async function remove(index: number) {
+async function remove(id: string) {
   if (await ask('从站点草稿中删除该二维码？保存后生效。', '删除二维码'))
-    rows.value = rows.value.filter((_, i) => i !== index).map((item, i) => ({ ...item, order: i + 1 }))
+    rows.value = rows.value
+      .filter((item) => item.id !== id)
+      .map((item, i) => ({ ...item, order: i + 1 }))
 }
 const ask = useConfirm()
 </script>
@@ -32,7 +34,7 @@ const ask = useConfirm()
       </button>
     </div>
     <OrderedList :items="rows" :identify="(row) => row.id" @change="rows = $event">
-      <template #default="{ row, index }">
+      <template #default="{ row }">
         <div class="grow admin-row">
           <div class="record-info">
             <strong>{{ row.name }}</strong>
@@ -44,7 +46,7 @@ const ask = useConfirm()
               <AppSwitch v-model="row.enabled" :aria-label="'启用 ' + row.name" />
             </label>
             <button @click="editing = row">编辑</button>
-            <button class="danger" @click="remove(index)">删除</button>
+            <button class="danger" @click="remove(row.id)">删除</button>
           </div>
         </div>
       </template>

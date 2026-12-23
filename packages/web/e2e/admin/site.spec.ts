@@ -128,7 +128,7 @@ test('浏览器返回时取消离开，保留公告草稿和焦点所在页面',
   expect(calls.every((key) => key.startsWith('GET '))).toBe(true)
 })
 
-test('站点折叠项跨刷新记忆，支持全部收起和展开', async ({ page }) => {
+test('站点折叠项跨刷新记忆，支持全部收起和展开', async ({ page, calls }) => {
   const { admin } = await fixture(page, 1)
   await admin()
   await page.goto('/admin/site')
@@ -142,4 +142,5 @@ test('站点折叠项跨刷新记忆，支持全部收起和展开', async ({ pa
   await page.reload()
   await expect(qr).toHaveAttribute('aria-expanded', 'false')
   await expect(page.locator('.el-collapse-item__header[aria-expanded=true]')).toHaveCount(0)
+  expect(calls.every((key) => key.startsWith('GET '))).toBe(true)
 })

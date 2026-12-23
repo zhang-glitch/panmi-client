@@ -21,6 +21,8 @@ test('空白内容不提交，有效关键词去掉首尾空格', async () => {
   await box.get('form').trigger('submit')
   expect(box.emitted('search')).toBeUndefined()
   await box.get('input').setValue('  配色  ')
+  expect(box.vm.keywordDraft()).toBe('配色')
+  box.vm.focus()
   await box.get('form').trigger('submit')
   expect(box.emitted('search')).toEqual([['配色']])
   expect(box.get('input').element.value).toBe('配色')

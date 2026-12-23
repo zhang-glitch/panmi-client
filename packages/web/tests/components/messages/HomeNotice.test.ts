@@ -88,3 +88,11 @@ test('同一账号跨标签页关闭和更新公告，只在公告变化时重�
   sync('panmi-notices-updated', 'after')
   expect(fetchMock).toHaveBeenCalledTimes(4)
 })
+
+test('首页横幅可直接关闭', async () => {
+  const { mount } = await import('@vue/test-utils')
+  const { default: Bar } = await import('@/views/portal/home/HomeNoticeBar.vue')
+  const view = mount(Bar, { props: { notice } })
+  await view.get('.notice-bar .plain').trigger('click')
+  expect(view.emitted('dismiss')).toHaveLength(1)
+})

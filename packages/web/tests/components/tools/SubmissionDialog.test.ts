@@ -7,6 +7,7 @@ import { mockHttp, pendingResponse } from '../../mocks/http'
 import { config } from '../../fixtures/portal'
 import { useSiteStore } from '@/stores/site'
 import SubmissionDialog from '@/modules/tools/SubmissionDialog.vue'
+import ToolFields from '@/modules/tools/ToolFields.vue'
 import { tool, entry } from '../../fixtures/tools'
 
 setupWeb()
@@ -19,6 +20,8 @@ test('候选缺省回填线上版本，服务端判重后保留草稿并聚焦�
   const { reply } = mockHttp()
   const view = mount(SubmissionDialog, { attachTo: document.body, props: { entry } })
   expect(view.get('input').element.value).toBe('画板')
+  await view.getComponent(ToolFields).vm.focusInvalid()
+  expect(document.activeElement).toBe(view.get('input[type=url]').element)
   for (const fields of [{ url: '网址重复' }, undefined]) {
     reply({ message: '请检查网址', code: 'TOOL_DUPLICATE', fields }, 409)
     await view.get('form').trigger('submit')

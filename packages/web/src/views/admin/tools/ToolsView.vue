@@ -32,7 +32,6 @@ async function startAdd() {
   entry.value?.focus()
 }
 async function rename(row: Category) {
-  if (editing.value === row.code) return
   if (editing.value && !value.value?.categories.find((c) => c.code === editing.value)?.label) {
     list.value?.querySelector<HTMLInputElement>('.rename input')?.focus()
     return
@@ -73,16 +72,19 @@ watch(
   },
   { immediate: true },
 )
-async function remove(index: number) {
+async function remove(target: Category) {
   if (
     await ask(
-      '从草稿移除“' + value.value!.categories[index].label + '”？保存后生效。有引用时请改为停用。',
+      '从草稿移除“' + target.label + '”？保存后生效。有引用时请改为停用。',
       '删除分类',
     )
   ) {
     const rows = value.value!.categories
-    if (rows[index].code === editing.value) editing.value = ''
-    rows.splice(index, 1)
+    // 等待确认期间可能已重排或重置草稿，不能按旧序号删除另一分类。
+    const position = rows.findIndex((row) => row.code === target.code)
+    if (position < 0 || rows.length === 1) return
+    if (target.code === editing.value) editing.value = ''
+    rows.splice(position, 1)
     rows.forEach((row, i) => (row.order = i + 1))
   }
 }
@@ -181,7 +183,7 @@ const ask = useConfirm()
           :identify="(x) => x.code"
           @change="value.categories = $event"
         >
-          <template #default="{ row, index }">
+          <template #default="{ row }">
             <div class="category-info">
               <AppInput
                 v-if="editing === row.code"
@@ -222,7 +224,7 @@ const ask = useConfirm()
                   :aria-label="'删除 ' + row.label"
                   title="删除分类"
                   :disabled="value.categories.length === 1"
-                  @click="remove(index)"
+                  @click="remove(row)"
                 >
                   <AppIcon name="trash" :size="17" />
                 </button>

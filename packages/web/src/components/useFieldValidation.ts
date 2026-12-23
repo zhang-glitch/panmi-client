@@ -41,7 +41,14 @@ export function useFieldValidation(field: Ref<InstanceType<typeof ElInput> | und
     event.preventDefault()
     update()
     const form = input?.form
-    if (form && form.querySelector('input:invalid,textarea:invalid') === input) input.focus()
+    // 读取原生有效性，避免在 invalid 事件内再次触发校验。只让首个错误字段获得焦点。
+    if (!form) return
+    for (const field of form.elements) {
+      if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) continue
+      if (!field.willValidate || field.validity.valid) continue
+      if (field === input) field.focus()
+      break
+    }
   }
   onMounted(() => {
     input = field.value?.input ?? field.value?.textarea

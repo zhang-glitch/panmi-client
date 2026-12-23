@@ -156,7 +156,7 @@ test('管理栏目无需横滑即可访问，切换时保留当前页标识', as
   await expect(rules).toHaveAttribute('aria-current', 'page')
 })
 
-test('管理页回到顶部不丢失输入', async ({ page }) => {
+test('管理页回到顶部不丢失输入', async ({ page, calls }) => {
   const writes = await prepare(page)
   await page.goto('/admin/sources')
   await page.getByRole('button', { name: /新增频道/ }).click()
@@ -176,6 +176,7 @@ test('管理页回到顶部不丢失输入', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
   await expect(up).toBeHidden()
   await expect(channel).toHaveValue('draft')
+  expect(calls).toContain('GET /config/public')
   expect(writes).toHaveLength(0)
 })
 

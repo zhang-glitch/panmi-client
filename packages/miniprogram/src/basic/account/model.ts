@@ -31,6 +31,8 @@ export function accountModel(render: Render<Partial<typeof initial>>, onSigned: 
   let resetAt = 0
   let resetTimer: ReturnType<typeof setTimeout> | undefined
   let walletVersion = api.walletRevision()
+  let retained = false
+  let confirming = false
   let unsubscribe: (() => void) | undefined
   const claim = attempt(),
     sign = attempt()
@@ -49,6 +51,15 @@ export function accountModel(render: Render<Partial<typeof initial>>, onSigned: 
     }
     if (Object.keys(patch).length) {
       state = { ...state, ...patch }
+      // 子页的失效响应可能比返回动画更晚。只要仍持有私人资料，就继续监听会话变化。
+      if (patch.logged !== undefined) {
+        unsubscribe?.()
+        if (state.logged) {
+          unsubscribe = api.onSessionChange(() => {
+            paint(retained ? initial : { ...initial, ready: true, notice: '登录状态已变化，请重新登录' })
+          })
+        }
+      }
       render(patch)
     }
     // 跨日返回时，两天均已签到也要用新截止时间替换昨日的定时器。
@@ -84,19 +95,25 @@ export function accountModel(render: Render<Partial<typeof initial>>, onSigned: 
         })
       }
     } catch (error) {
-      // 编辑中的表单可忽略过时的资料响应，但会话失效时仍要清除私人数据。
-      if (background && state.logged && !api.active())
-        return paint({ ...initial, ready: true, notice: '登录已失效，请重新登录' })
-      if (step !== serial) return
-      if (background && identity === api.identity())
+      // 会话变化时监听器已清空资料，不能再回填旧请求的错误。
+      if (step !== serial || (background && identity !== api.identity())) return
+      if (background)
         return paint({ notice: '同步失败，当前显示上次的资料' })
       paint({ ...initial, error: message(error), notice })
     }
   }
   async function act(kind: 'login' | 'logout' | 'sign' | 'redeem') {
-    if (state.busy || (kind === 'sign' && state.signedToday)) return
+    if (state.busy || confirming || (kind === 'sign' && state.signedToday)) return
     const step = ++serial
-    if (kind === 'logout' && (!(await confirmLogout()) || step !== serial)) return
+    if (kind === 'logout') {
+      const identity = api.identity()
+      confirming = true
+      try {
+        if (!(await confirmLogout()) || step !== serial || identity !== api.identity()) return
+      } finally {
+        confirming = false
+      }
+    }
     const code = state.code.trim()
     if (kind === 'redeem' && !/^[a-zA-Z0-9-]{1,50}$/.test(code))
       return paint({ notice: '请填写有效兑换码' })
@@ -154,11 +171,12 @@ export function accountModel(render: Render<Partial<typeof initial>>, onSigned: 
     const nickname = value.trim()
     if (!nickname) return paint({ notice: '请填写昵称' })
     const step = ++serial
+    const identity = api.identity()
     paint({ busy: true, notice: '' })
     try {
       const avatar = state.avatarPath ? await readAvatar(state.avatarPath) : undefined
       // 离开页面或切换账号后，不能提交上一个人的临时头像。
-      if (step !== serial) return
+      if (step !== serial || identity !== api.identity()) return
       await api.saveProfile(nickname, avatar)
       if (step === serial) await read('资料已保存')
     } catch (error) {
@@ -170,10 +188,10 @@ export function accountModel(render: Render<Partial<typeof initial>>, onSigned: 
   return {
     read,
     show() {
-      const retained = !!unsubscribe
-      unsubscribe?.()
-      unsubscribe = undefined
-      if (!retained || !state.ready) return read()
+      // 游客可能在资源详情完成登录，不能继续沿用访客页面。
+      const reuse = retained && state.ready && state.logged === api.active()
+      retained = false
+      if (!reuse) return read()
       // 短时间往返不发请求、不调用 setData。停留较久时在原页面上更新。
       if (!state.logged) return
       scheduleReset()
@@ -193,12 +211,8 @@ export function accountModel(render: Render<Partial<typeof initial>>, onSigned: 
     hide(keep = false) {
       ++serial
       clearTimeout(resetTimer)
-      unsubscribe?.()
-      unsubscribe = undefined
-      if (keep && state.ready && !state.busy && !state.editing && !state.panel) {
-        // 子页面可能收到会话失效响应，返回手势露出旧页之前就清除私人数据。
-        unsubscribe = api.onSessionChange(() => paint(initial))
-      } else paint(initial)
+      retained = keep && state.ready && !state.busy && !state.editing && !state.panel
+      if (!retained) paint(initial)
     },
     open() {
       if (state.busy) return

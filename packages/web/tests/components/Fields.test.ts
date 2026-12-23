@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { expect, test, vi } from 'vitest'
 import { ElDatePicker, ElMessageBox } from 'element-plus'
-import { mount } from '@vue/test-utils'
+import { mount, flushPromises } from '@vue/test-utils'
 import { useConfirm } from '@/components/useConfirm'
 import AppInput from '@/components/AppInput.vue'
 import AppTextarea from '@/components/AppTextarea.vue'
@@ -56,4 +56,109 @@ test('统一控件保留约束、数字类型、文本裁剪和禁用状态', as
   expect(view.vm.memo).toBe('备注')
   expect(view.get('.el-switch input').attributes('disabled')).toBeDefined()
   expect(view.findAll('.el-radio input:disabled')).toHaveLength(2)
+})
+
+test.each([
+  ['text', {}, '', '请填写此项'],
+  ['text', { pattern: '[a-z]+' }, '3', '请按要求填写'],
+  ['text', { pattern: '[a-z]+', validationHint: '只允许小写' }, 'A', '只允许小写'],
+  ['number', { min: '3' }, '2', '数值不能小于 3'],
+  ['number', { max: '3' }, '4', '数值不能大于 3'],
+  ['number', { step: '2' }, '3', '步长'],
+  ['email', {}, 'a', '邮箱地址'],
+  ['url', {}, 'a', '完整网址'],
+])('原生 %s 约束 %j 错误由控件展示', async (type, attrs, value, hint) => {
+  const view = mount(AppInput, { attrs: { type, required: true, ...attrs } })
+  const input = view.get('input')
+  input.element.value = value
+  await input.trigger('blur')
+  expect(view.get('[role=alert]').text()).toContain(hint)
+  expect(input.attributes('aria-errormessage')).toBe(view.get('[role=alert]').attributes('id'))
+})
+
+test('首个无效字段获得焦点，修正后清除错误，不覆盖业务层的错误', async () => {
+  const view = mount(
+    {
+      components: { AppInput, AppTextarea },
+      template:
+        '<form><button>提交</button><input/><AppInput type="number"/><AppTextarea required/></form>',
+    },
+    { attachTo: document.body },
+  )
+  const field = view.get<HTMLInputElement>('.app-input input')
+  const area = view.get('textarea')
+  Object.defineProperty(field.element, 'validity', { value: { badInput: true }, configurable: true })
+  await field.trigger('blur')
+  expect(view.get('[role=alert]').text()).toBe('请输入有效数字')
+  Reflect.deleteProperty(field.element, 'validity')
+  field.element.required = true
+  view.get('form').element.checkValidity()
+  expect(document.activeElement).toBe(field.element)
+  field.element.required = false
+  expect(view.get('form').element.checkValidity()).toBe(false)
+  await view.vm.$nextTick()
+  expect(document.activeElement).toBe(area.element)
+  expect(view.text()).toContain('请填写此项')
+  area.element.value = '说明'
+  area.element.setCustomValidity('custom')
+  await area.trigger('blur')
+  expect(view.text()).toContain('请检查输入内容')
+  area.element.setCustomValidity('')
+  await area.trigger('input')
+  area.element.setAttribute('aria-invalid', 'true')
+  await area.setValue('')
+  await area.trigger('blur')
+  expect(view.text()).not.toContain('请填写此项')
+})
+
+test('搜索输入只在非合成的回车后收起键盘', async () => {
+  const view = mount(AppInput, { props: { dismissOnEnter: true }, attachTo: document.body })
+  const input = view.get('input').element
+  input.focus()
+  for (const event of [
+    new Event('keydown'),
+    new KeyboardEvent('keydown', { key: 'Tab' }),
+    new KeyboardEvent('keydown', { key: 'Enter', isComposing: true }),
+    new KeyboardEvent('keydown', { key: 'Enter', keyCode: 229 }),
+  ])
+    input.dispatchEvent(event)
+  expect(document.activeElement).toBe(input)
+  input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+  expect(document.activeElement).not.toBe(input)
+  input.setCustomValidity('invalid')
+  await view.get('input').trigger('blur')
+  expect(view.get('[role=alert]').text()).toContain('请检查输入内容')
+})
+
+test('危险操作保护外层弹窗，默认聚焦取消且不抢走用户焦点', async () => {
+  const modal = document.createElement('dialog')
+  modal.open = true
+  modal.innerHTML =
+    '<div class="app-confirm destructive" tabindex="-1"><div class="el-message-box__btns"><button>取消</button><button>删除</button></div></div>'
+  document.body.append(modal)
+  const box = modal.querySelector<HTMLElement>('.app-confirm')!
+  const [cancel, ok] = modal.querySelectorAll('button')
+  const { state: ask, unmount } = mountLogic(useConfirm)
+  const raf = vi.fn()
+  vi.stubGlobal('requestAnimationFrame', raf)
+  vi.spyOn(ElMessageBox, 'confirm').mockReturnValue(new Promise(() => {}))
+  const task = ask('确定吗', '删除')
+  await flushPromises()
+  for (const key of ['Escape', 'Tab']) {
+    expect(box.dispatchEvent(new KeyboardEvent('keydown', { key, cancelable: true }))).toBe(
+      key === 'Tab',
+    )
+  }
+  const focus = raf.mock.calls[0][0]
+  ok.focus()
+  focus()
+  expect(document.activeElement).toBe(ok)
+  box.focus()
+  focus()
+  expect(document.activeElement).toBe(cancel)
+  modal.remove()
+  focus()
+  // 卸载触发清理，未确认时不执行删除。
+  unmount()
+  expect(await task).toBe(false)
 })

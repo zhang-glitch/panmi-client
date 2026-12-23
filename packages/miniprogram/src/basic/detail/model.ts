@@ -19,10 +19,21 @@ export const initial = {
 
 export function detailModel(id: string, render: Render<typeof initial>) {
   const charge = attempt()
+  let unsubscribe: (() => void) | undefined
   let serial = 0,
     state = { ...initial }
   function paint(changes: Partial<typeof initial>) {
-    render((state = { ...state, ...changes }))
+    state = { ...state, ...changes }
+    if (changes.logged !== undefined) {
+      unsubscribe?.()
+      if (state.logged) {
+        unsubscribe = api.onSessionChange(() => {
+          ++serial
+          paint({ ...initial, error: '登录状态已变化，请重试' })
+        })
+      }
+    }
+    render(state)
   }
   // 打开、前台恢复、登录及写入结果不明时一律从摘要复核。只有用户再次按确认才允许写入。
   async function read(notice = '') {
@@ -81,18 +92,33 @@ export function detailModel(id: string, render: Render<typeof initial>) {
       paint({ busy: true, notice: '' })
       let notice = ''
       try {
-        await api.unlock(id, state.cost, charge.key(id + ':' + state.cost))
+        const receipt = await api.unlock(id, state.cost, charge.key(id + ':' + state.cost))
+        if (step !== serial) return
         charge.clear()
+        // 解锁回执已含授权链接和本次余额。缺少链接或结果不明确时才重新核对。
+        if (receipt?.url) {
+          api.remember(id, true)
+          const { url, extractionCode, balance } = receipt
+          return paint({
+            item: { ...state.item!, isUnlocked: true },
+            link: extractionCode ? { url, extractionCode } : { url },
+            balance,
+            busy: false,
+          })
+        }
       } catch (error) {
+        if (step !== serial) return
+        if (error instanceof api.ApiError && error.code === 'IDEMPOTENCY_CONFLICT') charge.clear()
         notice = message(error)
       }
-      if (step === serial) await read(notice)
+      await read(notice)
     },
     credits() {
       api.returnTo(id)
     },
     copy() {
-      const { url, extractionCode } = state.link!
+      if (!state.link) return
+      const { url, extractionCode } = state.link
       copy(url + (extractionCode ? ' 提取码：' + extractionCode : ''))
     },
   }

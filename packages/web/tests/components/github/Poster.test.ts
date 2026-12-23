@@ -66,8 +66,11 @@ test('跨域头像超时回退首字母，绘制失败可重试，换版后丢�
     .mockResolvedValueOnce(null)
     .mockReturnValueOnce(new Promise(() => {}))
   const view = mount(RankingPoster, { props: { data: sheet } })
+  expect(view.vm.currentCanvas(sheet)).toBeUndefined()
   await vi.advanceTimersByTimeAsync(6000)
   expect(view.get('canvas').attributes('height')).toBe('1650')
+  expect(view.vm.currentCanvas(view.props('data')!)).toBe(view.get('canvas').element)
+  expect(view.vm.currentCanvas({ ...sheet })).toBeUndefined()
   expect(fillText.mock.calls.some((c) => c[0] === 'A')).toBe(true)
   fillText.mockImplementationOnce(() => {
     throw new Error('canvas')
@@ -87,6 +90,7 @@ test('跨域头像超时回退首字母，绘制失败可重试，换版后丢�
         .mockResolvedValueOnce(null)
         .mockReturnValueOnce(new Promise(() => {}))
     await view.setProps({ data: { ...sheet, template: 'cloud' } })
+    expect(view.vm.currentCanvas(view.props('data')!)).toBeUndefined()
     expect(view.find('.brand-loading').exists()).toBe(false)
     expect(view.find('canvas').exists()).toBe(true)
     await view.setProps({ data: { ...sheet, template: 'code' } })
@@ -146,6 +150,10 @@ test('搜索榜暴露查询 API 链接并保留时区转义', () => {
     props: { data: { ...sheet, mode: 'active', links: { web: 'https://github.com/search', api } } },
   })
   expect(actions.get('a:last-child').attributes('href')).toBe(api)
+  const apiOnly = mount(RankingActions, {
+    props: { data: { ...sheet, mode: 'active', links: { web: '', api } } },
+  })
+  expect(apiOnly.findAll('.source-links a')).toHaveLength(1)
 })
 
 test('十种模板在缺少底图和笔触时均可绘制，保留标题、名次与数据', async () => {
@@ -157,4 +165,23 @@ test('十种模板在缺少底图和笔触时均可绘制，保留标题、名�
     const labels = fillText.mock.calls.map(([s]) => s)
     expect(labels).toEqual(expect.arrayContaining([sheet.name, 'board', '+7']))
   }
+})
+
+test('旧模板绘制延迟失败不会移除新画布', async () => {
+  const renderer = await import('@/modules/github/poster/renderer')
+  let fail!: (reason: Error) => void
+  vi.spyOn(renderer, 'renderPoster').mockImplementationOnce(
+    () =>
+      new Promise((_, reject) => {
+        fail = reject
+      }),
+  )
+  const view = mount(RankingPoster, { props: { data: sheet } })
+  await view.setProps({ data: { ...sheet, template: 'paper' } })
+  await flushPromises()
+  const current = view.get('canvas').element
+  fail(Error('旧画布不可用'))
+  await flushPromises()
+  expect(view.get('canvas').element).toBe(current)
+  expect(view.find('[role=alert]').exists()).toBe(false)
 })

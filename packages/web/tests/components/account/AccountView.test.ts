@@ -218,3 +218,32 @@ test('兑换中禁止 Esc 关闭，限额错误保留输入，修改兑换码清
   await input.setValue('NEW')
   expect(dialog.find('[role=alert]').exists()).toBe(false)
 })
+
+test('身份识别期间隐藏访客入口，空昵称回退，取消兑换不写入，签到反馈自动清除', async () => {
+  const { session, view, reply, fetchMock } = await start('settings', true)
+  session.identifying = true
+  await view.vm.$nextTick()
+  expect(view.find('.guest-account .brand-loading').exists()).toBe(true)
+  session.identifying = false
+  reply(balance)
+  session.user = { ...user, nickname: '' }
+  await flushPromises()
+  expect(view.text()).toContain('盘觅用户')
+  const guide = view.get<HTMLDialogElement>('dialog[aria-label=如何赚积分]')
+  guide.element.showModal()
+  await guide.get('button.plain').trigger('click')
+  expect(guide.element.open).toBe(false)
+  await view.get('.earn-actions .quiet').trigger('click')
+  const redeem = view.get<HTMLDialogElement>('dialog[aria-label=输入兑换码]')
+  await redeem.get('.buttonrow button').trigger('click')
+  expect(redeem.element.open).toBe(false)
+  expect(fetchMock).toHaveBeenCalledTimes(1)
+  vi.useFakeTimers()
+  reply({})
+  reply({ ...balance, signedToday: true })
+  await view.get('.earn-actions .primary').trigger('click')
+  await flushPromises()
+  expect(view.find('.success-feedback').exists()).toBe(true)
+  await vi.advanceTimersByTimeAsync(2400)
+  expect(view.find('.success-feedback').exists()).toBe(false)
+})

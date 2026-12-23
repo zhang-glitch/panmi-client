@@ -21,10 +21,12 @@ function apply(item: Board) {
   else boards.value[index] = item
   editing.value = undefined
 }
-async function remove(index: number) {
+async function remove(id: string) {
   if (await ask('从草稿删除榜单？保存后生效。', '删除榜单')) {
-    boards.value.splice(index, 1)
-    boards.value.forEach((v, i) => (v.order = i + 1))
+    // 弹窗确认时列表顺序可能已变化，不能把旧序号对应的其他榜单删除。
+    value.value!.githubBoards = boards.value
+      .filter((board) => board.id !== id)
+      .map((board, i) => ({ ...board, order: i + 1 }))
   }
 }
 const ask = useConfirm()
@@ -46,7 +48,7 @@ const ask = useConfirm()
           :identify="(x) => x.id"
           @change="value.githubBoards = $event"
         >
-          <template #default="{ row, index }">
+          <template #default="{ row }">
             <div class="board-title">
               <strong>{{ row.name }}</strong>
               <small>{{ templates[row.template as Template] }}</small>
@@ -63,7 +65,7 @@ const ask = useConfirm()
               >
                 内容维护
               </button>
-              <button class="remove" v-if="row.source !== 'trending'" @click="remove(index)">
+              <button class="remove" v-if="row.source !== 'trending'" @click="remove(row.id)">
                 删除
               </button>
             </div>

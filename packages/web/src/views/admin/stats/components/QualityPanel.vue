@@ -24,7 +24,7 @@ const kind = ref<SourceKind | 'all'>('all')
 const labels = { all: '全部', plugin: '插件', channel: '频道', unknown: '未分类' }
 const options = computed(() => {
   const counts = { all: summary.value.health.length, plugin: 0, channel: 0, unknown: 0 }
-  for (const row of summary.value.health) counts[row.kind ?? 'unknown']++
+  for (const row of summary.value.health) counts[row.kind]++
   return (Object.keys(labels) as (keyof typeof labels)[])
     .filter((key) => key !== 'unknown' || counts.unknown > 0)
     .map((value) => ({ value, label: labels[value], count: counts[value] }))
@@ -161,7 +161,7 @@ function turn(delta: number) {
       <div class="health" v-for="src in visible" :key="src.kind + ':' + src.name">
         <b>
           {{ src.name }}
-          <small v-if="kind === 'all'">{{ labels[src.kind ?? 'unknown'] }}</small>
+          <small v-if="kind === 'all'">{{ labels[src.kind] }}</small>
         </b>
         <div>
           成功率

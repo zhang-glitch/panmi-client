@@ -7,6 +7,7 @@ import { pendingResponse } from '../mocks/http'
 import { reviewItem, online, candidate } from '../fixtures/moderation'
 import { useSiteStore } from '@/stores/site'
 import { config } from '../fixtures/portal'
+import SuccessFeedback from '@/components/SuccessFeedback.vue'
 setupWeb()
 async function menu(view: Awaited<ReturnType<typeof adminPage>>['view'], label: string) {
   const item = view.findAll('[role=menuitem]').find((x) => x.text() === label)!
@@ -72,6 +73,9 @@ test('确认候选变更后按版本通过，拒绝和隐藏各自写明原因',
     body: { decision: 'approve', revision: 7 },
   })
   expect(view.text()).toContain('通过成功')
+  view.getComponent(SuccessFeedback).vm.$emit('update:modelValue', '')
+  await flushPromises()
+  expect(view.find('.success-feedback').exists()).toBe(false)
   for (const label of ['拒绝', '隐藏']) {
     if (label === '隐藏') await menu(view, label)
     else await click(label)
@@ -171,4 +175,37 @@ test.each([200, 409])('无已发布版本时编辑候选稿，离开后写入返
   wait.reply(status === 409 ? { code: 'TOOL_DUPLICATE' } : reviewItem, status)
   await flushPromises()
   expect(calls).toHaveLength(count)
+})
+
+test('逐项清空状态、展示范围和查询词，查询恢复无筛选', async () => {
+  const { view, click, fill, calls } = await adminPage('review')
+  await click('待审')
+  await click('清空筛选')
+  await fill('.app-select', 'false')
+  await click('清空筛选')
+  await fill('input[type=search]', '素材')
+  await click('查询')
+  expect(view.text()).toContain('没有符合条件的工具')
+  await click('清空筛选')
+  expect(calls.at(-1)?.path).not.toContain('keyword')
+  expect(view.text()).toContain('暂无工具投稿')
+})
+test('历史非网页地址只允许复制，待审稿和已发布稿各自显示可用操作', async () => {
+  const { view } = await adminPage('review', () =>
+    response({
+      items: [
+        { ...reviewItem, visible: false, candidate: { ...candidate, url: 'legacy:address' } },
+        { ...reviewItem, id: 'public', status: 'approved', visible: true, candidate: undefined },
+      ],
+    }),
+  )
+  const writeText = vi.fn().mockResolvedValue(undefined)
+  vi.stubGlobal('navigator', { clipboard: { writeText } })
+  expect(view.get('.address').find('a').exists()).toBe(false)
+  await view.get('[aria-label=复制工具网址]').trigger('click')
+  await flushPromises()
+  expect(writeText).toHaveBeenCalledWith('legacy:address')
+  expect(view.find('[aria-label=网址已复制]').exists()).toBe(true)
+  expect(view.get('.moderation-actions .quiet').text()).toBe('隐藏')
+  expect(view.text()).toContain('恢复展示')
 })

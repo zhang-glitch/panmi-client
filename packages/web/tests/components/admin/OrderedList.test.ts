@@ -5,6 +5,16 @@ import { mount } from '@vue/test-utils'
 import OrderedList from '@/modules/admin/OrderedList.vue'
 import { setupWeb } from '../../setup'
 setupWeb()
+test('二十项排序只展示当前序号，不预先挂载所有下拉项', async () => {
+  const items = Array.from({ length: 20 }, (_, i) => ({ order: i + 1 }))
+  const view = mount(OrderedList, { props: { items, identify: (row) => String(row.order) } })
+  await view.vm.$nextTick()
+  const fields = view.findAll('.app-select')
+  expect(fields).toHaveLength(20)
+  expect(fields[0].text()).toBe('1')
+  expect(fields[19].text()).toBe('20')
+  expect(document.querySelectorAll('.app-picker [role=option]')).toHaveLength(0)
+})
 test('方向键、选序号、触摸拖动产生相同顺序，拖出列表或取消不移动', async () => {
   const items = [
     { order: 1, id: 'a' },
@@ -45,4 +55,14 @@ test('方向键、选序号、触摸拖动产生相同顺序，拖出列表或�
       { order: 2, id: 'a' },
     ])
   expect(items[0].order).toBe(1)
+})
+
+test('排序事件后页面立即卸载，下一帧不再尝试聚焦旧手柄', async () => {
+  const items = [{ order: 1 }, { order: 2 }]
+  const view = mount(OrderedList, { props: { items, identify: (row) => String(row.order) } })
+  const focus = vi.spyOn(view.findAll<HTMLButtonElement>('.handle')[1].element, 'focus')
+  const moved = view.get('.handle').trigger('keydown.down')
+  view.unmount()
+  await moved
+  expect(focus).not.toHaveBeenCalled()
 })

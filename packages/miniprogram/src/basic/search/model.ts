@@ -23,6 +23,10 @@ export const initial = {
 type Row = ReturnType<typeof present>
 type Patch = Partial<typeof initial> & Partial<Record<`rows[${number}]`, Row>>
 
+function advance(pages: Set<string>, next?: string) {
+  return next && !pages.has(next) ? next : ''
+}
+
 export function searchModel(render: Render<Patch>) {
   // 索引只对应当前列表，翻页去重不再为每条新结果遍历所有旧记录。
   let positions = new Map<string, number>()
@@ -32,10 +36,12 @@ export function searchModel(render: Render<Patch>) {
     serial = 0,
     scope = api.identity()
   let homeFreshUntil = 0
-  let completed = false
+  // 成功读取的请求游标同时记录页数。空字符串代表首页，失败的请求仍可重试。
+  let loaded = new Set<string>()
   let syncing = false
   let retryPage = false
   let pending: api.SearchTask | undefined
+  let unsubscribe: (() => void) | undefined
   function invalidate() {
     ++serial
     pending?.request?.abort()
@@ -77,9 +83,9 @@ export function searchModel(render: Render<Patch>) {
         patch[`rows[${index}]`] = row
       }
       scope = api.identity()
-      cursor = result.nextCursor || ''
+      loaded.add(cursor)
+      cursor = advance(loaded, result.nextCursor)
       // 仅跨线程发送本页新增或更新的行。首次查询已由 submit 清空旧数据。
-      completed = true
       const changes = {
         loading: '' as const,
         more: !!cursor,
@@ -111,7 +117,7 @@ export function searchModel(render: Render<Patch>) {
     const word = value.trim()
     cursor = ''
     positions.clear()
-    completed = false
+    loaded.clear()
     syncing = false
     invalidate()
     if (!word || word !== state.query) filter = defaults()
@@ -131,11 +137,13 @@ export function searchModel(render: Render<Patch>) {
     return word ? fetchRows(false) : show()
   }
   async function show() {
+    // 其他页面的旧请求也可能使当前会话失效，先清理已展示的个人标记。
+    unsubscribe ??= api.onSessionChange(() => updateMarks(true))
     const id = ++serial
     retryPage = false
     if (!state.query && Date.now() < homeFreshUntil) return
     syncing = true
-    if (state.query && !completed) paint({ loading: 'search', error: '' })
+    if (state.query && !loaded.size) paint({ loading: 'search', error: '' })
     else if (state.error) paint({ error: '' })
     try {
       if (!state.query || !state.homeReady) {
@@ -155,13 +163,14 @@ export function searchModel(render: Render<Patch>) {
           homeFreshUntil = Date.now() + 60_000
           paint({ hot: keywords?.items.length ? keywords.items : cfg.site.hotKeywords })
         }
-      } else if (completed && scope === api.identity() && api.active()) {
+      }
+      if (!state.query) return
+      if (loaded.size && scope === api.identity() && api.active()) {
         // 只有直接复用结果时才需单独核对登录。重搜和换号恢复由搜索接口核对会话。
         await api.verifySession()
         if (id !== serial) return
       }
-      if (!state.query) return
-      if (!completed) {
+      if (!loaded.size) {
         syncing = false
         return fetchRows(false)
       }
@@ -169,6 +178,7 @@ export function searchModel(render: Render<Patch>) {
       if (scope !== api.identity()) {
         const rows: Row[] = []
         const restored = new Map<string, number>()
+        const pages = new Set<string>()
         let partial = false
         let next = ''
         do {
@@ -181,8 +191,10 @@ export function searchModel(render: Render<Patch>) {
             rows[index] = present(item, state.drives)
           }
           partial ||= !!page.partial
-          next = page.nextCursor || ''
-        } while (next && rows.length < state.rows.length)
+          pages.add(next)
+          next = advance(pages, page.nextCursor)
+        } while (next && pages.size < loaded.size)
+        loaded = pages
         cursor = next
         scope = api.identity()
         positions = restored
@@ -199,6 +211,8 @@ export function searchModel(render: Render<Patch>) {
     show,
     submit,
     hide() {
+      unsubscribe?.()
+      unsubscribe = undefined
       invalidate()
       syncing = false
       if (state.panel) paint({ panel: false })
@@ -210,7 +224,7 @@ export function searchModel(render: Render<Patch>) {
     },
     next() {
       if (state.more && !syncing && !state.loading && !state.error && !state.panel)
-        return fetchRows(true)
+        return scope === api.identity() ? fetchRows(true) : show()
     },
     retry() {
       if (syncing || state.loading) return

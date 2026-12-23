@@ -151,3 +151,14 @@ test('全部停用前需明确确认，跨栏目保留榜单草稿标记', async
   expect(writes()[0].body.value.githubBoards.every((x: { enabled: boolean }) => !x.enabled)).toBe(true)
   expect(view.find('.dirty-dot').exists()).toBe(false)
 })
+
+test('确认删除前重排不误删固定趋势榜', async () => {
+  const { view } = await adminPage('rankings')
+  const remove = view.get('.board-actions .remove').trigger('click')
+  await view.get('.handle').trigger('keydown.down')
+  await remove
+  await flushPromises()
+  expect(view.findAll('.ordered-item')).toHaveLength(1)
+  expect(view.find('[aria-label="序号 trend"]').exists()).toBe(true)
+  expect(view.find('.board-actions .remove').exists()).toBe(false)
+})

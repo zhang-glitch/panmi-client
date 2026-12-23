@@ -8,7 +8,9 @@ import SearchFilters from '@/views/portal/search/components/SearchFilters.vue'
 import { parseSearchQuery } from '@/views/portal/search/query'
 import { useSiteStore } from '@/stores/site'
 import { config } from '../../fixtures/portal'
-import { setupWeb } from '../../setup'
+import { setupWeb, stubDialogs } from '../../setup'
+import SearchResultItem from '@/views/portal/search/components/SearchResultItem.vue'
+import { resource } from '../../fixtures/portal'
 
 setupWeb()
 test('打开后可直接选网盘，外部指针和键盘移出均收起菜单', async () => {
@@ -92,4 +94,59 @@ test('滚动后切换屏宽，桌面回顶独立悬浮，手机仅有一个行�
   window.dispatchEvent(new Event('scroll'))
   await nextTick()
   expect(view.find('.back-top').exists()).toBe(false)
+})
+
+test('手机网盘弹窗取消丢弃草稿，无可选网盘仍能清空旧条件', async () => {
+  stubDialogs()
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('max-width'),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }))
+  const view = mount(SearchFilters, {
+    props: { query: parseSearchQuery({ type: 'a' }) },
+    attachTo: document.body,
+  })
+  await view.get('#diskBtn').trigger('click')
+  expect(view.get<HTMLDialogElement>('#diskMenu').element.open).toBe(true)
+  expect(document.activeElement).toBe(view.get('.clear-drives').element)
+  await view.get('#diskMenu').trigger('cancel')
+  expect(view.emitted('change')).toBeUndefined()
+  await view.get('.clear-selected').trigger('click')
+  expect(view.emitted('change')).toEqual([[{ type: [] }]])
+})
+test('桌面快捷筛选只在有选择时清空，重置同步排序和时间', async () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('min-width'),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }))
+  useSiteStore().config = config
+  const query = parseSearchQuery({ keyword: '图', type: 'a', sort: 'relevance' })
+  const view = mount(SearchFilters, { props: { query } })
+  await view.get('.drive-shortcuts [data-drive=a]').trigger('click')
+  await view.get('.drive-shortcuts button').trigger('click')
+  await view.get('.reset-filters').trigger('click')
+  await view.setProps({ query: { ...query, type: ['extra', 'more'] } })
+  expect(view.get('#diskBtn').attributes('title')).toContain('、')
+  expect(view.get('#diskBtn').text()).toContain('+1')
+  await view.setProps({ query: { ...query, type: [] } })
+  await view.get('.drive-shortcuts button').trigger('click')
+  expect(view.emitted('change')).toEqual([
+    [{ type: [] }],
+    [{ type: [] }],
+    [{ type: [], range: 'all', sort: 'latest' }],
+  ])
+})
+test('重复命中逐处高亮，空关键词还原标题，零字节和浏览标记可见', async () => {
+  const item = { ...resource, title: '甲乙甲', sizeBytes: 0, publishedAt: '2026-05-01T00:00:00Z' }
+  const view = mount(SearchResultItem, {
+    props: { resource: item, keyword: '甲', drive: '网盘', viewed: true, unlocked: false },
+  })
+  expect(view.findAll('mark')).toHaveLength(2)
+  expect(view.get('time').attributes('datetime')).toBe(item.publishedAt)
+  expect(view.get('.seen').attributes('aria-label')).toBe('已查看')
+  await view.setProps({ keyword: '' })
+  expect(view.get('h3').text()).toBe(item.title)
+  expect(view.find('mark').exists()).toBe(false)
 })

@@ -3,6 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import { test, vi, expect } from 'vitest'
 import { setupWeb } from '../setup'
 import { config } from '../fixtures/portal'
+import { router } from '@/router'
 
 vi.mock('@/styles/element', () => ({}))
 vi.mock('element-plus/es/components/dialog/style/css', () => ({}))
@@ -19,8 +20,20 @@ test('从真实入口启动，热词接口不可用时回退到配置，游客�
   )
   vi.stubGlobal('fetch', fetchMock)
   await import('@/main')
-  const { router } = await import('@/router')
   await router.isReady()
+  const route = router.currentRoute.value
+  expect(router.options.scrollBehavior!(route, route, { top: 93, left: 0 })).toEqual({
+    top: 93,
+    left: 0,
+  })
+  const root = document.documentElement
+  for (const key of ['ArrowRight', 'Tab']) {
+    document.dispatchEvent(new Event('pointerdown'))
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }))
+    expect(root.dataset.pointer).toBe('')
+    document.dispatchEvent(new KeyboardEvent('keydown', { key }))
+    expect(root.dataset.pointer).toBeUndefined()
+  }
   await flushPromises()
   expect(document.querySelector('.words')?.textContent).toContain('默认热词')
   expect(document.querySelector('[role=dialog]')).toBeNull()

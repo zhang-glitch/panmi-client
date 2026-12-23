@@ -5,12 +5,14 @@ import { createPinia } from 'pinia'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import { afterEach, expect, test, vi } from 'vitest'
 import SearchView from '@/views/portal/search/SearchView.vue'
+import SearchFilters from '@/views/portal/search/components/SearchFilters.vue'
 
 enableAutoUnmount(afterEach)
 afterEach(() => localStorage.clear())
 
 test('部分来源超时且暂无结果时，显示空状态和清空筛选，不提示重搜', async () => {
-  const fetchMock = vi.fn<typeof fetch>()
+  const fetchMock = vi
+    .fn<typeof fetch>()
     .mockResolvedValueOnce(Response.json({ items: [], partial: true }))
     .mockResolvedValueOnce(Response.json({ items: [], partial: false }))
   vi.stubGlobal('fetch', fetchMock)
@@ -164,4 +166,34 @@ test('离开缓存页面后，首搜迟到也不启动补搜', async () => {
   reply(Response.json({ items: [], partial: true, supplement: 'ticket' }))
   await flushPromises()
   expect(fetchMock).toHaveBeenCalledTimes(1)
+})
+
+test('原样确认网盘不重复查询，空关键词暂存筛选并允许撤销', async () => {
+  const fetchMock = vi.fn(async () => Response.json({ items: [] }))
+  vi.stubGlobal('fetch', fetchMock)
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/search', name: 'search', component: SearchView }],
+  })
+  await router.push('/search?keyword=test&type=a')
+  const view = mount(
+    { render: () => h(KeepAlive, () => h(SearchView)) },
+    { attachTo: document.body, global: { plugins: [createPinia(), router] } },
+  )
+  await flushPromises()
+  const filters = view.getComponent(SearchFilters)
+  filters.vm.$emit('change', { type: ['a'] })
+  await flushPromises()
+  await view.get('form.query input').setValue('')
+  filters.vm.$emit('change', { type: ['b'] })
+  await flushPromises()
+  expect(view.get('.pending-filters').text()).toContain('test')
+  expect(document.activeElement).toBe(view.get('form.query input').element)
+  await view.get('.pending-filters button').trigger('click')
+  expect(view.find('.pending-filters').exists()).toBe(false)
+  expect(fetchMock).toHaveBeenCalledOnce()
+  await view.get('form.query input').setValue('test')
+  filters.vm.$emit('change', { type: ['b'] })
+  await flushPromises()
+  expect(router.currentRoute.value.query.type).toEqual(['b'])
 })

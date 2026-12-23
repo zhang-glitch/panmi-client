@@ -9,6 +9,16 @@ import { mockHttp, pendingResponse } from '../../../mocks/http'
 import { user } from '../../../fixtures/portal'
 
 setupWeb()
+test('账户首屏失败清空旧记录，允许无游标重试', async () => {
+  const { reply } = mockHttp()
+  reply({ message: '暂不可用' }, 503)
+  const { state } = mountLogic(() => useRecords(getTransactions))
+  await flushPromises()
+  expect(state.error.value).toBe('暂不可用')
+  reply({ items: [{ id: '1' }] })
+  await state.next()
+  expect(state.rows.value).toEqual([{ id: '1' }])
+})
 test('迟到的触底通知不会打断首屏或覆盖末页，离开后不再刷新', async () => {
   const { reply, fetchMock } = mockHttp()
   reply({ items: [{ id: '1' }], nextCursor: 'second' })

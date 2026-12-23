@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { flushPromises } from '@vue/test-utils'
 import { choose } from '../fields'
-import { test, expect } from 'vitest'
+import { test, expect, vi } from 'vitest'
 import { setupWeb } from '../setup'
 import { adminPage, response } from '../mocks/admin'
 import { catalog, searchConfig } from '../fixtures/admin'
+import ConfigPanel from '@/modules/admin/config/ConfigPanel.vue'
 setupWeb()
 test('下架项可停不可启，过滤与批量修改范围一致，自定义标识去重且可删除', async () => {
   const { view, click, confirm, fill, writes } = await adminPage('sources')
@@ -97,4 +98,63 @@ test('首次无目录和预览失败可恢复，确认同步或回退使用预�
   await fill('dialog input', '恢复')
   await click('回退')
   expect(writes()[2].body.action).toBe('rollback')
+})
+
+test('长频道列表分页、新增后定位末页、待添加提示定位和撤销，版本号复制可降级', async () => {
+  const channels = Array.from({ length: 17 }, (_, i) => ({
+    id: 'test_' + i,
+    name: '示例' + i,
+    enabled: true,
+  }))
+  const { view, click, fill, writes } = await adminPage('sources', (call) => {
+    if (call.path.endsWith('/search_config')) return response({ ...searchConfig, channels })
+  })
+  const writeText = vi.fn().mockRejectedValueOnce(Error()).mockResolvedValue(undefined)
+  vi.stubGlobal('navigator', { clipboard: { writeText } })
+  await view.get('[aria-label=复制版本号]').trigger('click')
+  await flushPromises()
+  expect(view.text()).toContain('请手动复制版本号 old')
+  await view.get('[aria-label=复制版本号]').trigger('click')
+  await flushPromises()
+  expect(writeText).toHaveBeenCalledWith('old')
+  expect(view.text()).not.toContain('请手动复制版本号')
+  await click('下一页')
+  expect(view.get('.source-pages').text()).toContain('2 / 2')
+  await click('上一页')
+  await click('＋ 新增频道')
+  await fill('[aria-label=频道标识]', 'next')
+  await view.get('.source-segments button:nth-child(2)').trigger('click')
+  await view.get('.save-state .link').trigger('click')
+  expect(view.get('[data-panel=channels]').attributes('style') || '').not.toContain('display: none')
+  await click('取消添加')
+  await click('＋ 新增频道')
+  await fill('[aria-label=频道标识]', 'extra')
+  await click('撤销修改')
+  expect(view.find('.admin-save').exists()).toBe(false)
+  if (!view.find('.pending-entry').exists()) await click('＋ 新增频道')
+  await fill('[aria-label=频道标识]', 'last')
+  await view.get('form').trigger('submit')
+  await flushPromises()
+  expect(view.get('.source-pages').text()).toContain('2 / 2')
+  await fill('.filter input', 'test_2')
+  expect(view.find('.source-pages').exists()).toBe(false)
+  expect(writes()).toHaveLength(0)
+})
+
+test('初次目录加载未结束时重复确认配置不重复请求目录', async () => {
+  let finish!: (reply: Response) => void
+  const wait = new Promise<Response>((resolve) => {
+    finish = resolve
+  })
+  const { click, calls, view } = await adminPage('sources', (c) => {
+    if (c.path === '/admin/search-catalog') return wait
+  })
+  await click('重新确认')
+  expect(calls.filter((c) => c.path === '/admin/search-catalog')).toHaveLength(1)
+  finish(response(catalog))
+  await flushPromises()
+  expect(view.text()).toContain('复制版本号')
+  view.getComponent(ConfigPanel).vm.$emit('reveal', view.get('.catalog-info').element)
+  await flushPromises()
+  expect(view.get('[data-panel=channels]').attributes('style') || '').not.toContain('display: none')
 })

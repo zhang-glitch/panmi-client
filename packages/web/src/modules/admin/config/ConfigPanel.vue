@@ -91,9 +91,7 @@ function revealField() {
     return
   const viewport = window.visualViewport
   const bottom = Math.min(
-    floating.value
-      ? bar.value.getBoundingClientRect().top
-      : document.querySelector('#bottom')?.getBoundingClientRect().top || window.innerHeight,
+    bar.value.getBoundingClientRect().top,
     viewport ? viewport.height + viewport.offsetTop : window.innerHeight,
   )
   const rect = field.getBoundingClientRect()
@@ -116,8 +114,9 @@ async function recheck() {
 }
 const feedback = ref('')
 async function submit() {
-  if (pending.value) return
-  for (const item of form.value!.querySelectorAll('.config-fields input, .config-fields textarea')) {
+  // 切页或输入待添加项时，旧保存按钮的迟到事件不能读取已卸载表单或提交不完整配置。
+  if (!form.value || pending.value) return
+  for (const item of form.value.querySelectorAll('.config-fields input, .config-fields textarea')) {
     if (
       (item instanceof HTMLInputElement || item instanceof HTMLTextAreaElement) &&
       !item.closest('form,dialog') &&

@@ -167,3 +167,20 @@ test.each([200, 503])('切换快照期间拦截重复提交和续页，切词阻
   expect(state.rows.value).toEqual([])
   expect(state.updates.notice.value).toBe('')
 })
+
+test.each(['超时', '失败'])('新条件首屏%s后移除上次结果', async (kind) => {
+  vi.useFakeTimers()
+  const { fetchMock, reply } = mockHttp()
+  reply({ items: [resource] })
+  const { state } = start()
+  await state.load(true)
+  const wait = pendingResponse()
+  fetchMock.mockReturnValueOnce(wait.promise)
+  const task = state.load(true, true)
+  expect(state.rows.value).toEqual([resource])
+  if (kind === '超时') await vi.advanceTimersByTimeAsync(35000)
+  wait.reply({ message: '失败' }, 503)
+  await task
+  expect(state.rows.value).toEqual([])
+  expect(state.error.value).toContain(kind)
+})

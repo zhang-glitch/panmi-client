@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { choose } from '../fields'
+import SuccessFeedback from '@/components/SuccessFeedback.vue'
 import { test, expect, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { setupWeb } from '../setup'
@@ -100,6 +101,9 @@ test('核验没有可用地址仍可忽略，失败保留理由，成功后重�
   vi.mocked(fetch).mockResolvedValueOnce(response({ ...report, status: 'ignored' }))
   await submit()
   expect(view.text()).toContain('举报已处理')
+  view.getComponent(SuccessFeedback).vm.$emit('update:modelValue', '')
+  await flushPromises()
+  expect(view.find('.success-feedback').exists()).toBe(false)
 })
 test('删除必须再次确认，其他管理员已结案后清除链接，禁止重提并刷新', async () => {
   const { view, click, fill, submit, confirm, writes } = await openReport()
@@ -177,4 +181,13 @@ test('没有来源明细时仍能核对完整次数', async () => {
   )
   expect(view.text()).toContain('暂无来源记录')
   expect(view.get('.quality').text()).toContain('77%')
+})
+
+test('筛选无举报时支持回到全部，空列表不重复提供重置', async () => {
+  const { view, click, calls } = await adminPage('reports')
+  await click('待处理')
+  expect(view.text()).toContain('没有符合条件的举报')
+  await click('查看全部举报')
+  expect(calls.at(-1)?.path).not.toContain('reportStatus')
+  expect(view.text()).toContain('暂无举报')
 })
