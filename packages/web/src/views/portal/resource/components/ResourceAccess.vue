@@ -75,18 +75,10 @@ watch(opening, (open, _, cleanup) => {
         type="button"
         class="quiet code-copy"
         v-if="link.extractionCode"
-        :aria-label="(copied === 'code' ? '已复制提取码 ' : '复制提取码 ') + link.extractionCode"
         @click="copy(link.extractionCode, 'code')"
       >
         <AppIcon :name="copied === 'code' ? 'check' : 'copy'" :size="16" />
-        <span class="copy-label">
-          <template v-if="copied === 'code'">已复制</template>
-          <template v-else>
-            <span class="copy-verb">复制</span>
-            提取码
-          </template>
-        </span>
-        <span class="access-code">{{ link.extractionCode }}</span>
+        <span class="copy-label">{{ copied === 'code' ? '已复制' : '复制提取码' }}</span>
       </button>
     </div>
     <ReportDialog @refresh="$emit('refresh')" :resource-id="resourceId" :status="status" />

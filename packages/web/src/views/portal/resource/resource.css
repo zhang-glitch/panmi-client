@@ -178,13 +178,6 @@
 .shared-link .issue {
   margin-left: auto;
 }
-.access-code {
-  max-width: 9ch;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  font-family: Consolas, monospace;
-  font-weight: 600;
-}
 .manual-code {
   user-select: all;
   overflow-wrap: anywhere;
@@ -240,7 +233,7 @@
     min-width: 5em;
   }
 }
-/* 平板竖屏为较长的提取码留出空间，四个操作保持在同一行。 */
+/* 平板竖屏缩小内边距，四个操作保持在同一行。 */
 @media (721px <= width <= 800px) {
   .shared-link .resource-actions > :is(a, button) {
     padding-inline: 12px;
@@ -310,26 +303,8 @@
     gap: 5px;
   }
   .shared-link .resource-actions > :only-child,
-  .shared-link .resource-actions:has(.access-code) > a {
+  .shared-link .resource-actions:has(.code-copy) > a {
     grid-column: 1/-1;
-  }
-  .shared-link .resource-actions:has(.access-code) {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
-  }
-  .access-code {
-    min-width: 0;
-  }
-}
-/* 操作图标已表示复制，窄屏为完整的八位提取码保留空间。 */
-@media (max-width: 400px) {
-  .code-copy .copy-verb {
-    display: none;
-  }
-  .code-copy .access-code {
-    flex-shrink: 0;
-  }
-  .shared-link .resource-actions:has(.access-code) {
-    grid-template-columns: minmax(0, 1fr) minmax(142px, 1.5fr);
   }
 }
 @media (max-width: 370px) {

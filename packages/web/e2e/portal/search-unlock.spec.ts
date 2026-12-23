@@ -207,16 +207,17 @@ test('长链接整格放大、窄屏收起与按需加载', async ({ page, calls
   await page.goto('/resource/alpha')
   const open = page.getByRole('link', { name: '打开网盘' })
   await expect(open).toHaveAttribute('href', url)
-  const code = page.locator('.resource-actions .access-code')
-  await expect(code).toHaveText('Ab12Cd34')
-  expect(
-    await code.evaluate(
-      (el) => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().height <= 22,
-    ),
-  ).toBe(true)
   const access = page.locator('.shared-link')
   await expect(access).not.toContainText(url)
   const pageCopy = access.getByRole('button', { name: '复制链接', exact: true })
+  const code = access.getByRole('button', { name: '复制提取码', exact: true })
+  await expect(access).not.toContainText('Ab12Cd34')
+  await expect(code).toBeVisible()
+  expect((await code.boundingBox())!.width).toBeCloseTo((await pageCopy.boundingBox())!.width, 0)
+  const color = await code.evaluate((el) => getComputedStyle(el).color)
+  await code.focus()
+  await code.hover()
+  await expect(code).toHaveCSS('color', color)
   const manual = access.getByRole('textbox', { name: '分享链接' })
   await expect(manual).toHaveCount(0)
   await page.setViewportSize({ width: 721, height: 550 })

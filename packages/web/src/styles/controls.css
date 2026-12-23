@@ -44,7 +44,6 @@
 .quiet:where(:not(:disabled)):hover,
 .detail:where(:not(:disabled)):hover {
   background: color-mix(in srgb, var(--tint) 87%, var(--accent));
-  color: var(--ink);
 }
 button:is(.primary, .quiet, .detail):disabled:not([aria-busy='true']) {
   color: var(--muted);
