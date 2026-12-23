@@ -11,3 +11,10 @@ export function parseSearchQuery(raw: LocationQuery): SearchQuery {
     type: [...new Set([type].flat().filter((s): s is string => !!s))],
   }
 }
+
+// 每次换词只编译一次。保留实际命中的大小写，C++、.NET 等按字面量匹配。
+export function titlePattern(keyword: string) {
+  if (!keyword) return null
+  const literal = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return new RegExp('(' + literal + ')', 'iu')
+}

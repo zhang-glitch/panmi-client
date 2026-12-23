@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onScopeDispose, ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
-import BrandLoading from '@/components/BrandLoading.vue'
 import { useCopy } from '@/components/useCopy'
 import ManualCopyField from './ManualCopyField.vue'
 import { prepareQr } from '../saveQr'
@@ -156,9 +155,7 @@ onScopeDispose(() => {
             <p>可重试或复制链接到手机打开</p>
             <button type="button" class="primary" @click="generate">重新生成</button>
           </div>
-          <div v-else-if="!ready" class="scan-placeholder">
-            <BrandLoading>正在生成二维码…</BrandLoading>
-          </div>
+          <div v-else-if="!ready" class="scan-placeholder generating" role="status">正在生成二维码…</div>
           <button
             v-show="ready"
             class="scan-frame"
@@ -224,6 +221,7 @@ onScopeDispose(() => {
 
 <style scoped>
 .save-qr {
+  contain: layout paint;
   width: min(94vw, max(400px, var(--side) + 60px));
   max-width: calc(100% - 16px);
   max-height: 94dvh;
@@ -232,8 +230,9 @@ onScopeDispose(() => {
   text-align: center;
 }
 .save-qr::backdrop {
-  background: #081c398a;
-  backdrop-filter: blur(3px);
+  /* 避免低性能设备在出码时对整个页面重新采样。 */
+  background: #071a36a6;
+  backdrop-filter: none;
 }
 .scan-body {
   padding: 28px 26px 24px;
@@ -279,6 +278,30 @@ p {
   margin-top: 18px;
   min-height: 40px;
   font-size: 14px;
+}
+.generating {
+  gap: 14px;
+  color: var(--secondary);
+  font-size: 14px;
+}
+.generating::before {
+  content: '';
+  width: 26px;
+  height: 26px;
+  border: 3px solid var(--tint);
+  border-top-color: var(--blue);
+  border-right-color: var(--teal);
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .generating::before {
+    animation: qr-spin 0.85s linear infinite;
+  }
+  @keyframes qr-spin {
+    to {
+      transform: rotate(1turn);
+    }
+  }
 }
 .scan-frame {
   position: relative;

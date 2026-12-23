@@ -108,6 +108,10 @@ test('首个无效字段获得焦点，修正后清除错误，不覆盖业务�
   area.element.setAttribute('aria-invalid', 'true')
   await area.setValue('')
   await area.trigger('blur')
+  // 空必填字段失焦会延迟校验，提交触发原生 invalid 后仍应保留业务错误。
+  await area.trigger('invalid')
+  expect(area.attributes('aria-invalid')).toBe('true')
+  expect(area.attributes('aria-errormessage')).toBeUndefined()
   expect(view.text()).not.toContain('请填写此项')
 })
 

@@ -9,27 +9,30 @@ import type { SearchQuery } from '@/api/search'
 import AppIcon from '@/components/AppIcon.vue'
 import SearchBox from '@/modules/search/SearchBox.vue'
 import { useSessionStore } from '@/stores/session'
-import { useSiteStore } from '@/stores/site'
-import SearchResultItem from './components/SearchResultItem.vue'
+import SearchResultPage from './components/SearchResultPage.vue'
 import { write } from '@/utils/storage'
 import SearchFilters from './components/SearchFilters.vue'
-import { parseSearchQuery } from './query'
+import { parseSearchQuery, titlePattern } from './query'
 import { useSearchResults } from './composables/useSearchResults'
 
-const site = useSiteStore()
 const session = useSessionStore()
 const route = useRoute()
 const router = useRouter()
 const query = reactive(parseSearchQuery(route.query))
+const highlight = computed(() => titlePattern(query.keyword))
 const sentinel = useTemplateRef<HTMLButtonElement>('sentinel')
 const results = useSearchResults(query, sentinel)
-const { rows, partial, loading, slow, error, cursor, load } = results
+const { rows, pages, partial, loading, slow, error, cursor, load } = results
 const { checking, applying, added, notice, apply } = results.updates
-const { remember, restore, cancel } = useSearchReturn(results)
+const { state: renewal, apply: showFresh } = results.refresh
+const showNotice = computed(
+  () => renewal.value === 'failed' || renewal.value === 'ready' || renewal.value === 'retrying',
+)
+const { remember, restore, cancel, trackFocus, releaseFocus } = useSearchReturn(results)
 const viewed = ref(new Set<string>())
-function details(id: string, title: boolean) {
+function details(id: string) {
   viewed.value.add(id)
-  remember(id, title)
+  remember(id)
   router.push('/resource/' + encodeURIComponent(id))
 }
 let active = false
@@ -120,6 +123,16 @@ watch(() => [route.fullPath, session.user?.id], sync, { flush: 'post' })
       <template #actions="{ inline }">
         <BackToTop v-if="route.name === 'search'" :inline="inline" />
       </template>
+      <template #renew>
+        <div v-if="showNotice" class="search-renew" role="status">
+          <span v-if="renewal === 'ready'">搜索结果有变化</span>
+          <span v-else-if="renewal === 'failed'">更新失败，已保留原结果</span>
+          <span v-else>正在重新获取结果…</span>
+          <button type="button" class="link" :aria-disabled="renewal === 'retrying'" @click="showFresh">
+            {{ renewal === 'ready' ? '查看最新' : '重试' }}
+          </button>
+        </div>
+      </template>
       <template #pending>
         <p v-if="pending" class="pending-filters" role="status">
           筛选将在下次搜索时生效。当前结果来自「{{ query.keyword }}」。
@@ -145,35 +158,46 @@ watch(() => [route.fullPath, session.user?.id], sync, { flush: 'post' })
       <BrandLoading class="refresh-progress" v-if="replacing">
         {{ slow ? '仍在等待来源返回…' : '正在搜索…' }}
       </BrandLoading>
-      <section :inert="replacing" id="resultArea" aria-label="搜索结果">
-        <SearchResultItem
-          v-for="row in rows"
-          :key="row.id"
-          :resource="row"
-          :keyword="query.keyword"
-          :viewed="viewed.has(row.id)"
-          :drive="site.driveLabel(row.type)"
-          :unlocked="!!session.user && (row.isUnlocked || session.unlocked.has(row.id))"
+      <section
+        :inert="replacing || undefined"
+        id="resultArea"
+        aria-label="搜索结果"
+        @focusin="trackFocus"
+        @focusout="releaseFocus"
+      >
+        <SearchResultPage
+          v-for="batch in pages"
+          :key="batch[0].id"
+          :items="batch"
+          :long="rows.length > 60"
+          :highlight="highlight"
+          :viewed="viewed"
           @details="details"
         />
       </section>
     </div>
     <div
-      v-if="!replacing"
+      v-if="!replacing && !showNotice"
       class="end"
       :class="{ 'initial-search': loading && !rows.length }"
       role="status"
     >
-      <template v-if="loading">
+      <template v-if="renewal === 'restart'">
+        翻页已过期
+        <button class="link" @click="showFresh">从第一页重新浏览</button>
+      </template>
+      <template v-else-if="loading">
         <BrandLoading :compact="!!rows.length">
           {{ slow ? '仍在等待来源返回…' : rows.length ? '加载更多…' : '正在搜索…' }}
         </BrandLoading>
       </template>
       <template v-else-if="error">
         {{ error }}
-        <button class="link" @click="load(!cursor)">重试</button>
+        <button class="link" @click="rows.length && !cursor ? results.renew() : load(!cursor)">
+          重试
+        </button>
       </template>
-      <button v-else-if="cursor" ref="sentinel" @click="load()">加载更多</button>
+      <button v-else-if="cursor" ref="sentinel" :disabled="!!renewal" @click="load()">加载更多</button>
       <template v-else-if="rows.length">没有更多了</template>
       <EmptyState
         v-else-if="!checking && !added"

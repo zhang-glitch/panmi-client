@@ -161,7 +161,9 @@ test('组合筛选，吸顶和第 25 条详情返回，刷新后分批重查到�
   await page.locator('#diskMenu').getByText('云盘乙', { exact: true }).click()
   await page.locator('#diskMenu .primary').click()
   await choose(page, '时间范围', 'week')
+  await expect(page).toHaveURL(/range=week/)
   await choose(page, '排序', 'relevance')
+  await expect(page).toHaveURL(/sort=relevance/)
   const rows = page.locator('.result')
   await expect(rows).toHaveCount(20)
   await page.locator('.end').scrollIntoViewIfNeeded()
@@ -314,4 +316,136 @@ test('桌面时间和排序箭头紧跟不同长度的选项，点击范围保�
   }
   expect(after.map((c) => c.width)).toEqual(initial.map((c) => c.width))
   expect(calls).toContain('GET /search')
+})
+
+test('跨五分钟返回长列表只预取首页，失败不丢位置，点击更新才切换', async ({ page, calls }) => {
+  const cursors: (string | null)[] = []
+  await page.route('**/api/search?*', (route) => {
+    const cursor = new URL(route.request().url()).searchParams.get('cursor')
+    cursors.push(cursor)
+    if (cursors.length === 7) return route.fulfill({ status: 503, json: { message: '请稍后重试' } })
+    if (cursors.length > 7)
+      return route.fulfill({
+        json: { items: [{ id: 'new', title: 'Python 新版教程', source: '课程', type: 'drive' }] },
+      })
+    const start = Number(cursor)
+    const items = Array.from({ length: 20 }, (_, i) => ({
+      id: start + i === 90 ? 'alpha' : 'item' + (start + i),
+      title: 'Python 编程 ' + (start + i) + (i % 2 ? '' : ' 基础教程及课后习题'.repeat(8)),
+      type: 'drive',
+      source: '课程',
+      publishedAt: '2026-12-11T00:00:00Z',
+    }))
+    return route.fulfill({ json: { items, nextCursor: String(start + 20) } })
+  })
+  await page.goto('/search?keyword=python')
+  const rows = page.locator('.result')
+  for (let count = 20; count <= 120; count += 20) {
+    await expect(rows).toHaveCount(count)
+    if (count < 120) await page.locator('.end').scrollIntoViewIfNeeded()
+  }
+  const entry = page.locator('.detail[data-resource="alpha"]')
+  await entry.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  await expect(entry.locator('mark')).toHaveText('Python')
+  await expect(page.locator('.result-page').first()).toHaveClass(/compact/)
+  expect(await page.locator('.result .meta').count()).toBeLessThan(120)
+  const y = () => entry.evaluate((el) => el.getBoundingClientRect().top)
+  await entry.focus()
+  const initial = await y()
+  await entry.press('Enter')
+  await expect(page.locator('.resource-heading')).toBeVisible()
+  await page.goBack()
+  await expect(entry).toBeFocused()
+  await expect.poll(async () => Math.abs((await y()) - initial)).toBeLessThan(2)
+  await page.goForward()
+  await expect(page.locator('.resource-heading')).toBeVisible()
+  await page.goBack()
+  await expect(entry).toBeFocused()
+  await expect.poll(async () => Math.abs((await y()) - initial)).toBeLessThan(2)
+  expect(cursors).toHaveLength(6)
+  await entry.press('Enter')
+  await expect(page.locator('.resource-heading')).toBeVisible()
+  await page.clock.setFixedTime(new Date(Date.now() + 310000))
+  await page.locator('.return').click()
+  const bar = page.locator('.search-renew')
+  await expect(bar).toContainText('已保留原结果')
+  await expect(entry).toBeFocused()
+  await expect.poll(async () => Math.abs((await y()) - initial)).toBeLessThan(2)
+  await expect(rows).toHaveCount(120)
+  await expect(page.locator('#resultArea')).not.toHaveAttribute('inert')
+  expect(cursors).toEqual([null, '20', '40', '60', '80', '100', null])
+  await bar.getByText('重试').click()
+  await expect(bar).toContainText('查看最新')
+  await expect(page.locator('.end button')).toHaveCount(0)
+  await expect(rows).toHaveCount(120)
+  await expect.poll(async () => Math.abs((await y()) - initial)).toBeLessThan(2)
+  await bar.getByText('查看最新').click()
+  await expect(rows).toHaveCount(1)
+  await expect(rows.first()).toContainText('新版教程')
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+  expect(cursors.slice(7)).toEqual([null])
+  expect(calls).not.toContain('POST /resource/alpha/unlock')
+})
+
+test('长标题跨屏还焦，过期返回首页相同全程静默且保留已加载批次', async ({ page, calls }) => {
+  let requests = 0
+  await page.route('**/api/search?*', (route) => {
+    const offset = Number(new URL(route.request().url()).searchParams.get('cursor'))
+    requests++
+    const items = Array.from({ length: 20 }, (_, i) => ({
+      id: offset + i === 90 ? 'alpha' : 'item' + (offset + i),
+      title: 'Python 编程 ' + (offset + i) + ' 零基础进阶实战含真题练习资料电子书',
+      source: '课程',
+      type: 'drive',
+    }))
+    return route.fulfill({ json: { items, nextCursor: offset < 100 ? String(offset + 20) : undefined } })
+  })
+  await page.goto('/search?keyword=python')
+  const rows = page.locator('.result')
+  for (let count = 20; count <= 120; count += 20) {
+    await expect(rows).toHaveCount(count)
+    if (count < 120) await page.locator('.end').scrollIntoViewIfNeeded()
+  }
+  const entry = page.locator('.detail[data-resource="alpha"]')
+  await entry.click()
+  await expect(page.locator('.resource-heading')).toBeVisible()
+  await page.clock.setFixedTime(new Date(Date.now() + 310000))
+  const checked = page.waitForResponse('**/api/search?*')
+  await page.goBack()
+  await checked
+  await expect(entry).toBeFocused()
+  await expect(rows).toHaveCount(120)
+  await expect(page.locator('.end')).toHaveText('没有更多了')
+  await expect(page.locator('.search-renew')).toHaveCount(0)
+  await expect(page.locator('.result-page').first()).toHaveClass(/compact/)
+  await page.setViewportSize({ width: page.viewportSize()!.width > 720 ? 320 : 1440, height: 750 })
+  const target = page.locator('#search-result-item19')
+  await target.focus()
+  await expect(page.locator('article #search-result-item19')).toBeFocused()
+  await expect
+    .poll(() =>
+      target.evaluate((el) => {
+        const rect = el.getBoundingClientRect()
+        return (
+          rect.top >= document.querySelector('.search-toolbar')!.getBoundingClientRect().bottom &&
+          rect.bottom <= innerHeight - 80
+        )
+      }),
+    )
+    .toBe(true)
+  await page.setViewportSize({ width: page.viewportSize()!.width === 320 ? 1440 : 320, height: 750 })
+  await expect
+    .poll(() =>
+      target.evaluate((el) => {
+        const rect = el.getBoundingClientRect()
+        return (
+          el === document.activeElement &&
+          rect.top >= document.querySelector('.search-toolbar')!.getBoundingClientRect().bottom &&
+          rect.bottom <= innerHeight - 80
+        )
+      }),
+    )
+    .toBe(true)
+  expect(requests).toBe(7)
+  expect(calls).toContain('GET /resource/alpha')
 })

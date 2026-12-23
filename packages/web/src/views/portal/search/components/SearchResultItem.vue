@@ -5,53 +5,50 @@ import AppIcon from '@/components/AppIcon.vue'
 
 defineProps<{
   resource: Resource
-  keyword: string
+  highlight: RegExp | null
   drive: string
   viewed: boolean
   unlocked: boolean
 }>()
-defineEmits<{ details: [id: string, title: boolean] }>()
+defineEmits<{ details: [id: string] }>()
 </script>
 <template>
   <article class="result" :class="{ viewed }">
-    <div class="itemtext">
-      <h3>
-        <button
-          type="button"
-          class="result-title detail"
-          :aria-label="'查看详情 · ' + resource.title"
-          :title="resource.title"
-          :data-resource="resource.id"
-          @click="$emit('details', resource.id, true)"
-        >
-          <span class="title-lines">
-            <template v-if="keyword">
-              <template v-for="(part, index) in resource.title.split(keyword)" :key="index">
-                <mark v-if="index">{{ keyword }}</mark>
-                <span>{{ part }}</span>
-              </template>
+    <h3>
+      <button
+        type="button"
+        :id="'search-result-' + resource.id"
+        class="result-title detail"
+        :aria-label="'查看详情 · ' + resource.title"
+        :title="resource.title"
+        :data-resource="resource.id"
+        @click="$emit('details', resource.id)"
+      >
+        <span class="title-lines">
+          <template v-if="highlight">
+            <template v-for="(part, index) in resource.title.split(highlight)" :key="index">
+              <mark v-if="index % 2">{{ part }}</mark>
+              <template v-else>{{ part }}</template>
             </template>
-            <template v-else>{{ resource.title }}</template>
-          </span>
-        </button>
-      </h3>
-      <div class="meta">
-        <span class="disk" :data-drive="resource.type">{{ drive }}</span>
-        <span v-if="resource.sizeBytes != null">{{ formatBytes(resource.sizeBytes) }}</span>
-        <span v-if="resource.source" class="origin" :title="resource.source">
-          来源：{{ resource.source }}
+          </template>
+          <template v-else>{{ resource.title }}</template>
         </span>
-        <time v-if="resource.publishedAt" :datetime="resource.publishedAt">
-          {{ formatDate(resource.publishedAt) }}
-        </time>
-      </div>
-    </div>
-    <div class="actions">
-      <small v-if="unlocked">已解锁</small>
-      <span v-else-if="viewed" class="seen" title="已查看" aria-label="已查看" role="img">
-        <AppIcon name="check" :size="15" />
+      </button>
+    </h3>
+    <div class="meta">
+      <span class="disk" :data-drive="resource.type">{{ drive }}</span>
+      <span v-if="resource.sizeBytes != null">{{ formatBytes(resource.sizeBytes) }}</span>
+      <span v-if="resource.source" class="origin" :title="resource.source">
+        来源：{{ resource.source }}
       </span>
-      <AppIcon v-else name="arrow" :size="16" aria-hidden="true" />
+      <time v-if="resource.publishedAt" :datetime="resource.publishedAt">
+        {{ formatDate(resource.publishedAt) }}
+      </time>
     </div>
+    <small v-if="unlocked" class="actions">已解锁</small>
+    <span v-else-if="viewed" class="actions seen" title="已查看" aria-label="已查看" role="img">
+      <AppIcon name="check" :size="15" />
+    </span>
+    <AppIcon v-else class="actions" name="arrow" :size="16" aria-hidden="true" />
   </article>
 </template>

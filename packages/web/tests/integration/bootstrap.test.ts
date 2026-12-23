@@ -22,6 +22,13 @@ test('从真实入口启动，热词接口不可用时回退到配置，游客�
   await import('@/main')
   await router.isReady()
   const route = router.currentRoute.value
+  expect(
+    router.options.scrollBehavior!(
+      { ...route, name: 'search' },
+      { ...route, name: 'resource' },
+      { top: 90, left: 0 },
+    ),
+  ).toBe(false)
   expect(router.options.scrollBehavior!(route, route, { top: 93, left: 0 })).toEqual({
     top: 93,
     left: 0,

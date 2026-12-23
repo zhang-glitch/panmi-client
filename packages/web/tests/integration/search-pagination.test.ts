@@ -6,9 +6,98 @@ import { createRouter, createMemoryHistory } from 'vue-router'
 import { afterEach, expect, test, vi } from 'vitest'
 import SearchView from '@/views/portal/search/SearchView.vue'
 import SearchFilters from '@/views/portal/search/components/SearchFilters.vue'
+import { mockHttp, pendingResponse } from '../mocks/http'
 
 enableAutoUnmount(afterEach)
 afterEach(() => localStorage.clear())
+
+test('过期返回不清空列表，后台失败可重试，确认更新后才切换首页和游标', async () => {
+  vi.stubGlobal('scrollTo', vi.fn())
+  const clock = vi.spyOn(Date, 'now')
+  const { fetchMock, reply, request } = mockHttp()
+  const show = ref(true)
+  const old = { id: '1', title: 'Python 入门', type: 'drive' }
+  const fresh = { ...old, id: '2', title: 'Python 进阶' }
+  reply({ items: [old], nextCursor: 'old' })
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/search', name: 'search', component: SearchView }],
+  })
+  await router.push('/search?keyword=python')
+  const view = mount(
+    { render: () => h(KeepAlive, () => (show.value ? h(SearchView) : null)) },
+    { attachTo: document.body, global: { plugins: [createPinia(), router] } },
+  )
+  async function toggle(visible: boolean) {
+    show.value = visible
+    await flushPromises()
+  }
+  await flushPromises()
+  expect(view.get('mark').text()).toBe('Python')
+  const title = view.get<HTMLButtonElement>('.result-title').element
+  title.focus()
+  expect(document.activeElement).toBe(title)
+  title.blur()
+  expect(document.activeElement).toBe(document.body)
+  await toggle(false)
+  clock.mockReturnValue(Date.now() + 301000)
+  const pending = pendingResponse()
+  fetchMock.mockReturnValueOnce(pending.promise)
+  await toggle(true)
+  expect(view.find('.search-renew').exists()).toBe(false)
+  expect(view.get('#resultArea').attributes('inert')).toBeUndefined()
+  expect(view.get('.end button').attributes('disabled')).toBeDefined()
+  await toggle(false)
+  expect(request(1).signal?.aborted).toBe(true)
+  reply({ message: '网络不可用' }, 503)
+  await toggle(true)
+  pending.reply({ items: [] })
+  await flushPromises()
+  expect(view.get('.search-renew button').text()).toBe('重试')
+  expect(view.find('.end button').exists()).toBe(false)
+  reply({ items: [fresh], nextCursor: 'fresh' })
+  await view.get('.search-renew button').trigger('click')
+  await flushPromises()
+  expect(view.get('.search-renew button').text()).toBe('查看最新')
+  expect(view.get('.result h3').text()).toBe(old.title)
+  await toggle(false)
+  await toggle(true)
+  expect(fetchMock).toHaveBeenCalledTimes(4)
+  await view.get('.search-renew button').trigger('click')
+  expect(view.get('.result h3').text()).toBe(fresh.title)
+  expect(view.find('.search-renew').exists()).toBe(false)
+  reply({ code: 'CURSOR_INVALID', message: '过期' }, 400)
+  await view.get('.end button').trigger('click')
+  await flushPromises()
+  expect(request(4).path).toContain('cursor=fresh')
+  reply({ message: '重试失败' }, 503)
+  await view.get('.end button').trigger('click')
+  await flushPromises()
+  expect(request(5).path).not.toContain('cursor=')
+  expect(view.get('.result h3').text()).toBe(fresh.title)
+  expect(view.get('.search-renew').text()).toContain('已保留原结果')
+  reply({ items: [fresh], nextCursor: 'new-ticket' })
+  await view.get('.search-renew button').trigger('click')
+  await flushPromises()
+  expect(view.find('.search-renew').exists()).toBe(false)
+  expect(view.get('.end').text()).toBe('加载更多')
+  reply({ items: [old], nextCursor: 'page3' })
+  await view.get('.end button').trigger('click')
+  await flushPromises()
+  expect(request(7).path).toContain('cursor=new-ticket')
+  reply({ code: 'CURSOR_INVALID', message: '过期' }, 400)
+  await view.get('.end button').trigger('click')
+  await flushPromises()
+  reply({ items: [fresh], nextCursor: 'second' })
+  await view.get('.end button').trigger('click')
+  await flushPromises()
+  expect(view.find('.search-renew').exists()).toBe(false)
+  expect(view.get('.end button').text()).toContain('从第一页')
+  expect(view.findAll('.result')).toHaveLength(2)
+  await view.get('.end button').trigger('click')
+  expect(view.findAll('.result')).toHaveLength(1)
+  clock.mockRestore()
+})
 
 test('部分来源超时且暂无结果时，显示空状态和清空筛选，不提示重搜', async () => {
   const fetchMock = vi

@@ -142,9 +142,12 @@ test('搜索续页、确认解锁、举报及返回列表', async ({ page, calls
   await page.getByText('提取码错误', { exact: true }).click()
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme })
+    const background = colorScheme === 'light' ? 'rgb(38, 92, 170)' : 'rgb(48, 110, 175)'
+    await expect(report).toHaveCSS('background-color', background)
     await expect(report).toHaveCSS('color', 'rgb(255, 255, 255)')
     await report.hover()
-    await expect(report).toHaveCSS('background-color', 'rgb(35, 88, 137)')
+    await expect(report).toHaveCSS('background-color', background)
+    await expect(report).toHaveCSS('box-shadow', /inset/)
     await expect(report).toHaveCSS('color', 'rgb(255, 255, 255)')
     await page.mouse.move(0, 0)
   }

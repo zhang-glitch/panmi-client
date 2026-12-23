@@ -11,12 +11,15 @@ const site = useSiteStore()
 // 桌面快捷入口遵循站点配置顺序，其余类型仍可在完整列表中批量选择。
 const desktop = window.matchMedia?.('(min-width: 721px)')
 const wide = window.matchMedia?.('(min-width: 960px)')
+const short = window.matchMedia?.('(max-height: 460px)')
+const separateNotice = ref(false)
 const quickLimit = ref(0)
 function updateLayout() {
+  separateNotice.value = !!short?.matches
   quickLimit.value = desktop?.matches ? (wide?.matches ? 4 : 2) : 0
 }
 updateLayout()
-for (const media of [desktop, wide]) {
+for (const media of [desktop, wide, short]) {
   media?.addEventListener?.('change', updateLayout)
   onScopeDispose(() => media?.removeEventListener?.('change', updateLayout))
 }
@@ -214,6 +217,7 @@ function apply(type: string[]) {
         </div>
       </component>
     </div>
+    <slot v-if="!separateNotice" name="renew" />
     <slot name="pending" />
     <div v-if="!shortcuts.length && query.type.length" class="selected-drives">
       <div id="chosen" role="group" aria-label="已选网盘">
@@ -233,6 +237,8 @@ function apply(type: string[]) {
       </button>
     </div>
   </div>
+  <!-- 矮窗只让更新操作吸顶，避免搜索和筛选区占住大半个屏幕。 -->
+  <slot v-if="separateNotice" name="renew" />
   <!-- 桌面回顶独立于吸顶筛选栏，出现时不挤动排序和快捷网盘。 -->
   <slot v-if="quickLimit" name="actions" :inline="false" />
 </template>

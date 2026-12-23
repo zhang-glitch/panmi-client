@@ -5,7 +5,7 @@ import { test, expect, vi } from 'vitest'
 import { h, nextTick } from 'vue'
 import BackToTop from '@/components/BackToTop.vue'
 import SearchFilters from '@/views/portal/search/components/SearchFilters.vue'
-import { parseSearchQuery } from '@/views/portal/search/query'
+import { parseSearchQuery, titlePattern } from '@/views/portal/search/query'
 import { useSiteStore } from '@/stores/site'
 import { config } from '../../fixtures/portal'
 import { setupWeb, stubDialogs } from '../../setup'
@@ -13,6 +13,21 @@ import SearchResultItem from '@/views/portal/search/components/SearchResultItem.
 import { resource } from '../../fixtures/portal'
 
 setupWeb()
+test('横屏矮窗只有更新提示独立吸顶，恢复高度后回到工具栏', async () => {
+  const short = Object.assign(new EventTarget(), { matches: true })
+  vi.stubGlobal('matchMedia', (q: string) => (q.includes('max-height') ? short : undefined))
+  const view = mount(SearchFilters, {
+    props: { query: parseSearchQuery({ keyword: '图' }) },
+    slots: { renew: () => h('div', { class: 'search-renew' }, '查看最新') },
+  })
+  expect(view.findAll('.search-renew')).toHaveLength(1)
+  expect(view.find('.search-toolbar .search-renew').exists()).toBe(false)
+  short.matches = false
+  short.dispatchEvent(new Event('change'))
+  await nextTick()
+  expect(view.findAll('.search-renew')).toHaveLength(1)
+  expect(view.get('.search-toolbar .search-renew').text()).toBe('查看最新')
+})
 test('打开后可直接选网盘，外部指针和键盘移出均收起菜单', async () => {
   useSiteStore().config = config
   const view = mount(SearchFilters, {
@@ -141,12 +156,23 @@ test('桌面快捷筛选只在有选择时清空，重置同步排序和时间',
 test('重复命中逐处高亮，空关键词还原标题，零字节和浏览标记可见', async () => {
   const item = { ...resource, title: '甲乙甲', sizeBytes: 0, publishedAt: '2026-05-01T00:00:00Z' }
   const view = mount(SearchResultItem, {
-    props: { resource: item, keyword: '甲', drive: '网盘', viewed: true, unlocked: false },
+    props: {
+      resource: item,
+      highlight: titlePattern('甲'),
+      drive: '网盘',
+      viewed: true,
+      unlocked: false,
+    },
   })
   expect(view.findAll('mark')).toHaveLength(2)
   expect(view.get('time').attributes('datetime')).toBe(item.publishedAt)
   expect(view.get('.seen').attributes('aria-label')).toBe('已查看')
-  await view.setProps({ keyword: '' })
+  await view.setProps({ highlight: titlePattern('') })
   expect(view.get('h3').text()).toBe(item.title)
   expect(view.find('mark').exists()).toBe(false)
+  const title = 'C++ / c++ / C+ / CXX'
+  await view.setProps({ resource: { ...item, title }, highlight: titlePattern('c++') })
+  expect(view.findAll('mark').map((m) => m.text())).toEqual(['C++', 'c++'])
+  expect(view.get('h3').element.textContent).toBe(title)
+  expect('a.NET A-NET'.split(titlePattern('.net')!)).toEqual(['a', '.NET', ' A-NET'])
 })
