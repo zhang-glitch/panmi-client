@@ -14,7 +14,6 @@ export const initial = {
   homeReady: false,
   error: '',
   more: false,
-  partial: false,
   panel: false,
   filtered: false,
   draft: defaults(),
@@ -89,7 +88,6 @@ export function searchModel(render: Render<Patch>) {
       const changes = {
         loading: '' as const,
         more: !!cursor,
-        partial: state.partial || !!result.partial,
       }
       state = { ...state, ...changes }
       render({ ...patch, ...changes })
@@ -130,7 +128,6 @@ export function searchModel(render: Render<Patch>) {
       rows: [],
       error: '',
       more: false,
-      partial: false,
       loading: word ? 'search' : '',
     })
     wx.pageScrollTo({ scrollTop: 0, duration: 0 })
@@ -179,7 +176,6 @@ export function searchModel(render: Render<Patch>) {
         const rows: Row[] = []
         const restored = new Map<string, number>()
         const pages = new Set<string>()
-        let partial = false
         let next = ''
         do {
           const page = await pageAt(next)
@@ -190,7 +186,6 @@ export function searchModel(render: Render<Patch>) {
             restored.set(item.id, index)
             rows[index] = present(item, state.drives)
           }
-          partial ||= !!page.partial
           pages.add(next)
           next = advance(pages, page.nextCursor)
         } while (next && pages.size < loaded.size)
@@ -198,7 +193,7 @@ export function searchModel(render: Render<Patch>) {
         cursor = next
         scope = api.identity()
         positions = restored
-        paint({ rows, more: !!cursor, partial })
+        paint({ rows, more: !!cursor })
       } else updateMarks()
     } catch (error) {
       if (id === serial && (state.query || !state.homeReady))

@@ -28,7 +28,8 @@ test.each(['退出登录', '切换资源'])('复看时扫码不发请求，%s �
   const view = mount(ResourceView, { props: { id: resource.id }, global: { plugins: [pinia, router] } })
   await flushPromises()
   await view.get('.scan-save').trigger('click')
-  expect(view.get('.save-qr').text()).toContain('t123')
+  // 弹窗不展示提取码原文，保留复制入口。
+  expect(view.get('.save-qr .scan-password').text()).toBe('复制提取码')
   expect(worker.postMessage).toHaveBeenCalledWith(
     new TextEncoder().encode('https://example.test/private'),
   )

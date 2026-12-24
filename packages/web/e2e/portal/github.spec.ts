@@ -38,6 +38,35 @@ test('榜单操作按钮悬停只描边，松开恢复原色', async ({ page, ca
   }
 })
 
+test('切换模板保留容器底色，悬停、按下和点击后按钮不再叠加底色', async ({ page, calls }) => {
+  await page.goto('/github?view=poster')
+  await expect.poll(() => calls).toContain('GET /github/rankings/weekly/results')
+  // 榜单数据到位后才渲染模板切换，先等海报画布出现。
+  await expect(page.locator('.poster canvas')).toBeVisible()
+  if (page.viewportSize()!.width <= 900)
+    await page.getByRole('button', { name: /筛选与模板/ }).click()
+  const backgrounds = () =>
+    page
+      .locator('.steps')
+      .evaluate((el) =>
+        [el, ...el.querySelectorAll('button')].map((node) => getComputedStyle(node).backgroundColor),
+      )
+  // 外层保留常态底色，两个箭头按钮始终透明。
+  const tint = await backgrounds()
+  expect(tint[0]).not.toBe('rgba(0, 0, 0, 0)')
+  const clear = [tint[0], 'rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)']
+  const next = page.getByRole('button', { name: '下一个模板' })
+  expect(await backgrounds()).toEqual(clear)
+  await next.hover()
+  await page.mouse.down()
+  expect(await backgrounds()).toEqual(clear)
+  await page.mouse.up()
+  await next.click()
+  expect(await backgrounds()).toEqual(clear)
+  await page.mouse.move(0, 0)
+  expect(await backgrounds()).toEqual(clear)
+})
+
 test('双位排名保持单行，长简介不挤偏头像与仓库名', async ({ page, calls }) => {
   const items = Array.from({ length: 10 }, (_, i) => ({
     ...repo,

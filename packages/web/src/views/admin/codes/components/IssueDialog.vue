@@ -129,6 +129,10 @@ function submit() {
   gap: 12px;
   flex-wrap: wrap;
 }
+/* 「复制兑换码」与「已复制」等宽，复制时输出框不移动。 */
+.receipt button {
+  min-width: 5em;
+}
 .receipt output {
   font:
     600 16px/1.5 Consolas,

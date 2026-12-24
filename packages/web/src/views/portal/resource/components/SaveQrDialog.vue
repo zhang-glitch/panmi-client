@@ -200,18 +200,17 @@ onScopeDispose(() => {
               <AppIcon :name="copied === 'url' ? 'check' : 'copy'" :size="16" />
               <span class="copy-label">{{ copied === 'url' ? '已复制链接' : '复制链接' }}</span>
             </button>
-            <div v-if="code" class="scan-password">
-              <span>提取码</span>
-              <strong class="manual-code">{{ code }}</strong>
-              <button
-                ref="codeButton"
-                type="button"
-                :aria-label="copied === 'code' ? '已复制提取码' : '复制提取码'"
-                @click="copy(code, 'code')"
-              >
-                <AppIcon :name="copied === 'code' ? 'check' : 'copy'" :size="16" />
-              </button>
-            </div>
+            <button
+              v-if="code"
+              ref="codeButton"
+              class="quiet scan-password"
+              type="button"
+              :aria-label="copied === 'code' ? '已复制提取码' : '复制提取码'"
+              @click="copy(code, 'code')"
+            >
+              <AppIcon :name="copied === 'code' ? 'check' : 'copy'" :size="16" />
+              <span class="copy-label">{{ copied === 'code' ? '已复制' : '复制提取码' }}</span>
+            </button>
           </div>
           <div v-if="!manual" role="status" class="visually-hidden">{{ copied ? '已复制' : '' }}</div>
         </div>
@@ -358,13 +357,10 @@ h3 {
   overflow: hidden;
   font-size: 16px;
 }
-.scan-actions,
-.scan-password {
+.scan-actions {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-.scan-actions {
   margin-top: 14px;
   font-size: 14px;
 }
@@ -377,32 +373,13 @@ h3 {
   padding-inline: 12px;
 }
 .scan-password {
-  min-width: 0;
+  padding-inline: 12px;
+}
+/* 两个按钮复制前后文字宽度固定，不挪动位置。 */
+.scan-actions .copy-label {
+  display: inline-flex;
   justify-content: center;
-  padding-left: 12px;
-  border: var(--edge);
-  background: var(--surface);
-  color: var(--secondary);
-}
-.scan-password > span,
-.scan-password button {
-  flex-shrink: 0;
-}
-.scan-password strong {
-  font:
-    bold 18px/1.4 Consolas,
-    monospace;
-  letter-spacing: 0.08em;
-  color: var(--ink);
-}
-.scan-password button {
-  width: 42px;
-  min-height: 42px;
-  border-radius: 10px;
-  color: var(--accent);
-}
-.scan-password button:hover {
-  background: var(--tint);
+  min-width: 5em;
 }
 .caption {
   position: relative;
@@ -500,9 +477,6 @@ h3 {
   }
   .wide .scan-actions > * {
     min-height: 40px;
-  }
-  .wide .scan-password button {
-    min-height: 38px;
   }
 }
 </style>

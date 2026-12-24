@@ -105,6 +105,55 @@ test('浏览器缺少剪贴板接口时，再次点击同一按钮仍会全选�
   }
 })
 
+test('异步接口缺失或被拒时改用旧接口直接复制，弹窗内不离开弹窗，旧接口失败才手动复制', async () => {
+  const fields: { host: Element | null; value: string }[] = []
+  const execCommand = vi.fn(() => {
+    const field = document.activeElement as HTMLTextAreaElement
+    fields.push({ host: field.parentElement, value: field.value })
+    return true
+  })
+  Object.defineProperty(document, 'execCommand', { configurable: true, value: execCommand })
+  try {
+    const url = 'https://example.test/s/demo'
+    const writeText = vi.fn().mockRejectedValue(Error())
+    vi.stubGlobal('navigator', { clipboard: { writeText } })
+    const view = mount(ResourceAccess, {
+      props: { ...source, link: { url, extractionCode: 'A123' }, status: 'none' },
+      attachTo: document.body,
+    })
+    const button = view.get('.resource-actions .quiet:not(.scan-save)')
+    await button.trigger('click')
+    await flushPromises()
+    expect(button.text()).toContain('已复制')
+    expect(fields).toEqual([{ host: document.body, value: url }])
+    expect(document.querySelector('textarea')).toBeNull()
+    expect(document.activeElement).toBe(document.body)
+    vi.stubGlobal('navigator', {})
+    stubScan()
+    const dialog = await openScan(view)
+    await dialog.get('.scan-password').trigger('click')
+    await flushPromises()
+    expect(dialog.get('.scan-password').text()).toBe('已复制')
+    expect(dialog.get('.scan-password').attributes('aria-label')).toBe('已复制提取码')
+    expect(fields[1]).toEqual({ host: dialog.element, value: 'A123' })
+    expect(dialog.find('input').exists()).toBe(false)
+    expect(writeText).toHaveBeenCalledOnce()
+    execCommand.mockReturnValueOnce(false)
+    await dialog.get('.scan-password').trigger('click')
+    await flushPromises()
+    expect(dialog.get('input').element.value).toBe('A123')
+    await dialog.get('.manual-head button').trigger('click')
+    execCommand.mockImplementationOnce(() => {
+      throw Error('blocked')
+    })
+    await dialog.get('.scan-password').trigger('click')
+    await flushPromises()
+    expect(dialog.get('input').element.value).toBe('A123')
+  } finally {
+    Reflect.deleteProperty(document, 'execCommand')
+  }
+})
+
 async function openScan(view: ReturnType<typeof mount>) {
   await view.get('.scan-save').trigger('click')
   return view.get('dialog.save-qr')
@@ -135,9 +184,9 @@ test.each([
     await view.get('.code-copy').trigger('click')
     const dialog = await openScan(view)
     expect(worker.postMessage).toHaveBeenCalledWith(new TextEncoder().encode(url))
-    expect(dialog.get('.manual-code').text()).toBe(expected)
+    expect(dialog.text()).not.toContain(expected)
     await dialog.get('.copy-link').trigger('click')
-    await dialog.get('.scan-password button').trigger('click')
+    await dialog.get('.scan-password').trigger('click')
     expect(writeText.mock.calls).toEqual([[url], [expected], [url], [expected]])
   },
 )
@@ -149,12 +198,12 @@ test('同一地址的提取码更新后清除手动复制内容，不重新生�
   const link = { url, extractionCode: 'A123' }
   const view = mount(ResourceAccess, { props: { ...source, link, status: 'none' } })
   const dialog = await openScan(view)
-  await dialog.get('.scan-password button').trigger('click')
+  await dialog.get('.scan-password').trigger('click')
   await flushPromises()
   expect(dialog.get<HTMLInputElement>('input').element.value).toBe('A123')
   await view.setProps({ link: { url, extractionCode: 'B234' } })
   expect(dialog.find('input').exists()).toBe(false)
-  expect(dialog.get('.manual-code').text()).toBe('B234')
+  expect(dialog.text()).not.toContain('B234')
   expect(worker.postMessage).toHaveBeenCalledOnce()
 })
 
@@ -183,7 +232,7 @@ test('打开、复制与扫码使用同一个清理后的完整链接，放大�
   expect(frame.attributes('aria-label')).toBe('放大二维码')
   expect(worker.postMessage).toHaveBeenCalledOnce()
   expect(worker.terminate).toHaveBeenCalledOnce()
-  const copy = dialog.get('.scan-password button')
+  const copy = dialog.get('.scan-password')
   await copy.trigger('click')
   await flushPromises()
   expect(dialog.get('[role=status]').text()).toContain('手动复制')
@@ -419,7 +468,7 @@ test.each(['error', 'timeout'])('编码 %s 时终止后台任务并保留提取�
   if (reason === 'timeout') vi.advanceTimersByTime(8000)
   else worker.onerror()
   await flushPromises()
-  expect(dialog.text()).toContain('7531')
+  expect(dialog.get('.scan-password').text()).toBe('复制提取码')
   expect(dialog.get('.copy-link').text()).toBe('复制链接')
   expect(dialog.get('[role=alert]').text()).toContain(reason === 'timeout' ? '加载超时' : '生成失败')
   expect(worker.terminate).toHaveBeenCalledOnce()

@@ -27,7 +27,6 @@
         <view class="between foot"><text>来源：{{item.source}}</text><view class="next">{{item.isUnlocked?'已解锁 · ':''}}查看详情<view class="chevron" aria-hidden="true"></view></view></view>
       </button>
     </view>
-    <view wx:if="{{partial}}" class="note">部分来源暂时不可用</view>
     <template wx:if="{{error}}" is="failure" data="{{error:error}}"/>
     <template wx:elif="{{loading==='search'}}" is="loading" data="{{label:'正在搜索…'}}"/>
     <view wx:elif="{{loading==='more'}}" class="note">正在加载更多…</view>

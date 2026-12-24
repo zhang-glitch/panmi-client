@@ -178,11 +178,6 @@
 .shared-link .issue {
   margin-left: auto;
 }
-.manual-code {
-  user-select: all;
-  overflow-wrap: anywhere;
-  min-width: 0;
-}
 .report-dialog .stack > :is(label, p) {
   margin: 0;
 }
@@ -222,13 +217,11 @@
   min-height: 40px;
   color: inherit;
 }
-/* 为「已复制链接」和「复制提取码」保留等宽反馈，避免相邻按钮移动。 */
-@media (min-width: 561px) {
-  .shared-link .copy-label {
-    display: inline-flex;
-    justify-content: center;
-    min-width: 5em;
-  }
+/* 为「已复制链接」和「复制提取码」保留等宽反馈。手机上两个按钮平分宽度，缩窄会带动相邻按钮移动。 */
+.shared-link .copy-label {
+  display: inline-flex;
+  justify-content: center;
+  min-width: 5em;
 }
 /* 平板竖屏缩小内边距，四个操作保持在同一行。 */
 @media (721px <= width <= 800px) {

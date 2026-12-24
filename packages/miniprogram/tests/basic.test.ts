@@ -286,7 +286,6 @@ it('游客热词、组合筛选草稿、换词重置、20 条续页和返回定�
   expect(calls('/search?')).toHaveLength(3)
   expect(calls('/search?').slice(-1)[0]?.url).toContain('cursor=c%2B%2F%3D')
   expect(p.data.rows[24].id).toBe('25')
-  expect(p.data.partial).toBe(true)
   p.detail(tap('25'))
   expect(host.navigateTo).toHaveBeenCalledWith({ url: '/basic/detail/index?id=25' })
   p.onHide()
@@ -835,12 +834,10 @@ it('长列表续页只传本页数据，跨页重叠原位更新，切词后重�
   expect(last).not.toHaveProperty('rows')
   expect(p.data.rows).toHaveLength(191)
   expect(p.data.rows[190].id).toBe('209')
-  expect(p.data.partial).toBe(true)
   n = 9
   await p.hot(tap('新词'))
   expect(p.data.rows).toHaveLength(20)
   expect(p.data.rows[0].id).toBe('190')
-  expect(p.data.partial).toBe(false)
 })
 
 it('取消退出、弹框失败和离开页面后的确认都不会注销', async () => {

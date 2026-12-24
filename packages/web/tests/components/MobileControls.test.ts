@@ -73,6 +73,53 @@ test('过期的剪贴板读写不会覆盖当前提示，成功反馈按最新�
   expect(view.emitted('update:modelValue')).toEqual([['']])
 })
 
+test('迟到的复制成功不再显示已复制，旧接口成功时同样清除手动复制', async () => {
+  const { state } = mountLogic(useCopy)
+  let finish!: () => void
+  const writeText = vi
+    .fn()
+    .mockImplementationOnce(() => new Promise<void>((resolve) => (finish = resolve)))
+    .mockResolvedValue(undefined)
+  vi.stubGlobal('navigator', { clipboard: { writeText } })
+  const late = state.copy('迟到')
+  await state.copy('当前')
+  finish()
+  await late
+  expect(state.copied.value).toBe('当前')
+})
+
+test('等待手动复制框期间复制状态被重置，不再显示旧内容', async () => {
+  const { state } = mountLogic(useCopy)
+  vi.stubGlobal('navigator', {
+    clipboard: {
+      // 在失败响应之后、手动复制框挂载之前插入一次重置。
+      writeText: () => ({
+        then(_resolve: unknown, reject: (reason: Error) => void) {
+          reject(Error('已拒绝'))
+          queueMicrotask(() => state.reset())
+        },
+      }),
+    },
+  })
+  await state.copy('旧内容')
+  expect(state.manual.value).toBe('')
+})
+test('等待手动复制框期间复制状态被重置，不再显示旧内容', async () => {
+  const { state } = mountLogic(useCopy)
+  vi.stubGlobal('navigator', {
+    clipboard: {
+      // 在失败响应之后、手动复制框挂载之前插入一次重置。
+      writeText: () => ({
+        then(_resolve: unknown, reject: (reason: Error) => void) {
+          reject(Error('已拒绝'))
+          queueMicrotask(() => state.reset())
+        },
+      }),
+    },
+  })
+  await state.copy('旧内容')
+  expect(state.manual.value).toBe('')
+})
 test('切换到移动布局时释放桌面选择器，保留选项', async () => {
   const media = Object.assign(new EventTarget(), { matches: false })
   vi.stubGlobal('matchMedia', () => media)

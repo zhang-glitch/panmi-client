@@ -225,6 +225,7 @@ function step(offset: number) {
   object-position: bottom;
   border-radius: 5px;
 }
+/* 与模板选择框同底色；手机上悬停状态会粘住，因此按钮自身不再另加悬停底色。 */
 .steps {
   display: flex;
   align-items: center;
@@ -235,9 +236,6 @@ function step(offset: number) {
   width: 42px;
   height: 42px;
   border-radius: 10px;
-}
-.steps button:hover {
-  background: var(--tint);
 }
 .steps button:first-child svg {
   transform: rotate(90deg);

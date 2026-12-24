@@ -3,12 +3,33 @@ import type { Locator, Page } from '@playwright/test'
 import { selectScan } from '../fixtures/fields'
 import { test, expect, config } from '../fixtures/portal'
 
+type Clipboard = 'missing' | 'denied'
+
+/** missing 模拟局域网 HTTP：没有异步接口，旧接口也被禁用，只剩手动复制。 */
+async function stubClipboard(page: Page, mode: Clipboard) {
+  await page.addInitScript((mode) => {
+    if (mode === 'missing') {
+      Object.defineProperty(navigator, 'clipboard', { value: undefined })
+      Document.prototype.execCommand = () => false
+      return
+    }
+    const readText = navigator.clipboard.readText.bind(navigator.clipboard)
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        readText,
+        writeText: () => Promise.reject(new DOMException('已拒绝', 'NotAllowedError')),
+      },
+    })
+  }, mode)
+}
+
 async function openDriveShare(
   page: Page,
   url: string,
   extractionCode: string | undefined,
   type = 'quark',
   label = '夸克网盘',
+  clipboard: Clipboard = 'missing',
 ) {
   await page.route('**/api/config/public', (route) =>
     route.fulfill({
@@ -34,9 +55,65 @@ async function openDriveShare(
   await page.route('**/api/resource/alpha/detail', (route) =>
     route.fulfill({ json: { url, extractionCode } }),
   )
-  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
+  await stubClipboard(page, clipboard)
   await page.goto('/resource/alpha')
 }
+
+test('浏览器拒绝异步接口时改用旧接口，链接、口令和提取码仍直接进入剪贴板', async ({ page, calls }) => {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  const url = 'https://pan.quark.cn/s/demo'
+  await openDriveShare(page, url, 'A123', 'quark', '夸克网盘', 'denied')
+  const card = page.locator('.resource-card')
+  const paste = () => page.evaluate(() => navigator.clipboard.readText())
+  // 按钮文字变为「已复制」时，同一行各操作的宽度和位置保持不变。
+  const layout = () =>
+    card
+      .locator('.resource-actions > *')
+      .evaluateAll((items) =>
+        items
+          .filter((el) => el.getClientRects().length)
+          .map((el) => {
+            const { x, y, width, height } = el.getBoundingClientRect()
+            return { x, y, width, height }
+          }),
+      )
+  const desktop = page.viewportSize()!.width > 720
+  // 点击后文字会变成「已复制」，按类型定位而不是按文字。
+  const copy = card.locator('.resource-actions > button:not(.scan-save):not(.code-copy)')
+  await expect(copy).toBeVisible()
+  const before = await layout()
+  expect(before.length).toBeGreaterThan(1)
+  await copy.click()
+  await expect(copy).toContainText('已复制')
+  expect(await layout()).toEqual(before)
+  expect(await paste()).toContain(url)
+  await expect(card.getByRole('textbox')).toHaveCount(0)
+  if (desktop) {
+    const pin = card.locator('.code-copy')
+    await pin.click()
+    await expect(pin).toContainText('已复制')
+    expect(await layout()).toEqual(before)
+    expect(await paste()).toBe('A123')
+    await card.getByRole('button', { name: '扫码保存' }).click()
+    const dialog = page.getByRole('dialog', { name: '扫码保存' })
+    const code = dialog.locator('.scan-password')
+    // 整个按钮都是点击区域，不再需要点中单独的小图标。
+    await code.click()
+    await expect(code).toHaveText('已复制')
+    await expect(code).toHaveAccessibleName('已复制提取码')
+    expect(await paste()).toBe('A123')
+    await expect(code).toBeFocused()
+    await expect(dialog.getByRole('textbox')).toHaveCount(0)
+    await dialog.getByRole('button', { name: '复制链接' }).click()
+    await expect(dialog.getByRole('button', { name: '已复制链接' })).toBeVisible()
+    expect(await paste()).toBe(url)
+  } else {
+    await card.getByRole('button', { name: '复制提取码' }).click()
+    await expect(card.getByRole('textbox')).toHaveCount(0)
+    expect(await paste()).toBe('A123')
+  }
+  expect(calls.some((path) => path.endsWith('/unlock'))).toBe(false)
+})
 
 test('手机分享文案与链接自动补码，也能单独复制提取码', async ({ page, calls }, info) => {
   test.skip(page.viewportSize()!.width > 720)
@@ -75,7 +152,8 @@ test('桌面端原链接扫码，切换屏宽和手动复制始终优先使用�
   await card.getByRole('button', { name: '扫码保存' }).click()
   const dialog = page.getByRole('dialog', { name: '扫码保存' })
   expect(await readShare(dialog.getByRole('img'))).toBe(url)
-  await expect(dialog.locator('.manual-code')).toHaveText('A123')
+  // 与详情页一致，弹窗不展示提取码原文，点击后直接复制。
+  await expect(dialog).not.toContainText('A123')
   await dialog.getByRole('button', { name: '复制提取码' }).click()
   await expect(dialog.getByRole('textbox', { name: '提取码' })).toHaveValue('A123')
   await page.keyboard.press('Escape')
@@ -100,7 +178,7 @@ for (const [type, label, url, pin, apiCode] of [
       await card.getByRole('button', { name: '扫码保存' }).click()
       const dialog = page.getByRole('dialog', { name: '扫码保存' })
       expect(await readShare(dialog.getByRole('img'))).toBe(url)
-      await expect(dialog.locator('.manual-code')).toHaveText(pin)
+      await expect(dialog).not.toContainText(pin)
       await page.keyboard.press('Escape')
     } else {
       await card.getByRole('button', { name: '复制口令' }).click()
@@ -216,7 +294,8 @@ test('搜索续页、确认解锁、举报及返回列表', async ({ page, calls
     const image = dialog.getByRole('img', { name: '测试网盘分享二维码' })
     expect(await readShare(image)).toBe('https://example.org/sample')
     await expect(dialog).toContainText('星空摄影指南')
-    await expect(dialog).toContainText('demo')
+    // 弹窗不展示提取码原文，只保留复制入口。
+    await expect(dialog).not.toContainText('demo')
     for (const colorScheme of ['dark', 'light'] as const) {
       await page.emulateMedia({ colorScheme })
       await page.screenshot({
@@ -284,9 +363,7 @@ test('搜索续页、确认解锁、举报及返回列表', async ({ page, calls
 
 test('长链接整格放大、窄屏收起与按需加载', async ({ page, calls }) => {
   const initial = page.viewportSize()!
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, 'clipboard', { value: undefined })
-  })
+  await stubClipboard(page, 'missing')
   const url =
     ('https://example.org/s/1234?x=%2F&test=' + 'ABcd012345'.repeat(110)).slice(0, 1019) + '#file'
   const tasks: string[] = []
