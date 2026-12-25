@@ -1,5 +1,6 @@
 import type { Key, ConfigData, Section, Sections } from '@/api/admin/config'
 export const keys: Record<Section, Key> = {
+  limits: 'rate_limit_config',
   sources: 'search_config',
   search: 'search_config',
   tools: 'tool_config',
@@ -8,6 +9,7 @@ export const keys: Record<Section, Key> = {
   site: 'site_config',
 }
 const fields: { [S in Section]: (keyof Sections[S])[] } = {
+  limits: ['overrides', 'dynamicKeyFailuresPerIp'],
   sources: ['channels', 'plugins', 'panTypes'],
   search: ['search'],
   rules: ['rules'],

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import ActionButton from '@/components/ActionButton.vue'
-import { useConfirm } from '@/components/useConfirm'
 import AppIcon from '@/components/AppIcon.vue'
 import { useUnlockBalance } from '../composables/useUnlockBalance'
 import { useSiteStore } from '@/stores/site'
@@ -8,27 +7,25 @@ const site = useSiteStore()
 const props = defineProps<{
   insufficient?: boolean
   signedIn: boolean
+  summaryBalance?: number
   cost: number
   changed: boolean
   busy: boolean
 }>()
 const emit = defineEmits<{ login: []; points: []; unlock: [] }>()
-const ask = useConfirm()
 const { balance, failure, attempt, needsPoints } = useUnlockBalance(props)
-async function accept() {
-  const cost = props.cost
-  if (await ask(`确认使用 ${cost} 积分查看分享链接？`, '确认解锁')) {
-    if (props.cost === cost && props.signedIn && !props.busy) emit('unlock')
-  }
-}
 </script>
 <template>
   <div class="access gate">
     <h3>查看分享链接</h3>
-    <p v-if="changed" role="status">报价已变化，请重新确认。</p>
-    <p>
-      <template v-if="balance !== undefined && !insufficient">当前 {{ balance }} 积分，</template>
-      本次解锁需 {{ cost }} 积分，解锁后可免费复看。
+    <p v-if="changed" role="status">所需积分已变化，请核对后再解锁。</p>
+    <p id="unlock-terms">
+      <template v-if="cost === 0">本次解锁不扣积分，可在个人中心复看。</template>
+      <template v-else>
+        <span v-if="balance !== undefined && !insufficient">当前 {{ balance }} 积分，</span>
+        <span>本次解锁需 {{ cost }} 积分，</span>
+        <span>解锁后可免费复看。</span>
+      </template>
     </p>
     <p class="error" v-if="needsPoints">
       {{ site.config?.site.insufficientPointsText || '积分不足，赚取积分后可返回此页确认。' }}
@@ -44,10 +41,16 @@ async function accept() {
         <button class="quiet" @click="attempt++">刷新余额</button>
       </template>
       <template v-else>
-        <ActionButton class="primary" :busy="busy" :disabled="balance === undefined" @click="accept">
-          解锁链接
+        <ActionButton
+          class="primary"
+          aria-describedby="unlock-terms"
+          :busy="busy"
+          :disabled="cost > 0 && balance === undefined"
+          @click="emit('unlock')"
+        >
+          {{ cost ? '立即解锁' : '免费解锁' }}
         </ActionButton>
-        <button class="quiet" @click="emit('points')">查看积分</button>
+        <button v-if="cost" class="quiet" @click="emit('points')">查看积分</button>
       </template>
     </div>
   </div>

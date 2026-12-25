@@ -2,7 +2,7 @@ import { selectScan } from '../fixtures/fields'
 import { choose } from '../fixtures/fields'
 import { test, expect } from '../fixtures/portal'
 
-test('余额不足去签到、兑换并返回，确认解锁后从个人中心复看', async ({ page, calls }, info) => {
+test('余额不足去签到、兑换并返回，单击解锁后从个人中心复看', async ({ page, calls }, info) => {
   // 模拟手机通过局域网 HTTP 预览，验证签到、兑换、解锁和举报组件。
   await page.addInitScript(() => Object.defineProperty(crypto, 'randomUUID', { value: undefined }))
   await page.goto('/resource/low')
@@ -65,10 +65,9 @@ test('余额不足去签到、兑换并返回，确认解锁后从个人中心�
   await expect(page.locator('.account-row b')).toHaveText(['+3', '+1'])
   await button('返回查看详情').click()
   await expect(page).toHaveURL(/resource\/low$/)
-  await button('解锁链接').click()
   const charges = () => calls.filter((key) => key === 'POST /resource/low/unlock')
   expect(charges()).toHaveLength(0)
-  await button('确认解锁').click()
+  await button('立即解锁').click()
   await expect(page.getByRole('link', { name: /^打开(测试)?网盘$/ })).toHaveAttribute(
     'href',
     'https://example.org/sample',

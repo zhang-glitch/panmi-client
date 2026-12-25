@@ -2,6 +2,8 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useSessionStore } from '@/stores/session'
+import { getCurrentUser } from '@/api/auth'
+import { withCancellation } from '@/api/cancellation'
 import BrandLoading from '@/components/BrandLoading.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import PointsCard from './components/PointsCard.vue'
@@ -20,6 +22,22 @@ const tabs = [
   { key: 'settings', name: '设置', short: '设置', icon: 'user', panel: SettingsPanel },
 ]
 const session = useSessionStore()
+// 跨账号复核不会携带头像。只补齐当前账号的头像，不用迟到的资料覆盖会话。
+watch(
+  () => session.user,
+  async (current, _, cleanup) => {
+    if (current?.avatar !== null) return
+    const controller = new AbortController()
+    cleanup(() => controller.abort())
+    try {
+      const profile = await withCancellation([controller.signal], 10000, getCurrentUser)
+      if (!controller.signal.aborted && profile.id === current.id) current.avatar = profile.avatar
+    } catch {
+      // 头像加载失败沿用占位图，不影响个人中心的其他操作。
+    }
+  },
+  { immediate: true },
+)
 const route = useRoute()
 const router = useRouter()
 const active = computed(() => tabs.find((tab) => tab.key === route.query.tab) ?? tabs[0])

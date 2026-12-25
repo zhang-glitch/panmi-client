@@ -16,6 +16,7 @@ const tabs = [
   ['users', '用户管理', 'user'],
   ['site', '站点内容', 'site'],
   ['stats', '数据统计', 'github'],
+  ['limits', '接口限流', 'shield'],
 ]
 const session = useSessionStore()
 const route = useRoute()

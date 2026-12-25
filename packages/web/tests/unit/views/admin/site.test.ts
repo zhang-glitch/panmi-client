@@ -18,6 +18,9 @@ test('只编辑公开字段，二维码先按顺序显示，冲突后沿用新�
 })
 test('站点必填与热词边界，反馈拒绝含凭据、非 HTTPS 和邮件参数', () => {
   expect(siteProblem(siteConfig)).toBe('')
+  expect(siteProblem({ ...siteConfig, qrCodes: Array(21).fill(siteConfig.qrCodes[0]) })).toContain(
+    '二维码',
+  )
   expect(siteProblem({ ...siteConfig, siteName: '' })).toContain('名称')
   expect(siteProblem({ ...siteConfig, disclaimer: '' })).toContain('免责声明')
   expect(siteProblem({ ...siteConfig, hotKeywords: Array(21).fill('a') })).toContain('20')

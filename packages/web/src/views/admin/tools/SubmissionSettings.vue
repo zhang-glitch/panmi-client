@@ -34,6 +34,9 @@ function apply() {
         <label>
           <span class="required-label">每日投稿上限</span>
           <AppInput type="number" required min="1" max="100" v-model.number="draft.dailySubmitLimit" />
+          <small class="hint">
+            仅限制普通用户。管理员和超级管理员投稿不限次数，仍需审核，采纳不发积分。
+          </small>
         </label>
         <WordList :problem="invalid" label="建议标签" v-model="draft.suggestedTags" />
         <WordList label="网址黑名单" v-model="draft.urlBlacklist" />

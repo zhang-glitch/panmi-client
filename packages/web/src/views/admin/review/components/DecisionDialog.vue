@@ -17,7 +17,7 @@ const { model, requiresReason, dirty, stale, busy, error, urlError, reason, subm
   () => fields.value!.focusInvalid(),
 )
 const tips = {
-  approve: '通过后将在工具库公开，首次采纳奖励由系统发放。',
+  approve: '通过后将在工具库公开。仅普通用户的首次采纳可获得积分。',
   reject: '拒绝原因将通知投稿人。',
   hide: '隐藏后立即从工具库移除，并清除用户收藏。',
   show: '恢复已发布版本的展示，不恢复已清除的收藏。',

@@ -67,16 +67,14 @@ test('浏览器拒绝异步接口时改用旧接口，链接、口令和提取�
   const paste = () => page.evaluate(() => navigator.clipboard.readText())
   // 按钮文字变为「已复制」时，同一行各操作的宽度和位置保持不变。
   const layout = () =>
-    card
-      .locator('.resource-actions > *')
-      .evaluateAll((items) =>
-        items
-          .filter((el) => el.getClientRects().length)
-          .map((el) => {
-            const { x, y, width, height } = el.getBoundingClientRect()
-            return { x, y, width, height }
-          }),
-      )
+    card.locator('.resource-actions > *').evaluateAll((items) =>
+      items
+        .filter((el) => el.getClientRects().length)
+        .map((el) => {
+          const { x, y, width, height } = el.getBoundingClientRect()
+          return { x, y, width, height }
+        }),
+    )
   const desktop = page.viewportSize()!.width > 720
   // 点击后文字会变成「已复制」，按类型定位而不是按文字。
   const copy = card.locator('.resource-actions > button:not(.scan-save):not(.code-copy)')
@@ -242,7 +240,90 @@ test('长联想列表反向选择时可见，筛选取消丢弃草稿并还焦',
   expect(calls).toContain('GET /search')
 })
 
-test('搜索续页、确认解锁、举报及返回列表', async ({ page, calls }, info) => {
+test('复看时首次探测和自动补查均失败，手动重试后展示分享，不查余额或提交解锁', async ({
+  page,
+  calls,
+}) => {
+  let tries = 0
+  await page.route('**/api/me', (route) =>
+    ++tries <= 3
+      ? route.fulfill({ status: 503, json: { message: '稍后重试' } })
+      : route.fulfill({ json: { id: 'one', role: 'user', nickname: '读者' } }),
+  )
+  await page.route('**/api/resource/alpha', (route) =>
+    route.fulfill({
+      json: {
+        id: 'alpha',
+        title: '摄影指南',
+        type: 'drive',
+        source: '公开样本',
+        isUnlocked: true,
+        cost: 1,
+        balance: 0,
+        reportStatus: 'none',
+      },
+    }),
+  )
+  await page.route('**/api/resource/alpha/detail', (route) =>
+    route.fulfill({ json: { url: 'https://example.org/sample' } }),
+  )
+  await page.goto('/resource/alpha')
+  const retry = page.getByRole('button', { name: '点击重试' })
+  await expect(retry).toBeEnabled()
+  expect(tries).toBe(2)
+  await expect(page.locator('.resource-card')).toContainText('加载失败')
+  await expect(page.locator('.resource-card .status')).toHaveCount(0)
+  await retry.press('Enter')
+  await expect(retry).toBeFocused()
+  expect(tries).toBe(3)
+  await retry.press('Enter')
+  await expect(page.locator('.shared-link')).toBeVisible()
+  expect(tries).toBe(4)
+  expect(calls).not.toContain('GET /points/balance')
+  expect(calls).not.toContain('POST /resource/alpha/unlock')
+})
+
+test('管理员免费解锁只点一次，零分报价不依赖余额查询', async ({ page, calls }) => {
+  let summaries = 0
+  let resume!: () => void
+  const ready = new Promise<void>((resolve) => (resume = resolve))
+  await page.route('**/api/me', async (route) => {
+    await ready
+    await route.fulfill({ json: { id: 'manager', role: 'admin', nickname: '管理员' } })
+  })
+  await page.route('**/api/resource/alpha', (route) => {
+    summaries++
+    return route.fulfill({
+      json: {
+        id: 'alpha',
+        title: '星空摄影指南',
+        type: 'drive',
+        source: '公开样本',
+        isUnlocked: false,
+        cost: 0,
+        reportStatus: 'none',
+      },
+    })
+  })
+  const costs: number[] = []
+  await page.route('**/api/resource/alpha/unlock', (route) => {
+    costs.push(route.request().postDataJSON().expectedCost)
+    return route.fulfill({ json: { url: 'https://example.org/sample', charged: 0, balance: 0 } })
+  })
+  await page.goto('/resource/alpha')
+  await page.locator('.resource-card').waitFor()
+  resume()
+  const free = page.getByRole('button', { name: '免费解锁' })
+  await expect(free).toBeEnabled()
+  expect(costs).toHaveLength(0)
+  expect(calls).not.toContain('GET /points/balance')
+  await free.click()
+  await expect(page.locator('.shared-link')).toBeVisible()
+  expect(costs).toEqual([0])
+  expect(summaries).toBe(1)
+})
+
+test('搜索续页、单击解锁、举报及返回列表', async ({ page, calls }, info) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => {} } })
   })
@@ -269,14 +350,15 @@ test('搜索续页、确认解锁、举报及返回列表', async ({ page, calls
   await details.click()
   await page.getByRole('button', { name: '登录后查看' }).click()
   await selectScan(page)
-  const unlock = page.getByRole('button', { name: '解锁链接' })
+  const unlock = page.getByRole('button', { name: '立即解锁' })
   await expect(unlock).toBeVisible()
+  await expect(unlock).toHaveAccessibleDescription(/本次解锁需 1 积分/)
   const scan = page.getByRole('button', { name: '扫码保存' })
   await expect(scan).toHaveCount(0)
   const unlockCount = () => calls.filter((key) => key === 'POST /resource/alpha/unlock').length
+  expect(calls).not.toContain('GET /points/balance')
   expect(unlockCount()).toBe(0)
   await unlock.click()
-  await page.getByRole('button', { name: '确认解锁' }).click()
   await expect(page.getByRole('link', { name: /^打开(测试)?网盘$/ })).toBeVisible()
   expect(unlockCount()).toBe(1)
 

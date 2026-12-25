@@ -49,6 +49,46 @@ async function prepare(page: Page, role = 'admin') {
   })
   return writes
 }
+test('分类排序冲突只显示发生移动的位置，保留远端状态和本页顺序', async ({ page, calls }, info) => {
+  await prepare(page)
+  let version = 1
+  const rows = ['生活', '开发', '游戏', '阅读'].map((label, i) => ({
+    code: 'cat' + i,
+    label,
+    enabled: true,
+    order: i + 1,
+  }))
+  let categories = structuredClone(rows)
+  await page.route('**/api/admin/config/tool_config', (route) => {
+    const req = route.request()
+    if (req.method() === 'PUT') {
+      expect(req.headers()['if-match']).toBe('"' + version + '"')
+      if (++version === 2) {
+        categories[0].order = 2
+        categories[1].order = 1
+        categories[3].enabled = false
+        return route.fulfill({ status: 409, json: { code: 'VERSION_CONFLICT' } })
+      }
+      categories = req.postDataJSON().value.categories
+    }
+    return route.fulfill({ headers: { ETag: '"' + version + '"' }, json: { ...toolConfig, categories } })
+  })
+  await page.goto('/admin/tools')
+  await page.getByRole('button', { name: '移动 cat2' }).press('Home')
+  const save = page.getByRole('button', { name: '保存并生效' })
+  await save.click()
+  const modal = page.getByRole('dialog', { name: '处理版本冲突' })
+  await expect(modal.locator('.original')).toContainText('2 · 开发')
+  await expect(modal).not.toContainText('阅读')
+  await modal.getByLabel('工具分类顺序 · 本页输入').check()
+  await page.screenshot({ path: info.outputPath('order.png') })
+  await modal.getByText('应用选择').click()
+  await save.click()
+  await expect(save).toHaveCount(0)
+  expect(categories.map((c) => c.label)).toEqual(['游戏', '生活', '开发', '阅读'])
+  expect(categories[3].enabled).toBe(false)
+})
+
 test('无权用户直接访问管理地址不展示管理导航，不请求配置', async ({ page, calls }) => {
   await prepare(page, 'user')
   await page.goto('/admin')
@@ -145,7 +185,7 @@ test('管理栏目无需横滑即可访问，切换时保留当前页标识', as
   await page.goto('/admin/sources')
   const nav = page.getByRole('navigation', { name: '管理栏目' })
   const links = nav.getByRole('link')
-  await expect(links).toHaveCount(8)
+  await expect(links).toHaveCount(9)
   await expect(nav).toBeInViewport({ ratio: 1 })
   for (const link of await links.all()) {
     await expect(link).toBeInViewport({ ratio: 1 })

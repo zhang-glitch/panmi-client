@@ -16,6 +16,7 @@ async function select(account: string) {
   error.value = ''
   try {
     await request('/dev/login', { method: 'POST', body: { account } })
+    session.user = undefined
     // Cookie 由服务端写入。重新核对身份，让现有生命周期清理旧账号的请求和页面。
     await session.identify()
     if (session.user) session.login = false
@@ -33,12 +34,13 @@ async function select(account: string) {
     title="本地模拟登录"
     width="min(380px,92%)"
     align-center
-    :show-close="!pending"
-    :close-on-click-modal="!pending"
-    :close-on-press-escape="!pending"
+    :show-close="!pending || !!session.retryIn"
+    :close-on-click-modal="!pending || !!session.retryIn"
+    :close-on-press-escape="!pending || !!session.retryIn"
     @close="session.login = false"
   >
     <p v-if="session.user">当前身份 · {{ session.user.nickname }}</p>
+    <p v-if="session.retryIn" role="status">请求频繁，{{ session.retryIn }} 秒后自动确认登录状态</p>
     <div class="identities">
       <button
         v-for="item in accounts"

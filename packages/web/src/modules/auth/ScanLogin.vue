@@ -1,11 +1,16 @@
 <script setup lang="ts">
 import BrandLoading from '@/components/BrandLoading.vue'
 import { useLoginScene } from './useLoginScene'
-const { qr, error, retry, imageFailed } = useLoginScene()
+const { qr, error, retry, paused, confirming, confirmAgain, imageFailed } = useLoginScene()
 </script>
 <template>
   <div class="login-code" role="status">
-    <img v-if="qr" :src="qr" :aria-hidden="!!error" alt="登录二维码" @error="imageFailed" />
+    <BrandLoading v-if="confirming">正在确认登录状态…</BrandLoading>
+    <div v-else-if="confirmAgain" class="login-retry">
+      <strong>登录状态待确认</strong>
+      <button class="primary" @click="confirmAgain()">重新确认登录</button>
+    </div>
+    <img v-else-if="qr" :src="qr" :aria-hidden="!!error" alt="登录二维码" @error="imageFailed" />
     <div v-if="error" class="login-retry">
       <strong>{{ error }}</strong>
       <button class="primary" @click="retry">
@@ -14,7 +19,12 @@ const { qr, error, retry, imageFailed } = useLoginScene()
     </div>
     <BrandLoading v-else-if="!qr">正在获取二维码…</BrandLoading>
   </div>
-  <p class="login-hint">请用微信扫码，在小程序中确认登录</p>
+  <p v-if="confirmAgain || confirming" class="login-hint" role="status">
+    无需再次扫码，确认后即可继续。
+  </p>
+  <p v-else class="login-hint" role="status">
+    {{ paused ? '扫码后请稍候，将自动继续查询登录状态' : '请用微信扫码，在小程序中确认登录' }}
+  </p>
 </template>
 <style>
 .login-code {

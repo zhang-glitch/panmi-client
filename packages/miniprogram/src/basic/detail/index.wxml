@@ -32,7 +32,7 @@
     </block>
     <block wx:else>
       <view class="between row">本次解锁<text>{{cost}} 积分</text></view>
-      <view wx:if="{{logged}}" class="between row">当前余额<text>{{balance}} 积分</text></view>
+      <view wx:if="{{logged && cost > 0}}" class="between row">当前余额<text>{{balance}} 积分</text></view>
       <view wx:if="{{notice}}" class="notice">{{notice}}</view>
       <button class="primary full" wx:if="{{!logged}}" bindtap="login" disabled="{{busy}}">{{busy?'登录中…':loginLabel+'后查看'}}</button>
       <button class="primary full" wx:elif="{{balance < cost}}" bindtap="credits">去签到或兑换</button>

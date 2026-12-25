@@ -9,12 +9,25 @@ import ConfigPanel from '@/modules/admin/config/ConfigPanel.vue'
 import OrderedList from '@/modules/admin/OrderedList.vue'
 import BoardDialog from './components/BoardDialog.vue'
 import ContentDialog from './components/ContentDialog.vue'
-import { newBoard } from './boards'
+import { newBoard, queryOf } from './boards'
 const state = useSection('rankings')
 const { value, current } = state
 const editing = ref<Board>(),
   content = ref('')
 const boards = computed(() => value.value!.githubBoards)
+const issue = computed(() => {
+  if (!value.value) return
+  if (boards.value.length > 20) return { message: '榜单最多 20 个，请移除多余的榜单' }
+  const names = new Set<string>()
+  const queries = new Set<string>()
+  for (const { id, name, url, source } of boards.value) {
+    if (names.has(name)) return { id, message: '榜单名称重复，请修改「' + name + '」' }
+    names.add(name)
+    const query = source !== 'trending' && url && queryOf(url)
+    if (query && queries.has(query)) return { id, message: '「' + name + '」的查询与其他榜单重复' }
+    if (query) queries.add(query)
+  }
+})
 function apply(item: Board) {
   const index = boards.value.findIndex((b) => b.id === item.id)
   if (index < 0) boards.value.push(item)
@@ -32,12 +45,14 @@ async function remove(id: string) {
 const ask = useConfirm()
 </script>
 <template>
-  <ConfigPanel :state title="GitHub 榜单">
+  <ConfigPanel :state title="GitHub 榜单" :invalid="issue?.message">
     <template #actions><RouterLink to="/admin/tools">返回工具库配置</RouterLink></template>
     <template #default>
       <template v-if="value">
         <div class="admin-row">
-          <p class="hint">已有 {{ boards.length }} / 20 个榜单 · 内容维护独立保存</p>
+          <p class="hint" tabindex="-1" :aria-invalid="boards.length > 20">
+            已有 {{ boards.length }} / 20 个榜单 · 内容维护独立保存
+          </p>
           <button class="primary" :disabled="boards.length >= 20" @click="editing = newBoard(boards)">
             ＋ 新增榜单
           </button>
@@ -58,7 +73,7 @@ const ask = useConfirm()
               显示
             </label>
             <div class="board-actions">
-              <button @click="editing = row">编辑</button>
+              <button :aria-invalid="issue?.id === row.id" @click="editing = row">编辑</button>
               <button
                 :disabled="!current!.data.githubBoards?.some((b) => b.id === row.id)"
                 @click="content = row.id"

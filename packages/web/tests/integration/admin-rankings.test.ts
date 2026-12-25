@@ -4,12 +4,49 @@ import { test, expect, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { setupWeb } from '../setup'
 import { adminPage, response } from '../mocks/admin'
-import { revision } from '../fixtures/admin'
+import { board, revision, toolConfig } from '../fixtures/admin'
 import { sheet } from '../fixtures/ranking'
 vi.mock('@/modules/github/poster/renderer', () => ({
   renderPoster: vi.fn(async () => document.createElement('canvas')),
 }))
 setupWeb()
+test.each(['数量', '名称', '查询'])('并发新增榜单后校验%s，处理后才能保存', async (kind) => {
+  let first = true
+  const initial = Array.from({ length: kind === '数量' ? 19 : 1 }, (_, i) => ({
+    ...board,
+    id: 'board' + i,
+    name: '测试' + i,
+    url: board.url + i,
+    order: i + 1,
+  }))
+  const { click, view, buttons, writes } = await adminPage('rankings', (call) => {
+    if (!call.path.endsWith('tool_config')) return
+    if (call.method === 'PUT' && first) {
+      first = false
+      return response({}, 409)
+    }
+    const githubBoards = [...initial]
+    if (!first)
+      githubBoards.push({
+        ...board,
+        id: 'remote',
+        order: initial.length + 1,
+        name: kind === '名称' ? '网盘工具榜' : '远程榜',
+        url: kind === '查询' ? 'https://github.com/search?q=topic:cloud-storage' : board.url,
+      })
+    return response({ ...toolConfig, githubBoards, ...call.body?.value }, 200, first ? '"1"' : '"2"')
+  })
+  await click('＋ 新增榜单')
+  await click('网盘工具榜')
+  await click('应用到草稿')
+  await click('保存并生效')
+  expect(view.get('.admin-save [role=alert]').text()).toContain(kind === '数量' ? '最多 20' : kind)
+  expect(buttons('保存并生效')[0].attributes()).toHaveProperty('disabled')
+  await click('定位问题')
+  await click('删除', initial.length)
+  await click('保存并生效')
+  expect(writes()[1].body.value.githubBoards).toHaveLength(initial.length + 1)
+})
 test('预设覆盖非法链接、试查不发布，切换默认模板只更新预览，取消和删除可撤回', async () => {
   let n = 0
   const { view, click, fill, confirm, writes } = await adminPage('rankings', (call) => {

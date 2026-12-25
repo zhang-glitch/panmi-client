@@ -1,18 +1,26 @@
 import { pagedRequest } from './pagination'
 import type { ResourceSummary, ResourceLink, ReportReason } from '@panmi/shared'
 import { request } from './http'
+import { withCancellation } from './cancellation'
 
 const path = (id: string) => '/resource/' + encodeURIComponent(id)
 export const getSummary = (id: string, signal: AbortSignal) =>
-  request<ResourceSummary>(path(id), { signal })
+  withCancellation([signal], 10000, (deadline) =>
+    request<ResourceSummary>(path(id), { signal: deadline }),
+  )
 export const getDetail = (id: string, signal: AbortSignal) =>
-  request<ResourceLink>(path(id) + '/detail', { signal })
+  withCancellation([signal], 10000, (deadline) =>
+    request<ResourceLink>(path(id) + '/detail', { signal: deadline }),
+  )
 export const unlockResource = (id: string, expectedCost: number, key: string) =>
-  request<ResourceLink>(path(id) + '/unlock', {
-    method: 'POST',
-    headers: { 'Idempotency-Key': key },
-    body: { expectedCost },
-  })
+  withCancellation([], 15000, (signal) =>
+    request<ResourceLink>(path(id) + '/unlock', {
+      signal,
+      method: 'POST',
+      headers: { 'Idempotency-Key': key },
+      body: { expectedCost },
+    }),
+  )
 export const reportResource = (id: string, reason: ReportReason, description: string, key: string) =>
   request(path(id) + '/report', {
     method: 'POST',

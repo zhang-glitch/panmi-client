@@ -12,6 +12,7 @@ export function siteIssues(value: SiteFields) {
       value.feedbackTarget && !feedbackHref(value.feedbackTarget)
         ? '反馈目标应为邮箱或不含登录信息的 HTTPS 地址'
         : '',
+    qrCodes: value.qrCodes.length > 20 ? '二维码入口最多 20 个，请移除多余的入口' : '',
   }
 }
 export function siteProblem(value: SiteFields) {

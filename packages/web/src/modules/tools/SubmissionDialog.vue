@@ -4,11 +4,13 @@ import ActionButton from '@/components/ActionButton.vue'
 import { onMounted, ref, computed, useTemplateRef } from 'vue'
 import type { Submission } from '@/api/tools'
 import { useSiteStore } from '@/stores/site'
+import { useSessionStore } from '@/stores/session'
 import ToolFields from './ToolFields.vue'
 import { useSubmission } from './useSubmission'
 const props = defineProps<{ entry?: Submission }>()
 const emit = defineEmits<{ close: []; saved: [] }>()
 const site = useSiteStore()
+const session = useSessionStore()
 const modal = ref<HTMLDialogElement>()
 const fields = useTemplateRef<InstanceType<typeof ToolFields>>('fields')
 const { model, busy, error, urlError, leave, submit, latest, acceptVersion } = useSubmission(
@@ -53,7 +55,7 @@ async function cancel() {
         </section>
       </fieldset>
       <div class="buttonrow">
-        <small v-if="!entry && site.config?.points?.toolApproved" class="bonus">
+        <small v-if="!entry && !session.isAdmin && site.config?.points?.toolApproved" class="bonus">
           <AppIcon name="points" :size="16" />
           首次采纳 +{{ site.config.points.toolApproved }} 积分
         </small>

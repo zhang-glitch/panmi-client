@@ -2,6 +2,7 @@
 import { onScopeDispose, ref } from 'vue'
 import { ApiError } from '@panmi/shared'
 import ActionButton from '@/components/ActionButton.vue'
+import AppIcon from '@/components/AppIcon.vue'
 import { withCancellation } from '@/api/cancellation'
 import { loginWithKey } from '@/api/auth'
 import { errorMessage } from '@/api/http'
@@ -10,6 +11,8 @@ import { useSiteStore } from '@/stores/site'
 const session = useSessionStore()
 const site = useSiteStore()
 const busy = defineModel<boolean>('busy', { required: true })
+const confirming = ref(false)
+const paused = ref(false)
 const code = ref('')
 const error = ref('')
 const field = ref<HTMLInputElement>()
@@ -22,8 +25,18 @@ function input(event: Event) {
   code.value = value
   error.value = ''
 }
+async function confirmIdentity() {
+  confirming.value = true
+  await session.identify(controller.signal)
+  if (controller.signal.aborted) return
+  confirming.value = false
+  paused.value = session.retryPaused
+  if (paused.value) return
+  if (session.user) session.login = false
+  else if (!error.value) error.value = '未能确认登录状态，请刷新页面或获取新密钥'
+}
 async function submit() {
-  if (busy.value) return
+  if (busy.value || confirming.value) return
   if (!/^[A-Z0-9]{6}$/.test(code.value)) {
     error.value = '请输入 6 位字母或数字'
     field.value?.focus()
@@ -46,17 +59,21 @@ async function submit() {
       error.value = errorMessage(e)
     }
     code.value = ''
-    await withCancellation([controller.signal], 8000, (signal) => session.identify(signal))
-    if (controller.signal.aborted) return
-    if (session.user) session.login = false
-    else if (!error.value) error.value = '未能确认登录状态，请刷新页面或获取新密钥'
   } finally {
     busy.value = false
   }
+  await confirmIdentity()
 }
 </script>
 <template>
-  <form class="key-login" @submit.prevent="submit">
+  <div v-if="confirming || paused" class="key-confirm">
+    <AppIcon name="lock" :size="26" />
+    <p v-if="confirming">正在确认登录状态，无需再次输入密钥。</p>
+    <p v-else>自动确认已暂停，稍后可以直接重试。</p>
+    <button v-if="!confirming" class="primary" @click="confirmIdentity">重新确认登录</button>
+    <button class="quiet" @click="session.login = false">{{ confirming ? '取消等待' : '关闭' }}</button>
+  </div>
+  <form v-else class="key-login" @submit.prevent="submit">
     <div id="key-guide" class="key-guide">
       <p>「{{ site.config?.site.siteName || '盘觅' }}」小程序 → 我的 → 动态密钥</p>
       <p>60 秒内有效，仅可使用一次，请勿转发</p>
@@ -83,6 +100,23 @@ async function submit() {
   </form>
 </template>
 <style scoped>
+.key-confirm {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+  color: var(--secondary);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.key-confirm svg {
+  color: var(--accent);
+}
+.key-confirm button {
+  min-height: 44px;
+  width: 100%;
+  margin: 0;
+}
 .key-login {
   color: var(--secondary);
   line-height: 1.65;

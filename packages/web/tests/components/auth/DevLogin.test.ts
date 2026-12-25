@@ -42,6 +42,10 @@ test('本地开发从登录切到模拟账号，重新核实角色，换号或�
   await view.get('.login').trigger('click')
   await vi.dynamicImportSettled()
   expect(view.findAll('.identities button')).toHaveLength(5)
+  session.retryIn = 3
+  await flushPromises()
+  expect(view.text()).toContain('3 秒后自动确认')
+  session.retryIn = 0
   const choose = async (n: number) => {
     await view.findAll('.identities button')[n].trigger('click')
     await flushPromises()

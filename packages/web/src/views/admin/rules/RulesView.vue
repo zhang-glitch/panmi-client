@@ -27,7 +27,10 @@ const { value } = state
         />
       </label>
     </div>
-    <p class="hint">每项可设 0–1000 积分，调整仅影响之后的操作。</p>
+    <p class="hint">
+      每项可设 0–1000
+      积分，调整仅影响之后的操作。管理员和超级管理员解锁资源不扣积分，投稿不参与采纳奖励。
+    </p>
   </ConfigPanel>
 </template>
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BrandLoading from '@/components/BrandLoading.vue'
+import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useSessionStore } from '@/stores/session'
 import { useSiteStore } from '@/stores/site'
@@ -13,11 +14,26 @@ const props = defineProps<{ id: string }>()
 const router = useRouter()
 const session = useSessionStore()
 const site = useSiteStore()
-const { item, preview, link, busy, changed, insufficient, error, refresh, unlock } = useResourceAccess(
-  () => props.id,
-)
+const { item, preview, link, busy, changed, insufficient, error, refresh, unlock, reconciling } =
+  useResourceAccess(() => props.id)
 
 const fromAccount = history.state?.back?.startsWith('/points')
+// 摘要可能先于 /me 识别到 Cookie。身份未核实前不展示余额或链接，也不重复提交解锁。
+const needsIdentity = computed(
+  () => item.value && !session.user && (item.value.isUnlocked || item.value.balance !== undefined),
+)
+watch(needsIdentity, (needed) => {
+  if (needed) session.identify(undefined, 'recovery')
+})
+const retryButton = useTemplateRef<HTMLButtonElement>('retryButton')
+async function verifyIdentity() {
+  const focused = document.activeElement === retryButton.value
+  await session.identify()
+  await nextTick()
+  // 倒计时和加载提示会替换按钮。只有焦点随按钮消失时才还焦。
+  if (focused && document.activeElement === document.body)
+    retryButton.value?.focus({ preventScroll: true })
+}
 function back() {
   if (fromAccount || history.state?.back?.startsWith('/search')) router.back()
   else router.push('/')
@@ -33,7 +49,7 @@ function back() {
       <template v-if="preview">
         <div class="resource-heading">
           <h1>{{ preview.title }}</h1>
-          <span v-if="item?.isUnlocked" class="status">已解锁</span>
+          <span v-if="session.user && item?.isUnlocked" class="status">已解锁</span>
         </div>
         <div class="resource-meta">
           <span>
@@ -66,10 +82,25 @@ function back() {
           :status="item.reportStatus"
           @refresh="refresh"
         />
+        <div v-else-if="needsIdentity" class="access resource-retry" role="status">
+          <span v-if="session.retryIn">请求频繁，{{ session.retryIn }} 秒后自动重试</span>
+          <BrandLoading v-else-if="session.identifying" compact>加载中…</BrandLoading>
+          <template v-else>
+            <span>
+              <AppIcon name="info" :size="17" />
+              加载失败
+            </span>
+            <button ref="retryButton" class="quiet" @click="verifyIdentity">
+              <AppIcon name="retry" :size="17" />
+              点击重试
+            </button>
+          </template>
+        </div>
         <UnlockGate
           v-else-if="item && !item.isUnlocked"
           :signed-in="!!session.user"
           :cost="item.cost"
+          :summary-balance="item.balance"
           :changed="changed"
           :insufficient
           :busy="busy"
@@ -77,13 +108,22 @@ function back() {
           @points="router.push('/points')"
           @unlock="unlock"
         />
+        <div v-else-if="reconciling" class="access resource-retry">
+          <BrandLoading compact>正在核对解锁结果…</BrandLoading>
+        </div>
         <p v-else-if="!error"><BrandLoading compact /></p>
       </template>
       <p v-else-if="!error"><BrandLoading /></p>
-      <p v-if="error" role="alert">
-        {{ error }}
-        <button class="link" @click="refresh">刷新详情</button>
-      </p>
+      <div v-if="error && !reconciling" class="resource-retry resource-error" role="alert">
+        <span>
+          <AppIcon name="info" :size="17" />
+          {{ error }}
+        </span>
+        <button class="quiet" @click="refresh">
+          <AppIcon name="retry" :size="17" />
+          刷新详情
+        </button>
+      </div>
     </section>
     <section v-if="preview" class="resource-note">
       <h2>

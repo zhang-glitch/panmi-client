@@ -67,14 +67,14 @@ export function detailModel(id: string, render: Render<Partial<typeof initial>>)
     // 登录或解锁后在原卡片内等待复核，离开页面仍立即清除链接和余额。
     if (!state.busy) paint({ busy: true, verifying: true, error: '' })
     try {
-      const [item, cfg, wallet] = await Promise.all([
-        api.summary(id),
-        api.config(),
-        api.active() ? api.balance() : null,
-      ])
+      const [item, cfg] = await Promise.all([api.summary(id), api.config()])
       if (step !== serial) return
+      const logged = api.active()
       api.remember(id, item.isUnlocked)
       const link = item.isUnlocked ? await api.detail(id) : null
+      // 仅旧版摘要缺失余额且需要扣分时补查。复看和免费解锁不依赖积分接口。
+      const balance =
+        item.balance ?? (logged && !item.isUnlocked && item.cost > 0 ? (await api.balance()).balance : 0)
       if (step !== serial) return
       if (link) charge.clear()
       paint({
@@ -82,8 +82,8 @@ export function detailModel(id: string, render: Render<Partial<typeof initial>>)
         preview: null,
         cost: item.cost,
         disclaimer: cfg.site.disclaimer,
-        balance: wallet?.balance ?? 0,
-        logged: !!wallet,
+        balance,
+        logged,
         link,
         verifying: false,
         busy: false,

@@ -7,7 +7,7 @@ import SuccessFeedback from '@/components/SuccessFeedback.vue'
 import ActionButton from '@/components/ActionButton.vue'
 import BrandLoading from '@/components/BrandLoading.vue'
 import { ref, watch, nextTick, computed, onMounted, onScopeDispose } from 'vue'
-import { pick } from './fields'
+import ConflictDialog from './ConflictDialog.vue'
 import type { Section } from '@/api/admin/config'
 import type { useSection } from './useDrafts'
 type Group = {
@@ -37,10 +37,10 @@ const {
   reset,
   revision,
   conflict,
-  keep,
-  value,
+  merged,
+  resolveConflict,
 } = props.state
-const emit = defineEmits<{ reveal: [field: HTMLElement] }>()
+const emit = defineEmits<{ reveal: [field: HTMLElement]; locate: [] }>()
 const form = ref<HTMLElement>()
 const key = 'panmi-admin-panels:' + useSessionStore().user?.id + ':' + page
 const names = computed(() => props.groups?.map((g) => g.name) ?? [])
@@ -75,7 +75,9 @@ async function reveal(field?: HTMLElement | null) {
 function returnToEntry() {
   return reveal(form.value?.querySelector<HTMLElement>('.pending-entry input'))
 }
-function locate() {
+async function locate() {
+  emit('locate')
+  await nextTick()
   return reveal(form.value?.querySelector<HTMLElement>('[aria-invalid="true"]:not(dialog *, form *)'))
 }
 // 固定保存栏和软键盘不会减少布局视口的高度，键盘聚焦时核对实际可见范围。
@@ -84,7 +86,10 @@ function revealField() {
   if (
     !floating.value ||
     !bar.value ||
-    !(field instanceof HTMLElement) ||
+    !(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) ||
+    field.readOnly ||
+    field.type === 'checkbox' ||
+    field.type === 'radio' ||
     !form.value?.contains(field) ||
     field.closest('dialog')
   )
@@ -100,9 +105,33 @@ function revealField() {
 function onFocus() {
   window.requestAnimationFrame?.(revealField)
 }
+// 首次输入时焦点已经在字段上。保存栏挂载或提示换行增高时再核对遮挡，不逐键测量。
+watch(
+  [floating, bar],
+  ([shown, element], _, cleanup) => {
+    if (!shown || !element) return
+    const observer = new ResizeObserver(revealField)
+    observer.observe(element, { box: 'border-box' })
+    cleanup(() => observer.disconnect())
+  },
+  { flush: 'post' },
+)
 onMounted(() => window.visualViewport?.addEventListener('resize', onFocus))
 onScopeDispose(() => window.visualViewport?.removeEventListener('resize', onFocus))
-const latest = computed(() => conflict.value && pick(page, conflict.value.data))
+const comparing = ref(false)
+watch(conflict, (next) => (comparing.value = !!next), { immediate: true })
+const reopen = ref<HTMLButtonElement>()
+const heading = ref<HTMLElement>()
+watch(
+  comparing,
+  (open) => {
+    if (!open)
+      (reopen.value ?? bar.value?.querySelector<HTMLElement>('.primary') ?? heading.value)!.focus({
+        preventScroll: true,
+      })
+  },
+  { flush: 'post' },
+)
 const refreshing = ref(false)
 async function recheck() {
   refreshing.value = true
@@ -115,7 +144,7 @@ async function recheck() {
 const feedback = ref('')
 async function submit() {
   // 切页或输入待添加项时，旧保存按钮的迟到事件不能读取已卸载表单或提交不完整配置。
-  if (!form.value || pending.value) return
+  if (!form.value || pending.value || props.invalid) return
   for (const item of form.value.querySelectorAll('.config-fields input, .config-fields textarea')) {
     if (
       (item instanceof HTMLInputElement || item instanceof HTMLTextAreaElement) &&
@@ -134,7 +163,7 @@ async function submit() {
 <template>
   <section class="config-page">
     <header class="config-head admin-row">
-      <h2>{{ title }}</h2>
+      <h2 ref="heading" tabindex="-1">{{ title }}</h2>
       <div class="config-actions">
         <slot name="actions" />
         <button
@@ -149,21 +178,22 @@ async function submit() {
     </header>
     <template v-if="current">
       <SuccessFeedback v-model="feedback" />
+      <ConflictDialog
+        v-if="conflict && comparing"
+        :rows="conflict.rows"
+        :selected="conflict.choices"
+        @close="comparing = false"
+        @resolve="resolveConflict"
+      />
       <div
         v-if="floating || otherDrafts.length || recheckRequired || error || invalid"
         ref="bar"
         :class="floating ? 'admin-save' : 'config-status'"
       >
         <div class="grow">
-          <details v-if="conflict" open>
-            <summary>版本冲突，请对照后再保存</summary>
-            <strong>最新配置</strong>
-            <pre>{{ latest }}</pre>
-            <strong>本页输入</strong>
-            <pre>{{ value }}</pre>
-            <button @click="reset">载入最新</button>
-            <button @click="keep">保留本页输入</button>
-          </details>
+          <button v-if="conflict" ref="reopen" class="link" @click="comparing = true">
+            处理版本冲突（{{ conflict.rows.length }}）
+          </button>
           <span
             v-else
             class="save-state"
@@ -176,7 +206,9 @@ async function submit() {
             <template v-else>
               {{
                 dirty
-                  ? '有未保存修改'
+                  ? merged
+                    ? '修改已合并，请核对后保存'
+                    : '有未保存修改'
                   : (otherDrafts.length ? '本栏' : '') + (current.applied ? '已生效' : '已保存')
               }}
             </template>
@@ -195,16 +227,16 @@ async function submit() {
             重新确认
           </ActionButton>
           <p v-if="error || invalid" role="alert">
-            {{ error || invalid }}
-            <button v-if="invalid && !error" type="button" class="link" @click="locate">定位问题</button>
+            {{ invalid || error }}
+            <button v-if="invalid" type="button" class="link" @click="locate">定位问题</button>
           </p>
         </div>
         <button v-if="dirty" :disabled="busy" @click="reset">撤销修改</button>
         <ActionButton
           :busy
-          v-if="dirty && !pending"
+          v-if="dirty && !pending && !conflict"
           class="primary"
-          :disabled="!dirty || busy || !!invalid || !!conflict"
+          :disabled="!dirty || busy || !!invalid"
           @click="submit"
         >
           保存并生效
@@ -233,14 +265,20 @@ async function submit() {
               <span v-if="group.meta" class="group-meta">{{ group.meta }}</span>
             </template>
             <slot v-if="group.independent" :name="group.name" />
-            <fieldset v-else class="config-fields" :key="revision" :disabled="busy">
+            <fieldset v-else class="config-fields" :key="revision" :disabled="busy || !!conflict">
               <slot :name="group.name" />
             </fieldset>
           </ElCollapseItem>
         </template>
       </ElCollapse>
       <div v-else-if="current" class="admin-sheet config-body">
-        <fieldset class="config-fields" :key="revision" :disabled="busy"><slot /></fieldset>
+        <fieldset
+          class="config-fields"
+          :key="revision"
+          :disabled="busy || (page !== 'limits' && !!conflict)"
+        >
+          <slot />
+        </fieldset>
       </div>
     </div>
   </section>

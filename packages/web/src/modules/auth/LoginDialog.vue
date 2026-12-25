@@ -35,11 +35,24 @@ const busy = ref(false)
         动态密钥
       </button>
     </div>
+    <p v-if="session.retryIn" class="login-wait" role="status">
+      请求频繁，{{ session.retryIn }} 秒后自动确认登录状态
+    </p>
     <KeyLogin v-if="dynamic" v-model:busy="busy" />
     <ScanLogin v-else />
   </ElDialog>
 </template>
 <style>
+.wechat-login .login-wait {
+  margin: 0 0 16px;
+  padding: 10px;
+  border-radius: 12px;
+  text-align: center;
+  background: var(--tint);
+  color: var(--accent);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
 .wechat-login.el-dialog {
   padding: 22px 24px;
   max-height: 92dvh;

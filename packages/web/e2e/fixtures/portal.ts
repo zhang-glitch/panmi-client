@@ -123,7 +123,14 @@ export const test = base.extend<{ calls: string[] }>({
             balance = 0
             signedToday = false
           }
-          return reply({ ...first, id: 'low', cost: 1, isUnlocked: unlocked, reportStatus: 'none' })
+          return reply({
+            ...first,
+            id: 'low',
+            cost: 1,
+            balance: signedIn ? balance : undefined,
+            isUnlocked: unlocked,
+            reportStatus: 'none',
+          })
         case 'POST /resource/low/unlock':
           if (!signedIn || balance < 1 || unlocked) return reply({}, 409)
           balance--
@@ -132,7 +139,13 @@ export const test = base.extend<{ calls: string[] }>({
         case 'GET /resource/low/detail':
           return unlocked ? reply(link) : reply({}, 403)
         case 'GET /resource/alpha':
-          return reply({ ...first, isUnlocked: unlocked, cost: 1, reportStatus: 'none' })
+          return reply({
+            ...first,
+            isUnlocked: unlocked,
+            cost: 1,
+            balance: signedIn ? balance : undefined,
+            reportStatus: 'none',
+          })
         case 'POST /auth/qrcode':
           return reply({
             scene: 'test-only',

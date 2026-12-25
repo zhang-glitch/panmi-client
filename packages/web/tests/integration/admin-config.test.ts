@@ -7,6 +7,96 @@ import { user } from '../fixtures/portal'
 import { searchConfig, pointsConfig, toolConfig } from '../fixtures/admin'
 import { adminPage, response } from '../mocks/admin'
 setupWeb()
+test('双方分别删除不同白名单词时必须选择版本，确认后按新版本保存', async () => {
+  let version = 1
+  const { view, click, buttons, writes } = await adminPage('search', (call) => {
+    if (!call.path.endsWith('search_config')) return
+    if (call.method === 'PUT' && version++ === 1) return response({}, 409)
+    const search = {
+      ...searchConfig.search,
+      keywordWhitelist: version === 1 ? ['摄影', '绘画'] : ['摄影'],
+    }
+    return response({ ...searchConfig, search, ...call.body?.value }, 200, '"' + version + '"')
+  })
+  await view.findAll('textarea')[1].setValue('绘画')
+  await click('保存并生效')
+  expect(view.get('dialog.compare .warning').text()).toContain('不再要求命中白名单')
+  expect(buttons('应用选择')[0].attributes()).toHaveProperty('disabled')
+  await view.get('input[value="mine"]').setValue()
+  await click('应用选择')
+  expect(writes()).toHaveLength(1)
+  await click('保存并生效')
+  expect(writes()[1].headers.get('If-Match')).toBe('"2"')
+  expect(writes()[1].body.value.search.keywordWhitelist).toEqual(['绘画'])
+})
+test('并发删除后没有分类时阻止保存，补齐分类后可保存', async () => {
+  let first = true
+  const { view, click, fill, buttons, writes } = await adminPage('tools', (call) => {
+    if (!call.path.endsWith('tool_config')) return
+    if (call.method === 'PUT' && first) {
+      first = false
+      return response({}, 409)
+    }
+    const categories = [...toolConfig.categories]
+    if (first) categories.push({ code: 'art', label: '艺术', order: 2, enabled: true })
+    return response({ ...toolConfig, categories, ...call.body?.value }, 200, first ? '"1"' : '"2"')
+  })
+  await view.get('.remove-category').trigger('click')
+  await flushPromises()
+  await click('保存并生效')
+  expect(view.text()).toContain('请至少保留一个工具分类')
+  expect(buttons('保存并生效')[0].attributes()).toHaveProperty('disabled')
+  await click('定位问题')
+  await click('新增分类')
+  await fill('[aria-label="分类标识"]', 'new')
+  await fill('[aria-label="分类名称"]', '新分类')
+  await view.get('form').trigger('submit')
+  await click('保存并生效')
+  expect(writes()[1].body.value.categories).toMatchObject([{ code: 'new' }])
+})
+test('同一分类改名冲突只显示对应字段，保存保留远端新增和状态调整', async () => {
+  let version = 1
+  const next = {
+    ...toolConfig,
+    categories: [
+      { code: 'game', label: '电玩', enabled: false, order: 1 },
+      { code: 'extra', label: '其他', enabled: true, order: 2 },
+    ],
+  }
+  const { view, click, fill, writes } = await adminPage('tools', (call) => {
+    if (call.method === 'PUT' && version++ === 1) return response({}, 409)
+    if (version > 1 && call.path.endsWith('tool_config'))
+      return response({ ...next, ...call.body?.value }, 200, '"2"')
+  })
+  await view.get('.rename-start').trigger('click')
+  await fill('input[aria-label="名称 game"]', '娱乐')
+  await click('完成编辑')
+  await click('保存并生效')
+  const modal = view.get('dialog.compare')
+  expect(modal.get('.kind').text()).toBe('修改')
+  expect(modal.get('.differences').text()).not.toContain('其他')
+  await modal.get('input[value="mine"]').setValue()
+  await click('应用选择')
+  await click('保存并生效')
+  expect(writes()[1].body.value.categories).toEqual([
+    { ...next.categories[0], label: '娱乐' },
+    next.categories[1],
+  ])
+})
+test('只有同版本的另一栏目变更也要提示再次保存，并沿用新栏目数据', async () => {
+  let writesCount = 0
+  const { view, click, fill, writes } = await adminPage('search', (call) => {
+    if (call.method === 'PUT' && ++writesCount === 1) return response({}, 409)
+    if (writesCount && call.path.endsWith('search_config'))
+      return response({ ...searchConfig, channels: [], ...call.body?.value }, 200, '"2"')
+  })
+  await fill('input[type=number]', '4200')
+  await click('保存并生效')
+  expect(view.text()).toContain('修改已合并')
+  expect(view.find('dialog.compare').exists()).toBe(false)
+  await click('保存并生效')
+  expect(writes()[1].body.value).toMatchObject({ channels: [], search: { windowMs: 4200 } })
+})
 test('同键草稿隔离，保存后一页沿用新版本', async () => {
   const { view, go, click, fill, writes, buttons } = await adminPage('sources', (call) => {
     if (call.method === 'PUT')
@@ -102,12 +192,17 @@ test('409 后读取新版本，比较两份输入后主动重试或放弃', asyn
   await click('保存并生效')
   expect(view.text()).toContain('版本冲突')
   expect(view.text()).toContain('本页输入')
-  await click('保留本页输入')
+  await view.get('dialog.compare input[value="mine"]').setValue()
+  await click('应用选择')
   expect(writes()).toHaveLength(1)
   await click('保存并生效')
   expect(writes()[1].headers.get('If-Match')).toBe('"2"')
-  await click('载入最新')
+  await view.get('dialog.compare input[value="latest"]').setValue()
+  await click('应用选择')
   expect((view.get('input').element as HTMLInputElement).value).toBe('3')
+  await fill('input', '7')
+  expect(view.text()).toContain('有未保存修改')
+  expect(view.text()).not.toContain('修改已合并')
 })
 test('配置请求失败保留输入，忙碌时禁止切页，401 重新登录', async () => {
   let resolve!: (r: Response) => void

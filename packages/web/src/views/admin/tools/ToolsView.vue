@@ -73,12 +73,7 @@ watch(
   { immediate: true },
 )
 async function remove(target: Category) {
-  if (
-    await ask(
-      '从草稿移除“' + target.label + '”？保存后生效。有引用时请改为停用。',
-      '删除分类',
-    )
-  ) {
+  if (await ask('从草稿移除“' + target.label + '”？保存后生效。有引用时请改为停用。', '删除分类')) {
     const rows = value.value!.categories
     // 等待确认期间可能已重排或重置草稿，不能按旧序号删除另一分类。
     const position = rows.findIndex((row) => row.code === target.code)
@@ -104,7 +99,11 @@ async function add() {
 const ask = useConfirm()
 </script>
 <template>
-  <ConfigPanel title="工具库配置" :state>
+  <ConfigPanel
+    title="工具库配置"
+    :state
+    :invalid="value?.categories.length === 0 ? '请至少保留一个工具分类' : ''"
+  >
     <template #actions>
       <RouterLink to="/admin/rankings">
         <AppIcon name="github" :size="16" />
@@ -129,7 +128,7 @@ const ask = useConfirm()
         </label>
         <div class="admin-row category-tools">
           <div>
-            <h3>工具分类</h3>
+            <h3 tabindex="-1" :aria-invalid="!value.categories.length">工具分类</h3>
             <small>
               已启用 {{ value.categories.filter((row) => row.enabled).length }} /
               {{ value.categories.length }} · 拖动或选择序号排序

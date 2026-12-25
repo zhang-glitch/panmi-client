@@ -9,6 +9,8 @@ export interface Resource {
 }
 
 export interface ResourceSummary extends Resource {
+  /** 仅登录用户的本人余额，用于解锁前提示。 */
+  balance?: number
   cost: number
   reportStatus: 'none' | 'pending' | 'resolved' | 'ignored'
 }

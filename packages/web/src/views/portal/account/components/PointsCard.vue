@@ -94,9 +94,9 @@ watch(revision, () => {
       </button>
     </div>
     <p>
-      每天可签到一次，北京时间零点重置。也可以使用兑换码，或提交工具，首次被采纳后获得积分。
-      <template v-if="site.config?.points?.toolApproved">
-        每个工具奖励 {{ site.config.points.toolApproved }} 积分。
+      每天可签到一次，北京时间零点重置。也可以使用兑换码获得积分。
+      <template v-if="!session.isAdmin && site.config?.points?.toolApproved">
+        提交工具首次被采纳，每个工具奖励 {{ site.config.points.toolApproved }} 积分。
       </template>
     </p>
     <button class="primary" @click="guide?.close()">知道了</button>

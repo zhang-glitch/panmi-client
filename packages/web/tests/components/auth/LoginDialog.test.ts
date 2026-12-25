@@ -60,6 +60,48 @@ function mobileDialog(admin = false) {
   })
 }
 
+test('扫码确认后身份限流只重试读取身份，不重新生成二维码', async () => {
+  vi.useFakeTimers()
+  const { reply, request, fetchMock } = mockHttp()
+  const session = useSessionStore()
+  session.login = true
+  reply({
+    scene: 'test',
+    qrUrl: '/code.png',
+    expiresAt: new Date(Date.now() + 60000).toISOString(),
+    pollAfterMs: 1000,
+  })
+  reply({ status: 'confirmed' })
+  fetchMock.mockResolvedValueOnce(Response.json({}, { status: 429, headers: { 'Retry-After': '1' } }))
+  reply({}, 429)
+  const view = mobileDialog(true)
+  await vi.advanceTimersByTimeAsync(3000)
+  expect(view.text()).toContain('重新确认登录')
+  expect(view.find('img').exists()).toBe(false)
+  reply({ id: 'test', role: 'user' })
+  await view.get('.login-retry button').trigger('click')
+  await flushPromises()
+  expect(request(4).path).toBe('/api/me')
+  expect(fetchMock).toHaveBeenCalledTimes(5)
+  expect(session.login).toBe(false)
+})
+
+test('等待扫码轮询恢复时保留二维码并显示说明', async () => {
+  vi.useFakeTimers()
+  const { reply } = mockHttp()
+  reply({
+    scene: 'test',
+    qrUrl: '/code.png',
+    expiresAt: new Date(Date.now() + 60000).toISOString(),
+    pollAfterMs: 1500,
+  })
+  reply({}, 429)
+  const view = mobileDialog(true)
+  await vi.advanceTimersByTimeAsync(1600)
+  expect(view.get('img').attributes('src')).toBe('/code.png')
+  expect(view.text()).toContain('将自动继续查询登录状态')
+})
+
 test('移动管理端固定扫码，普通访客切换登录方式时取消二维码请求', async () => {
   const { fetchMock, request } = mockHttp()
   fetchMock.mockReturnValue(pendingResponse().promise)
@@ -115,6 +157,70 @@ test('密钥无效、限流与重试，重复点击只提交一次', async () =>
   expect(session.login).toBe(false)
 })
 
+test('兑换成功后遇到限流，只重试身份查询并展示倒计时', async () => {
+  vi.useFakeTimers()
+  const { fetchMock, reply, request } = mockHttp()
+  const view = mobileDialog()
+  useSessionStore().login = true
+  reply({ ok: true })
+  fetchMock.mockResolvedValueOnce(Response.json({}, { status: 429, headers: { 'Retry-After': '12' } }))
+  reply({ id: 'test', role: 'user' })
+  await view.get('input').setValue('ABCD23')
+  await view.get('form').trigger('submit')
+  await vi.advanceTimersByTimeAsync(10000)
+  expect(view.text()).toContain('2 秒后自动确认')
+  await vi.advanceTimersByTimeAsync(2000)
+  expect(fetchMock.mock.calls.map((_, i) => request(i).path)).toEqual([
+    '/api/auth/dynamic-key',
+    '/api/me',
+    '/api/me',
+  ])
+  expect(useSessionStore().login).toBe(false)
+})
+
+test('持续限流只自动重试一次，手动确认不再兑换密钥', async () => {
+  vi.useFakeTimers()
+  const { fetchMock, reply, request } = mockHttp()
+  const view = mobileDialog()
+  const session = useSessionStore()
+  session.login = true
+  reply({ ok: true })
+  for (let i = 0; i < 2; i++)
+    fetchMock.mockResolvedValueOnce(Response.json({}, { status: 429, headers: { 'Retry-After': '1' } }))
+  await view.get('input').setValue('ABCD23')
+  await view.get('form').trigger('submit')
+  await vi.advanceTimersByTimeAsync(0)
+  expect(view.text()).toContain('取消等待')
+  await vi.advanceTimersByTimeAsync(65000)
+  expect(fetchMock).toHaveBeenCalledTimes(3)
+  expect(view.text()).toContain('已暂停')
+  reply({ id: 'test', role: 'user' })
+  await view.get('.key-confirm .primary').trigger('click')
+  await flushPromises()
+  expect(request(3).path).toBe('/api/me')
+  expect(session.login).toBe(false)
+})
+
+test('确认期间可以取消并清理定时器', async () => {
+  vi.useFakeTimers()
+  const { fetchMock, reply } = mockHttp()
+  const view = mobileDialog()
+  const session = useSessionStore()
+  session.login = true
+  reply({ ok: true })
+  reply({}, 429)
+  await view.get('input').setValue('ABCD23')
+  await view.get('form').trigger('submit')
+  await vi.advanceTimersByTimeAsync(0)
+  await view.get('.key-confirm .quiet').trigger('click')
+  expect(session.login).toBe(false)
+  view.unmount()
+  await vi.advanceTimersByTimeAsync(61000)
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+  expect(session.retryIn).toBe(0)
+  expect(session.retryPaused).toBe(true)
+})
+
 test('提交失败不重放密钥，身份未恢复时允许重新输入', async () => {
   const { fetchMock, reply } = mockHttp()
   const view = mobileDialog()
@@ -142,6 +248,7 @@ test.each([true, false])('关闭时取消在途兑换或身份核对 %s', async 
   await flushPromises()
   view.unmount()
   expect(request(duringLogin ? 0 : 1).signal?.aborted).toBe(true)
+  expect(useSessionStore().retryPaused).toBe(!duringLogin)
   pending.reply({}, 500)
   await flushPromises()
   expect(fetchMock).toHaveBeenCalledTimes(duringLogin ? 1 : 2)

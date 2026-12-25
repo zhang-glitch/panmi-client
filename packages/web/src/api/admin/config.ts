@@ -43,7 +43,23 @@ export interface Tools {
 export interface Rankings {
   githubBoards: Board[]
 }
+export interface Limit {
+  guest: number
+  user: number
+}
+export interface LimitRoute extends Limit {
+  id: string
+  name: string
+  group?: string
+  note?: string
+  loginRecovery?: boolean
+}
+interface Limits {
+  overrides: Record<string, Limit>
+  dynamicKeyFailuresPerIp?: number
+}
 export interface Sections {
+  limits: Limits
   sources: Sources
   search: Search
   rules: Rules
@@ -52,8 +68,11 @@ export interface Sections {
   site: SiteFields
 }
 export type Section = keyof Sections
-export type Key = 'search_config' | 'points_config' | 'tool_config' | 'site_config'
-export type ConfigData = Partial<Sources & Search & Rules & Tools & Rankings & SiteFields> & {
+export type Key = 'search_config' | 'points_config' | 'tool_config' | 'site_config' | 'rate_limit_config'
+export type ConfigData = Partial<Sources & Search & Rules & Tools & Rankings & SiteFields & Limits> & {
+  routes?: LimitRoute[]
+  total?: LimitRoute
+  defaultDynamicKeyFailuresPerIp?: number
   features?: { adReward: boolean; followReward: boolean }
   key: Key
   version?: number

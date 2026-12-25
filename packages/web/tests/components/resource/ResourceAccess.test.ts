@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { mockConfirm } from '../../fields'
 import { mount, flushPromises } from '@vue/test-utils'
 import { expect, test, vi, beforeEach } from 'vitest'
 import { useSessionStore } from '@/stores/session'
@@ -13,10 +12,10 @@ import { mockHttp, pendingResponse } from '../../mocks/http'
 setupWeb()
 beforeEach(stubDialogs)
 const source = { resourceId: 'a', drive: '夸克网盘', driveType: 'quark', title: '星空摄影指南' }
-test('确认、取消、登录和查看积分各自独立，仅确认触发解锁', async () => {
-  const decide = mockConfirm().mockReturnValueOnce(false)
+test('登录和查看积分不触发解锁，说明展示本次消耗，点击立即解锁直接提交', async () => {
   const gate = mount(UnlockGate, { props: { signedIn: false, busy: false, cost: 3, changed: true } })
-  expect(gate.get('[role=status]').text()).toContain('重新确认')
+  expect(gate.get('[role=status]').text()).toContain('所需积分已变化')
+  expect(gate.text()).toContain('本次解锁需 3 积分')
   await gate.get('.resource-actions .primary').trigger('click')
   expect(gate.emitted('login')).toHaveLength(1)
   mockHttp().reply({ balance: 4, signedToday: true })
@@ -24,13 +23,12 @@ test('确认、取消、登录和查看积分各自独立，仅确认触发解�
   await flushPromises()
   await gate.get('.resource-actions .quiet').trigger('click')
   expect(gate.emitted('points')).toHaveLength(1)
-  await gate.get('.resource-actions .primary').trigger('click')
-  await flushPromises()
   expect(gate.emitted('unlock')).toBeUndefined()
+  expect(gate.get('#unlock-terms').text()).toContain('当前 4 积分')
+  expect(gate.get('#unlock-terms').text()).toContain('本次解锁需 3 积分')
+  expect(gate.get('.primary').text()).toBe('立即解锁')
   await gate.get('.resource-actions .primary').trigger('click')
-  await flushPromises()
   expect(gate.emitted('unlock')).toHaveLength(1)
-  expect(decide).toHaveBeenCalledTimes(2)
 })
 test('链接和提取码独立复制，拒绝权限时提示手动复制，非网页地址无跳转', async () => {
   const writeText = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(Error())
@@ -520,7 +518,7 @@ test.each(['pending', 'resolved', 'ignored'] as const)('已有举报 %s 隐藏�
   expect(view.get('small').text()).toBe(status === 'pending' ? '已举报，待处理' : '举报已处理')
 })
 
-test('余额失败重读，余额不足只能赚分，零分报价仍须确认', async () => {
+test('余额失败重读，余额不足只能赚分，零分报价点击一次直接解锁', async () => {
   const { reply } = mockHttp()
   reply({ message: '读取失败' }, 503)
   const view = mount(UnlockGate, { props: { signedIn: true, cost: 1, busy: false, changed: false } })
@@ -532,11 +530,12 @@ test('余额失败重读，余额不足只能赚分，零分报价仍须确认',
   expect(view.get('.resource-actions').text()).toBe('去赚积分')
   await view.get('.resource-actions button').trigger('click')
   expect(view.emitted('points')).toHaveLength(1)
-  const decide = mockConfirm().mockReturnValue(false)
   await view.setProps({ cost: 0 })
-  await view.get('.resource-actions .primary').trigger('click')
-  expect(decide).toHaveBeenCalledOnce()
+  expect(view.text()).toContain('本次解锁不扣积分')
+  expect(view.get('.resource-actions .primary').text()).toBe('免费解锁')
   expect(view.emitted('unlock')).toBeUndefined()
+  await view.get('.resource-actions .primary').trigger('click')
+  expect(view.emitted('unlock')).toHaveLength(1)
 })
 test.each([200, 503])('身份失效时放弃仍在路上的余额响应 %i', async (status) => {
   const { fetchMock, request } = mockHttp()
@@ -567,18 +566,17 @@ test('读取报价对应的余额时登录过期，重新唤起登录', async ()
   expect(useSessionStore().login).toBe(true)
 })
 
-test('等待确认期间报价变化或其他请求开始时不提交旧报价', async () => {
+test('读取余额时禁用解锁，更新报价不自动提交，请求中再次点击无效', async () => {
   mockHttp().reply({ balance: 10, signedToday: true })
   const gate = mount(UnlockGate, { props: { signedIn: true, busy: false, cost: 3, changed: false } })
+  expect(gate.get('.primary').attributes('disabled')).toBeDefined()
   await flushPromises()
-  mockConfirm().mockImplementationOnce(() => {
-    void gate.setProps({ cost: 5 })
-    return true
-  })
-  await gate.get('.primary').trigger('click')
-  await flushPromises()
+  await gate.setProps({ cost: 5, changed: true })
+  expect(gate.get('#unlock-terms').text()).toContain('本次解锁需 5 积分')
   expect(gate.emitted('unlock')).toBeUndefined()
   await gate.setProps({ busy: true })
   expect(gate.get('.primary .brand-loading').text()).toContain('加载中')
   expect(gate.get('.primary').attributes('disabled')).toBeDefined()
+  await gate.get('.primary').trigger('click')
+  expect(gate.emitted('unlock')).toBeUndefined()
 })

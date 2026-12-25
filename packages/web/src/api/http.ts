@@ -13,7 +13,8 @@ export function bindSession(next?: SessionScope) {
 export function webClient(readHeaders?: (headers: Headers) => void) {
   return client<AbortSignal>(async (path, { body, signal, headers, method }) => {
     // 上传沿用同一套凭证和错误转换。multipart 的边界由浏览器根据表单生成。
-    const identity = path === '/me' || path.startsWith('/auth/') || path === '/config/public'
+    const identity =
+      path === '/me' || path.startsWith('/me?') || path.startsWith('/auth/') || path === '/config/public'
     const owner = identity ? undefined : scope
     async function send(signal?: AbortSignal) {
       const multipart = body instanceof FormData
@@ -36,7 +37,9 @@ export function webClient(readHeaders?: (headers: Headers) => void) {
         else if (response.status === 403 && data?.code === 'USER_BANNED') owner.expire(false)
       }
       if (response.ok && data === null) throw Error('Invalid response')
-      return { status: response.status, data }
+      const retryAfter =
+        response.status === 429 ? Number(response.headers.get('Retry-After')) : undefined
+      return { status: response.status, data, retryAfter }
     }
     if (owner && signal) return withCancellation([signal, owner.signal], 0, send)
     return send(owner?.signal ?? signal)

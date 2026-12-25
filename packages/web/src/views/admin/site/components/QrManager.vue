@@ -28,7 +28,9 @@ const ask = useConfirm()
 <template>
   <section>
     <div class="admin-row">
-      <p class="hint">最多 20 个入口，拖动手柄或选择序号调整顺序。</p>
+      <p class="hint" tabindex="-1" :aria-invalid="rows.length > 20">
+        最多 20 个入口，拖动手柄或选择序号调整顺序。
+      </p>
       <button class="quiet" :disabled="rows.length >= 20" @click="editing = newCode(rows)">
         ＋ 新增二维码
       </button>

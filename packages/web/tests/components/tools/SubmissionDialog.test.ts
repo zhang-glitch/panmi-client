@@ -6,6 +6,7 @@ import { setupWeb, stubDialogs } from '../../setup'
 import { mockHttp, pendingResponse } from '../../mocks/http'
 import { config } from '../../fixtures/portal'
 import { useSiteStore } from '@/stores/site'
+import { useSessionStore } from '@/stores/session'
 import SubmissionDialog from '@/modules/tools/SubmissionDialog.vue'
 import ToolFields from '@/modules/tools/ToolFields.vue'
 import { tool, entry } from '../../fixtures/tools'
@@ -179,4 +180,9 @@ test('其他分类提示说明用途，采纳积分取自当前站点', async ()
   await choose(view, 'other')
   expect(view.get('textarea').attributes('placeholder')).toContain('说明工具用途')
   expect(view.text()).toContain('首次采纳 +8')
+  for (const role of ['admin', 'super_admin'] as const) {
+    useSessionStore().user = { id: 'admin', nickname: '管理员', role }
+    await flushPromises()
+    expect(view.text()).not.toContain('首次采纳')
+  }
 })

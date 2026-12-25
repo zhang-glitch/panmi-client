@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { ref } from 'vue'
 import { useSessionStore } from '@/stores/session'
@@ -10,6 +10,63 @@ import { mockHttp, pendingResponse } from '../../../../mocks/http'
 
 setupWeb()
 const link = { url: 'https://example.test/file' }
+
+test.each([200, 401])('直达详情等待首轮身份结果，只读取当前资源一次 (%i)', async (status) => {
+  const { fetchMock, request, reply } = mockHttp()
+  const session = useSessionStore()
+  const identity = pendingResponse()
+  fetchMock.mockReturnValueOnce(identity.promise)
+  const identifying = session.identify()
+  const id = ref('old')
+  const { state } = mountLogic(() => useResourceAccess(() => id.value))
+  id.value = resource.id
+  await flushPromises()
+  expect(fetchMock).toHaveBeenCalledTimes(1)
+  const signedIn = status === 200
+  reply({ ...resource, isUnlocked: signedIn })
+  if (signedIn) reply(link)
+  identity.reply(signedIn ? user : {}, status)
+  await identifying
+  await flushPromises()
+  expect(request(1).path).toBe('/api/resource/file')
+  expect(state.item.value?.id).toBe(resource.id)
+  expect(fetchMock).toHaveBeenCalledTimes(signedIn ? 3 : 2)
+  if (signedIn) expect(request(2).path).toBe('/api/resource/file/detail')
+  expect(state.link.value).toEqual(signedIn ? link : undefined)
+})
+
+test('身份查询进入限流等待后可读公开摘要，倒计时不重复读取，登录后更新报价', async () => {
+  const { fetchMock, reply } = mockHttp()
+  const session = useSessionStore()
+  session.identifying = true
+  const { state } = mountLogic(() => useResourceAccess(() => resource.id))
+  reply(resource)
+  session.retryIn = 2
+  await flushPromises()
+  expect(state.item.value?.cost).toBe(2)
+  session.retryIn = 1
+  session.retryIn = 0
+  await flushPromises()
+  expect(fetchMock).toHaveBeenCalledTimes(1)
+  reply({ ...resource, cost: 0 })
+  session.user = { ...user, role: 'admin' }
+  session.identifying = false
+  await flushPromises()
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+  expect(state.item.value?.cost).toBe(0)
+})
+
+test('首屏身份确认前离开详情，不发起已过期的读取', async () => {
+  const { fetchMock } = mockHttp()
+  const session = useSessionStore()
+  session.identifying = true
+  const { unmount } = mountLogic(() => useResourceAccess(() => resource.id))
+  unmount()
+  session.user = user
+  session.identifying = false
+  await flushPromises()
+  expect(fetchMock).not.toHaveBeenCalled()
+})
 
 function start() {
   const http = mockHttp()
@@ -108,6 +165,9 @@ test.each([200, 503])('更换账号后忽略上个账号的解锁结果与旧摘
   fetchMock.mockReturnValueOnce(write.promise).mockReturnValueOnce(read.promise)
   const unlocked = state.unlock()
   session.user = { ...user, id: 'two' }
+  // 等新布局挂载完毕、当前实例确实发起读取，随后再模拟用户刷新。
+  await flushPromises()
+  expect(request(2).path).toBe('/api/resource/file')
   reply(resource)
   state.refresh()
   write.reply(link)
@@ -163,6 +223,72 @@ test('不确定结果复查时价格已变，提示重新确认；余额不足�
   await state.unlock()
   expect(state.insufficient.value).toBe(true)
   expect(state.link.value).toBeUndefined()
+})
+
+test('同账号复核先更新余额，再确认异端授权，不能并发提交', async () => {
+  const { state, session, fetchMock, reply } = start()
+  await flushPromises()
+  const slow = pendingResponse()
+  fetchMock.mockReturnValueOnce(slow.promise)
+  session.user = { ...user, balance: 5 }
+  await flushPromises()
+  expect(state.item.value?.balance).toBe(5)
+  expect(state.busy.value).toBe(true)
+  await state.unlock()
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+  reply(link)
+  slow.reply({ ...resource, balance: 5, isUnlocked: true })
+  await flushPromises()
+  expect(state.link.value).toEqual(link)
+  expect(state.busy.value).toBe(false)
+  session.user = { ...user, balance: 5 }
+  await flushPromises()
+  expect(fetchMock).toHaveBeenCalledTimes(3)
+})
+
+test('同账号报价变化需重新确认，复核异常收起旧报价', async () => {
+  const { state, session, reply } = start()
+  await flushPromises()
+  reply({ ...resource, cost: 4 })
+  session.user = { ...user }
+  await flushPromises()
+  expect(state.changed.value).toBe(true)
+  reply({}, 503)
+  session.user = { ...user }
+  await flushPromises()
+  expect(state.item.value).toBeUndefined()
+  expect(state.busy.value).toBe(false)
+  expect(state.error.value).toBeTruthy()
+})
+
+test.each(['概览', '链接', '解锁'])('%s超时恢复操作入口，写请求只查授权', async (stage) => {
+  const { state, reply, fetchMock, request } = start()
+  await flushPromises()
+  vi.useFakeTimers()
+  if (stage === '链接') reply({ ...resource, isUnlocked: true })
+  fetchMock.mockImplementationOnce(
+    (_, options) =>
+      new Promise((_, reject) => {
+        const signal = options!.signal!
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true })
+      }),
+  )
+  if (stage === '解锁') reply(resource)
+  const task = stage === '解锁' ? state.unlock() : state.refresh()
+  await vi.advanceTimersByTimeAsync(stage === '解锁' ? 15000 : 10000)
+  await task
+  await flushPromises()
+  expect(request(stage === '链接' ? 2 : 1).signal?.aborted).toBe(true)
+  expect(state.error.value).toContain('超时')
+  expect(state.busy.value).toBe(false)
+  expect(state.reconciling.value).toBe(false)
+  if (stage === '解锁') {
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    expect(request(2).method).toBe('GET')
+    reply(link)
+    await state.unlock()
+    expect(request(3).key).toBe(request(1).key)
+  }
 })
 
 test('明确拒绝的解锁不查询或重复提交，保留服务端提示', async () => {

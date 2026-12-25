@@ -45,6 +45,7 @@ test('从真实入口启动，热词接口不可用时回退到配置，游客�
   expect(document.querySelector('.words')?.textContent).toContain('默认热词')
   expect(document.querySelector('[role=dialog]')).toBeNull()
   document.querySelector<HTMLButtonElement>('.login')?.click()
+  await vi.dynamicImportSettled()
   await vi.waitFor(() =>
     expect(document.querySelector('[role=dialog]')?.textContent).toContain('微信扫码登录'),
   )

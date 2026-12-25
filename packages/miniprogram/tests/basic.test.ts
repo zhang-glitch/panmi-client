@@ -175,8 +175,9 @@ beforeEach(() => {
       } else if (path === '/points/redeem') {
         balance += 2
         done({ delta: 2 })
-      } else if (path === '/resource/25') done({ ...row(25), cost, isUnlocked: owned })
-      else if (path.endsWith('/detail')) done({ url: 'https://share.test', extractionCode: pin })
+      } else if (path === '/resource/25') {
+        done({ ...row(25), cost, isUnlocked: owned, balance: op.header?.Authorization ? balance : undefined })
+      } else if (path.endsWith('/detail')) done({ url: 'https://share.test', extractionCode: pin })
       else if (path.endsWith('/unlock')) {
         owned = true
         balance -= cost
@@ -1660,6 +1661,33 @@ it('静默刷新时开始编辑，网络错误不打断编辑，登录失效仍�
   } finally {
     clock.mockRestore()
   }
+})
+
+it('详情复用本人余额，复看和免费解锁在旧版摘要下也不请求积分接口', async () => {
+  const me = await mount('account')
+  await me.login()
+  const before = calls('/points/balance').length
+  balance = 6
+  const detail = await mount('detail')
+  await detail.onShow()
+  expect(detail.data.balance).toBe(6)
+  intercept = (op) => {
+    if (!op.url.endsWith('/resource/25')) return false
+    ok(op, { ...row(25), cost, isUnlocked: owned })
+    return true
+  }
+  owned = true
+  await detail.onShow()
+  expect(detail.data.link).not.toBeNull()
+  owned = false
+  cost = 0
+  await detail.onShow()
+  expect(detail.data).toMatchObject({ cost: 0, logged: true, error: '' })
+  expect(calls('/points/balance')).toHaveLength(before)
+  cost = 2
+  await detail.onShow()
+  expect(calls('/points/balance')).toHaveLength(before + 1)
+  expect(detail.data.balance).toBe(6)
 })
 
 it('详情恢复期间保留公开标题，重新核对前不展示授权、余额和分享链接', async () => {

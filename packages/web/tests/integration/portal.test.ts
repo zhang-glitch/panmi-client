@@ -230,11 +230,18 @@ test('恢复前台刷新未读计数，迟到的旧计数不能重新点亮红�
   expect(fetchMock).toHaveBeenCalledTimes(before)
   hidden.mockReturnValue(false)
   const slow = pendingResponse()
-  fetchMock.mockResolvedValueOnce(Response.json(user)).mockReturnValueOnce(slow.promise)
-  document.dispatchEvent(new Event('visibilitychange'))
-  fetchMock.mockResolvedValueOnce(Response.json(user)).mockResolvedValueOnce(Response.json({ count: 0 }))
+  const original = fetchMock.getMockImplementation()!
+  let unread = 0
+  fetchMock.mockImplementation(async (url, options) => {
+    if (url === '/api/messages/unread-count')
+      return ++unread === 1 ? slow.promise : Response.json({ count: 0 })
+    return original(url, options)
+  })
   document.dispatchEvent(new Event('visibilitychange'))
   await flushPromises()
+  document.dispatchEvent(new Event('visibilitychange'))
+  await flushPromises()
+  expect(unread).toBe(2)
   expect(view.find('#msgBtn i').exists()).toBe(false)
   slow.reply({ count: 5 })
   await flushPromises()
@@ -304,6 +311,173 @@ test('运行时切换入口只保留一处，移除最后一项清空面板', as
   useSiteStore(pinia).config = { ...config, site: { ...config.site, qrCodes: [] } }
   await flushPromises()
   expect(view.find('.qr-sheet').exists()).toBe(false)
+})
+
+test('首次打开后台限流时保持待确认，倒计时结束自动显示管理员配置', async () => {
+  stubDialogs()
+  vi.stubGlobal('scrollTo', vi.fn())
+  let checks = 0
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (path: string) => {
+      if (path === '/api/config/public') return Response.json(config)
+      if (path === '/api/me') {
+        if (++checks === 1) return Response.json({}, { status: 429, headers: { 'Retry-After': '2' } })
+        return Response.json({ ...user, role: 'admin' })
+      }
+      if (path === '/api/admin/config/rate_limit_config')
+        return Response.json(
+          {
+            key: 'rate_limit_config',
+            total: { id: 'global', name: '总额度', guest: 240, user: 480 },
+            routes: [],
+            overrides: {},
+          },
+          { headers: { ETag: '"1"' } },
+        )
+      return Response.json({ count: 0 })
+    }),
+  )
+  await router.push('/admin/limits')
+  vi.useFakeTimers()
+  const view = mount(App, { global: { plugins: [createPinia(), router] } })
+  await vi.advanceTimersByTimeAsync(0)
+  expect(view.get('.session-retry').text()).toContain('2 秒')
+  expect(view.text()).toContain('正在确认管理员身份')
+  expect(view.text()).not.toContain('管理员登录')
+  await vi.advanceTimersByTimeAsync(2000)
+  await flushPromises()
+  expect(checks).toBe(2)
+  expect(view.text()).toContain('总额度')
+  expect(view.find('.session-retry').exists()).toBe(false)
+})
+
+test('复核遇到 429 按 Retry-After 等待，保留会话，复核成功后才展示私人页面', async () => {
+  const { view, pinia, fetchMock } = await openPortal()
+  const session = useSessionStore(pinia)
+  session.unlocked.add('saved')
+  vi.useFakeTimers()
+  try {
+    fetchMock.mockResolvedValueOnce(
+      Response.json(
+        { code: 'RATE_LIMITED' },
+        {
+          status: 429,
+          headers: { 'Retry-After': '2' },
+        },
+      ),
+    )
+    document.dispatchEvent(new Event('visibilitychange'))
+    await flushPromises()
+    expect(document.documentElement.hasAttribute('data-checking-session')).toBe(true)
+    expect(view.get('.session-check').text()).toContain('2 秒')
+    document.dispatchEvent(new Event('visibilitychange'))
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(view.get('.session-check').text()).toContain('1 秒')
+    fetchMock.mockResolvedValueOnce(Response.json(user))
+    await vi.advanceTimersByTimeAsync(1000)
+    await flushPromises()
+    expect(document.documentElement.hasAttribute('data-checking-session')).toBe(false)
+    expect(session.unlocked.has('saved')).toBe(true)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+test('连续限流暂停自动复核，手动确认前继续遮挡私人页面', async () => {
+  const { view, fetchMock } = await openPortal()
+  vi.useFakeTimers()
+  const original = fetchMock.getMockImplementation()!
+  let checks = 0
+  fetchMock.mockImplementation(async (url, options) => {
+    if (url === '/api/me?avatar=0' && ++checks <= 2)
+      return Response.json({}, { status: 429, headers: { 'Retry-After': '1' } })
+    return original(url, options)
+  })
+  document.dispatchEvent(new Event('visibilitychange'))
+  await vi.advanceTimersByTimeAsync(3000)
+  expect(document.documentElement.hasAttribute('data-checking-session')).toBe(true)
+  expect(view.text()).toContain('已暂停自动确认')
+  const cancel = new Event('cancel', { cancelable: true })
+  view.get('dialog.session-paused').element.dispatchEvent(cancel)
+  expect(cancel.defaultPrevented).toBe(true)
+  expect(view.get('dialog.session-paused').attributes()).toHaveProperty('open')
+  await view.get('.session-paused button').trigger('click')
+  await flushPromises()
+  expect(checks).toBe(3)
+  expect(document.documentElement.hasAttribute('data-checking-session')).toBe(false)
+})
+
+test.each([401, 403, 200])(
+  '复核断网后继续遮挡内容，重试确认身份失效或降权才清空原页面 (%i)',
+  async (status) => {
+    const { view, pinia, fetchMock } = await openPortal()
+    const session = useSessionStore(pinia)
+    session.user = { ...user, role: 'admin' }
+    await flushPromises()
+    session.unlocked.add('private')
+    const original = fetchMock.getMockImplementation()!
+    let checks = 0
+    fetchMock.mockImplementation(async (url, options) => {
+      if (url !== '/api/me?avatar=0') return original(url, options)
+      if (++checks === 1) throw new TypeError('offline')
+      return Response.json(status === 200 ? user : {}, { status })
+    })
+    document.dispatchEvent(new Event('visibilitychange'))
+    await flushPromises()
+    expect(view.get('.session-paused').text()).toContain('暂时无法连接服务')
+    expect(document.documentElement.hasAttribute('data-checking-session')).toBe(true)
+    expect(session.unlocked.has('private')).toBe(true)
+    await view.get('.session-paused button').trigger('click')
+    await flushPromises()
+    expect(checks).toBe(2)
+    expect(document.documentElement.hasAttribute('data-checking-session')).toBe(false)
+    expect(session.user?.role).toBe(status === 200 ? 'user' : undefined)
+    expect(session.pauseReason).toBeUndefined()
+    if (status !== 200) expect(session.unlocked.size).toBe(0)
+  },
+)
+
+test('游客确认暂停后可手动恢复身份', async () => {
+  const { view, pinia } = await openPortal()
+  const session = useSessionStore(pinia)
+  session.expire(false)
+  session.pauseReason = 'cancelled'
+  await flushPromises()
+  await view.get('.session-retry button').trigger('click')
+  await flushPromises()
+  expect(session.user?.id).toBe(user.id)
+  expect(session.retryPaused).toBe(false)
+})
+
+test.each(['同账号', '换账号', '已过期'])('详情复核只由当前布局读取数据（%s）', async (scenario) => {
+  const { view, fetchMock } = await openPortal()
+  await router.push('/resource/file')
+  await flushPromises()
+  const original = fetchMock.getMockImplementation()!
+  fetchMock.mockClear()
+  fetchMock.mockImplementation(async (url, options) => {
+    if (url === '/api/me?avatar=0')
+      return scenario === '已过期'
+        ? Response.json({}, { status: 401 })
+        : Response.json({ ...user, id: scenario === '换账号' ? 'other' : user.id, balance: 5 })
+    if (url === '/api/resource/file')
+      return Response.json(scenario === '已过期' ? resource : { ...resource, balance: 5 })
+    return original(url, options)
+  })
+  document.dispatchEvent(new Event('visibilitychange'))
+  await flushPromises()
+  const paths = fetchMock.mock.calls.map(([url]) => url)
+  expect(paths.filter((path) => String(path).startsWith('/api/me?'))).toEqual(['/api/me?avatar=0'])
+  expect(paths.filter((path) => path === '/api/resource/file')).toHaveLength(
+    scenario === '同账号' ? 0 : 1,
+  )
+  expect(paths.filter((path) => path === '/api/messages/unread-count')).toHaveLength(
+    scenario === '已过期' ? 0 : 1,
+  )
+  expect(view.get('.resource-card').text()).toContain(
+    scenario === '同账号' ? '已解锁' : scenario === '已过期' ? '登录后查看链接' : '当前 5 积分',
+  )
 })
 
 test('后台复核完成前遮挡私人页面，身份失效后消除链接和旧请求', async () => {

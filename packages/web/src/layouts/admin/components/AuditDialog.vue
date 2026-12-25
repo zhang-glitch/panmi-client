@@ -15,6 +15,7 @@ const categories: Record<string, string> = {
   tool_config: '工具与榜单',
   points_config: '积分规则',
   site_config: '站点内容',
+  rate_limit_config: '接口限流',
 }
 const actions: Record<string, string> = {
   saveConfig: '保存配置',

@@ -39,6 +39,22 @@ async function start(tab = 'settings', guest = false, keyword?: string) {
   return { session, view, router, site: useSiteStore(pinia), ...http }
 }
 
+test.each(['匹配', '换人', '失败'])(
+  '轻量复核切换账号后，仅个人中心按需取新头像（%s）',
+  async (scenario) => {
+    const { session, reply, request, view } = await start('settings', true)
+    reply(
+      { ...user, id: scenario === '换人' ? 'other' : user.id, avatar: 'img' },
+      scenario === '失败' ? 503 : 200,
+    )
+    reply(balance)
+    session.user = { ...user, avatar: null }
+    await flushPromises()
+    expect(request(0).path).toBe('/api/me')
+    expect(view.find('.account-identity img').exists()).toBe(scenario === '匹配')
+  },
+)
+
 test('游客登录、余额失败恢复、设置反馈、退出重试和身份清理', async () => {
   const confirm = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true)
   vi.spyOn(confirmation, 'useConfirm').mockReturnValue(confirm)

@@ -1,5 +1,5 @@
 import { useConfirm } from '@/components/useConfirm'
-import { computed, inject, ref, watch, shallowReactive, type InjectionKey } from 'vue'
+import { computed, inject, ref, watch, reactive, shallowReactive, type InjectionKey } from 'vue'
 import { ApiError } from '@panmi/shared'
 import {
   readConfig,
@@ -13,6 +13,7 @@ import {
 import { useSiteStore } from '@/stores/site'
 import { useAction } from '../useAction'
 import { keys, pick, payload } from './fields'
+import { equal, reconcile, type Choices, type Difference } from './merge'
 type Base = Snapshot<ConfigData>
 export const draftKey: InjectionKey<ReturnType<typeof createDrafts>> = Symbol('管理配置')
 
@@ -21,7 +22,10 @@ export function createDrafts() {
   const site = useSiteStore()
   const base = shallowReactive(new Map<Key, Base>())
   const edits = shallowReactive(new Map<Section, object>())
-  const conflicts = shallowReactive(new Map<Section, Base>())
+  const conflicts = shallowReactive(
+    new Map<Section, { before: ConfigData; rows: Difference[]; choices: Choices }>(),
+  )
+  const mergedPages = shallowReactive(new Set<Section>())
   const { run, busy, error } = useAction()
   // 尚未点“添加”的输入只在本次管理员工作区存活，不能混入提交载荷。
   const channel = ref('')
@@ -40,10 +44,22 @@ export function createDrafts() {
     return !!pending(page) || modified(page)
   }
   function modified(page: Section) {
-    return (
-      edits.has(page) &&
-      JSON.stringify(edits.get(page)) !== JSON.stringify(pick(page, base.get(keys[page])!.data))
-    )
+    const draft = edits.get(page)
+    if (!draft) return false
+    const original = base.get(keys[page])!.data
+    if (page === 'limits') {
+      const { overrides, dynamicKeyFailuresPerIp } = draft as Sections['limits']
+      const saved = original.overrides!
+      const ids = Object.keys(overrides)
+      return (
+        dynamicKeyFailuresPerIp !== original.dynamicKeyFailuresPerIp ||
+        ids.length !== Object.keys(saved).length ||
+        ids.some(
+          (id) => overrides[id].guest !== saved[id]?.guest || overrides[id].user !== saved[id]?.user,
+        )
+      )
+    }
+    return !equal(draft, pick(page, original))
   }
   // 保存同一配置下的其他栏目会刷新 edits，尚未添加的输入仍需参与离开提醒。
   const drafts = computed(() => (Object.keys(keys) as Section[]).filter(dirty))
@@ -55,16 +71,30 @@ export function createDrafts() {
       if (page === other || !modified(other)) {
         edits.delete(other)
         conflicts.delete(other)
+        mergedPages.delete(other)
       } else if (
-        JSON.stringify(pick(other, snapshot.data)) !== JSON.stringify(pick(other, base.get(key)!.data))
-      )
-        conflicts.set(other, snapshot)
+        other === 'limits' ||
+        !equal(pick(other, snapshot.data), pick(other, base.get(key)!.data))
+      ) {
+        const before = conflicts.get(other)?.before ?? base.get(key)!.data
+        const { merged, rows } = reconcile(other, before, edits.get(other)!, snapshot.data)
+        if (rows.length) conflicts.set(other, { before, rows, choices: reactive({}) })
+        else {
+          conflicts.delete(other)
+          edits.set(other, ref(merged).value)
+          mergedPages.add(other)
+        }
+      }
     }
     base.set(key, snapshot)
   }
+  // 合并提示只属于当前这份未保存草稿。包括采纳全部最新值、手动改回原值以及跨栏刷新。
+  watch(drafts, (pages) => {
+    for (const page of mergedPages) if (!pages.includes(page)) mergedPages.delete(page)
+  })
   function publish(snapshot: Base, page: Section) {
     install(snapshot, page)
-    site.load()
+    if (page !== 'limits') site.load()
   }
   return {
     channel,
@@ -75,6 +105,7 @@ export function createDrafts() {
     base,
     edits,
     conflicts,
+    mergedPages,
     dirty,
     drafts,
     changed,
@@ -93,6 +124,7 @@ export function useSection<S extends Section>(page: S) {
   const key = keys[page]
   const current = computed(() => base.get(key))
   const conflict = computed(() => conflicts.get(page))
+  const merged = computed(() => store.mergedPages.has(page))
   const pending = computed(() => store.pending(page))
   const dirty = computed(() => store.dirty(page))
   const otherDrafts = computed(() => store.drafts.value.filter((key) => key !== page))
@@ -102,6 +134,7 @@ export function useSection<S extends Section>(page: S) {
     store.clearPending(page)
     edits.delete(page)
     conflicts.delete(page)
+    store.mergedPages.delete(page)
     revision.value++
   }
   // 只在初次取得快照或撤销时初始化，读取草稿本身不修改共享状态。
@@ -115,18 +148,34 @@ export function useSection<S extends Section>(page: S) {
   const value = computed(() => edits.get(page) as Sections[S] | undefined)
   const original = computed(() => current.value && pick(page, current.value.data))
   function changed(select: (data: Sections[S]) => unknown) {
-    return !!(
-      value.value &&
-      original.value &&
-      JSON.stringify(select(value.value)) !== JSON.stringify(select(original.value))
-    )
+    return !!(value.value && original.value && !equal(select(value.value), select(original.value)))
   }
   function refresh() {
     return run(async (signal) => install(await readConfig(key, signal)))
   }
+  function resolveConflict(choices: Choices) {
+    const { before } = conflict.value!
+    const result = reconcile(page, before, value.value!, current.value!.data, choices)
+    edits.set(page, ref(result.merged).value)
+    conflicts.delete(page)
+    store.mergedPages.add(page)
+    revision.value++
+  }
   async function save() {
     if (pending.value) return
     const draft = value.value!
+    if ('overrides' in draft && draft.overrides.global) {
+      const { guest, user } = draft.overrides.global
+      const saved = current.value!.data.overrides?.global
+      const low = []
+      if (guest < 10 && guest !== saved?.guest) low.push(`游客每个 IP ${guest} 次`)
+      if (user < 10 && user !== saved?.user) low.push(`普通用户每个账号 ${user} 次`)
+      if (
+        low.length &&
+        !(await ask(`每分钟仅允许${low.join('、')}，可能影响页面加载和登录。仍要保存吗？`, '仍要保存'))
+      )
+        return
+    }
     if (
       'githubBoards' in draft &&
       !draft.githubBoards.some((row) => row.enabled) &&
@@ -141,10 +190,11 @@ export function useSection<S extends Section>(page: S) {
         )
       } catch (e) {
         if (!(e instanceof ApiError && e.status === 409)) throw e
-        // 另一管理员提交后只读取新基线，等待本页明确选择，禁止静默重试。
+        // 刷新版本并合并草稿，仍须用户确认后才会再次写入。
         const latest = await readConfig(key, signal)
         install(latest)
-        conflicts.set(page, latest)
+        // 同一版本也可能只更新了兄弟栏目。提示当前页仍需确认，不让保存按钮看起来毫无响应。
+        store.mergedPages.add(page)
       }
     })
   }
@@ -166,7 +216,8 @@ export function useSection<S extends Section>(page: S) {
     reset,
     refresh,
     conflict,
-    keep: () => conflicts.delete(page),
+    merged,
+    resolveConflict,
     page,
   }
 }

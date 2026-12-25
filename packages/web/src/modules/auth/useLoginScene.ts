@@ -8,6 +8,9 @@ import { createScene, pollScene } from '@/api/auth'
 export function useLoginScene() {
   const session = useSessionStore()
   const qr = ref('')
+  const paused = ref(false)
+  const confirming = ref(false)
+  const confirmAgain = ref<() => Promise<void>>()
   const error = ref('')
   const attempt = ref(0)
   let stop: () => void
@@ -25,6 +28,9 @@ export function useLoginScene() {
       let timer: number
       let deadline: number
       stop = () => {
+        paused.value = false
+        confirming.value = false
+        confirmAgain.value = undefined
         controller.abort()
         window.clearTimeout(timer)
         window.clearTimeout(deadline)
@@ -52,13 +58,18 @@ export function useLoginScene() {
         }
 
         async function restore(failure: string) {
+          confirming.value = true
+          confirmAgain.value = undefined
           await session.identify(signal)
           if (signal.aborted) return
+          confirming.value = false
           if (session.user) session.login = false
+          else if (session.retryPaused) confirmAgain.value = () => restore(failure)
           else error.value = failure
         }
 
         async function poll() {
+          paused.value = false
           if (Date.now() >= expires) return expire()
           try {
             const { status } = await pollScene(scene.scene, signal)
@@ -70,6 +81,12 @@ export function useLoginScene() {
             } else error.value = status === 'expired' ? '二维码已过期' : '已取消登录'
           } catch (e) {
             if (signal.aborted) return
+            // 429 表示状态查询尚未执行，保留原来的配对凭证和二维码过期时间。
+            if (e instanceof ApiError && e.status === 429) {
+              paused.value = true
+              timer = window.setTimeout(poll, Math.max(interval, (e.retryAfter || 60) * 1000))
+              return
+            }
             window.clearTimeout(deadline)
             // 服务器可能已签发 Cookie，但状态响应在途中丢失。先查当前身份，不重放确认或付费操作。
             if (!(e instanceof ApiError) || e.status >= 500) return restore(errorMessage(e))
@@ -84,5 +101,5 @@ export function useLoginScene() {
     { immediate: true },
   )
 
-  return { qr, error, imageFailed, retry: () => attempt.value++ }
+  return { qr, error, paused, confirming, confirmAgain, imageFailed, retry: () => attempt.value++ }
 }

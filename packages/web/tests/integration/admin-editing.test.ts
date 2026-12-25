@@ -90,6 +90,45 @@ test('删除确认期间草稿重置不误删，编辑中的项目被删除后�
   expect(view.findAll('.ordered-item')).toHaveLength(1)
 })
 
+test('首次编辑出现保存栏、提示增高时避开当前输入框，内容可见时不滚动', async () => {
+  const scroll = vi.fn()
+  vi.stubGlobal('scrollBy', scroll)
+  const disconnect = vi.fn()
+  const observe = vi.fn()
+  let resize!: () => void
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: () => void) {
+        resize = callback
+      }
+      observe = observe
+      disconnect = disconnect
+    },
+  )
+  const { view, click } = await adminPage('rules')
+  document.body.append(view.element)
+  const field = view.findAll<HTMLInputElement>('.rules input')[1]
+  field.element.focus()
+  vi.spyOn(field.element, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 475, 120, 40))
+  await field.setValue('9')
+  const bar = view.get('.admin-save').element
+  expect(observe).toHaveBeenCalledWith(bar, { box: 'border-box' })
+  const bounds = vi.spyOn(bar, 'getBoundingClientRect')
+  bounds.mockReturnValue(new DOMRect(0, 490, 320, 60))
+  resize()
+  expect(scroll).toHaveBeenCalledWith(0, 109)
+  bounds.mockReturnValue(new DOMRect(0, 560, 320, 60))
+  resize()
+  expect(scroll).toHaveBeenCalledTimes(1)
+  bounds.mockReturnValue(new DOMRect(0, 470, 320, 150))
+  resize()
+  expect(scroll).toHaveBeenLastCalledWith(0, 129)
+  await click('撤销修改')
+  expect(disconnect).toHaveBeenCalled()
+  view.unmount()
+})
+
 test('积分规则修改与保存，键盘遮挡时只滚动当前表单，失焦和弹窗不干扰', async () => {
   const viewport = Object.assign(new EventTarget(), { height: 420, offsetTop: 10 })
   vi.stubGlobal('visualViewport', viewport)

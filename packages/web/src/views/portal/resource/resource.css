@@ -127,6 +127,44 @@
   margin-top: 20px;
   padding-top: 18px;
 }
+/* 卡片已接管倒计时和重试入口，避免页面再显示一套悬浮提示。 */
+body:has(.resource-retry[role='status']) .session-retry {
+  display: none;
+}
+.resource-retry,
+.resource-retry > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.resource-retry {
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  font-size: 14px;
+  color: var(--secondary);
+}
+.resource-retry > span,
+.resource-retry .quiet {
+  min-height: 44px;
+}
+.resource-retry .quiet {
+  gap: 7px;
+  padding-inline: 15px;
+  font-size: inherit;
+}
+.resource-error {
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--bg);
+}
+.resource-error:not(:first-child) {
+  margin-top: 16px;
+}
+.resource-error > span {
+  min-width: 0;
+  line-height: 1.6;
+}
 .resource-actions {
   display: flex;
   flex-wrap: wrap;
@@ -199,6 +237,9 @@
 .gate p {
   text-wrap: balance;
   color: var(--secondary);
+}
+#unlock-terms span {
+  display: inline-block;
 }
 .gate .error {
   color: #b52f53;

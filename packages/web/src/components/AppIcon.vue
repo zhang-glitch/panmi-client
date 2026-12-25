@@ -1,6 +1,7 @@
 <script setup lang="ts">
 defineProps<{ name: string; size?: number }>()
 const paths: Record<string, string> = {
+  shield: 'M12 2 3 5v6q0 7 9 11 9-4 9-11V5zM8 12l3 3 5-6',
   code: 'm7 6-6 6 6 6m10-12 6 6-6 6m-3-15-4 18',
   play: 'M5 3v18l15-9z',
   edit: 'M15 5l4 4M4 20l4-1L21 6l-4-4L4 15zM13 20h8',
@@ -41,6 +42,7 @@ const paths: Record<string, string> = {
   arrow: 'M4 12h16m-7-7 7 7-7 7',
   jump: 'M5 19 19 5M5 5h14v14',
   back: 'M20 12H4m7-7-7 7 7 7',
+  retry: 'M3 11a9 9 0 1 1 2 7M3 5v6h6',
   check: 'm4 12 5 5L20 6',
   heart: 'M12 21C-7 9 6-2 12 6c6-8 19 3 0 15Z',
   file: 'M6 2h8l5 5v13q0 2-2 2H6q-2 0-2-2V4q0-2 2-2ZM13 2v6h6M8 13h7m-7 4h5',

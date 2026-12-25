@@ -38,6 +38,39 @@ test('等待确认时串行轮询，确认后读取会话并停止', async () =>
   expect(fetchMock).toHaveBeenCalledTimes(4)
 })
 
+test('轮询限流未给重试头时沿用原二维码的过期时间', async () => {
+  const { reply, fetchMock } = mockHttp()
+  reply(scene(4000))
+  reply({}, 429)
+  const { state } = mountLogic(useLoginScene)
+  await vi.advanceTimersByTimeAsync(61000)
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+  expect(state.error.value).toBe('二维码已过期')
+})
+
+test('扫码限流保留原二维码，确认后仅重试身份查询', async () => {
+  const { reply, fetchMock, request } = mockHttp()
+  reply(scene())
+  const limited = () => Response.json({}, { status: 429, headers: { 'Retry-After': '2' } })
+  fetchMock.mockResolvedValueOnce(limited())
+  reply({ status: 'confirmed' })
+  fetchMock.mockResolvedValueOnce(limited())
+  reply(user)
+  const { state } = mountLogic(useLoginScene)
+  await vi.advanceTimersByTimeAsync(2000)
+  expect(state.paused.value).toBe(true)
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+  await vi.advanceTimersByTimeAsync(3000)
+  expect(fetchMock.mock.calls.map((_, i) => request(i).path)).toEqual([
+    '/api/auth/qrcode',
+    '/api/auth/status',
+    '/api/auth/status',
+    '/api/me',
+    '/api/me',
+  ])
+  expect(useSessionStore().user).toEqual(user)
+})
+
 test.each([
   ['expired', '二维码已过期'],
   ['cancelled', '已取消登录'],
@@ -111,6 +144,7 @@ test('旧弹窗等待会话时关闭，响应不能关闭新弹窗', async () =>
   unmount()
   slow.reply(user)
   await flushPromises()
+  expect(useSessionStore().retryPaused).toBe(true)
   expect(useSessionStore().login).toBe(true)
   expect(useSessionStore().user).toBeUndefined()
 })

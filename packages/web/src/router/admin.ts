@@ -8,6 +8,7 @@ export const adminRoute: RouteRecordRaw = {
     { path: '', name: 'admin-home', redirect: '/admin/sources' },
     { path: 'sources', component: () => import('@/views/admin/sources/SourcesView.vue') },
     { path: 'search', component: () => import('@/views/admin/search/SearchView.vue') },
+    { path: 'limits', component: () => import('@/views/admin/limits/LimitsView.vue') },
     { path: 'rules', component: () => import('@/views/admin/rules/RulesView.vue') },
     { path: 'tools', component: () => import('@/views/admin/tools/ToolsView.vue') },
     { path: 'rankings', component: () => import('@/views/admin/rankings/RankingsView.vue') },

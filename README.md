@@ -19,7 +19,7 @@
 - Web 首搜可接收一次补搜提示。用户选择「查看更新」后从新列表第一页开始，切换失败仍可继续浏览原列表。小程序保持原有搜索流程。
 - 管理专区「数据统计」按配置版本和日期显示实际聚合次数、返回完整度、延迟、各来源健康度与补搜效果，兼容未提供质量统计的旧服务。
 - 脱敏的搜索结果列表（不含真实链接与提取码），三类身份均可搜索
-- 独立详情页支持公开摘要、登录后确认解锁、零余额免费复看，以及[打开网盘、扫码与复制口令](#解锁后的网盘分享)
+- 独立详情页支持公开摘要、登录后一键解锁、零余额免费复看，以及[打开网盘、扫码与复制口令](#解锁后的网盘分享)
 - 资源失效举报：仅已解锁者可报，四类原因，每人每资源限一次
 - 个人中心：余额、流水、签到、兑换码、已解锁资源、工具收藏、我的投稿、设置与退出
 - 工具库：按分类 / 标签 / 关键词浏览，登录后收藏与取消，投稿与编辑重审
@@ -61,7 +61,7 @@ packages/
     ├── router/                 # index.ts 组装路由，portal.ts 与 admin.ts 分区注册
     ├── layouts/portal/         # 门户页头、导航、页脚、未读提示与页面缓存
     ├── layouts/admin/          # 管理权限、栏目切换、草稿生命周期与审计记录
-    ├── views/admin/            # 来源、搜索行为、积分规则、工具、榜单、用户、兑换码、审核、统计、举报、站点内容
+    ├── views/admin/            # 来源、搜索行为、接口限流、积分规则、工具、榜单、用户、兑换码、审核、统计、举报、站点内容
     ├── views/portal/           # 路由页面与各页面私有实现
     │   ├── home/               # 首页、热词和星轨
     │   ├── search/             # 搜索结果、筛选与分页
@@ -161,16 +161,26 @@ Vitest 收集 `tests/**/*.test.ts`，需要 DOM 的用例在首行指定 `// @vi
 
 ## 解锁后的网盘分享
 
+手机与 PC 网页都在按钮上方显示本次消耗。点「立即解锁」直接按显示的分值提交，无二次弹窗。解锁费用为 0 时显示「免费解锁」。费用有变化时，需核对新分值后再点一次。
+
+站内进入详情复用全站登录状态。仅当启动时 `/api/me` 遇到临时故障且概览含余额或已解锁标记时，网页自动补查一次。仍失败可在原卡片点「点击重试」。确认前仅展示公开信息，重试不提交解锁。
+
+已登录页面切回前台时通过 `GET /api/me?avatar=0` 复核会话。同账号沿用头像，换人后在个人中心按需获取新头像。复核成功后再读取未读数，尚未解锁且空闲的详情卡会同步余额并重新核对授权。已显示的链接无需重复读取。
+
+概览、分享链接和旧版余额补查各限时 10 秒。解锁请求限时 15 秒，结果不明时只读授权，不自动重发。确认仍未解锁后，用户可以再次点击按钮，同一页面内相同账号、资源和报价沿用原幂等键。
+
 同一资源首次解锁和复看使用相同规则。复制、扫码和切换屏宽都不会再次扣分。列表和未解锁的摘要不展示真实链接或密码。
 
 | 场景 | 使用方法 |
 | --- | --- |
-| Web 超过 720px | 「打开网盘」「复制链接」「扫码保存」使用去掉首尾空白的原地址。有提取码时可单独复制，扫码弹窗显示同一个码。二维码在本机按需生成，超过 1024 个 UTF-8 字节时改用复制。 |
+| Web 超过 720px | 「打开网盘」「复制链接」「扫码保存」使用去掉首尾空白的原地址。详情和扫码弹窗均可复制已有提取码，按钮不显示密码原文。二维码在本机按需生成，超过 1024 个 UTF-8 字节时改用复制。 |
 | Web 720px 及以下 | 先点「打开＋网盘名称」访问分享页。打不开时点「复制口令」，打开对应 App 粘贴。也可单独复制链接或提取码。 |
 | 微信小程序 | 解锁后点「复制口令」，切换至对应 App 粘贴。可单独复制链接和已有提取码，页面不直接拉起第三方 App。 |
 | 磁力链接 | 复制原链接，在下载工具中新建任务并粘贴。有密码时单独复制，不生成网盘口令或二维码。 |
 
-「复制口令」将标题、链接和可用的提取码按网盘格式组合成文本。能否自动识别取决于网盘 App、版本和剪贴板权限。识别失败时可改用浏览器打开复制的链接，按需粘贴提取码。Web 写入剪贴板失败时会全选原文，点「返回」收起。小程序会显示可长按复制的内容。
+「复制口令」将标题、链接和可用的提取码按网盘格式组合成文本。能否自动识别取决于网盘 App、版本和剪贴板权限。识别失败时可改用浏览器打开复制的链接，按需粘贴提取码。
+
+Web 点击一次直接复制。标准剪贴板接口缺失或被拒绝时，[复制逻辑](packages/web/src/components/useCopy.ts)会尝试兼容方式。任一方式成功都显示「已复制」，全部失败才全选原文供手动复制，点「返回」收起。小程序复制失败时显示可长按复制的内容。
 
 ### 各网盘的提取码规则
 
@@ -262,7 +272,7 @@ Vue Router 使用 history 模式时，服务端需配置 fallback：`try_files $
 | `GET /api/search` | 搜索（脱敏结果，`keyword/type/range/sort/cursor`） |
 | `GET /api/search/hot-keywords` | 热词榜 |
 | `GET /api/search/suggest` | 输入联想（`q`） |
-| `GET /api/resource/:id` | 资源公开摘要与报价 |
+| `GET /api/resource/:id` | 资源公开摘要与报价，登录后同时返回本人余额。身份暂不可用时可在详情卡重新确认 |
 | `GET /api/tools` | 浏览工具（`keyword/category/tag/cursor`） |
 | `GET /api/github/rankings/:id/results` | V2 榜单，按来源传 mode、period 和可选语言 |
 | `GET /api/github/rankings/:id` | 兼容读接口，仅传旧版 period |
@@ -287,7 +297,7 @@ Vue Router 使用 history 模式时，服务端需配置 fallback：`try_files $
 | `GET /api/messages` · `GET /api/messages/unread-count` | 消息列表 · 未读数 |
 | `PUT /api/messages/:id/read` · `PUT /api/messages/read-all` | 单条已读 · 全部已读 |
 
-### 管理接口（需 `role=admin`，服务端强校验）
+### 管理接口（管理员与超级管理员，服务端校验）
 
 `GET/PUT /api/admin/config/:key`（带 `If-Match` / `ETag`）、`GET /api/admin/audit`、`GET/POST /api/admin/search-catalog`、`GET /api/admin/tools`、`PUT /api/admin/tools/:id/review`、`PUT /api/admin/tools/:id/visibility`、`GET /api/admin/reports`、`GET /api/admin/reports/:id`、`PUT /api/admin/reports/:id/resolve`、`GET/POST /api/admin/redeem-codes`、`PUT /api/admin/redeem-codes/:id/disable`、`GET /api/admin/redeem-codes/:id/records`、`GET /api/admin/users`、`POST /api/admin/users/:id/points`、`PUT /api/admin/users/:id/status`、`PUT /api/admin/users/:id/role`（仅超级管理员）、`GET /api/admin/stats`、`GET/POST /api/admin/notices`、`PUT /api/admin/notices/:id`、`POST /api/admin/qr-images`。
 
@@ -302,13 +312,19 @@ Vue Router 使用 history 模式时，服务端需配置 fallback：`try_files $
 
 以纯文本展示人工用途或仓库原文，无需翻译服务。头像失败显示首字母。部分数据禁止导出和复制，缓存回退标明读取时间。校验并使用服务端返回的公开来源链接，在新标签页打开，缺少 API 链接时隐藏该入口。
 
+### 接口限流
+
+管理 → [接口限流](packages/web/src/views/admin/limits/LimitsView.vue)（`/admin/limits`）按游客 IP、普通用户 ID 设置每分钟请求频率。默认合计分别为 240 和 480。管理员与超级管理员登录后免通用计数。修改「收藏工具」只改变添加收藏的请求频率，已收藏数量和取消收藏的频率不变。
+
+默认值和当前配置从 `GET /api/admin/config/rate_limit_config` 读取。界面按规则 ID 合并覆盖值，恢复单行会重置两列，全部恢复还会重置合计和密钥输错上限。点「保存并生效」后才写入。规则表和操作示例见私有文档库 `docs/盘觅-接口限流与默认值.md`，回归见[管理端浏览器用例](packages/web/e2e/admin/limits.spec.ts)。
+
 ### 客户端实现约定
 
 - 列表用游标分页，加载失败只替换失败的页尾，不整页清空。
 - 扫码轮询用 `POST` 并携带配对凭证；关闭弹窗 / 组件卸载 / 二维码过期必须停止轮询。
 - 写操作（签到、兑换、解锁、举报、投稿、建码、发公告）带 `Idempotency-Key`；超时不代表失败，用原键与相同载荷重试。
 - 工具投稿**没有独立查重接口**：点击提交后由服务端判重，重复时返回 `TOOL_DUPLICATE` 与 `fields.url`，前端展示提示并保留输入、聚焦网址，不要按当前列表阻止提交。
-- 配置类保存走 `If-Match` / `ETag` 并发校验，`VERSION_CONFLICT` 时保留草稿并加载新版本比对。
+- 配置保存使用 `If-Match` / `ETag` 校验版本。遇到 `VERSION_CONFLICT` 时，对照开始编辑时的配置、本页输入和最新配置，自动合并互不冲突的字段。接口限流分别合并游客和普通用户频率。分类、榜单、来源、二维码按编码或 ID 匹配，名称、启用状态等字段独立合并。双方新增项位置相同时先排已发布项。删除与编辑同一项、同标识新增不同内容或双方重排共有项时，可逐项或批量选择。点「稍后处理」保留本次工作区内的选择，限流页面仍可搜索和翻页。有未保存修改时，核对后再点击「保存并生效」。
 - 统一错误码见私有文档库 `contracts/error-codes.md`：如 `LOGIN_REQUIRED`（登录后恢复原操作）、`POINTS_INSUFFICIENT`（展示赚分入口）、`PRICE_CHANGED`（重新报价）、`USER_BANNED`（清会话回游客）、`RATE_LIMITED`（按 `Retry-After` 等待）。
 
 ## 账号和权限

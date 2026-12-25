@@ -1,6 +1,55 @@
 import { selectScan } from '../fixtures/fields'
 import { test, expect } from '../fixtures/portal'
 
+test('扫码已确认后身份读取持续限流，手动恢复只查询身份', async ({ page, calls }) => {
+  let checks = 0,
+    polls = 0
+  await page.route('**/api/auth/status', async (route) => {
+    polls++
+    await page.route('**/api/me', (r) =>
+      r.fulfill(
+        ++checks <= 2
+          ? { status: 429, headers: { 'Retry-After': '1' }, json: { code: 'RATE_LIMITED' } }
+          : { json: { id: 'reader', nickname: '读者', role: 'user' } },
+      ),
+    )
+    await route.fulfill({ json: { status: 'confirmed' } })
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: '登录', exact: true }).click()
+  await selectScan(page)
+  const dialog = page.getByRole('dialog', { name: '微信扫码登录' })
+  await dialog.getByRole('button', { name: '重新确认登录' }).click()
+  await expect(dialog).toHaveCount(0)
+  expect([polls, checks]).toEqual([1, 3])
+  expect(calls.filter((v) => v === 'POST /auth/qrcode')).toHaveLength(1)
+})
+
+test('已有原生弹窗时身份确认仍可操作，成功后返回原弹窗', async ({ page, calls }) => {
+  let blocked = false
+  await page.route(/\/api\/me(?:\?avatar=0)?$/, (route) =>
+    route.fulfill(
+      blocked
+        ? { status: 429, headers: { 'Retry-After': '1' }, json: { code: 'RATE_LIMITED' } }
+        : { json: { id: 'reader', nickname: '读者', role: 'user' } },
+    ),
+  )
+  await page.goto('/points?tab=settings')
+  await page.getByRole('button', { name: '如何赚积分' }).click()
+  const guide = page.locator('dialog:modal:not(.session-paused)')
+  await expect(guide).toBeVisible()
+  blocked = true
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  const retry = page.getByRole('button', { name: '重新确认身份' })
+  await expect(retry).toBeVisible()
+  await page.keyboard.press('Escape')
+  blocked = false
+  await retry.click()
+  await expect(retry).toHaveCount(0)
+  await expect(guide).toBeVisible()
+  expect(calls.some((call) => call.startsWith('POST '))).toBe(false)
+})
+
 test('扫码取消后手动换码，确认响应丢失时通过当前身份恢复登录', async ({ page, calls }) => {
   let polls = 0
   await page.emulateMedia({ colorScheme: 'dark' })
@@ -121,6 +170,26 @@ test('密钥提交期间不重复发送，响应中断后核对当前身份', as
   await expect(page.locator('#top .login')).toHaveCount(0)
   expect(count).toBe(1)
   expect(calls).not.toContain('POST /auth/status')
+})
+
+test('密钥兑换后身份限流可取消等待，手动恢复只查询身份', async ({ page, calls }) => {
+  await page.goto('/points?tab=favorites')
+  await page.locator('.login-account').click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: '动态密钥', exact: true }).click()
+  await page.route('**/api/me', (route) =>
+    route.fulfill({ status: 429, headers: { 'Retry-After': '60' }, json: { code: 'RATE_LIMITED' } }),
+  )
+  await dialog.getByRole('textbox').fill('ANBKY2')
+  await dialog.getByRole('button', { name: '登录', exact: true }).click()
+  await expect(dialog).toContainText('秒后自动确认')
+  await expect(dialog.locator('.el-dialog__headerbtn')).toBeVisible()
+  await dialog.getByRole('button', { name: '取消等待' }).click()
+  await expect(dialog).toHaveCount(0)
+  await page.unroute('**/api/me')
+  await page.getByRole('button', { name: '重新确认', exact: true }).click()
+  await expect(page.getByRole('link', { name: '图像编辑' })).toBeVisible()
+  expect(calls.filter((call) => call === 'POST /auth/dynamic-key')).toHaveLength(1)
 })
 
 test('管理专区只显示扫码，移动端也不提供动态密钥', async ({ page, calls }) => {

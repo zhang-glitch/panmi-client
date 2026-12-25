@@ -2,29 +2,36 @@ import { ref, watch, computed } from 'vue'
 import { ApiError } from '@panmi/shared'
 import { useSessionStore } from '@/stores/session'
 import { getBalance } from '@/api/points'
+import { withCancellation } from '@/api/cancellation'
 import { errorMessage } from '@/api/http'
 
-export function useUnlockBalance(props: { signedIn: boolean; cost: number; insufficient?: boolean }) {
+export function useUnlockBalance(props: {
+  signedIn: boolean
+  cost: number
+  insufficient?: boolean
+  summaryBalance?: number
+}) {
   const session = useSessionStore()
-  const balance = ref<number>()
+  const fallback = ref<number>()
+  const balance = computed(() => props.summaryBalance ?? fallback.value)
   const failure = ref('')
   const attempt = ref(0)
   const needsPoints = computed(
     () => props.insufficient || (balance.value !== undefined && balance.value < props.cost),
   )
 
-  // 余额仅供确认前提示。实际扣减和报价校验由服务端完成。
+  // 仅兼容尚未返回本人余额的旧版接口。0 是有效余额，不能重复查。
   watch(
-    [() => props.signedIn, attempt],
-    async ([signedIn], _, cleanup) => {
-      balance.value = undefined
+    [() => props.signedIn && props.cost > 0 && props.summaryBalance === undefined, attempt],
+    async ([needsBalance], _, cleanup) => {
+      fallback.value = undefined
       failure.value = ''
-      if (!signedIn) return
+      if (!needsBalance) return
       const controller = new AbortController()
       cleanup(() => controller.abort())
       try {
-        const result = await getBalance(controller.signal)
-        if (!controller.signal.aborted) balance.value = result.balance
+        const result = await withCancellation([controller.signal], 10000, getBalance)
+        if (!controller.signal.aborted) fallback.value = result.balance
       } catch (e) {
         if (controller.signal.aborted) return
         if (e instanceof ApiError && e.status === 401) session.requireLogin()

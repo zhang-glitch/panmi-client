@@ -5,13 +5,13 @@ export async function withCancellation<T>(
   task: (signal: AbortSignal) => Promise<T>,
 ): Promise<T> {
   const controller = new AbortController()
-  const cancel = () => controller.abort()
+  const cancel = (event: Event) => controller.abort((event.target as AbortSignal).reason)
   const timer = timeout
     ? setTimeout(() => controller.abort(new DOMException('请求超时', 'TimeoutError')), timeout)
     : undefined
   try {
     for (const parent of parents) {
-      if (parent.aborted) cancel()
+      if (parent.aborted) controller.abort(parent.reason)
       else parent.addEventListener('abort', cancel, { once: true })
     }
     return await task(controller.signal)
