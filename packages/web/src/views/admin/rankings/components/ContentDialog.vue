@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GuidedField from '@/modules/admin/config/GuidedField.vue'
 import ActionButton from '@/components/ActionButton.vue'
 import AppInput from '@/components/AppInput.vue'
 import { useContent } from '../composables/useContent'
@@ -37,10 +38,9 @@ const { rows: loaded, loading, replacing, error: listError, cursor, next } = lis
       >
         查看仓库
       </a>
-      <label>
-        用途短句
-        <AppInput maxlength="40" v-model="draft.usage" :disabled="busy" />
-      </label>
+      <GuidedField topic="rankings" label="用途短句" term="内容维护" v-slot="{ id }">
+        <AppInput :id maxlength="40" v-model="draft.usage" :disabled="busy" />
+      </GuidedField>
       <button @click="draft.usage = null" :disabled="busy">使用原文</button>
       <p>当前选择 · {{ draft.hidden ? '屏蔽' : '展示' }}</p>
       <div v-if="latest">

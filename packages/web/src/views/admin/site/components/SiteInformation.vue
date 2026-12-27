@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GuidedField from '@/modules/admin/config/GuidedField.vue'
 import AppInput from '@/components/AppInput.vue'
 import AppTextarea from '@/components/AppTextarea.vue'
 import AppSelect from '@/components/AppSelect.vue'
@@ -27,14 +28,14 @@ defineProps<{ data: SiteFields; guidance?: boolean; issues: ReturnType<typeof si
         站点标语
         <AppInput v-model.trim="data.slogan" maxlength="100" />
       </label>
-      <label>
-        新用户默认主题
+      <GuidedField topic="site" label="新用户默认主题" term="默认主题" v-slot="{ id }">
         <AppSelect
+          :id
           v-model="data.defaultTheme"
           aria-label="默认主题"
           :options="{ system: '跟随系统', light: '亮色', dark: '暗色' }"
         />
-      </label>
+      </GuidedField>
     </div>
     <div class="site-fields words">
       <label>
@@ -55,6 +56,7 @@ defineProps<{ data: SiteFields; guidance?: boolean; issues: ReturnType<typeof si
         </span>
       </label>
       <WordList
+        topic="site"
         :rows="4"
         :problem="issues.hotKeywords"
         v-model="data.hotKeywords"
@@ -64,17 +66,15 @@ defineProps<{ data: SiteFields; guidance?: boolean; issues: ReturnType<typeof si
   </section>
   <section v-else>
     <div class="site-fields">
-      <label>
-        首次使用提示
-        <AppInput v-model.trim="data.firstVisitTip" maxlength="200" />
-      </label>
-      <label>
-        积分不足引导
-        <AppInput v-model.trim="data.insufficientPointsText" maxlength="500" />
-      </label>
-      <label>
-        意见反馈 · 留空隐藏
+      <GuidedField topic="site" label="首次使用提示" v-slot="{ id }">
+        <AppInput :id v-model.trim="data.firstVisitTip" maxlength="200" />
+      </GuidedField>
+      <GuidedField topic="site" label="积分不足引导" v-slot="{ id }">
+        <AppInput :id v-model.trim="data.insufficientPointsText" maxlength="500" />
+      </GuidedField>
+      <GuidedField topic="site" label="意见反馈 · 留空隐藏" term="反馈入口" v-slot="{ id }">
         <AppInput
+          :id
           v-model.trim="data.feedbackTarget"
           maxlength="500"
           placeholder="邮箱或 https:// 地址"
@@ -84,19 +84,26 @@ defineProps<{ data: SiteFields; guidance?: boolean; issues: ReturnType<typeof si
         <span v-if="issues.feedbackTarget" class="input-problem" id="feedbackTarget-error">
           {{ issues.feedbackTarget }}
         </span>
-      </label>
+      </GuidedField>
     </div>
   </section>
 </template>
 <style scoped>
 .site-fields {
   display: grid;
-  gap: 16px;
+  gap: 12px 16px;
   align-items: start;
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
+.site-fields > label,
+.site-fields > :deep(.guided-field),
+.site-fields > :deep(.word-setting) {
+  grid-template-rows: minmax(28px, auto) auto;
+  align-items: center;
+  row-gap: 6px;
+}
 .words {
-  margin-top: 18px;
+  margin-top: 12px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .words :deep(textarea) {

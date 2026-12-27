@@ -4,6 +4,7 @@ import { watch, provide, ref, onScopeDispose } from 'vue'
 import { useRoute, onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
 import { draftKey, createDrafts } from '@/modules/admin/config/useDrafts'
 import AppIcon from '@/components/AppIcon.vue'
+import ConfigHelp from '@/modules/admin/ConfigHelp.vue'
 import AuditDialog from './AuditDialog.vue'
 import { useSessionStore } from '@/stores/session'
 import type { Section } from '@/api/admin/config'
@@ -83,7 +84,10 @@ defineExpose({ canLeave })
     v-if="route.path === '/admin/review' || route.path === '/admin/reports'"
     class="admin-row moderation-heading"
   >
-    <h2>{{ route.path === '/admin/review' ? '工具审核' : '举报处理' }}</h2>
+    <div class="guided-heading">
+      <h2>{{ route.path === '/admin/review' ? '工具审核' : '举报处理' }}</h2>
+      <ConfigHelp :topic="route.path === '/admin/review' ? 'review' : 'reports'" />
+    </div>
     <RouterLink
       class="admin-back"
       :to="route.path === '/admin/review' ? '/admin/tools' : '/admin/stats'"

@@ -4,6 +4,7 @@ import AppSwitch from '@/components/AppSwitch.vue'
 import { useConfirm } from '@/components/useConfirm'
 import { computed, nextTick, ref, watch } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
+import ConfigHelp from '@/modules/admin/ConfigHelp.vue'
 import type { Category } from '@/api/admin/config'
 import { useSection } from '@/modules/admin/config/useDrafts'
 import ConfigPanel from '@/modules/admin/config/ConfigPanel.vue'
@@ -128,7 +129,10 @@ const ask = useConfirm()
         </label>
         <div class="admin-row category-tools">
           <div>
-            <h3 tabindex="-1" :aria-invalid="!value.categories.length">工具分类</h3>
+            <div class="guided-heading">
+              <h3 tabindex="-1" :aria-invalid="!value.categories.length">工具分类</h3>
+              <ConfigHelp topic="tools" term="分类标识与名称" />
+            </div>
             <small>
               已启用 {{ value.categories.filter((row) => row.enabled).length }} /
               {{ value.categories.length }} · 拖动或选择序号排序
@@ -246,20 +250,21 @@ const ask = useConfirm()
 .intro-field {
   display: grid;
   gap: 8px;
-  margin-bottom: 20px;
+  margin-bottom: 12px;
 }
 .category-tools {
   margin-bottom: 14px;
 }
 .category-tools h3 {
   font-size: 16px;
-  margin: 0 0 4px;
+  margin: 0;
 }
 .category-tools small {
+  display: block;
   font-size: 13px;
   color: var(--muted);
 }
-.category-tools button {
+.category-tools .admin-row button {
   gap: 5px;
 }
 @media (max-width: 550px) {
@@ -267,7 +272,7 @@ const ask = useConfirm()
     width: 100%;
     gap: 8px;
   }
-  .category-tools button {
+  .category-tools .admin-row button {
     flex: 1;
     padding: 0 6px;
     font-size: 13px;

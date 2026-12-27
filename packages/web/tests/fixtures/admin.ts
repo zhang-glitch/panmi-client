@@ -1,3 +1,67 @@
+export const sourceStatus = {
+  days: Array.from({ length: 30 }, (_, i) =>
+    new Date(Date.UTC(2026, 11, 27 - i)).toISOString().slice(0, 10),
+  ),
+  runtime: {
+    version: 1,
+    sources: [
+      {
+        kind: 'channel',
+        id: 'main',
+        lastStatus: 'ok',
+        lastAt: 1798315200000,
+        lastDurationMs: 348,
+        consecutiveFailures: 0,
+        circuit: 'closed',
+        skipped: 0,
+      },
+      {
+        kind: 'plugin',
+        id: 'cyg',
+        lastStatus: 'timeout',
+        lastAt: 1798315200000,
+        lastDurationMs: 2500,
+        consecutiveFailures: 3,
+        circuit: 'open',
+        retryAt: 1798315230000,
+        skipped: 2,
+      },
+    ],
+  },
+  history: [
+    {
+      date: '2026-12-27',
+      version: 1,
+      sources: [
+        { kind: 'channel', name: 'main', attempts: 8, successes: 7, empty: 2, failures: 1, timeouts: 0 },
+        { kind: 'plugin', name: 'cyg', attempts: 10, successes: 6, empty: 0, failures: 1, timeouts: 3 },
+        { kind: 'plugin', name: 'main', attempts: 6, successes: 0, empty: 0, failures: 6, timeouts: 0 },
+      ],
+    },
+    {
+      date: '2026-12-27',
+      version: 2,
+      sources: [
+        { kind: 'channel', name: 'main', attempts: 2, successes: 2, empty: 0, failures: 0, timeouts: 0 },
+      ],
+    },
+    {
+      date: '2026-12-13',
+      version: 1,
+      sources: [
+        {
+          kind: 'channel',
+          name: 'main',
+          attempts: 10,
+          successes: 10,
+          empty: 1,
+          failures: 0,
+          timeouts: 0,
+        },
+      ],
+    },
+  ],
+}
 export const searchConfig = {
   key: 'search_config',
   version: 1,

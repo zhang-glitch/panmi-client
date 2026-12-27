@@ -169,6 +169,7 @@
 
 .config-page .config-body .config-fields > .admin-grid {
   margin: 0;
+  gap: 12px 18px;
   align-items: start;
 }
 .config-body .config-fields > .hint {
@@ -178,12 +179,12 @@
 }
 .config-body .config-fields > h3 {
   font-size: 16px;
-  margin: 0 0 4px;
+  margin: 0;
 }
 .config-body .config-fields > h3:not(:first-child) {
   border-top: var(--edge);
-  margin-top: 10px;
-  padding-top: 20px;
+  margin-top: 4px;
+  padding-top: 12px;
 }
 .config-body .config-fields label small {
   font-size: 13px;

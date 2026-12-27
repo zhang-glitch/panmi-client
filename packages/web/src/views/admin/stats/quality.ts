@@ -1,7 +1,7 @@
 import type { SearchQuality, SourceHealth } from '@/api/admin/stats'
 
 type Field = Exclude<keyof SearchQuality, 'date' | 'version' | 'sources'>
-function rate(n: number, d: number) {
+export function rate(n: number, d: number) {
   return d ? Number(((100 * n) / d).toFixed(1)) + '%' : '—'
 }
 function average(n: number, d: number) {

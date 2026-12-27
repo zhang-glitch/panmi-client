@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GuidedField from '@/modules/admin/config/GuidedField.vue'
 import CodeValue from './CodeValue.vue'
 import ActionButton from '@/components/ActionButton.vue'
 import AppInput from '@/components/AppInput.vue'
@@ -62,9 +63,9 @@ function submit() {
     </template>
     <form v-else @submit.prevent="submit">
       <fieldset :disabled="busy">
-        <label>
-          码值
+        <GuidedField topic="codes" label="码值" term="码值与领取积分" v-slot="{ id }">
           <AppInput
+            :id
             v-model.trim="code"
             placeholder="留空将自动生成新码"
             pattern="[A-Za-z0-9\-]+"
@@ -72,7 +73,7 @@ function submit() {
             maxlength="50"
             autocomplete="off"
           />
-        </label>
+        </GuidedField>
         <label>
           <span class="required-label">积分</span>
           <AppInput
@@ -83,14 +84,14 @@ function submit() {
             v-model.number="points"
           />
         </label>
-        <label>
-          领取限制
+        <GuidedField topic="codes" label="领取限制" term="总次数与每人次数" v-slot="{ id }">
           <AppSelect
+            :id
             v-model="type"
             aria-label="领取限制"
             :options="{ single: '单次', limited: '限量多次' }"
           />
-        </label>
+        </GuidedField>
         <div v-if="type === 'limited'" class="admin-grid">
           <label>
             <span class="required-label">总次数</span>

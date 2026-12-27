@@ -64,7 +64,7 @@ watch(recovery, (dialog) => dialog?.showModal(), { flush: 'post' })
     <button class="link" @click="session.identify()">重新确认</button>
   </div>
   <RouterView :key="generation" />
-  <BackToTop v-if="$route.name !== 'search'" />
+  <BackToTop v-if="$route.name !== 'search' && $route.name !== 'admin-sources'" />
   <LoginDialog
     v-if="session.login"
     :admin="!session.localLogin && $route.matched.some((record) => record.name === 'admin')"

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ElCollapse, ElCollapseItem } from 'element-plus'
 import AppIcon from '@/components/AppIcon.vue'
+import ConfigHelp from '../ConfigHelp.vue'
 import { useSessionStore } from '@/stores/session'
 import { read, write } from '@/utils/storage'
 import SuccessFeedback from '@/components/SuccessFeedback.vue'
@@ -163,7 +164,10 @@ async function submit() {
 <template>
   <section class="config-page">
     <header class="config-head admin-row">
-      <h2 ref="heading" tabindex="-1">{{ title }}</h2>
+      <div class="guided-heading">
+        <h2 ref="heading" tabindex="-1">{{ title }}</h2>
+        <ConfigHelp :topic="page" />
+      </div>
       <div class="config-actions">
         <slot name="actions" />
         <button

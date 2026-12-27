@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppIcon from '@/components/AppIcon.vue'
+import ConfigHelp from '@/modules/admin/ConfigHelp.vue'
 import AppSelect from '@/components/AppSelect.vue'
 import AppInput from '@/components/AppInput.vue'
 import { computed, ref, watch } from 'vue'
@@ -70,8 +71,11 @@ function turn(delta: number) {
 </script>
 <template>
   <section class="admin-sheet quality" aria-label="搜索质量">
-    <div class="admin-row">
-      <h2>搜索质量</h2>
+    <div class="admin-row quality-head">
+      <div class="guided-heading">
+        <h2>搜索质量</h2>
+        <ConfigHelp topic="stats" />
+      </div>
       <button v-if="totalIssues" class="link" @click="showIssues">
         异常来源 {{ totalIssues }}
         <AppIcon name="down" :size="16" />
@@ -106,7 +110,10 @@ function turn(delta: number) {
           <small>{{ detail }}</small>
         </div>
       </div>
-      <h3>聚合耗时</h3>
+      <div class="guided-heading metric-heading">
+        <h3>聚合耗时</h3>
+        <ConfigHelp topic="stats" term="部分返回与聚合耗时" />
+      </div>
       <div class="timeline" aria-hidden="true">
         <div v-for="t in summary.latency" :key="t.label" :style="{ width: t.width + '%' }"></div>
       </div>
@@ -116,7 +123,10 @@ function turn(delta: number) {
           <b>{{ t.count }} 次 · {{ t.percent }}</b>
         </div>
       </div>
-      <h3>补搜效果</h3>
+      <div class="guided-heading metric-heading">
+        <h3>补搜效果</h3>
+        <ConfigHelp topic="stats" term="补搜效果" />
+      </div>
       <p v-if="!summary.pilot">所选范围内尚无补搜记录</p>
       <div class="tiles impact" v-else>
         <div v-for="[label, value, detail] in summary.impact" :key="label">
@@ -125,7 +135,13 @@ function turn(delta: number) {
           <small>{{ detail }}</small>
         </div>
       </div>
-      <h3 ref="healthHeading" tabindex="-1">来源健康度</h3>
+      <div class="admin-row metric-heading">
+        <div class="guided-heading">
+          <h3 ref="healthHeading" tabindex="-1">来源健康度</h3>
+          <ConfigHelp topic="stats" term="来源健康度" />
+        </div>
+        <RouterLink class="link" to="/admin/sources">管理来源与试搜 →</RouterLink>
+      </div>
       <template v-if="summary.health.length">
         <div class="health-filters">
           <SourceSegments v-model="kind" :options aria-label="来源类型" />
@@ -160,7 +176,14 @@ function turn(delta: number) {
       <p v-if="!summary.health.length">暂无来源记录</p>
       <div class="health" v-for="src in visible" :key="src.kind + ':' + src.name">
         <b>
-          {{ src.name }}
+          <RouterLink
+            v-if="src.kind !== 'unknown'"
+            class="link"
+            :to="{ path: '/admin/sources', query: { kind: src.kind, id: src.name } }"
+          >
+            {{ src.name }}
+          </RouterLink>
+          <template v-else>{{ src.name }}</template>
           <small v-if="kind === 'all'">{{ labels[src.kind] }}</small>
         </b>
         <div>
@@ -192,15 +215,25 @@ function turn(delta: number) {
   font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
-h2 {
-  margin-right: auto;
+.quality-head .link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.metric-heading {
+  margin-block: 16px 8px;
+  gap: 2px 8px;
+}
+.metric-heading.guided-heading {
+  display: flex;
+  gap: 0;
 }
 h3 {
   font-size: 16px;
-  margin: 24px 0 12px;
+  margin: 0;
 }
 p {
-  margin: 12px 0 18px;
+  margin: 8px 0 12px;
 }
 p,
 small {
@@ -220,8 +253,8 @@ small {
 }
 .tiles > div {
   background: var(--weak);
-  border-radius: 15px;
-  padding: 16px;
+  border-radius: 11px;
+  padding: 12px 14px;
 }
 .tiles strong {
   display: block;
@@ -275,7 +308,7 @@ small {
 }
 .health {
   border-top: var(--edge);
-  padding: 14px 0;
+  padding: 10px 0;
   align-items: center;
   overflow-wrap: anywhere;
 }
@@ -305,18 +338,26 @@ small {
     color: var(--muted);
     font-size: 13px;
   }
-  .admin-row h2 {
-    width: 100%;
-  }
 }
-@media (max-width: 490px) {
-  .admin-row .app-select {
-    flex: 1 1 110px;
-    min-width: 0;
-    padding-inline: 7px;
+@media (max-width: 720px) {
+  .quality-head {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 8px;
   }
-  .admin-row .app-select:first-of-type {
-    flex-basis: 126px;
+  .quality-head .link {
+    justify-self: end;
+    font-size: 13px;
+  }
+  .quality-head .app-select {
+    grid-row: 2;
+    width: 100%;
+    min-width: 0;
+  }
+  .quality-head :deep(.el-select__wrapper) {
+    padding-inline: 7px;
+    font-size: 13px;
+    gap: 2px;
   }
   .tiles,
   .legend {

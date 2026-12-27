@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import SourceSegments from '@/modules/admin/SourceSegments.vue'
 import { useCopy } from '@/components/useCopy'
 import ActionButton from '@/components/ActionButton.vue'
 import AppIcon from '@/components/AppIcon.vue'
+import BackToTop from '@/components/BackToTop.vue'
 import BrandLoading from '@/components/BrandLoading.vue'
 import { useSection } from '@/modules/admin/config/useDrafts'
 import ConfigPanel from '@/modules/admin/config/ConfigPanel.vue'
@@ -16,7 +18,8 @@ const catalog = useSources(value)
 const { preview, checking, busy, blocked, check, error, dialog, sync, count, reason } = catalog
 const { copied: copiedVersion, manual: manualVersion, copy: copyVersion } = useCopy()
 type SourceGroupName = keyof typeof groups
-const active = ref<SourceGroupName>('channels')
+const active = ref<SourceGroupName>(useRoute().query.kind === 'plugin' ? 'plugins' : 'channels')
+const { health } = catalog
 const options = computed(() =>
   (Object.keys(groups) as SourceGroupName[]).map((name) => ({
     value: name,
@@ -36,10 +39,10 @@ function closeCatalog() {
 </script>
 <template>
   <ConfigPanel title="搜索来源" :state @reveal="reveal">
-    <template #intro>
-      <div class="catalog-info">
+    <template #actions>
+      <div v-if="state.current.value" class="catalog-info">
         <small>
-          上游目录 ·
+          <span class="catalog-label">上游目录</span>
           <button
             v-if="preview?.currentVersion"
             class="link"
@@ -55,8 +58,15 @@ function closeCatalog() {
           <ActionButton class="link" :busy="checking" :disabled="busy || blocked" @click="check(true)">
             检查更新
           </ActionButton>
-          <span v-if="blocked" class="blocked-note">更新前请先保存或撤销来源与搜索行为修改</span>
         </small>
+      </div>
+    </template>
+    <template #intro>
+      <div
+        v-if="blocked || manualVersion || error || (busy && !preview && !checking)"
+        class="catalog-notice"
+      >
+        <span v-if="blocked" class="blocked-note">检查目录更新前请先保存或撤销当前修改</span>
         <p
           v-if="manualVersion && manualVersion === preview?.currentVersion"
           role="status"
@@ -78,39 +88,84 @@ function closeCatalog() {
       />
     </template>
     <template #default>
-      <div class="admin-row source-header" v-if="value && preview">
+      <div class="admin-row source-header" v-if="value && (preview || error)">
         <SourceSegments v-model="active" :options aria-label="来源类型" />
-        <small>
+        <small v-if="active === 'panTypes'">
           {{ count(active) }} / {{ value[active].length }}
-          {{ active === 'panTypes' ? '已启用' : '参与搜索' }}
+          已启用
         </small>
+        <div v-else class="period" role="group" aria-label="统计时间范围">
+          <button
+            v-for="n in [1, 7, 30]"
+            :key="n"
+            :aria-pressed="health.period === n"
+            @click="health.period = n"
+          >
+            {{ n === 1 ? '今天' : '近 ' + n + ' 天' }}
+          </button>
+          <ActionButton class="link" :busy="health.busy" @click="health.refresh()">
+            <AppIcon name="retry" :size="15" />
+            刷新数据
+          </ActionButton>
+        </div>
       </div>
-      <template v-if="value && preview">
+      <template v-if="value && (preview || error)">
+        <p v-if="!preview" class="hint">上游目录暂不可用，当前展示已保存的来源，暂不能判断下架状态。</p>
         <div
           v-for="group in options"
           :key="group.value"
           :data-panel="group.value"
           v-show="active === group.value"
         >
-          <SourceGroup :group="group.value" :value :catalog />
+          <SourceGroup :group="group.value" :value :catalog>
+            <BackToTop v-if="active === group.value" />
+          </SourceGroup>
         </div>
       </template>
-      <p v-else-if="error">请先检查上游目录更新</p>
     </template>
   </ConfigPanel>
 </template>
 <style scoped>
+.period {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  font-size: 13px;
+}
+.period button {
+  padding: 0 9px;
+  border-radius: 9px;
+}
+.period button[aria-pressed='true'] {
+  background: var(--tint);
+  font-weight: 650;
+}
+.period button[aria-pressed='false'] {
+  color: var(--muted);
+}
+.period .link {
+  margin-left: 5px;
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+}
 .source-header small {
   color: var(--muted);
   font-size: 13px;
 }
 .source-header {
-  gap: 8px;
-  margin-bottom: 4px;
+  gap: 3px 8px;
+}
+[data-panel] {
+  container-type: inline-size;
+  --source-toolbar-height: 54px;
 }
 .catalog-info {
-  margin: -6px 0 12px;
   font-size: 14px;
+}
+.catalog-notice {
+  font-size: 13px;
+  margin-bottom: 10px;
 }
 .catalog-info small {
   font-size: 13px;
@@ -125,7 +180,17 @@ function closeCatalog() {
   gap: 4px;
   min-height: 36px;
 }
-@media (max-width: 420px) {
+@media (max-width: 580px) {
+  .period {
+    width: 100%;
+  }
+  .period .link {
+    margin-left: auto;
+  }
+  .period button {
+    padding: 0 6px;
+  }
+  .catalog-label,
   .version-label {
     display: none;
   }

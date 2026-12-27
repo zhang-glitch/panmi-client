@@ -1,51 +1,114 @@
 <script setup lang="ts">
 import AppInput from '@/components/AppInput.vue'
+import AppIcon from '@/components/AppIcon.vue'
+import ConfigHelp from '@/modules/admin/ConfigHelp.vue'
 import AppSwitch from '@/components/AppSwitch.vue'
 import { ref, watch, computed, nextTick, toRef } from 'vue'
 import OrderedList from '@/modules/admin/OrderedList.vue'
-import type { Sources } from '@/api/admin/config'
-import PluginOptions from './PluginOptions.vue'
-import { groups, idOf, nameOf, useSourceGroup, type useSources } from '../composables/useSources'
+import type { Source, Sources } from '@/api/admin/config'
+import SourceRow from './SourceRow.vue'
+import AppSelect from '@/components/AppSelect.vue'
+import { orders } from '../composables/useHealth'
+import { groups, idOf, useSourceGroup, type useSources } from '../composables/useSources'
 const props = defineProps<{
   group: keyof Sources
   value: Sources
   catalog: ReturnType<typeof useSources>
 }>()
-const { channel, duplicate, preview, unavailable, add, remove, custom } = props.catalog
-const { query, filter, rows, drives, filtered, batch, targetsFor } = useSourceGroup(
-  toRef(props, 'value'),
-  props.group,
-  unavailable,
+const { channel, duplicate, preview, health, add, count } = props.catalog
+const { query, filter, rows, drives, filtered, batch, targetsFor, order, info, issues, sampled } =
+  useSourceGroup(toRef(props, 'value'), props.group, props.catalog)
+const opened = ref(query.value)
+const metrics = computed(() => [
+  { key: '参与搜索', icon: 'layers', n: count(props.group) },
+  { key: '有调用', icon: 'trend', n: sampled.value },
+  { key: '有异常', icon: 'bell', n: issues.value },
+  { key: '无样本', icon: 'historyRank', n: props.value[props.group].length - sampled.value },
+])
+const states = { 全部: '全部状态', 参与搜索: '参与搜索', 已停用: '已停用', 不可用: '不可用' }
+const filters = computed(() =>
+  health.refreshed ? { ...states, 有调用: '有调用', 有异常: '有异常', 无样本: '无样本' } : states,
 )
+function clearFilters() {
+  filter.value = '全部'
+  query.value = ''
+}
 const adding = ref(!!channel.value)
 const page = ref(1)
-const toolbar = ref<HTMLElement>()
+const listStart = ref<HTMLElement>()
 const pageSize = 16
 const totalPages = computed(() => Math.max(1, Math.ceil(rows.value.length / pageSize)))
-const visible = computed(() => rows.value.slice((page.value - 1) * pageSize, page.value * pageSize))
-watch([query, filter], () => (page.value = 1), { flush: 'sync' })
+const visible = computed(
+  () => rows.value.slice((page.value - 1) * pageSize, page.value * pageSize) as Source[],
+)
+watch([query, filter, order, () => health.period], () => (page.value = 1), { flush: 'sync' })
+// 在吸顶工具栏中改变筛选或展开新增表单时，回到匹配数和第一条结果。
+watch(
+  [query, filter, order, adding],
+  () => {
+    listStart.value?.scrollIntoView?.({ block: 'nearest' })
+  },
+  { flush: 'post' },
+)
 watch(totalPages, (n) => (page.value = Math.min(n, page.value)))
 async function turn(n: number) {
   page.value = n
   await nextTick()
-  toolbar.value?.scrollIntoView?.({ block: 'start' })
+  listStart.value?.scrollIntoView?.({ block: 'start' })
 }
 function cancelAdd() {
   channel.value = ''
   adding.value = false
 }
 function addChannel() {
-  query.value = ''
-  filter.value = '全部'
+  order.value = 'catalog'
+  clearFilters()
   add()
   adding.value = false
   if (totalPages.value > 1) void turn(totalPages.value)
 }
 </script>
 <template>
-  <div class="admin-row source-toolbar" ref="toolbar">
-    <AppInput class="filter" type="search" v-model.trim="query" :placeholder="'搜索' + groups[group]" />
-    <div>
+  <template v-if="group !== 'panTypes'">
+    <div class="overview">
+      <button
+        v-for="m in metrics"
+        :key="m.key"
+        :aria-pressed="filter === m.key"
+        :disabled="!health.refreshed && m.key !== '参与搜索'"
+        @click="filter = filter === m.key ? '全部' : m.key"
+      >
+        <span>
+          <AppIcon :name="m.icon" :size="18" />
+          {{ m.key }}
+        </span>
+        <strong :class="{ warn: m.key === '有异常' && m.n }">
+          {{ health.refreshed || m.key === '参与搜索' ? m.n : '—' }}
+        </strong>
+      </button>
+    </div>
+    <div class="monitor">
+      <span v-if="health.error" role="alert">{{ health.error }} · 数据未更新</span>
+      <span v-else-if="health.runtime" :class="{ warn: health.runtime.version !== health.version }">
+        运行版本 v{{ health.runtime.version
+        }}{{ health.runtime.version !== health.version ? ' · 与已保存配置不一致' : '' }}
+      </span>
+      <span v-else>{{ health.busy ? '正在读取运行状态…' : '运行状态暂不可用' }}</span>
+      <span v-if="health.refreshed">更新于 {{ health.refreshed }}</span>
+      <ConfigHelp topic="health" label="统计说明" />
+    </div>
+  </template>
+  <div ref="listStart" aria-hidden="true"></div>
+  <div class="source-toolbar" :class="{ drives: group === 'panTypes' }">
+    <AppInput
+      clearable
+      class="filter"
+      type="search"
+      v-model.trim="query"
+      :aria-label="'搜索' + groups[group]"
+      :placeholder="group === 'panTypes' ? '搜索网盘类型' : '名称、ID 或功能'"
+    />
+    <div v-if="group === 'panTypes'" class="drive-states">
       <button
         v-for="name in ['全部', '参与搜索', '已停用', '不可用']"
         :key="name"
@@ -56,6 +119,10 @@ function addChannel() {
         {{ name }}
       </button>
     </div>
+    <template v-else>
+      <AppSelect mobile-sheet v-model="filter" aria-label="来源状态" :options="filters" />
+      <AppSelect mobile-sheet v-model="order" aria-label="来源排序" :options="orders" />
+    </template>
     <button
       v-if="group === 'channels'"
       class="quiet"
@@ -65,6 +132,7 @@ function addChannel() {
     >
       ＋ 新增频道
     </button>
+    <slot />
   </div>
   <form
     v-if="group === 'channels' && (adding || channel)"
@@ -85,7 +153,10 @@ function addChannel() {
     <span v-if="duplicate">标识已存在</span>
   </form>
   <div class="admin-row source-summary">
-    <small>匹配 {{ rows.length }} 项</small>
+    <div class="summary-count">
+      <span role="status">匹配 {{ rows.length }} 项</span>
+      <button v-if="filtered" class="link" @click="clearFilters">清除筛选</button>
+    </div>
     <div class="admin-row bulk">
       <button
         v-for="enabled in [true, false]"
@@ -114,38 +185,31 @@ function addChannel() {
       </label>
     </template>
   </OrderedList>
-  <div v-else class="source-rows">
-    <div class="admin-row admin-entry" v-for="row in visible" :key="idOf(row)">
-      <div class="grow">
-        <strong>{{ nameOf(row) }}</strong>
-        <small v-if="nameOf(row) !== idOf(row)">{{ idOf(row) }}</small>
+  <div v-else class="source-list">
+    <div class="legend" v-if="visible.length">
+      <span>{{ groups[group] }}与功能</span>
+      <div>
+        <ConfigHelp topic="health" term="可用度与有结果率" label="可用度" />
       </div>
-      <button class="danger" v-if="group === 'channels' && custom(row)" @click="remove(row)">
-        删除
-      </button>
-      <PluginOptions
-        v-if="group === 'plugins' && 'id' in row && ['aipan', 'cyg'].includes(row.id)"
-        :plugin="row"
-      />
-      <label class="switch">
-        <AppSwitch
-          :aria-label="idOf(row)"
-          :disabled="unavailable(row, group) && !row.enabled"
-          v-model="row.enabled"
-        />
-        {{
-          unavailable(row, group)
-            ? row.enabled
-              ? '已跳过'
-              : '不可用'
-            : row.enabled
-              ? '已启用'
-              : '已停用'
-        }}
-      </label>
+      <span>有结果率</span>
+      <span>超时 / 失败</span>
+      <div>
+        <ConfigHelp topic="health" term="有异常与最近状态" label="最近状态" />
+      </div>
+      <span>搜索开关</span>
     </div>
+    <SourceRow
+      v-for="row in visible"
+      :key="row.id"
+      :row
+      :catalog
+      :group
+      :stats="info(row)"
+      :open="opened === row.id"
+      @toggle="opened = opened === row.id ? '' : row.id"
+    />
   </div>
-  <p v-if="!rows.length">没有匹配的来源</p>
+  <p class="empty" v-if="!rows.length">没有匹配的来源</p>
   <div class="admin-row source-pages" v-if="group !== 'panTypes' && totalPages > 1">
     <button class="quiet" :disabled="page === 1" @click="turn(page - 1)">上一页</button>
     <span role="status">{{ page }} / {{ totalPages }} 页</span>
@@ -153,61 +217,286 @@ function addChannel() {
   </div>
 </template>
 <style scoped>
-.source-summary {
-  margin: 6px 0 12px;
-  color: var(--muted);
+.overview {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
 }
-.source-toolbar .filter {
-  flex: 1 1 220px;
-  max-width: 440px;
-}
-.source-toolbar > div {
+.overview button {
+  --tone: var(--accent);
+  background: color-mix(in srgb, var(--tone) 5%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--tone) 14%, var(--surface));
+  border-radius: 10px;
   display: flex;
-  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 6px;
+  gap: 12px;
+  line-height: 1.4;
 }
-.source-toolbar .chip {
-  padding-inline: 10px;
+.overview button:nth-child(2) {
+  --tone: color-mix(in srgb, #0b9976 84%, var(--ink));
 }
-@media (max-width: 768px) {
-  .source-toolbar > div {
-    gap: 0;
-    justify-content: space-between;
-  }
-  .source-toolbar .chip {
-    padding-inline: 6px;
-  }
+.overview button:nth-child(3):has(.warn) {
+  --tone: var(--error);
 }
-@media (max-width: 480px) {
-  .source-toolbar > div {
-    order: 3;
-    width: 100%;
-  }
-  .source-toolbar :deep(.app-input.filter) {
-    flex: 1 1 120px;
-    min-width: 0;
-  }
+.overview button:nth-child(4) {
+  --tone: var(--muted);
 }
-.source-toolbar > .quiet {
+.overview button:hover,
+.overview button[aria-pressed='true'] {
+  border-color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 10%, var(--surface));
+}
+.overview button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px var(--tone);
+}
+.overview span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--secondary);
+  font-size: 14px;
+}
+.overview svg {
+  color: var(--tone);
+}
+.overview strong {
+  font-size: 21px;
+  font-variant-numeric: tabular-nums;
+}
+.overview .warn,
+.monitor .warn {
+  color: var(--error);
+}
+.monitor {
+  display: flex;
+  align-items: center;
+  gap: 0 14px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.monitor :deep(.config-help) {
+  margin-left: auto;
+}
+.source-list {
+  --source-columns: minmax(0, 2.8fr) repeat(2, 1fr) 1.06fr 1fr 106px;
+  --column-gap: 8px;
+  --row-inset: 10px;
+}
+.legend {
+  display: grid;
+  align-items: center;
+  position: sticky;
+  top: var(--source-toolbar-height);
+  z-index: 2;
+  gap: var(--column-gap);
+  grid-template-columns: var(--source-columns);
+  padding: 2px var(--row-inset);
   font-size: 13px;
+  line-height: 20px;
+  background: var(--weak);
+  box-shadow: 0 1px var(--line);
+  color: var(--secondary);
+  border-radius: 10px 10px 0 0;
+  font-weight: 600;
 }
-.pending-entry {
-  margin: 8px 0 12px;
+.legend > :not(:first-child) {
+  display: flex;
+  justify-content: center;
+  align-items: center;
 }
-@media (max-width: 640px) {
-  .source-toolbar .filter {
-    max-width: none;
-  }
-  .source-toolbar > .quiet {
-    padding: 0 6px;
-  }
+.legend :deep(button.config-help) {
+  flex-direction: row-reverse;
+  padding-inline: 5px;
+  gap: 3px;
+  line-height: inherit;
+  font-weight: inherit;
+  color: inherit;
+}
+.legend :deep(button.config-help svg) {
+  color: var(--accent);
+}
+.source-summary {
+  color: var(--muted);
+  font-size: 13px;
+  gap: 4px 8px;
+  margin-bottom: 6px;
+}
+.summary-count {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
 }
 .source-toolbar {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) 148px 168px auto;
+  grid-auto-columns: auto;
+  grid-auto-flow: column;
+  gap: 8px;
   position: sticky;
   top: 0;
   z-index: 3;
   background: var(--surface);
   padding: 6px 0;
-  gap: 8px;
+  min-height: var(--source-toolbar-height);
+}
+.source-toolbar:not(:has(> .quiet)) {
+  grid-template-columns: minmax(0, 1fr) 148px 168px;
+}
+.source-toolbar.drives:not(:has(> .quiet)) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.source-toolbar :deep(.app-input.filter),
+.source-toolbar :deep(.app-select) {
+  width: 100%;
+  min-width: 0;
+}
+.source-toolbar :deep(.mobile-picker) {
+  justify-content: space-between;
+  background: var(--surface);
+  border: var(--edge);
+  border-radius: 10px;
+  padding: 0 10px;
+  gap: 3px;
+  min-height: 38px;
+  font-size: 13px;
+}
+.source-toolbar :deep(.mobile-picker span) {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.source-toolbar > .quiet {
+  font-size: 13px;
+}
+.drive-states {
+  display: flex;
+  justify-content: space-between;
+}
+.pending-entry {
+  margin: 8px 0 12px;
+}
+@media (max-width: 1200px) {
+  .source-toolbar :deep(button.back-top) {
+    position: static;
+    width: 40px;
+    height: 40px;
+    box-shadow: none;
+    border-radius: 10px;
+    background: var(--tint);
+  }
+}
+.empty {
+  text-align: center;
+  padding: 26px 0;
+  color: var(--muted);
+}
+@container (max-width: 776px) {
+  .source-list {
+    --row-inset: 2px;
+  }
+  .legend {
+    display: none;
+  }
+  .source-toolbar {
+    box-shadow: 0 1px var(--line);
+  }
+  .overview button {
+    gap: 8px;
+  }
+  .overview span {
+    font-size: 13px;
+  }
+  .overview strong {
+    font-size: 19px;
+  }
+  .overview svg {
+    display: none;
+  }
+  .source-toolbar,
+  .source-toolbar:not(:has(> .quiet)),
+  .source-toolbar.drives:not(:has(> .quiet)) {
+    grid-auto-flow: row;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.13fr);
+  }
+  .source-toolbar:has(.back-top):not(.drives) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.23fr) 40px;
+  }
+  .source-toolbar.drives:has(.back-top):not(:has(> .quiet)) {
+    grid-template-columns: minmax(0, 1fr) 40px;
+  }
+  .source-toolbar.drives:has(.back-top) :deep(.app-input.filter) {
+    grid-column: 1;
+  }
+  .source-toolbar.drives :deep(.back-top) {
+    grid-area: 1/2;
+  }
+  .source-toolbar :deep(.app-input.filter),
+  .drive-states {
+    grid-column: 1/-1;
+  }
+  .source-toolbar:has(> .quiet) :deep(.app-input.filter) {
+    width: calc(100% - 106px);
+  }
+  .source-toolbar > .quiet {
+    position: absolute;
+    right: 0;
+    top: 7px;
+    width: 98px;
+    padding: 0;
+  }
+}
+@container (max-width: 500px) {
+  .overview {
+    gap: 5px;
+  }
+  .overview button {
+    flex-direction: column;
+    gap: 2px;
+    padding: 5px 0;
+  }
+  .overview span {
+    font-size: 12px;
+  }
+  .monitor {
+    gap: 0 7px;
+    font-size: 11px;
+  }
+  .source-summary .bulk {
+    gap: 6px;
+    margin-left: auto;
+  }
+  .source-summary .bulk button {
+    min-height: 34px;
+    padding: 0 7px;
+    font-size: 12px;
+  }
+  .source-summary {
+    font-size: 12px;
+  }
+  .source-toolbar {
+    gap: 6px;
+  }
+}
+@container (max-width: 300px) {
+  .source-toolbar :deep(.el-input__inner::placeholder) {
+    font-size: 13px;
+  }
+  .source-toolbar:has(> .quiet) :deep(.app-input.filter) {
+    width: calc(100% - 94px);
+  }
+  .source-toolbar > .quiet {
+    width: 88px;
+  }
+  .source-toolbar :deep(.mobile-picker) {
+    padding-inline: 5px;
+    gap: 1px;
+  }
 }
 .source-pages {
   padding-top: 10px;
@@ -219,12 +508,12 @@ function addChannel() {
 .source-toolbar .filter :deep(.el-input__wrapper) {
   border-radius: 10px;
 }
-.source-rows :deep(.admin-entry) {
+.source-list :deep(.admin-entry) {
   scroll-margin-block: 105px 170px;
 }
 
 .bulk {
-  gap: 12px;
+  gap: 8px;
 }
 .bulk button {
   display: flex;
@@ -232,7 +521,7 @@ function addChannel() {
   gap: 6px;
   font-size: 13px;
   padding: 0 10px;
-  border-radius: 12px;
+  border-radius: 9px;
   background: var(--tint);
   color: var(--accent);
   min-height: 40px;

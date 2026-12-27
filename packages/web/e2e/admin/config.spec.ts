@@ -1,4 +1,5 @@
 import { choose } from '../fixtures/fields'
+import { sourceStatus } from '../../tests/fixtures/admin'
 import { test, expect } from '../fixtures/portal'
 import { searchConfig, toolConfig, pointsConfig, catalog, gift } from '../../tests/fixtures/admin'
 import { sheet } from '../../tests/fixtures/ranking'
@@ -28,6 +29,11 @@ async function prepare(page: Page, role = 'admin') {
       path = new URL(req.url()).pathname,
       key = path.split('/').at(-1)!
     if (role !== 'admin') throw Error('非管理员不应发起管理请求')
+    if (key === 'search-sources') return route.fulfill({ json: sourceStatus })
+    if (key === 'probe')
+      return route.fulfill({
+        json: { status: 'ok', count: 12, durationMs: 337, titles: ['摄影入门教程'] },
+      })
     if (req.method() !== 'GET') {
       const body = req.postDataJSON()
       writes.push({ path, body, version: req.headers()['if-match'] })
@@ -128,7 +134,7 @@ test('管理员从门户进入，跨页保存仅提交本页，键盘与序号�
   await page.locator('.app-switch').filter({ has: toggle }).click()
   await expect(toggle).not.toBeChecked()
   await page.getByRole('link', { name: '搜索行为' }).click()
-  await page.getByLabel(/搜索窗口/).fill('3500')
+  await page.getByRole('spinbutton', { name: /搜索窗口/ }).fill('3500')
   const save = page.getByRole('button', { name: '保存并生效' })
   await save.click()
   await expect(save).toHaveCount(0)
@@ -233,6 +239,211 @@ test('草稿模板试查、未发布退出确认和创建兑换码', async ({ pa
   expect(calls).toContain('GET /config/public')
 })
 
+test('来源管理整合主搜可用度、异常筛选和单源测试', async ({ page, calls }, info) => {
+  const writes = await prepare(page)
+  await page.goto('/admin/sources')
+  const panel = page.locator('[data-panel="channels"]')
+  await expect(panel.getByText('90%', { exact: true })).toBeVisible()
+  await expect(panel.getByText('70%', { exact: true })).toBeVisible()
+  await page.screenshot({ path: info.outputPath('sources.png'), animations: 'disabled' })
+  await panel
+    .locator('.overview')
+    .getByRole('button', { name: /有异常/ })
+    .click()
+  await expect(panel.locator('.admin-entry')).toHaveCount(1)
+  await panel.getByText('详情与试搜').click()
+  await page.getByRole('button', { name: '近 30 天' }).click()
+  await expect(panel.getByText('95%', { exact: true })).toBeVisible()
+  expect(
+    await panel
+      .locator('.trend i.sample b')
+      .last()
+      .evaluate((el) => el.clientWidth > 1 && el.clientHeight > 1),
+  ).toBe(true)
+  await panel.getByLabel('试搜关键词').fill('教程')
+  await panel.getByText('开始试搜').click()
+  await expect(panel.getByText('摄影入门教程')).toBeVisible()
+  await panel
+    .locator('.admin-entry')
+    .screenshot({ path: info.outputPath('detail.png'), animations: 'disabled' })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.locator('.source-segments').getByRole('button', { name: /插件/ }).click()
+  await expect(page.getByText('冷却中', { exact: true })).toBeVisible()
+  const plugins = page.locator('[data-panel=plugins]')
+  await plugins.locator('.params summary').first().click()
+  await expect(plugins.getByText('参数说明').first()).toBeVisible()
+  await page.locator('.source-header').evaluate((el) => el.scrollIntoView({ block: 'start' }))
+  await page.screenshot({ path: info.outputPath('plugins.png'), animations: 'disabled' })
+  const options = plugins.locator('.params[open]')
+  await options.getByText('参数说明').click()
+  await expect(page.getByRole('dialog')).toContainText('页码与每页数量')
+  await page.keyboard.press('Escape')
+  await expect(options.getByRole('button', { name: '页码与每页数量说明' })).toBeFocused()
+  const tops = await options
+    .locator('.fields label')
+    .evaluateAll((labels) => labels.map((el) => el.getBoundingClientRect().top))
+  expect(new Set(tops).size).toBe(page.viewportSize()!.width >= 980 ? 1 : 2)
+  expect(await plugins.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await page
+    .locator('.source-segments')
+    .getByRole('button', { name: /网盘类型/ })
+    .click()
+  const drives = page.locator('[data-panel=panTypes] .source-toolbar')
+  await expect(drives.getByRole('button', { name: '已停用' })).toBeVisible()
+  expect(await drives.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  expect(writes).toHaveLength(0)
+  expect(calls).toContain('GET /config/public')
+})
+
+test('来源功能检索和批量停用只影响匹配项，明暗主题均可浏览', async ({ page, calls }, info) => {
+  const writes = await prepare(page)
+  const ids = [
+    'tgsearchers7',
+    'Aliyun_4K_Movies',
+    'BooksRealm',
+    'xuexiziliaobaibaoku',
+    'PikPak_Share_Channel',
+    'yunpan139',
+    'xx123pan',
+    'wpzyk',
+  ]
+  const channels = ids.map((id, i) => ({ id, enabled: i < 6, name: i === 0 ? 'TG 搜索频道 7' : id }))
+  const runtime = {
+    version: 1,
+    sources: ids.slice(0, 6).map((id, i) => ({
+      id,
+      kind: 'channel',
+      lastStatus: i === 2 ? 'timeout' : i === 4 ? 'empty' : 'ok',
+      lastAt: 1798315200000,
+      lastDurationMs: [370, 658, 2500, 810, 513, 674][i],
+      consecutiveFailures: i === 2 ? 3 : 0,
+      circuit: i === 2 ? 'open' : 'closed',
+      retryAt: i === 2 ? 1798315230000 : undefined,
+      skipped: i === 2 ? 5 : 0,
+    })),
+  }
+  const history = sourceStatus.days.slice(0, 7).map((date, d) => ({
+    date,
+    version: 1,
+    sources: ids.slice(0, 6).map((name, i) => {
+      const timeouts = i === 2 ? 4 + d : 0
+      return {
+        kind: 'channel',
+        name,
+        attempts: 20,
+        successes: 20 - timeouts,
+        empty: i + d,
+        failures: 0,
+        timeouts,
+      }
+    }),
+  }))
+  await page.route('**/api/admin/config/search_config', (r) =>
+    r.request().method() === 'GET'
+      ? r.fulfill({
+          json: { ...searchConfig, channels },
+          headers: { ETag: '"1"', 'X-Config-State': 'applied' },
+        })
+      : r.fallback(),
+  )
+  await page.route('**/api/admin/search-sources', (r) =>
+    r.fulfill({ json: { days: sourceStatus.days, history, runtime } }),
+  )
+  await page.goto('/admin/sources')
+  const panel = page.locator('[data-panel=channels]')
+  await expect(panel.getByText('冷却中')).toBeVisible()
+  await expect(panel.getByText('检索频道中的图书与电子书')).toBeVisible()
+  await page.locator('.source-header').evaluate((el) => el.scrollIntoView({ block: 'start' }))
+  const legend = panel.locator('.legend')
+  const firstRow = panel.locator('.admin-entry').first()
+  await expect(page.getByRole('button', { name: '回到顶部' })).toBeVisible()
+  await page.screenshot({ path: info.outputPath('list.png'), animations: 'disabled' })
+  if (page.viewportSize()!.width >= 980) {
+    await expect(legend).toBeVisible()
+    await expect(legend.getByRole('button')).toHaveCount(2)
+    const offsets = await panel.evaluate((el) => {
+      const center = (element: Element) => {
+        const rect = element.getBoundingClientRect()
+        return rect.left + rect.width / 2
+      }
+      const headers = el.querySelectorAll('.legend > :not(:first-child)')
+      const row = el.querySelector('.summary')!
+      const cells = row.querySelectorAll('.metric strong, .runtime > span, .controls .switch')
+      return Array.from(headers, (h, i) => Math.abs(center(h) - center(cells[i])))
+    })
+    expect(offsets).toHaveLength(5)
+    expect(Math.max(...offsets)).toBeLessThan(1)
+    expect((await firstRow.boundingBox())!.height).toBeLessThanOrEqual(76)
+    for (const help of await legend.getByRole('button').all()) {
+      const label = (await help.locator('span').boundingBox())!
+      const icon = (await help.locator('svg').boundingBox())!
+      expect(Math.abs(label.y + label.height / 2 - icon.y - icon.height / 2)).toBeLessThan(1)
+      expect(icon.x - label.x - label.width).toBeCloseTo(3)
+      await help.click()
+      await expect(page.getByRole('dialog')).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(help).toBeFocused()
+    }
+  } else {
+    await expect(legend).toBeHidden()
+    await expect(panel.locator('.source-toolbar .back-top')).toBeVisible()
+    expect((await firstRow.boundingBox())!.height).toBeLessThan(230)
+    const tiles = await firstRow
+      .locator('.metric')
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().y))
+    expect(new Set(tiles).size).toBe(1)
+  }
+  expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await panel.getByRole('button', { name: 'BooksRealm' }).click()
+  const opened = panel.locator('.expanded')
+  await expect(opened).toContainText('连续异常 3 次')
+  await opened.screenshot({ path: info.outputPath('cooldown.png'), animations: 'disabled' })
+  await panel.getByLabel('搜索频道').fill('电子书')
+  await expect(panel.locator('.admin-entry')).toHaveCount(1)
+  await panel.getByRole('button', { name: /批量停用/ }).click()
+  await page.getByRole('button', { name: '停用 1 项', exact: true }).click()
+  await expect(panel.getByText('待保存')).toBeVisible()
+  await page.getByRole('button', { name: '保存并生效' }).click()
+  await expect.poll(() => writes.length).toBe(1)
+  expect(writes[0].body.value.channels).toEqual(
+    channels.map((c) => (c.id === 'BooksRealm' ? { ...c, enabled: false } : c)),
+  )
+  expect(calls).toContain('GET /config/public')
+})
+
+test('管理配置说明可点击并键盘关闭，状态筛选可恢复', async ({ page, calls }, info) => {
+  const writes = await prepare(page)
+  await page.goto('/admin/sources')
+  const panel = page.locator('[data-panel=channels]')
+  const help = panel.getByRole('button', { name: '来源统计说明' })
+  await help.click()
+  const guide = page.getByRole('dialog', { name: '来源统计说明' })
+  await expect(guide).toContainText('80%')
+  expect(await guide.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await page.screenshot({ path: info.outputPath('guide.png'), animations: 'disabled' })
+  await guide.getByText('冷却与恢复探测', { exact: true }).click()
+  await expect(guide.getByText(/连续异常 3 次后/)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(guide).toHaveCount(0)
+  await expect(help).toBeFocused()
+  await panel.getByRole('button', { name: /无样本/ }).click()
+  await expect(panel.locator('.source-toolbar')).toContainText('无样本')
+  await panel.getByText('清除筛选').click()
+  await expect(panel.locator('.source-toolbar')).toContainText('全部状态')
+  await page.getByRole('link', { name: '搜索行为' }).click()
+  await page.getByRole('button', { name: '搜索行为说明' }).click()
+  await expect(page.getByRole('dialog')).toContainText('黑名单')
+  await page.getByRole('button', { name: '关闭', exact: true }).click()
+  await page.getByRole('button', { name: '关键词白名单说明' }).click()
+  await expect(page.locator('.guide-terms details[open]')).toContainText('必须至少命中')
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.screenshot({ path: info.outputPath('keyword.png'), animations: 'disabled' })
+  await page.keyboard.press('Escape')
+  expect(writes).toHaveLength(0)
+  expect(calls).toContain('GET /config/public')
+})
+
 test('管理栏目无需横滑即可访问，切换时保留当前页标识', async ({ page, calls }) => {
   await prepare(page)
   await page.goto('/admin/sources')
@@ -249,12 +460,24 @@ test('管理栏目无需横滑即可访问，切换时保留当前页标识', as
   await expect(rules).toHaveAttribute('aria-current', 'page')
 })
 
-test('管理页回到顶部不丢失输入', async ({ page, calls }) => {
+test('管理页回到顶部不丢失输入', async ({ page, calls }, info) => {
   const writes = await prepare(page)
   await page.goto('/admin/sources')
+  await expect(page.locator('.source-pages')).toBeVisible()
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight / 2))
+  const toolbar = page.locator('[data-panel=channels] .source-toolbar')
+  await page.screenshot({ path: info.outputPath('sticky.png'), animations: 'disabled' })
+  if (page.viewportSize()!.width >= 980) {
+    const heading = (await page.locator('[data-panel=channels] .legend').boundingBox())!
+    const bar = (await toolbar.boundingBox())!
+    expect(heading.y).toBeCloseTo(bar.y + bar.height, 0)
+  }
   await page.getByRole('button', { name: /新增频道/ }).click()
   await expect(page.locator('.source-pages')).toContainText('1 / 2 页')
   const channel = page.getByLabel('频道标识', { exact: true })
+  await expect(channel).toBeInViewport()
+  const tools = (await toolbar.boundingBox())!
+  expect((await channel.boundingBox())!.y).toBeGreaterThanOrEqual(tools.y + tools.height)
   await channel.fill('draft')
   await channel.blur()
   await page.locator('.source-segments').getByRole('button', { name: /插件/ }).click()
@@ -278,7 +501,7 @@ test('积分规则直接展示三项，错误定位后可撤销', async ({ page,
   await page.goto('/admin/rules')
   await expect(page.locator('.rules input:visible')).toHaveCount(3)
   await expect(page.locator('.el-collapse')).toHaveCount(0)
-  const input = page.getByLabel('查看详情消耗')
+  const input = page.getByRole('spinbutton', { name: '查看详情消耗' })
   await input.fill('1001')
   await page.getByText('保存并生效').click()
   await expect(input).toBeFocused()
@@ -303,13 +526,17 @@ test('工具分类按需编辑、取消、创建及排序，投稿设置应用�
   await expect(page.locator('.admin-save')).toHaveCount(0)
   await button('新增分类').click()
   await page.getByLabel('工具库简介').fill('发现实用工具')
-  await page.getByLabel('分类标识').fill('art')
+  await page.getByLabel('分类标识', { exact: true }).fill('art')
   await button('投稿设置').click()
-  await page.getByLabel('每日投稿上限').fill('14')
+  await page.getByRole('button', { name: '网址黑名单说明' }).click()
+  await expect(page.locator('.config-guide details[open]')).toContainText('匹配的站点')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: '投稿设置' })).toBeVisible()
+  await page.getByRole('spinbutton', { name: '每日投稿上限' }).fill('14')
   await button('应用到草稿').click()
   expect(writes).toHaveLength(0)
   await page.getByRole('button', { name: /去添加/ }).click()
-  await expect(page.getByLabel('分类标识')).toBeFocused()
+  await expect(page.getByLabel('分类标识', { exact: true })).toBeFocused()
   await page.getByLabel('分类名称').fill('美术')
   await button('添加到草稿').click()
   await button('移动 art').press('Home')

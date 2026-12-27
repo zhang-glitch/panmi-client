@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ConfigHelp from '@/modules/admin/ConfigHelp.vue'
 import { formatDateTime } from '@/utils/format'
 import SuccessFeedback from '@/components/SuccessFeedback.vue'
 import ActionButton from '@/components/ActionButton.vue'
@@ -45,7 +46,10 @@ const ask = useConfirm()
 </script>
 <template>
   <div class="admin-row codes-head">
-    <h2>兑换码管理</h2>
+    <div class="guided-heading">
+      <h2>兑换码管理</h2>
+      <ConfigHelp topic="codes" />
+    </div>
     <button class="primary" @click="issuing = true">＋ 创建兑换码</button>
   </div>
   <p v-if="failure" role="alert">{{ failure }}</p>
@@ -94,14 +98,14 @@ const ask = useConfirm()
 </template>
 <style scoped>
 .codes-head {
-  margin-bottom: 16px;
+  margin-bottom: 10px;
 }
 .code-item {
   display: grid;
   grid-template-columns: 1.3fr 1fr 174px;
   align-items: center;
-  gap: 12px;
-  padding: 17px 0;
+  gap: 8px 12px;
+  padding: 10px 0;
 }
 .code-item small {
   font-size: 13px;
@@ -131,6 +135,7 @@ const ask = useConfirm()
 @media (max-width: 820px) {
   .code-item {
     grid-template-columns: minmax(0, 1fr);
+    row-gap: 6px;
   }
   .code-item .record-title .link {
     margin-left: auto;

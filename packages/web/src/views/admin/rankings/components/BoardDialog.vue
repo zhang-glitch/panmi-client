@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GuidedField from '@/modules/admin/config/GuidedField.vue'
 import AppInput from '@/components/AppInput.vue'
 import AppSelect from '@/components/AppSelect.vue'
 import { ref, computed, watch } from 'vue'
@@ -54,20 +55,18 @@ function preview() {
             {{ preset.name }}
           </button>
         </details>
-        <label>
-          GitHub 仓库搜索链接
-          <AppInput type="url" v-model.trim="draft.url" maxlength="1024" />
-        </label>
+        <GuidedField topic="rankings" label="GitHub 仓库搜索链接" term="搜索与趋势" v-slot="{ id }">
+          <AppInput :id type="url" v-model.trim="draft.url" maxlength="1024" />
+        </GuidedField>
         <small>搜索条件将公开，请勿输入令牌或其他敏感信息。</small>
       </template>
       <label>
         榜单名称
         <AppInput maxlength="20" v-model.trim="draft.name" />
       </label>
-      <label>
-        默认模板
-        <AppSelect v-model="draft.template" aria-label="默认模板" :options="templates" />
-      </label>
+      <GuidedField topic="rankings" label="默认模板" term="显示与模板" v-slot="{ id }">
+        <AppSelect :id v-model="draft.template" aria-label="默认模板" :options="templates" />
+      </GuidedField>
       <p v-if="invalid || error" role="alert">{{ invalid || error }}</p>
       <div class="admin-row">
         <button class="quiet" :disabled="!!invalid" @click="preview">试查预览</button>

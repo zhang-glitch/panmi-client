@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GuidedField from '@/modules/admin/config/GuidedField.vue'
 import AppInput from '@/components/AppInput.vue'
 import { useSection } from '@/modules/admin/config/useDrafts'
 import ConfigPanel from '@/modules/admin/config/ConfigPanel.vue'
@@ -8,24 +9,29 @@ const { value } = state
 <template>
   <ConfigPanel title="积分规则" :state>
     <div v-if="value" class="admin-grid rules">
-      <label>
-        <span class="required-label">每日签到奖励</span>
-        <AppInput type="number" min="0" max="1000" required v-model.number="value.rules.signin" />
-      </label>
-      <label>
-        <span class="required-label">工具采纳奖励</span>
-        <AppInput type="number" min="0" max="1000" required v-model.number="value.rules.toolApproved" />
-      </label>
-      <label>
-        <span class="required-label">查看详情消耗</span>
+      <GuidedField topic="rules" label="每日签到奖励" required v-slot="{ id }">
+        <AppInput :id type="number" min="0" max="1000" required v-model.number="value.rules.signin" />
+      </GuidedField>
+      <GuidedField topic="rules" label="工具采纳奖励" required v-slot="{ id }">
         <AppInput
+          :id
+          type="number"
+          min="0"
+          max="1000"
+          required
+          v-model.number="value.rules.toolApproved"
+        />
+      </GuidedField>
+      <GuidedField topic="rules" label="查看详情消耗" required v-slot="{ id }">
+        <AppInput
+          :id
           type="number"
           min="0"
           max="1000"
           required
           v-model.number="value.rules.detailUnlockCost"
         />
-      </label>
+      </GuidedField>
     </div>
     <p class="hint">
       每项可设 0–1000

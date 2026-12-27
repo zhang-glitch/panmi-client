@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import type { Limit, LimitRoute } from '@/api/admin/config'
 import AppIcon from '@/components/AppIcon.vue'
+import ConfigHelp from '@/modules/admin/ConfigHelp.vue'
 const props = defineProps<{
   row: LimitRoute
   total?: Limit
@@ -30,7 +31,11 @@ function reset() {
     <div class="description">
       <div v-if="!total" class="shield"><AppIcon name="shield" :size="25" /></div>
       <div>
-        <strong>{{ row.name }}</strong>
+        <div v-if="!total" class="guided-heading">
+          <strong>{{ row.name }}</strong>
+          <ConfigHelp topic="limits" term="游客 IP 与普通用户 ID" />
+        </div>
+        <strong v-else>{{ row.name }}</strong>
         <div v-if="total" class="path">
           <span :class="parts[0]">{{ parts[0] }}</span>
           <code>{{ parts[1] }}</code>
@@ -73,8 +78,8 @@ function reset() {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 142px 142px 88px;
   align-items: center;
-  gap: clamp(12px, 2.4vw, 32px);
-  padding: 16px 12px;
+  gap: 14px;
+  padding: 10px 12px;
   border-bottom: var(--edge);
 }
 .limit-row:last-child {
@@ -84,7 +89,7 @@ function reset() {
   background: color-mix(in srgb, var(--tint) 33%, transparent);
 }
 .overall {
-  padding-block: 20px;
+  padding-block: 14px;
   border: 1px solid color-mix(in srgb, var(--accent) 15%, var(--line));
   background: linear-gradient(110deg, var(--tint), var(--surface));
   border-radius: 14px;
@@ -118,8 +123,9 @@ strong {
   font-size: 15px;
   font-weight: 600;
 }
-.overall strong {
+.overall .guided-heading > strong {
   font-size: 17px;
+  max-width: none;
 }
 .path,
 p,
@@ -225,7 +231,12 @@ input::-webkit-outer-spin-button {
   color: var(--accent);
 }
 .status {
-  justify-self: end;
+  justify-self: center;
+}
+@media (min-width: 721px) {
+  .identity {
+    text-align: center;
+  }
 }
 .status button {
   gap: 4px;
@@ -244,7 +255,7 @@ input::-webkit-outer-spin-button {
   .limit-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
-    padding: 16px 0;
+    padding: 12px 0;
   }
   .overall {
     padding: 12px;
@@ -259,6 +270,7 @@ input::-webkit-outer-spin-button {
     max-width: calc(100% - 78px);
   }
   .status {
+    justify-self: end;
     position: relative;
     grid-column: 2;
     grid-row: 1;
@@ -266,7 +278,11 @@ input::-webkit-outer-spin-button {
     margin-top: 2px;
   }
   .status button {
-    margin-top: -12px;
+    margin-block: -8px;
+  }
+  .overall .guided-heading {
+    max-width: calc(100% - 78px);
+    flex-wrap: wrap;
   }
   .limit-row:not(.overall) .identity {
     display: block;

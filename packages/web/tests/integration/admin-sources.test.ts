@@ -2,22 +2,240 @@
 import { flushPromises } from '@vue/test-utils'
 import { choose } from '../fields'
 import { test, expect, vi } from 'vitest'
-import { setupWeb } from '../setup'
+import { ref } from 'vue'
+import { mountLogic, setupWeb } from '../setup'
+import { useHealth } from '@/views/admin/sources/composables/useHealth'
 import { adminPage, response } from '../mocks/admin'
-import { catalog, searchConfig } from '../fixtures/admin'
+import { catalog, searchConfig, sourceStatus } from '../fixtures/admin'
+import { introduction, plugins } from '@/views/admin/sources/introductions'
 import ConfigPanel from '@/modules/admin/config/ConfigPanel.vue'
 setupWeb()
+test('管理端帮助按主题给出图示与说明，关闭保留筛选和未保存开关', async () => {
+  const { view, click, fill, writes } = await adminPage('sources')
+  await fill('.filter input', 'main')
+  await fill('[aria-label=main]', false)
+  await click('搜索来源说明')
+  expect(view.get('.config-guide .diagram').text()).toContain('参与主搜')
+  expect(view.get('.config-guide').text()).toContain('所有页')
+  await click('关闭')
+  await click('统计说明')
+  expect(view.get('dialog').text()).toContain('80%')
+  await view.get('dialog').trigger('cancel')
+  await flushPromises()
+  expect(view.find('dialog').exists()).toBe(false)
+  expect((view.get('[aria-label=main]').element as HTMLInputElement).checked).toBe(false)
+  expect(view.get('[data-panel=channels] .summary-count').text()).toContain('匹配 1 项')
+  expect(writes()).toHaveLength(0)
+  const help = view.get('[data-panel=channels] .legend button[aria-label="可用度与有结果率说明"]')
+  expect(help.text()).toBe('可用度')
+  await help.trigger('click')
+  expect(view.get('.guide-terms details[open]').text()).toContain('两者都以调用次数')
+  await click('关闭')
+})
+test('来源功能、按类型合并、跨版本和时段、异常筛选及日趋势', async () => {
+  expect(Object.keys(plugins)).toHaveLength(74)
+  expect(introduction('plugins', 'unknown')).toContain('站点')
+  expect(introduction('channels', 'BooksRealm')).toContain('图书')
+  const { view, click, writes, fill } = await adminPage('sources', (c) => {
+    if (c.path === '/admin/search-sources') return response(sourceStatus)
+    if (c.path.endsWith('/probe'))
+      return c.body.keyword === '错'
+        ? response({ message: '请换关键词' }, 400)
+        : response({ status: 'ok', count: 2, durationMs: 315, titles: ['摄影教程'] })
+  })
+  const panel = () => view.get('[data-panel=channels]')
+  const card = async (i: number) => panel().findAll('.overview button')[i].trigger('click')
+  await card(2)
+  expect(panel().findAll('.admin-entry')).toHaveLength(1)
+  expect(panel().text()).toContain('90%')
+  expect(panel().text()).toContain('70%')
+  expect(panel().get('.bulk .danger').text()).toContain('1')
+  await click('近 30 天')
+  expect(panel().text()).toContain('95%')
+  await click('详情与试搜')
+  expect(panel().findAll('.trend button')).toHaveLength(30)
+  const day = panel().get('.trend button')
+  for (const e of ['focus', 'mouseenter', 'click']) await day.trigger(e)
+  expect(panel().text()).toContain('无调用样本')
+  await click('今天')
+  expect(panel().text()).toContain('成功 9/10')
+  const probe = async (keyword: string) => {
+    await fill('[aria-label=试搜关键词]', keyword)
+    await panel().get('.diagnosis form').trigger('submit')
+    await flushPromises()
+  }
+  await probe('错')
+  expect(panel().text()).toContain('请换关键词')
+  await probe('教程')
+  expect(panel().text()).toContain('摄影教程')
+  expect(writes()[1].body).toEqual({ kind: 'channel', id: 'main', keyword: '教程' })
+  await click('收起')
+  await card(1)
+  expect(panel().findAll('.admin-entry')).toHaveLength(1)
+  await card(3)
+  expect(panel().findAll('.admin-entry')).toHaveLength(2)
+  await card(3)
+  await choose(view, 'issues', '来源排序')
+  await click('下架频道')
+  expect(panel().text()).toContain('上游已移除')
+  await click('＋ 新增频道')
+  await fill('[aria-label=频道标识]', 'BooksRealm')
+  await panel().get('.pending-entry').trigger('submit')
+  await click('BooksRealm')
+  expect(panel().text()).toContain('请先保存新增')
+  await fill('.filter input', '图书')
+  expect(panel().findAll('.admin-entry')).toHaveLength(1)
+})
+test('统计定位只选中目标插件，编辑关键词后才模糊匹配同前缀插件', async () => {
+  const plugins = ['dyyjpro', 'dyyj'].map((id) => ({ id, name: id, enabled: true }))
+  const { view, fill } = await adminPage('sources?kind=plugin&id=dyyj', (c) => {
+    if (c.path.endsWith('/search_config')) return response({ ...searchConfig, plugins })
+  })
+  const panel = view.get('[data-panel=plugins]')
+  expect(panel.get('.bulk .danger span').text()).toBe('1')
+  expect(panel.find('[aria-label=dyyjpro]').exists()).toBe(false)
+  expect(panel.get('.expanded').text()).toContain('dyyj')
+  await fill('[data-panel=plugins] .filter input', 'dyy')
+  expect(panel.get('.bulk .danger span').text()).toBe('2')
+})
+test('运行轮询复用历史，跨北京时间零点或完整刷新失败后重读历史', async () => {
+  vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+  vi.setSystemTime(new Date('2026-12-27T15:59:15Z'))
+  vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
+  const paths: string[] = []
+  let failed = false
+  vi.stubGlobal('fetch', async (url: string) => {
+    paths.push(url)
+    if (url.endsWith('?live=1')) return response({ runtime: null })
+    if (failed) return response({ message: '读取失败' }, 503)
+    return response(sourceStatus)
+  })
+  const { state } = mountLogic(() => useHealth(ref(1)))
+  await flushPromises()
+  async function tick() {
+    vi.advanceTimersByTime(30000)
+    await flushPromises()
+  }
+  const history = () => state.get('channels', 'main').byDay
+  const cached = history()
+  expect(cached?.size).toBe(1)
+  await tick()
+  expect(state.runtime).toBeNull()
+  expect(history()).toBe(cached)
+  await tick()
+  expect(history()).not.toBe(cached)
+  failed = true
+  await state.refresh()
+  expect(state.error).toBeTruthy()
+  failed = false
+  await tick()
+  expect(state.error).toBe('')
+  const full = '/api/admin/search-sources'
+  expect(paths).toEqual([full, full + '?live=1', full, full, full])
+})
+test('轮询期间保存新版本会补读一次，不并发请求', async () => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+  vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
+  let release!: (value: Response) => void
+  const fetch = vi.fn(async (url: string) =>
+    url.endsWith('?live=1')
+      ? new Promise<Response>((resolve) => {
+          release = resolve
+        })
+      : response(sourceStatus),
+  )
+  vi.stubGlobal('fetch', fetch)
+  const version = ref<number>()
+  const { state } = mountLogic(() => useHealth(version))
+  vi.advanceTimersByTime(30000)
+  expect(fetch).not.toHaveBeenCalled()
+  version.value = 1
+  await flushPromises()
+  vi.advanceTimersByTime(30000)
+  version.value = 2
+  await flushPromises()
+  expect(fetch).toHaveBeenCalledTimes(2)
+  release(response({ runtime: null }))
+  await flushPromises()
+  expect(fetch).toHaveBeenCalledTimes(3)
+  expect(fetch.mock.calls[2][0]).toBe('/api/admin/search-sources')
+  expect(state.busy).toBe(false)
+})
+test('统计跳转定位停用插件，试搜不改变草稿，运行快照仅可见时刷新', async () => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+  const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
+  const state = structuredClone(sourceStatus)
+  let live = 0
+  const { view, calls, click, writes, go } = await adminPage('sources?kind=plugin&id=cyg', (c) => {
+    if (c.path === '/admin/search-sources') return response(state)
+    if (c.path.endsWith('?live=1')) {
+      live++
+      return response({ runtime: state.runtime })
+    }
+    if (c.path.endsWith('/probe'))
+      return response({ status: 'empty', count: 0, durationMs: 100, titles: [] })
+  })
+  const panel = view.get('[data-panel=plugins]')
+  expect(panel.text()).toContain('自动冷却')
+  await panel.get('input[aria-label=试搜关键词]').setValue('片名')
+  await panel.get('form').trigger('submit')
+  await flushPromises()
+  expect(panel.text()).toContain('请求成功')
+  expect(writes()[0].body.kind).toBe('plugin')
+  expect(view.find('.admin-save').exists()).toBe(false)
+  async function tick() {
+    vi.advanceTimersByTime(30000)
+    await flushPromises()
+  }
+  const item = state.runtime.sources[1]
+  state.runtime.version = 2
+  item.circuit = 'half_open'
+  await tick()
+  expect(panel.text()).toContain('恢复探测')
+  expect(panel.text()).toContain('不一致')
+  item.circuit = 'closed'
+  await tick()
+  expect(panel.text()).toContain('未在搜索窗口')
+  item.lastStatus = 'failed'
+  await tick()
+  expect(panel.text()).toContain('执行失败')
+  expect(panel.text()).toContain('60%')
+  state.runtime.sources = []
+  await tick()
+  expect(view.text()).toContain('未加载')
+  hidden.mockReturnValue(true)
+  await tick()
+  expect(live).toBe(4)
+  await click('刷新数据')
+  expect(calls.filter((c) => c.path === '/admin/search-sources')).toHaveLength(2)
+  await go('reports')
+  hidden.mockReturnValue(false)
+  await tick()
+  expect(live).toBe(4)
+})
+test('历史加载异常可重试，离线仍可查阅配置，缺少时间范围时不绘制空图', async () => {
+  let failed = true
+  const { view, click } = await adminPage('sources?kind=channel', (c) => {
+    if (c.path === '/admin/search-sources' && failed) return response({ message: '读取失败' }, 503)
+  })
+  expect(view.text()).toContain('数据未更新')
+  failed = false
+  await click('刷新数据')
+  await click('主频道')
+  expect(view.text()).toContain('状态未知')
+  expect(view.find('.trend').exists()).toBe(false)
+})
 test('下架项可停不可启，过滤与批量修改范围一致，自定义标识去重且可删除', async () => {
   const { view, click, confirm, fill, writes } = await adminPage('sources')
   expect(view.text()).toContain('已跳过')
-  await click('不可用')
+  await choose(view, '不可用', '来源状态')
   const batch = (index: number) => view.findAll('.bulk button')[index]
   expect(batch(1).get('span').text()).toBe('1')
   await batch(1).trigger('click')
   await flushPromises()
   expect(view.get('[aria-label=lost]').attributes()).toHaveProperty('disabled')
   expect(view.get('.bulk button').attributes()).toHaveProperty('disabled')
-  await click('已停用')
+  await choose(view, '已停用', '来源状态')
   await fill('.filter input', 'mine')
   expect(view.findAll('[data-panel=channels] .admin-entry')).toHaveLength(1)
   confirm.mockReturnValueOnce(false)
@@ -27,8 +245,8 @@ test('下架项可停不可启，过滤与批量修改范围一致，自定义�
   expect(batch(0).get('span').text()).toBe('1')
   await batch(0).trigger('click')
   await flushPromises()
-  await click('参与搜索')
-  await click('全部')
+  await choose(view, '参与搜索', '来源状态')
+  await click('清除筛选')
   await click('＋ 新增频道')
   await fill('[aria-label="频道标识"]', 'MAIN')
   expect(view.text()).toContain('标识已存在')
@@ -46,11 +264,12 @@ test('插件参数仅回传环境引用，网盘筛选期间禁止排序', async
   const { view, click, fill, writes } = await adminPage('sources')
   await view.get('.source-segments button:nth-child(2)').trigger('click')
   await fill('input[type=number]', '5')
-  await fill('.app-select', 'desc')
-  await choose(view, '', 2)
-  await choose(view, 'env:PANMI_PLUGIN_AIPAN_PROXY', 3)
+  await choose(view, 'desc', '方向')
+  await choose(view, '', 'cookie')
+  await choose(view, 'env:PANMI_PLUGIN_AIPAN_PROXY', 'proxy')
   await fill('[aria-label=cyg]', true)
   await view.get('.source-segments button:nth-child(3)').trigger('click')
+  await view.get('[data-panel=panTypes] .chip').trigger('click')
   await fill('[data-panel=panTypes] .filter input', '盘')
   expect(view.get('.handle').attributes()).toHaveProperty('disabled')
   await fill('[data-panel=panTypes] .filter input', '')

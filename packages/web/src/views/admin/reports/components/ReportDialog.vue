@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GuidedField from '@/modules/admin/config/GuidedField.vue'
 import { ref } from 'vue'
 import ActionButton from '@/components/ActionButton.vue'
 import AppTextarea from '@/components/AppTextarea.vue'
@@ -54,15 +55,15 @@ async function checkLink() {
           </template>
           <p v-else>资源链接已不可用</p>
         </div>
-        <label>
-          处理方式
+        <GuidedField topic="reports" label="处理方式" term="隐藏、删除与忽略" v-slot="{ id }">
           <AppSelect
+            :id
             v-model="action"
             aria-label="处理方式"
             placeholder="请选择处理方式"
             :options="actions"
           />
-        </label>
+        </GuidedField>
         <label>
           <span class="required-label">处理理由</span>
           <AppTextarea

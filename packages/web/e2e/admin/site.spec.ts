@@ -35,7 +35,7 @@ test('上传与排序写入站点草稿，单独发布公告，保存后门户�
   await page.getByRole('button', { name: /新增二维码/ }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('名称', { exact: true }).fill('新入口')
-  await dialog.getByLabel('短名').fill('新码')
+  await dialog.getByRole('textbox', { name: '短名' }).fill('新码')
   await dialog
     .locator('input[type=file]')
     .setInputFiles({ name: 'sample.png', mimeType: 'image/png', buffer: png })

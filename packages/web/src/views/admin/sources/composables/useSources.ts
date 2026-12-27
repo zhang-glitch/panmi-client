@@ -11,6 +11,9 @@ import {
 } from '@/api/admin/config'
 import { draftKey } from '@/modules/admin/config/useDrafts'
 import { useAction } from '@/modules/admin/useAction'
+import { useHealth, type Order } from './useHealth'
+import { introduction } from '../introductions'
+import { useRoute } from 'vue-router'
 
 export const groups = { channels: '频道', plugins: '插件', panTypes: '网盘类型' }
 type Group = keyof Sources
@@ -20,6 +23,11 @@ export const nameOf = (row: Row) => ('name' in row ? row.name : row.label)
 export function useSources(value: Ref<Sources | undefined>) {
   const ask = useConfirm()
   const store = inject(draftKey)!
+  const base = computed(() => store.base.get('search_config')?.data)
+  const health = useHealth(computed(() => base.value?.version))
+  function saved(group: Group, row: Row) {
+    return base.value![group]!.find((s) => idOf(s) === idOf(row))
+  }
   const catalog = shallowRef<Snapshot<Catalog>>()
   const dialog = ref(false),
     reason = ref(''),
@@ -81,12 +89,14 @@ export function useSources(value: Ref<Sources | undefined>) {
   }
   function custom(row: Row) {
     return (
-      preview.value!.customChannels.includes(idOf(row)) ||
+      preview.value?.customChannels.includes(idOf(row)) ||
       !store.base.get('search_config')!.data.channels!.some((x) => x.id === idOf(row))
     )
   }
 
   return {
+    health,
+    saved,
     channel,
     duplicate,
     preview,
@@ -109,25 +119,55 @@ export function useSources(value: Ref<Sources | undefined>) {
 export function useSourceGroup(
   value: Ref<Sources>,
   group: Group,
-  unavailable: ReturnType<typeof useSources>['unavailable'],
+  catalog: ReturnType<typeof useSources>,
 ) {
+  const { unavailable, health } = catalog
   const ask = useConfirm()
-  const query = ref(''),
+  const route = useRoute()
+  const query = ref(group === route.query.kind + 's' ? String(route.query.id || '') : ''),
     filter = ref('全部')
-  const rows = computed(() =>
-    value.value[group].filter((row) => {
-      const match = (idOf(row) + ' ' + nameOf(row)).toLowerCase().includes(query.value.toLowerCase())
-      if (filter.value === '不可用') return match && unavailable(row, group)
-      if (filter.value === '已停用') return match && !row.enabled
-      return match && (filter.value === '全部' || (row.enabled && !unavailable(row, group)))
-    }),
+  const order = ref<Order>('catalog')
+  const info = (row: Row) => health.get(group, idOf(row))
+  const stats = computed(() => value.value[group].map(info))
+  const issues = computed(() => stats.value.filter((s) => s.issue).length)
+  const sampled = computed(() => stats.value.filter((s) => s.attempts).length)
+  // 统计页跳转只定位目标 ID，避免相似名称一起进入批量操作范围。
+  const exact = ref(query.value)
+  watch(
+    query,
+    () => {
+      exact.value = ''
+    },
+    { flush: 'sync' },
   )
+  const matches = computed(() => {
+    const needle = query.value.toLowerCase()
+    return value.value[group].filter((row) => {
+      if (exact.value) return idOf(row) === exact.value
+      return (
+        !needle ||
+        [idOf(row), nameOf(row), introduction(group, idOf(row))].join(' ').toLowerCase().includes(needle)
+      )
+    })
+  })
+  const rows = computed(() => {
+    const result = matches.value.filter((row) => {
+      if (filter.value === '有异常') return info(row).issue
+      if (filter.value === '无样本') return !info(row).attempts
+      if (filter.value === '有调用') return !!info(row).attempts
+      if (filter.value === '不可用') return unavailable(row, group)
+      if (filter.value === '已停用') return !row.enabled
+      return filter.value === '全部' || (row.enabled && !unavailable(row, group))
+    })
+    const key = order.value
+    return key === 'catalog' ? result : result.sort((a, b) => info(b).rank[key] - info(a).rank[key])
+  })
   const drives = computed(() => rows.value as Category[])
   const filtered = computed(() => !!query.value || filter.value !== '全部')
   // 先确定范围，再一次修改草稿，避免状态筛选在迭代中改变目标集合。
-  function targetsFor(enabled: boolean) {
-    return rows.value.filter((row) => row.enabled !== enabled && (!enabled || !unavailable(row, group)))
-  }
+  const toEnable = computed(() => rows.value.filter((row) => !row.enabled && !unavailable(row, group)))
+  const toDisable = computed(() => rows.value.filter((row) => row.enabled))
+  const targetsFor = (enabled: boolean) => (enabled ? toEnable.value : toDisable.value)
   async function batch(enabled: boolean) {
     const targets = targetsFor(enabled)
     const action = enabled ? '启用' : '停用'
@@ -142,5 +182,5 @@ export function useSourceGroup(
     }
   }
 
-  return { query, filter, rows, drives, filtered, targetsFor, batch }
+  return { query, filter, rows, drives, filtered, targetsFor, batch, order, info, issues, sampled }
 }

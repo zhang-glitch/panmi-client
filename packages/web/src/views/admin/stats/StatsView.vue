@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ActionButton from '@/components/ActionButton.vue'
+import ConfigHelp from '@/modules/admin/ConfigHelp.vue'
 import BrandLoading from '@/components/BrandLoading.vue'
 import QualityPanel from './components/QualityPanel.vue'
 import MetricBars from './components/MetricBars.vue'
@@ -10,7 +11,10 @@ const { data, busy, error, refresh } = useStats()
   <div class="stats">
     <section class="admin-sheet">
       <div class="admin-row">
-        <h2>近 7 天</h2>
+        <div class="guided-heading">
+          <h2>近 7 天</h2>
+          <ConfigHelp topic="stats" term="搜索次数与解锁次数" />
+        </div>
         <ActionButton :busy="!!data && busy" :disabled="busy" @click="refresh">
           {{ error ? '重试' : '刷新' }}
         </ActionButton>
@@ -53,7 +57,7 @@ const { data, busy, error, refresh } = useStats()
     <template v-if="data">
       <QualityPanel v-if="data.quality" :rows="data.quality" />
       <MetricBars title="热门关键词" :rows="data.hot" />
-      <MetricBars title="来源成功率" :rows="data.rates" />
+      <MetricBars v-if="!data.quality" title="来源成功率" :rows="data.rates" />
     </template>
   </div>
 </template>
@@ -62,27 +66,34 @@ const { data, busy, error, refresh } = useStats()
 .totals {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+  gap: 12px;
   align-items: start;
 }
 .stats > section:first-child {
   grid-column: 1/-1;
 }
-h2 {
-  margin-right: auto;
+.stats > .quality + section:last-child {
+  grid-column: 1/-1;
+}
+.stats > section:first-child .admin-row {
+  gap: 6px 10px;
 }
 .totals {
-  margin: 20px 0 14px;
+  margin: 12px 0 4px;
 }
 .totals div {
-  border-radius: 16px;
+  border-radius: 11px;
   background: var(--tint);
-  padding: 18px;
+  padding: 10px 14px;
+  display: flex;
+  gap: 4px 12px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
 }
 .totals strong {
   display: block;
-  font-size: 28px;
-  margin-top: 6px;
+  font-size: 25px;
   font-variant-numeric: tabular-nums;
 }
 table {
@@ -109,10 +120,18 @@ summary {
     gap: 10px;
   }
   .totals div {
-    padding: 12px;
+    padding: 8px;
+    flex-direction: column;
+    gap: 0;
   }
   .totals strong {
     font-size: 23px;
+  }
+}
+@media (max-width: 360px) {
+  .stats .admin-row .quiet {
+    font-size: 13px;
+    padding-inline: 8px;
   }
 }
 </style>

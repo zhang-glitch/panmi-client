@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import GuidedField from '@/modules/admin/config/GuidedField.vue'
+import ConfigHelp from '@/modules/admin/ConfigHelp.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { ElDropdown, ElDropdownMenu, ElDropdownItem } from 'element-plus'
 import { useCopy } from '@/components/useCopy'
@@ -43,7 +45,10 @@ function clear() {
 </script>
 <template>
   <div class="members-head">
-    <h2>用户管理</h2>
+    <div class="guided-heading">
+      <h2>用户管理</h2>
+      <ConfigHelp topic="users" />
+    </div>
     <form class="member-search" @submit.prevent="search">
       <AppInput
         placeholder="搜索昵称或用户 ID"
@@ -134,10 +139,15 @@ function clear() {
     <form @submit.prevent="submit">
       <fieldset :disabled="busy">
         <template v-if="action === '调整积分'">
-          <label>
-            <span class="required-label">调整积分（负数为扣减）</span>
-            <AppInput type="number" :min="-member.balance" required v-model.number="delta" />
-          </label>
+          <GuidedField
+            topic="users"
+            label="调整积分（负数为扣减）"
+            term="调整积分"
+            required
+            v-slot="{ id }"
+          >
+            <AppInput :id type="number" :min="-member.balance" required v-model.number="delta" />
+          </GuidedField>
           <p>余额 {{ member.balance }} → {{ balance }}</p>
         </template>
         <template v-if="changingRole">
@@ -178,7 +188,7 @@ function clear() {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  margin-bottom: 18px;
+  margin-bottom: 12px;
 }
 .member-search {
   gap: 10px;
@@ -195,8 +205,8 @@ function clear() {
   display: grid;
   align-items: center;
   grid-template-columns: minmax(0, 2.2fr) 1fr 1fr 1fr 136px;
-  gap: 14px;
-  padding: 14px;
+  gap: 10px;
+  padding: 8px 12px;
   border-bottom: var(--edge);
 }
 .member-row:last-child {
@@ -205,14 +215,20 @@ function clear() {
 }
 .member-head {
   font-size: 13px;
-  background: var(--bg);
+  background: var(--weak);
   border: 0;
   border-radius: 10px;
-  padding-block: 12px;
-  color: var(--muted);
+  padding-block: 8px;
+  font-weight: 600;
+  color: var(--secondary);
 }
-.member-head span:last-child {
-  padding-left: 13px;
+@media (min-width: 821px) {
+  .member-row > :not(:first-child) {
+    justify-self: center;
+  }
+  article.member-row:hover {
+    background: color-mix(in srgb, var(--accent) 3%, var(--surface));
+  }
 }
 .person {
   gap: 12px;
@@ -239,7 +255,8 @@ function clear() {
 }
 .members .person .member-id {
   display: flex;
-  gap: 6px;
+  align-items: center;
+  gap: 4px;
   max-width: 100%;
   min-height: 32px;
   color: var(--muted);
@@ -289,6 +306,11 @@ function clear() {
 .member-actions {
   gap: 6px;
 }
+@media (min-width: 821px) {
+  .member-actions .adjust:only-child {
+    margin-right: 46px;
+  }
+}
 .member-actions .adjust,
 .member-actions .more-actions {
   min-height: 40px;
@@ -315,8 +337,7 @@ function clear() {
   .member-row {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: 'user user' 'role state' 'points actions';
-    gap: 6px 10px;
-    padding: 15px 0;
+    gap: 3px 8px;
   }
   .member-head {
     display: none;
@@ -350,15 +371,15 @@ function clear() {
     background: var(--tint);
   }
   .member-row {
-    padding: 14px;
+    padding: 10px;
     border: var(--edge);
     border-radius: 14px;
     background: var(--surface);
-    margin-top: 12px;
+    margin-top: 8px;
   }
   .member-row:last-child {
     border: var(--edge);
-    padding-bottom: 14px;
+    padding-bottom: 10px;
   }
 }
 </style>

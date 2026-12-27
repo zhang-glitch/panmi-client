@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GuidedField from '@/modules/admin/config/GuidedField.vue'
 import BrandLoading from '@/components/BrandLoading.vue'
 import ActionButton from '@/components/ActionButton.vue'
 import AppInput from '@/components/AppInput.vue'
@@ -35,10 +36,9 @@ const { draft, pending, src, busy, dirty, error, valid, clear, select, submit } 
             <span class="required-label">名称</span>
             <AppInput v-model.trim="draft.name" maxlength="20" required />
           </label>
-          <label>
-            <span class="required-label">短名</span>
-            <AppInput v-model.trim="draft.shortName" maxlength="4" required />
-          </label>
+          <GuidedField topic="site" label="短名" term="二维码名称与短名" required v-slot="{ id }">
+            <AppInput :id v-model.trim="draft.shortName" maxlength="4" required />
+          </GuidedField>
         </div>
         <label>
           说明
@@ -67,5 +67,12 @@ const { draft, pending, src, busy, dirty, error, valid, clear, select, submit } 
   display: grid;
   grid-template-columns: 2fr 1fr;
   gap: 12px;
+}
+.labels > label,
+.labels > :deep(.guided-field) {
+  margin-block: 4px;
+  align-items: center;
+  grid-template-rows: 28px auto;
+  row-gap: 7px;
 }
 </style>

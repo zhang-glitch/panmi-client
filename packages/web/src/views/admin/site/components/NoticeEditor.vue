@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GuidedField from '@/modules/admin/config/GuidedField.vue'
 import ActionButton from '@/components/ActionButton.vue'
 import { ref } from 'vue'
 import AppInput from '@/components/AppInput.vue'
@@ -36,9 +37,9 @@ const { draft, dirty, busy, error, stale, valid, label, submit } = useNoticeEdit
           <span class="required-label">公告正文</span>
           <AppTextarea v-model.trim="draft.body" :rows="7" maxlength="4000" required />
         </label>
-        <label>
-          发布状态
+        <GuidedField topic="site" label="发布状态" term="公告管理" v-slot="{ id }">
           <AppSelect
+            :id
             v-model="draft.published"
             aria-label="发布状态"
             :options="[
@@ -46,7 +47,7 @@ const { draft, dirty, busy, error, stale, valid, label, submit } = useNoticeEdit
               { value: false, label: entry?.publishedAt ? '下线' : '暂不发布' },
             ]"
           />
-        </label>
+        </GuidedField>
         <p class="hint">公告单独保存，不会提交站点设置。</p>
         <p v-if="error" role="alert">{{ error }}</p>
         <div class="dialog-actions">

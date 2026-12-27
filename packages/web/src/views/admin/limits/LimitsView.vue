@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ConfigHelp from '@/modules/admin/ConfigHelp.vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import type { Limit } from '@/api/admin/config'
 import { useSection } from '@/modules/admin/config/useDrafts'
@@ -119,7 +120,10 @@ async function restore() {
       <div v-if="failureDefault !== undefined" class="failure-rule">
         <span class="failure-icon"><AppIcon name="lock" :size="21" /></span>
         <div class="failure-text">
-          <label for="key-failures">动态密钥输错上限</label>
+          <div class="guided-heading">
+            <label for="key-failures">动态密钥输错上限</label>
+            <ConfigHelp topic="limits" term="动态密钥输错上限" />
+          </div>
           <p id="key-failures-info">
             每个 IP 单独计数，首次输错 60 秒后清零。达到上限后，该 IP 需等清零再试。
           </p>
@@ -158,10 +162,13 @@ async function restore() {
         role="group"
         :aria-label="'接口规则第 ' + page + ' 页'"
       >
-        <h3>
-          接口规则
-          <span aria-live="polite">{{ matches.length }} 项</span>
-        </h3>
+        <div class="guided-heading">
+          <h3>
+            接口规则
+            <span aria-live="polite">{{ matches.length }} 项</span>
+          </h3>
+          <ConfigHelp topic="limits" term="总额度与接口规则" />
+        </div>
         <div class="finder">
           <AppIcon name="search" :size="17" />
           <input type="search" aria-label="搜索接口" placeholder="搜索接口名称或路径" v-model="query" />
@@ -224,7 +231,7 @@ async function restore() {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 142px 88px;
   align-items: center;
-  padding: 16px 12px;
+  padding: 10px 12px;
   gap: 14px;
   border: var(--edge);
   border-radius: 14px;
@@ -290,11 +297,13 @@ async function restore() {
 .failure-input input[aria-invalid='true'] {
   border-color: var(--error);
 }
-.failure-rule small,
-.failure-rule button {
-  justify-self: end;
+.failure-rule > small,
+.failure-rule > button {
+  justify-self: center;
 }
-.failure-rule button {
+.failure-rule > button {
+  display: inline-flex;
+  align-items: center;
   gap: 4px;
   font-size: 13px;
 }
@@ -324,8 +333,8 @@ async function restore() {
 }
 .toolbar {
   flex-wrap: wrap;
-  gap: 16px;
-  margin: 14px 0 3px;
+  gap: 12px;
+  margin: 6px 0 0;
 }
 .warning {
   display: flex;
@@ -349,8 +358,7 @@ async function restore() {
 }
 .toolbar h3 {
   font-size: 17px;
-  gap: 10px;
-  margin-right: auto;
+  gap: 6px;
 }
 .toolbar h3 span {
   font-size: 13px;
@@ -403,7 +411,7 @@ async function restore() {
 .groups {
   gap: 6px;
   flex-wrap: wrap;
-  margin-bottom: 6px;
+  margin-bottom: 0;
 }
 .groups button.chip {
   color: var(--secondary);
@@ -428,15 +436,16 @@ async function restore() {
   top: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 142px 142px 88px;
-  gap: clamp(12px, 2.4vw, 32px);
+  gap: 14px;
   font-size: 13px;
   color: var(--secondary);
-  padding: 11px 12px;
-  background: var(--bg);
+  padding: 8px 12px;
+  background: var(--weak);
+  font-weight: 600;
   border-radius: 9px;
 }
-.head span:last-child {
-  text-align: right;
+.head span:not(:first-child) {
+  text-align: center;
 }
 .empty {
   padding: 45px 0;

@@ -46,6 +46,7 @@ export async function adminPage(
         '/admin/config/tool_config': toolConfig,
         '/admin/config/points_config': pointsConfig,
         '/admin/search-catalog': catalog,
+        '/admin/search-sources': {runtime:null,days:[],history:[]},
         '/config/public': config,
       }
       return response(map[call.path] ?? { items: [], count: 0 })
