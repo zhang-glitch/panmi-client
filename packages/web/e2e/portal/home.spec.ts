@@ -85,10 +85,7 @@ test('首页探索、问答、赞助原图与搜索示例', async ({ page, calls
     await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(700)
     await expect(img).toBeInViewport({ ratio: 0.99 })
     tops.push((await modal.boundingBox())!.y)
-    await expect(modal.getByRole('link', { name: '保存收款码' })).toHaveAttribute(
-      'href',
-      (await img.getAttribute('src'))!,
-    )
+    await expect(modal.locator('figcaption')).toHaveCount(0)
   }
   expect(tops[0]).toBe(tops[1])
   expect(photos).toHaveLength(2)
@@ -109,7 +106,7 @@ test('首页探索、问答、赞助原图与搜索示例', async ({ page, calls
   await expect(page.getByRole('combobox', { name: '搜索资料' })).toHaveValue('Blender 教程')
   expect(calls.filter((x) => x.includes('POST'))).toEqual([])
 })
-test('无榜单时仍可保存收款码并关闭弹窗', async ({ page, calls, viewport }) => {
+test('无榜单时仍可显示收款码并关闭弹窗', async ({ page, calls, viewport }) => {
   await page.setViewportSize({ width: viewport!.width, height: viewport!.width <= 375 ? 568 : 720 })
   await page.route('**/api/config/public', (r) =>
     r.fulfill({ json: { ...config, tools: { ...config.tools, githubBoards: [] } } }),
@@ -120,9 +117,7 @@ test('无榜单时仍可保存收款码并关闭弹窗', async ({ page, calls, v
   await page.getByRole('button', { name: '自愿赞助' }).click()
   const dialog = page.getByRole('dialog', { name: '支持盘觅' })
   await expect(dialog.getByRole('img')).toBeInViewport({ ratio: 0.99 })
-  const save = dialog.getByRole('link', { name: '保存收款码' })
-  await save.scrollIntoViewIfNeeded()
-  await expect(save).toBeInViewport({ ratio: 0.99 })
+  await expect(dialog.locator('figcaption')).toHaveCount(0)
   await dialog.getByRole('button', { name: '关闭' }).click()
   await expect(dialog).toHaveCount(0)
   await page.getByRole('contentinfo').getByRole('link', { name: '全部问答' }).click()

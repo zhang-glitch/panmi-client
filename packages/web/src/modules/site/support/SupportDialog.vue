@@ -36,13 +36,6 @@ function select(method: (typeof methods)[number]) {
     <figure :key="selected.name">
       <p v-if="failed" role="alert">收款码未能加载，请稍后再试。</p>
       <img v-else :src="selected.src" :alt="selected.label + '收款码'" @error="failed = true" />
-      <figcaption v-if="!failed">
-        <span>可保存图片或用另一台设备扫码，付款前请核对收款人。</span>
-        <a :href="selected.src" :download="'panmi-' + selected.name + '.jpg'">
-          <AppIcon name="download" :size="16" />
-          保存收款码
-        </a>
-      </figcaption>
     </figure>
   </SiteDialog>
 </template>
@@ -94,29 +87,5 @@ img {
   height: clamp(230px, 42dvh, 370px);
   object-fit: contain;
   border-radius: 14px;
-}
-figcaption {
-  margin-top: 12px;
-  color: var(--secondary);
-  font-size: 13px;
-}
-figcaption span {
-  display: block;
-  text-wrap: balance;
-}
-figcaption a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  background: var(--weak);
-  padding: 0 16px;
-  border-radius: 12px;
-  gap: 6px;
-  color: var(--accent);
-  font-size: 14px;
-  margin: 10px 0 -6px;
-}
-figcaption a:hover {
-  background: var(--tint);
 }
 </style>
