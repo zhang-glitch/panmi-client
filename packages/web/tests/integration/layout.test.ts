@@ -37,7 +37,7 @@ test('离开门户时卸载页面与导航，返回首页时恢复首页样式',
   expect(document.body.classList.contains('landing')).toBe(false)
 })
 
-test('公告详情与关闭，展开第十三个热词并导航，主题面板键盘循环', async () => {
+test('公告详情与关闭，十三个热词全部直接展示并导航，主题面板键盘循环', async () => {
   stubDialogs()
   const router = createRouter({ history: createMemoryHistory(), routes: [portalRoute] })
   const words = Array.from({ length: 13 }, (_, i) => '热词' + i)
@@ -81,11 +81,10 @@ test('公告详情与关闭，展开第十三个热词并导航，主题面板�
   for (const shiftKey of [false, true]) await panel.trigger('keydown', { key: 'Tab', shiftKey })
   expect(document.activeElement).toBe(buttons[1].element)
   await panel.trigger('keydown', { key: 'Escape' })
-  expect(view.get('.more-words').text()).toContain('全部热词')
-  await view.get('.more-words').trigger('click')
-  expect(view.get('.more-words').text()).toContain('收起热词')
+  expect(view.find('.more-words').exists()).toBe(false)
+  expect(view.findAll('.words button').map((word) => word.text())).toEqual(words)
   const push = vi.spyOn(router, 'push').mockResolvedValue(undefined)
-  await view.get('#extra-hot-keywords button').trigger('click')
+  await view.findAll('.words button')[12].trigger('click')
   expect(push).toHaveBeenCalledWith(
     expect.objectContaining({ query: expect.objectContaining({ keyword: '热词12' }) }),
   )

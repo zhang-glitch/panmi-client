@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 import AppIcon from './AppIcon.vue'
-const props = defineProps<{ inline?: boolean }>()
 const visible = ref(false)
 const bottom = ref(20)
 function update() {
@@ -9,7 +8,7 @@ function update() {
 }
 // 仅在回顶按钮显示时测量底栏，滚动过程中不反复强制布局。
 watch(visible, (shown, _, cleanup) => {
-  if (!shown || props.inline) return
+  if (!shown) return
   let bars: Element[] = []
   function position() {
     const top = bars.reduce((min, el) => {
@@ -60,11 +59,10 @@ function up(event: MouseEvent) {
   <button
     v-if="visible"
     class="back-top"
-    :class="{ inline }"
     type="button"
     aria-label="回到顶部"
     title="回到顶部"
-    :style="inline ? undefined : { bottom: bottom + 'px' }"
+    :style="{ bottom: bottom + 'px' }"
     @click="up"
   >
     <AppIcon name="arrow" :size="21" />
@@ -83,19 +81,6 @@ function up(event: MouseEvent) {
   box-shadow: 0 3px 15px #14263a22;
   border: var(--edge);
 }
-.back-top.inline {
-  position: static;
-  flex: none;
-  width: 34px;
-  height: 36px;
-  border-radius: 10px;
-  box-shadow: none;
-  border: none;
-  background: var(--tint);
-}
-.back-top.inline:hover {
-  background: var(--button);
-}
 .back-top svg {
   transform: rotate(-90deg);
 }
@@ -107,12 +92,12 @@ body:has(dialog[open], #panel, .app-confirm) .back-top {
   display: none;
 }
 @media (min-width: 1280px) {
-  .results .back-top:not(.inline) {
+  .results .back-top {
     right: 31px;
   }
 }
 @media (min-width: 768px) and (max-height: 370px) {
-  .with-codes .results .back-top:not(.inline) {
+  .with-codes .results .back-top {
     right: 102px;
   }
 }
@@ -121,7 +106,7 @@ body:has(dialog[open], #panel, .app-confirm) .back-top {
     right: auto;
     left: max(10px, env(safe-area-inset-left));
   }
-  body:has(input:focus, textarea:focus) .back-top:not(.inline) {
+  body:has(input:focus, textarea:focus) .back-top {
     display: none;
   }
 }

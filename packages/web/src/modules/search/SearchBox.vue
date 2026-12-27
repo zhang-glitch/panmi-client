@@ -8,7 +8,14 @@ const props = defineProps<{ keyword: string }>()
 const emit = defineEmits<{ search: [string] }>()
 const inputText = ref(props.keyword)
 const { composing, focus, items, selectedIndex, key } = useSuggestions(inputText)
-defineExpose({ keywordDraft: () => inputText.value.trim(), focus: () => input.value?.focus() })
+defineExpose({
+  keywordDraft: () => inputText.value.trim(),
+  focus: () => input.value?.focus(),
+  // 缓存页复活或同一历史位置重新入栈时，由外层主动把草稿对齐到已提交关键词。
+  sync: () => {
+    inputText.value = props.keyword
+  },
+})
 const input = ref<InstanceType<typeof AppInput>>()
 const list = ref<HTMLElement>()
 // 焦点保持在输入框，浏览器不会自动滚动到 aria-activedescendant。

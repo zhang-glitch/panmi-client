@@ -286,3 +286,38 @@ test('原样确认网盘不重复查询，空关键词暂存筛选并允许撤�
   await flushPromises()
   expect(router.currentRoute.value.query.type).toEqual(['b'])
 })
+
+test('返回按钮按来路回退，直接打开搜索页时回首页', async () => {
+  const fetchMock = vi.fn(async () => Response.json({ items: [] }))
+  vi.stubGlobal('fetch', fetchMock)
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/', name: 'home', component: { template: '<div />' } },
+      { path: '/search', name: 'search', component: SearchView },
+    ],
+  })
+  const back = vi.spyOn(router, 'back')
+  const push = vi.spyOn(router, 'push')
+  history.replaceState(null, '')
+  await router.push('/search?keyword=test')
+  const view = mount(
+    { render: () => h(KeepAlive, () => h(SearchView)) },
+    { global: { plugins: [createPinia(), router] } },
+  )
+  await flushPromises()
+  expect(view.get('.find .plain').attributes('aria-label')).toBe('返回首页')
+  await view.get('.find .plain').trigger('click')
+  expect(push).toHaveBeenCalledWith('/')
+  expect(back).not.toHaveBeenCalled()
+
+  history.replaceState({ back: '/' }, '')
+  await router.push('/search?keyword=again')
+  await flushPromises()
+  expect(view.get('.find .plain').attributes('aria-label')).toBe('返回上一页')
+  push.mockClear()
+  await view.get('.find .plain').trigger('click')
+  expect(back).toHaveBeenCalledOnce()
+  expect(push).not.toHaveBeenCalled()
+  history.replaceState(null, '')
+})

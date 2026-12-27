@@ -14,6 +14,34 @@
   text-align: center;
   padding: 34px 0;
 }
+/* 「提示文字 + 操作」：说明保持灰色正文，操作是带图标的浅色按钮，两者不连读成一句话。 */
+.retry-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 14px;
+}
+.retry-note.start {
+  justify-content: flex-start;
+}
+.retry-note > :first-child {
+  min-width: 0;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.retry-note button.quiet {
+  flex: none;
+  gap: 6px;
+  min-height: 36px;
+  padding-inline: 14px;
+  font-size: 13px;
+}
+@media (max-width: 720px), (pointer: coarse) {
+  .retry-note button.quiet {
+    min-height: 40px;
+  }
+}
 .chip {
   min-height: 40px;
   font-size: 14px;

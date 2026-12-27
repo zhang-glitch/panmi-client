@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from '@/components/AppIcon.vue'
 import BrandLoading from '@/components/BrandLoading.vue'
 import { computed, ref, watch } from 'vue'
 import { posterGeometry, type Sheet } from './poster/geometry'
@@ -50,9 +51,12 @@ watch(
 </script>
 <template>
   <div v-if="!ready" class="end">
-    <div v-if="failed" role="alert">
-      海报绘制失败
-      <button class="link" @click="attempt++">重试</button>
+    <div v-if="failed" class="retry-note" role="alert">
+      <span>海报绘制失败</span>
+      <button class="quiet" @click="attempt++">
+        <AppIcon name="retry" :size="16" />
+        重试
+      </button>
     </div>
     <BrandLoading v-else />
   </div>

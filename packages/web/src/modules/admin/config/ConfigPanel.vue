@@ -243,9 +243,12 @@ async function submit() {
         </ActionButton>
       </div>
     </template>
-    <div v-else-if="error" role="alert" class="admin-sheet">
-      {{ error }}
-      <button @click="refresh">重试</button>
+    <div v-else-if="error" role="alert" class="admin-sheet retry-note start">
+      <span>{{ error }}</span>
+      <button class="quiet" @click="refresh">
+        <AppIcon name="retry" :size="16" />
+        重试
+      </button>
     </div>
     <p v-else class="end"><BrandLoading>正在加载配置…</BrandLoading></p>
     <div ref="form" @focusin="onFocus">

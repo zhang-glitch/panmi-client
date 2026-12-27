@@ -77,9 +77,12 @@ function saved() {
     </div>
     <p v-if="warning">{{ warning }}</p>
     <p v-if="failure" role="alert">{{ failure }}</p>
-    <div v-if="error && rows.length && !cursor" role="alert">
-      {{ error }}
-      <button class="link" @click="refresh">重试</button>
+    <div v-if="error && rows.length && !cursor" role="alert" class="retry-note">
+      <span>{{ error }}</span>
+      <button class="quiet" @click="refresh">
+        <AppIcon name="retry" :size="16" />
+        重试
+      </button>
     </div>
     <div class="catalog-results" :aria-busy="loading">
       <div v-if="replacing" class="catalog-loading"><BrandLoading /></div>
@@ -94,10 +97,13 @@ function saved() {
       </div>
       <div v-if="!replacing" role="status" class="end">
         <template v-if="loading"><BrandLoading v-if="showProgress" compact /></template>
-        <template v-else-if="error && (!rows.length || cursor)">
-          {{ error }}
-          <button @click="load">重试</button>
-        </template>
+        <div v-else-if="error && (!rows.length || cursor)" class="retry-note" role="alert">
+          <span>{{ error }}</span>
+          <button class="quiet" @click="load">
+            <AppIcon name="retry" :size="16" />
+            重试
+          </button>
+        </div>
         <button v-else-if="cursor" @click="load">加载更多</button>
         <EmptyState
           v-else-if="noMatches"

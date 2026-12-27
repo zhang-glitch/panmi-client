@@ -170,7 +170,6 @@ function apply(type: string[]) {
       >
         重置
       </button>
-      <slot v-if="!quickLimit" name="actions" :inline="true" />
       <component
         :is="mobile ? 'dialog' : 'div'"
         v-if="menu"
@@ -239,6 +238,6 @@ function apply(type: string[]) {
   </div>
   <!-- 矮窗只让更新操作吸顶，避免搜索和筛选区占住大半个屏幕。 -->
   <slot v-if="separateNotice" name="renew" />
-  <!-- 桌面回顶独立于吸顶筛选栏，出现时不挤动排序和快捷网盘。 -->
-  <slot v-if="quickLimit" name="actions" :inline="false" />
+  <!-- 回顶按钮在各屏宽下都独立悬浮，不占用吸顶筛选栏的位置。 -->
+  <slot name="actions" />
 </template>

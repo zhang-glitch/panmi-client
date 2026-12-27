@@ -119,7 +119,6 @@
   margin: 35px auto 0;
 }
 .hot-heading {
-  position: relative;
   margin-bottom: 14px;
 }
 .hot-heading h2 {
@@ -135,26 +134,11 @@
 .hot-heading h2 svg {
   color: var(--accent);
 }
-.more-words {
-  position: absolute;
-  right: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  min-height: 38px;
-  color: var(--muted);
-  font-size: 13px;
-}
-.more-words[aria-expanded='true'] svg {
-  transform: rotate(180deg);
-}
 .space .words {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--tag-gap);
-}
-.space .words + .words {
-  margin-top: var(--tag-gap);
 }
 .space .words button {
   max-width: 100%;

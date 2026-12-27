@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from '@/components/AppIcon.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import BrandLoading from '@/components/BrandLoading.vue'
 import { ref, watch } from 'vue'
@@ -18,10 +19,13 @@ watch(more, (el, _, cleanup) => {
 <template>
   <div class="record-footer" role="status">
     <template v-if="loading"><BrandLoading /></template>
-    <template v-else-if="error">
-      {{ error }}
-      <button class="link" @click="emit('next')">重试</button>
-    </template>
+    <div v-else-if="error" class="retry-note" role="alert">
+      <span>{{ error }}</span>
+      <button class="quiet" @click="emit('next')">
+        <AppIcon name="retry" :size="16" />
+        重试
+      </button>
+    </div>
     <button v-else-if="cursor" ref="more" class="link" @click="emit('next')">加载更多</button>
     <EmptyState v-else-if="empty" :title><slot /></EmptyState>
   </div>

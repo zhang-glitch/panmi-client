@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { watchEffect, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
+import AppIcon from '@/components/AppIcon.vue'
 import { useSiteStore } from '@/stores/site'
 import PortalHeader from './components/PortalHeader.vue'
 import QrRail from './components/QrRail.vue'
@@ -28,9 +29,12 @@ onUnmounted(() => document.body.classList.remove('landing'))
         <component :is="Component" :key="route.path" />
       </KeepAlive>
     </RouterView>
-    <div v-if="site.failed" role="status" class="retry">
-      站点配置暂不可用
-      <button class="link" @click="site.load">重试</button>
+    <div v-if="site.failed" role="status" class="retry retry-note">
+      <span>站点配置暂不可用</span>
+      <button class="quiet" @click="site.load">
+        <AppIcon name="retry" :size="16" />
+        重试
+      </button>
     </div>
   </main>
   <PortalFooter><QrSheet v-if="mobile" :key="route.fullPath" :codes="site.codes" /></PortalFooter>

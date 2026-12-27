@@ -79,7 +79,7 @@ test('网盘筛选支持撤销、清空、确认与移除，时间和排序只�
   expect(query.type).toEqual(['a'])
 })
 
-test('滚动后切换屏宽，桌面回顶独立悬浮，手机仅有一个行内入口', async () => {
+test('滚动后切换屏宽，回顶在桌面和手机都独立悬浮，不进入筛选栏', async () => {
   const desktop = Object.assign(new EventTarget(), { matches: true })
   const wide = Object.assign(new EventTarget(), { matches: true })
   const scroll = vi.fn()
@@ -89,7 +89,7 @@ test('滚动后切换屏宽，桌面回顶独立悬浮，手机仅有一个行�
   useSiteStore().config = config
   const view = mount(SearchFilters, {
     props: { query: parseSearchQuery({ keyword: '合集', type: 'a' }) },
-    slots: { actions: ({ inline }: { inline: boolean }) => h(BackToTop, { inline }) },
+    slots: { actions: () => h(BackToTop) },
   })
   await nextTick()
   expect(view.find('.filters .back-top').exists()).toBe(false)
@@ -102,8 +102,9 @@ test('滚动后切换屏宽，桌面回顶独立悬浮，手机仅有一个行�
   desktop.dispatchEvent(new Event('change'))
   await nextTick()
   expect(view.findAll('.back-top')).toHaveLength(1)
-  expect(view.get('.filters .back-top.inline').attributes('style')).toBeUndefined()
-  await view.get('.filters .back-top').trigger('click', { detail: 1 })
+  expect(view.find('.filters .back-top').exists()).toBe(false)
+  expect(view.get('.back-top').attributes('style')).toContain('bottom: 20px')
+  await view.get('.back-top').trigger('click', { detail: 1 })
   expect(scroll).toHaveBeenLastCalledWith({ top: 0, behavior: 'smooth' })
   vi.stubGlobal('scrollY', 0)
   window.dispatchEvent(new Event('scroll'))

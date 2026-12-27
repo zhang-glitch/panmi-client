@@ -13,8 +13,6 @@ import { sky } from './orbit'
 const site = useSiteStore()
 const router = useRouter()
 const first = ref(!read('panmi-visited'))
-const visibleLimit = 12
-const expanded = ref(false)
 const words = useHotKeywords()
 const { notice, close, ready } = useHomeNotice()
 function dismiss() {
@@ -50,25 +48,9 @@ function navigate(keyword: string) {
           <AppIcon name="hot" />
           热词榜
         </h2>
-        <button
-          v-if="words.length > visibleLimit"
-          class="more-words"
-          aria-controls="extra-hot-keywords"
-          :aria-expanded="expanded"
-          @click="expanded = !expanded"
-        >
-          {{ expanded ? '收起热词' : '全部热词' }}
-          <AppIcon name="down" :size="14" />
-        </button>
       </div>
       <div class="words">
-        <button v-for="word in words.slice(0, visibleLimit)" :key="word" @click="navigate(word)">
-          {{ word }}
-        </button>
-      </div>
-      <!-- 新增标签独立换行，避免展开时重新居中已有标签。 -->
-      <div v-if="words.length > visibleLimit" v-show="expanded" id="extra-hot-keywords" class="words">
-        <button v-for="word in words.slice(visibleLimit)" :key="word" @click="navigate(word)">
+        <button v-for="word in words" :key="word" @click="navigate(word)">
           {{ word }}
         </button>
       </div>

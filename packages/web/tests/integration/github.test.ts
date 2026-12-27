@@ -97,7 +97,7 @@ test('旧版过滤趋势项，累计只带周期，缓存提示可重试', async
   await flushPromises()
   expect(request(1).path).toBe('/api/github/rankings/dev?period=all')
   reply({ ...sheet, period: 'all', items: [] })
-  await view.get('p.warning button, p button.link').trigger('click')
+  await view.get('p.warning button, .rank-controls .retry-note button').trigger('click')
   await flushPromises()
   expect(request(2).path).toBe(request(1).path)
 })

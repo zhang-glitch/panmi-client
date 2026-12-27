@@ -87,6 +87,27 @@
 .admin-sheet {
   padding: 24px 30px;
 }
+/* 未登录、无权限、身份确认中三种状态共用一张居中的提示卡。 */
+.admin-sheet.admin-gate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: min(320px, 60vh);
+  padding: 40px 24px;
+  text-align: center;
+}
+.admin-gate > .primary {
+  min-width: 160px;
+}
+.admin-gate > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 12px;
+  color: var(--accent);
+}
 .admin-sheet fieldset {
   margin: 0;
   padding: 0;
@@ -269,6 +290,11 @@ body:has(.admin-dialog[open]) {
     gap: 0;
   }
   .admin-sheet .admin-grid {
+    gap: 14px;
+  }
+  .admin-sheet.admin-gate {
+    min-height: min(280px, 50vh);
+    padding: 32px 16px;
     gap: 14px;
   }
   .admin-sheet .switch {

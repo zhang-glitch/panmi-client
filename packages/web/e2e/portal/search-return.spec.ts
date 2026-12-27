@@ -22,7 +22,7 @@ test('重新搜索和切换排序后，输入框显示本次查询词，筛选�
   await expect(box).toBeFocused()
   await expect(box).not.toHaveCSS('caret-color', 'rgba(0, 0, 0, 0)')
   await box.fill('未提交的草稿')
-  await page.getByRole('button', { name: '返回首页' }).click()
+  await page.getByRole('button', { name: '返回上一页' }).click()
   await expect(page.locator('.space')).toBeVisible()
   await box.fill(word)
   await page.locator('.go').click()
@@ -41,7 +41,8 @@ test('重新搜索和切换排序后，输入框显示本次查询词，筛选�
   await box.fill('星空')
   await page.getByRole('option', { name: word }).click()
   await expect(box).toHaveValue(word)
-  await expect.poll(() => keywords).toEqual([word, word, '另一个词', word])
+  // 返回首页再提交同一关键词时复用本页缓存，不重复请求同一组筛选。
+  await expect.poll(() => keywords).toEqual([word, '另一个词', word])
   expect(calls).toContain('GET /search/suggest')
 })
 
@@ -196,9 +197,8 @@ test('组合筛选，吸顶和第 25 条详情返回，刷新后分批重查到�
   await expect(rows).toHaveCount(41)
   await expect(page.locator('.end')).toHaveText('没有更多了')
   const up = page.getByRole('button', { name: '回到顶部' })
-  const mobile = page.viewportSize()!.width <= 720
-  await expect(page.locator('.search-toolbar .back-top')).toHaveCount(mobile ? 1 : 0)
-  await expect(up).toHaveCSS('position', mobile ? 'static' : 'fixed')
+  await expect(page.locator('.search-toolbar .back-top')).toHaveCount(0)
+  await expect(up).toHaveCSS('position', 'fixed')
   await expect(up).toBeInViewport()
   await up.click()
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)

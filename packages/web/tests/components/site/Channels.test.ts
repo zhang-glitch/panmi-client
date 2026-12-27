@@ -89,7 +89,7 @@ test('窄屏切换仅加载一张，失败重试，重配后重置选择，关�
   await view.findAll('.chip')[19].trigger('click')
   expect(view.get('img').attributes('alt')).toBe('入口 20')
   await view.get('img').trigger('error')
-  await view.get('.link').trigger('click')
+  await view.get('.retry-note button').trigger('click')
   expect(view.find('img').exists()).toBe(true)
   await view.get('img').trigger('error')
   await view.setProps({ codes: codes.slice(0, 1) })

@@ -72,40 +72,22 @@ test('少量热词直接居中展示，点击标签可发起搜索', async ({ pa
   await expect.poll(() => calls.includes('GET /search')).toBe(true)
 })
 
-test('首页热词只向下展开，标题、搜索框、按钮和已有热词不移动', async ({ page, calls }) => {
+test('首页热词超过十二个时全部直接展示，长热词换行且无横向溢出', async ({ page, calls }) => {
+  const items = Array.from({ length: 20 }, (_, i) =>
+    i === 19 ? '长热词'.repeat(16) : '示例热词' + (i + 1),
+  )
   await page.route('**/api/search/hot-keywords*', (r) =>
-    r.fulfill({
-      json: {
-        items: Array.from({ length: 20 }, (_, i) =>
-          i === 19 ? '长热词'.repeat(16) : '示例热词' + (i + 1),
-        ),
-      },
-    }),
+    r.fulfill({ json: { items } }),
   )
   await page.goto('/')
-  const more = page.locator('.more-words')
-  const words = page.locator('.words button:visible')
-  await expect(words).toHaveCount(12)
+  const words = page.locator('.words button')
+  await expect(words).toHaveText(items)
+  await expect(page.locator('.more-words')).toHaveCount(0)
   await page.evaluate(() => document.fonts.ready)
-  const positions = () =>
-    page
-      .locator('.orbit-title, .space .bar, .more-words, .words:not(#extra-hot-keywords) button, .orbits')
-      .evaluateAll((elements) =>
-        elements.map((el) => {
-          const { x, y, width, height } = el.getBoundingClientRect()
-          return [x, y, width, height]
-        }),
-      )
-  const initial = await positions()
-  await more.click()
-  await expect(more).toHaveAttribute('aria-expanded', 'true')
-  await expect(words).toHaveCount(20)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-  expect(await positions()).toEqual(initial)
-  await more.click()
-  await expect(words).toHaveCount(12)
-  expect(await positions()).toEqual(initial)
   expect(calls).toContain('GET /config/public')
+  await words.last().click()
+  await expect.poll(() => calls.includes('GET /search')).toBe(true)
 })
 
 test('首页公告可关闭、跨刷新记忆，另一标签页发布新公告后自动展示且不移动搜索框', async ({

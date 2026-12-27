@@ -334,15 +334,36 @@
   transition: background-color 0.16s;
 }
 .result:focus-within::before {
-  background: var(--bg);
+  background: var(--weak);
 }
 @media (hover: hover) {
   .result:hover::before {
-    background: var(--bg);
+    background: var(--weak);
+  }
+  .result:hover .result-title {
+    color: var(--accent);
   }
   .result:hover .actions {
     color: var(--accent);
     transform: translateX(3px);
+  }
+  .result:is(:hover, :focus-within) svg.actions {
+    background: var(--tint);
+  }
+}
+/* 箭头用圆钮提示整行可点开详情；触屏没有悬停，常态就用主题色。 */
+.result svg.actions {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: var(--accent);
+  background: var(--weak);
+}
+@media (hover: none) {
+  .result svg.actions {
+    background: var(--tint);
   }
 }
 .result .title-lines {
@@ -654,9 +675,6 @@
     gap: 5px 7px;
     font-size: 12px;
   }
-  .result svg.actions {
-    opacity: 0.65;
-  }
   .result .actions {
     grid-area: 1 / 2;
     align-self: center;
@@ -664,15 +682,17 @@
     flex-direction: column;
     font-size: 13px;
   }
+  /* 手机端首行高度与标题行一致，标记已查看后不收缩，返回定位不跳动。 */
+  .result svg.actions {
+    width: 24px;
+    height: 24px;
+  }
 }
 @media (max-width: 359px) {
   .results .filters #diskBtn,
   .results .filters .mobile-picker {
     font-size: 13px;
     gap: 2px;
-  }
-  .results .filters:has(.back-top) #diskBtn.has-selection svg {
-    display: none;
   }
   #chosen button {
     padding-inline: 9px;

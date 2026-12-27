@@ -93,6 +93,8 @@ function sync() {
   owner = session.user?.id
   // 详情返回时复用原筛选数组，保留已选网盘的横向滚动位置。
   if (refresh) Object.assign(query, next)
+  // 浏览器回退再前进会复用同一历史位置，此时 refresh 为假，但输入框仍可能留着离开前的草稿。
+  box.value?.sync()
   restore(refresh, retain)
 }
 onActivated(() => {
@@ -104,13 +106,23 @@ onDeactivated(() => {
   cancel()
 })
 watch(() => [route.fullPath, session.user?.id], sync, { flush: 'post' })
+
+// 同一路由换关键词会复用本页实例，所以跟随路由重新读取来路。
+const canReturn = computed(() => {
+  void route.fullPath
+  return !!history.state?.back
+})
+function back() {
+  if (canReturn.value) router.back()
+  else router.push('/')
+}
 </script>
 
 <template>
   <div class="results wrap">
     <SearchFilters :query="selectedFilters" @change="filter">
       <div class="find stuck">
-        <button class="plain" @click="router.push('/')" aria-label="返回首页">
+        <button class="plain" @click="back" :aria-label="canReturn ? '返回上一页' : '返回首页'">
           <AppIcon name="back" />
         </button>
         <SearchBox
@@ -120,8 +132,8 @@ watch(() => [route.fullPath, session.user?.id], sync, { flush: 'post' })
           @search="navigate({ keyword: $event })"
         />
       </div>
-      <template #actions="{ inline }">
-        <BackToTop v-if="route.name === 'search'" :inline="inline" />
+      <template #actions>
+        <BackToTop v-if="route.name === 'search'" />
       </template>
       <template #renew>
         <div v-if="showNotice" class="search-renew" role="status">
@@ -182,21 +194,25 @@ watch(() => [route.fullPath, session.user?.id], sync, { flush: 'post' })
       :class="{ 'initial-search': loading && !rows.length }"
       role="status"
     >
-      <template v-if="renewal === 'restart'">
-        翻页已过期
-        <button class="link" @click="showFresh">从第一页重新浏览</button>
-      </template>
+      <div v-if="renewal === 'restart'" class="retry-note">
+        <span>翻页已过期</span>
+        <button class="quiet" @click="showFresh">
+          <AppIcon name="retry" :size="16" />
+          从第一页重新浏览
+        </button>
+      </div>
       <template v-else-if="loading">
         <BrandLoading :compact="!!rows.length">
           {{ slow ? '仍在等待来源返回…' : rows.length ? '加载更多…' : '正在搜索…' }}
         </BrandLoading>
       </template>
-      <template v-else-if="error">
-        {{ error }}
-        <button class="link" @click="rows.length && !cursor ? results.renew() : load(!cursor)">
+      <div v-else-if="error" class="retry-note" role="alert">
+        <span>{{ error }}</span>
+        <button class="quiet" @click="rows.length && !cursor ? results.renew() : load(!cursor)">
+          <AppIcon name="retry" :size="16" />
           重试
         </button>
-      </template>
+      </div>
       <button v-else-if="cursor" ref="sentinel" :disabled="!!renewal" @click="load()">加载更多</button>
       <template v-else-if="rows.length">没有更多了</template>
       <EmptyState
@@ -206,7 +222,7 @@ watch(() => [route.fullPath, session.user?.id], sync, { flush: 'post' })
       >
         <button
           v-if="query.type.length || query.range !== 'all' || query.sort !== 'latest'"
-          class="link"
+          class="quiet"
           @click="filter({ type: [], range: 'all', sort: 'latest' })"
         >
           清空筛选

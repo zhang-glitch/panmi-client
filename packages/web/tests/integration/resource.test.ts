@@ -264,6 +264,7 @@ test('直接访问详情，游客重试和登录后不自动扣分，可查看�
   const push = vi.spyOn(router, 'push')
   await view.get('.resource-actions .quiet').trigger('click')
   expect(push).toHaveBeenCalledWith('/points')
+  expect(view.get('.return').text()).toBe('返回首页')
   await view.get('.return').trigger('click')
   expect(push).toHaveBeenLastCalledWith('/')
 })

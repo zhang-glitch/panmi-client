@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from '@/components/AppIcon.vue'
 import { ref, watch } from 'vue'
 const props = defineProps<{ src: string; name: string; description: string }>()
 const failed = ref(false)
@@ -10,9 +11,12 @@ watch(
 <template>
   <figure>
     <h3>{{ name }}</h3>
-    <div v-if="failed" role="alert">
-      图片加载失败
-      <button type="button" class="link" @click="failed = false">重试</button>
+    <div v-if="failed" class="retry-note" role="alert">
+      <span>图片加载失败</span>
+      <button type="button" class="quiet" @click="failed = false">
+        <AppIcon name="retry" :size="16" />
+        重试
+      </button>
     </div>
     <img v-else :key="src" :src :alt="name" width="184" height="184" @error="failed = true" />
     <figcaption v-if="description">{{ description }}</figcaption>

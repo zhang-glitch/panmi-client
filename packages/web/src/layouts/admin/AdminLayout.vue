@@ -15,7 +15,7 @@ async function beforeSwitch() {
   <PortalHeader :before-switch="beforeSwitch" />
   <main class="admin-shell">
     <AdminWorkspace ref="workspace" v-if="session.user && session.isAdmin" :key="session.user.id" />
-    <section v-else class="admin-sheet">
+    <section v-else class="admin-sheet admin-gate">
       <h1>管理专区</h1>
       <p v-if="session.user" role="alert">当前账号没有管理权限</p>
       <p v-else-if="session.identifying" role="status">正在确认管理员身份…</p>

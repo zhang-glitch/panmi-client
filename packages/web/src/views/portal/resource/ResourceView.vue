@@ -17,7 +17,11 @@ const site = useSiteStore()
 const { item, preview, link, busy, changed, insufficient, error, refresh, unlock, reconciling } =
   useResourceAccess(() => props.id)
 
-const fromAccount = history.state?.back?.startsWith('/points')
+const previous = history.state?.back
+const fromAccount = previous?.startsWith('/points')
+const fromSearch = previous?.startsWith('/search')
+// 文案与实际去向保持一致：站内进入时回到来路，直接打开链接时回首页。
+const backLabel = fromAccount ? '返回已解锁资源' : fromSearch ? '返回搜索' : '返回首页'
 // 摘要可能先于 /me 识别到 Cookie。身份未核实前不展示余额或链接，也不重复提交解锁。
 const needsIdentity = computed(
   () => item.value && !session.user && (item.value.isUnlocked || item.value.balance !== undefined),
@@ -35,7 +39,7 @@ async function verifyIdentity() {
     retryButton.value?.focus({ preventScroll: true })
 }
 function back() {
-  if (fromAccount || history.state?.back?.startsWith('/search')) router.back()
+  if (fromAccount || fromSearch) router.back()
   else router.push('/')
 }
 </script>
@@ -43,7 +47,7 @@ function back() {
   <div class="resource-wrap">
     <button class="return" @click="back">
       <AppIcon name="back" />
-      {{ fromAccount ? '返回已解锁资源' : '返回搜索' }}
+      {{ backLabel }}
     </button>
     <section class="resource-card">
       <template v-if="preview">

@@ -69,10 +69,13 @@ const showInfo = computed(() => !showPoster.value || poster.value?.ready)
             @choose="choose"
             @change="change"
           />
-          <p v-if="warning && showInfo">
-            {{ warning }}
-            <button class="link" @click="retry">重试</button>
-          </p>
+          <div v-if="warning && showInfo" class="retry-note start" role="status">
+            <span>{{ warning }}</span>
+            <button class="quiet" @click="retry">
+              <AppIcon name="retry" :size="16" />
+              重试
+            </button>
+          </div>
           <div v-if="sheet && showInfo" class="rank-info">
             <RankingActions :data="sheet" :canvas="showPoster ? poster?.currentCanvas : undefined" />
           </div>
@@ -82,12 +85,15 @@ const showInfo = computed(() => !showPoster.value || poster.value?.ready)
           <RankingList v-else-if="sheet?.items.length" :data="sheet" />
           <div v-else class="end" role="status">
             <template v-if="loading"><BrandLoading /></template>
-            <template v-else-if="error">
-              {{ error }}
-              <button @click="retry">重试</button>
-            </template>
+            <div v-else-if="error" class="retry-note" role="alert">
+              <span>{{ error }}</span>
+              <button class="quiet" @click="retry">
+                <AppIcon name="retry" :size="16" />
+                重试
+              </button>
+            </div>
             <EmptyState v-else-if="!sheet?.items.length" title="暂无结果">
-              <button class="link" @click="change({ board: board.id })">重置筛选</button>
+              <button class="quiet" @click="change({ board: board.id })">重置筛选</button>
             </EmptyState>
           </div>
         </div>
