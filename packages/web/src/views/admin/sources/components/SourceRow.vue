@@ -62,8 +62,10 @@ const disabledReason = computed(() =>
       <div class="metrics">
         <div class="metric">
           <span>可用度</span>
-          <strong v-if="stats.attempts">{{ stats.available }}</strong>
-          <i v-if="stats.attempts" aria-hidden="true"><b :style="{ width: stats.available }" /></i>
+          <div v-if="stats.attempts" class="ring availability" :style="{ '--p': stats.available }">
+            <strong>{{ stats.available }}</strong>
+          </div>
+          <strong v-else class="blank">—</strong>
           <small>
             {{
               stats.attempts
@@ -76,8 +78,10 @@ const disabledReason = computed(() =>
         </div>
         <div class="metric">
           <span>有结果率</span>
-          <strong>{{ stats.hit }}</strong>
-          <i v-if="stats.attempts" aria-hidden="true"><b :style="{ width: stats.hit }" /></i>
+          <div v-if="stats.attempts" class="ring hit" :style="{ '--p': stats.hit }">
+            <strong>{{ stats.hit }}</strong>
+          </div>
+          <strong v-else class="blank">—</strong>
           <small v-if="stats.attempts">空 {{ stats.empty }} 次</small>
         </div>
         <div class="metric latency">
@@ -210,23 +214,38 @@ const disabledReason = computed(() =>
 .metric span {
   display: none;
 }
-.metric i {
-  display: block;
-  height: 4px;
-  width: min(78%, 84px);
-  border-radius: 8px;
-  background: var(--line);
-  margin: 3px auto 0;
-  overflow: hidden;
+.metric .ring {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  margin: 0 auto;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  --ring-color: var(--accent);
+  --ring-bg: var(--surface);
+  background: conic-gradient(var(--ring-color) var(--p), var(--line) 0);
 }
-.metric i b {
-  display: block;
-  height: 100%;
-  background: var(--accent);
-  border-radius: inherit;
+.metric .ring.hit {
+  --ring-color: #249985;
 }
-.metric:nth-child(2) i b {
-  background: #249985;
+.metric .ring::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: var(--ring-bg);
+}
+.metric .ring strong {
+  position: relative;
+  z-index: 1;
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: -0.2px;
+}
+.metric > strong.blank {
+  line-height: 34px;
+  color: var(--muted);
 }
 @container (min-width: 777px) {
   .title {
@@ -334,11 +353,22 @@ const disabledReason = computed(() =>
     align-items: start;
     border-radius: 9px;
     background: var(--weak);
+    --ring-bg: var(--weak);
     padding: 6px 0;
     margin-top: 3px;
   }
   .metric {
     padding-inline: 3px;
+  }
+  .metric .ring {
+    width: 30px;
+    height: 30px;
+  }
+  .metric .ring::before {
+    inset: 3px;
+  }
+  .metric > strong.blank {
+    line-height: 30px;
   }
   .metric + .metric {
     border-left: var(--edge);

@@ -17,10 +17,9 @@ const open = ref(false)
     class="config-help"
     aria-haspopup="dialog"
     :aria-label="(term || guide.title) + '说明'"
-    :title="(term || guide.title) + '说明'"
     @click="open = true"
   >
-    <AppIcon name="info" :size="17" />
+    <AppIcon name="info" :size="16" />
     <span v-if="label">{{ label }}</span>
   </button>
   <FormDialog v-if="open" :title="guide.title + '说明'" class="config-guide" @close="open = false">
@@ -54,17 +53,13 @@ button.config-help {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  min-height: 32px;
-  min-width: 32px;
+  min-height: 28px;
+  min-width: 28px;
   color: var(--accent);
   font-weight: 500;
   font-size: 13px;
   line-height: 1.3;
   border-radius: 10px;
-}
-button.config-help:hover,
-button.config-help:focus-visible {
-  background: var(--tint);
 }
 .config-guide.admin-dialog {
   text-align: left;
@@ -108,10 +103,10 @@ figcaption {
 .guide-terms {
   margin: 4px 0 0;
 }
-details + details {
+.guide-terms details + details {
   border-top: var(--edge);
 }
-details summary {
+.guide-terms summary {
   display: flex;
   list-style: none;
   justify-content: space-between;
@@ -126,14 +121,14 @@ details summary {
 summary::-webkit-details-marker {
   display: none;
 }
-details[open] summary,
-summary:hover {
+.guide-terms details[open] summary,
+.guide-terms summary:hover {
   color: var(--accent);
 }
-details[open] summary svg {
+.guide-terms details[open] summary svg {
   transform: rotate(180deg);
 }
-details p {
+.guide-terms p {
   margin: 0;
   padding: 0 0 14px;
   color: var(--secondary);

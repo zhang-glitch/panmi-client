@@ -710,3 +710,23 @@ body:has(.admin-dialog[open]) {
     width: 34px;
   }
 }
+
+/* 管理端轻量文字按钮聚焦时用浅色底，不套双层外框。 */
+:root:not([data-pointer])
+  .admin-shell
+  :is(button, a, summary):focus-visible:not(.primary):not(.danger):not(:disabled) {
+  box-shadow: none;
+  background: var(--tint);
+}
+
+/* 管理端加载图标与文字垂直居中，首次加载居中占位。 */
+.admin-shell .brand-loading .seek {
+  margin-bottom: 0;
+}
+.admin-shell .page-status:has(.brand-loading),
+.admin-shell .stats > .admin-sheet > p[role='status'] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 140px;
+}

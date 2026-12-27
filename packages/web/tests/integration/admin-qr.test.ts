@@ -159,10 +159,15 @@ test.each(['decode', 'upload'])('离开管理页后丢弃迟到的 %s 结果，�
   expect(view.get('dialog img').attributes('src')).toContain('code0.png')
 })
 
-test('删除二维码确认时重新排序仍移除原来选中的入口', async () => {
+test('删除二维码确认时重新排序仍移除原来选中的入口，无图入口显示占位', async () => {
   const { view } = await adminPage('site', (call) => {
-    if (call.path.endsWith('site_config')) return response({ ...siteConfig, qrCodes: qrRows(2) })
+    if (call.path.endsWith('site_config'))
+      return response({
+        ...siteConfig,
+        qrCodes: qrRows(2).map((row, i) => (i === 1 ? { ...row, imageKey: '' } : row)),
+      })
   })
+  expect(view.findAll('.qr-thumb')[1].text()).toBe('二维码')
   const remove = view.get('.record-actions .danger').trigger('click')
   await view.get('.handle').trigger('keydown.down')
   await remove

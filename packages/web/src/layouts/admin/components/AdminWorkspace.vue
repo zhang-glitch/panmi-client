@@ -8,15 +8,17 @@ import ConfigHelp from '@/modules/admin/ConfigHelp.vue'
 import AuditDialog from './AuditDialog.vue'
 import { useSessionStore } from '@/stores/session'
 import type { Section } from '@/api/admin/config'
+// 顺序按「搜索配置与效果 → 内容与激励 → 账号与系统」分组：
+// 桌面从左到右依次浏览，移动端 3 列每行正好是一组。
 const tabs = [
   ['sources', '来源', 'layers'],
   ['search', '搜索行为', 'search'],
-  ['rules', '积分规则', 'points'],
+  ['stats', '数据统计', 'github'],
   ['tools', '工具库', 'tools'],
+  ['rules', '积分规则', 'points'],
   ['codes', '兑换码管理', 'codes'],
   ['users', '用户管理', 'user'],
   ['site', '站点内容', 'site'],
-  ['stats', '数据统计', 'github'],
   ['limits', '接口限流', 'shield'],
 ]
 const session = useSessionStore()

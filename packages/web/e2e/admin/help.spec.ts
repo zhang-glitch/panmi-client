@@ -4,6 +4,7 @@ import { stats, quality, reviewItem, report } from '../../tests/fixtures/moderat
 import { siteConfig } from '../../tests/fixtures/site'
 
 test('管理栏目说明、字段对齐与键盘操作', async ({ page, calls }, info) => {
+  test.setTimeout(120000)
   const data: Record<string, unknown> = {
     search_config: searchConfig,
     points_config: pointsConfig,
@@ -56,8 +57,19 @@ test('管理栏目说明、字段对齐与键盘操作', async ({ page, calls },
     for (const diff of widths) expect(diff, name).toBeLessThan(2)
     await page.screenshot({ path: info.outputPath(name + '.png'), animations: 'disabled' })
   }
+  let checkedHover = false
   const checkHelp = async (name: string, term: string) => {
     const button = page.getByRole('button', { name: name + '说明', exact: true })
+    expect(await button.getAttribute('title'), name).toBeNull()
+    if (!checkedHover) {
+      const before = await button.evaluate((el) => getComputedStyle(el).backgroundColor)
+      await button.hover()
+      expect(
+        await button.evaluate((el) => getComputedStyle(el).backgroundColor),
+        name,
+      ).toBe(before)
+      checkedHover = true
+    }
     await button.click()
     const guide = page.locator('dialog.config-guide[open]')
     await expect(guide.locator('details[open] summary')).toHaveText(term)
@@ -76,7 +88,7 @@ test('管理栏目说明、字段对齐与键盘操作', async ({ page, calls },
     search: '#window-ms',
     rules: '.rules input',
     tools: '.ordered-item',
-    codes: '.admin-entry',
+    codes: '.code-card',
     users: '.member-id',
     site: '.site-fields',
     stats: '.totals',

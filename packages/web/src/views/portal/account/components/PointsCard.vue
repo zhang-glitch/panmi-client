@@ -47,7 +47,7 @@ watch(revision, () => {
     <div class="balance-info">
       <BalanceArt />
       <div>
-        <button class="link" aria-label="如何赚积分" title="如何赚积分" @click="guide?.showModal()">
+        <button class="link" aria-label="如何赚积分" @click="guide?.showModal()">
           当前积分
           <AppIcon name="info" :size="15" />
         </button>

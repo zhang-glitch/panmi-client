@@ -30,6 +30,7 @@ test('管理端帮助按主题给出图示与说明，关闭保留筛选和未�
   expect(help.text()).toBe('可用度')
   await help.trigger('click')
   expect(view.get('.guide-terms details[open]').text()).toContain('两者都以调用次数')
+  expect(view.findAll('.guide-terms details')).toHaveLength(6)
   await click('关闭')
 })
 test('来源功能、按类型合并、跨版本和时段、异常筛选及日趋势', async () => {

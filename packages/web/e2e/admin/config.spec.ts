@@ -150,7 +150,7 @@ test('管理员从门户进入，跨页保存仅提交本页，键盘与序号�
   expect(writes[1].body.value.search.windowMs).toBe(3500)
   expect(calls).toContain('GET /config/public')
 })
-test('管理员查看和复制码值，修改后续领取积分', async ({ page, calls }, info) => {
+test('管理员查看和复制码值，编辑兑换码除码值外的配置', async ({ page, calls }, info) => {
   const writes = await prepare(page)
   if (page.viewportSize()!.width === 981)
     await page.addInitScript(() => localStorage.setItem('panmi-theme', 'dark'))
@@ -162,7 +162,7 @@ test('管理员查看和复制码值，修改后续领取积分', async ({ page,
   await expect(page.getByText('已复制')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.getByText('G1K23ZX7JQS389YBUH2F9A')).toHaveCount(0)
-  await page.getByRole('button', { name: '修改积分' }).click()
+  await page.getByRole('button', { name: '编辑', exact: true }).click()
   const input = page.getByRole('spinbutton', { name: '每次领取积分' })
   await expect(input).toHaveValue('5')
   await input.fill('0')
@@ -171,12 +171,18 @@ test('管理员查看和复制码值，修改后续领取积分', async ({ page,
   await input.fill('8')
   await page.screenshot({ path: info.outputPath('code-edit.png'), animations: 'disabled' })
   await page.getByText('保存修改').click()
-  await expect(page.locator('.code-item')).toContainText('8 积分')
+  await expect(page.locator('.code-card')).toContainText('8 积分 / 次')
   expect(writes.map((w) => w.path)).toEqual([
     '/api/admin/redeem-codes/gift/reveal',
-    '/api/admin/redeem-codes/gift/points',
+    '/api/admin/redeem-codes/gift',
   ])
-  expect(writes[1].body).toEqual({ points: 8 })
+  expect(writes[1].body).toEqual({
+    type: 'single',
+    points: 8,
+    maxUses: 1,
+    perUser: 1,
+    expiresAt: '2099-02-01T16:00:00.000Z',
+  })
   expect(calls).toContain('GET /config/public')
   await page.screenshot({ path: info.outputPath('code-row.png'), animations: 'disabled' })
 })
@@ -450,6 +456,17 @@ test('管理栏目无需横滑即可访问，切换时保留当前页标识', as
   const nav = page.getByRole('navigation', { name: '管理栏目' })
   const links = nav.getByRole('link')
   await expect(links).toHaveCount(9)
+  expect((await links.allTextContents()).map((s) => s.trim())).toEqual([
+    '来源',
+    '搜索行为',
+    '数据统计',
+    '工具库',
+    '积分规则',
+    '兑换码管理',
+    '用户管理',
+    '站点内容',
+    '接口限流',
+  ])
   await expect(nav).toBeInViewport({ ratio: 1 })
   for (const link of await links.all()) {
     await expect(link).toBeInViewport({ ratio: 1 })

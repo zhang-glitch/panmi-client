@@ -11,7 +11,7 @@ import { useRecords } from '@/modules/records/useRecords'
 import { useAction } from '@/modules/admin/useAction'
 import PageStatus from '@/modules/admin/PageStatus.vue'
 import IssueDialog from './components/IssueDialog.vue'
-import PointsDialog from './components/PointsDialog.vue'
+import EditCodeDialog from './components/EditCodeDialog.vue'
 import RevealDialog from './components/RevealDialog.vue'
 import RecordsDialog from './components/RecordsDialog.vue'
 import { status } from './code'
@@ -23,11 +23,10 @@ const stopping = ref('')
 const message = ref('')
 const editing = ref<Code>()
 const revealing = ref<Code>()
-function updated(points: number) {
-  const id = editing.value!.id
-  rows.value = rows.value.map((row) => (row.id === id ? { ...row, points } : row))
+function updated(row: Code) {
+  rows.value = rows.value.map((item) => (item.id === row.id ? row : item))
   editing.value = undefined
-  message.value = '领取积分已修改'
+  message.value = '兑换码已更新'
 }
 async function stop(id: string) {
   if (await ask('确认停用？已经领取的积分不受影响。', '停用兑换码'))
@@ -54,62 +53,92 @@ const ask = useConfirm()
   </div>
   <p v-if="failure" role="alert">{{ failure }}</p>
   <SuccessFeedback v-model="message" />
-  <div class="admin-entry code-item" :inert="replacing" v-for="row in rows" :key="row.id">
-    <div>
-      <div class="record-title">
-        <strong class="masked">{{ row.maskedCode }}</strong>
-        <span class="record-status" :class="{ done: status(row) === '可领取' }">{{ status(row) }}</span>
-        <button v-if="row.canReveal" class="link" @click="revealing = row">
-          <AppIcon name="eye" :size="16" />
-          查看码值
-        </button>
-        <small v-else>历史码未保存完整码值</small>
+  <div class="codes-list" :inert="replacing">
+    <article class="admin-sheet code-card" v-for="row in rows" :key="row.id">
+      <div class="code-main">
+        <div class="code-identity">
+          <strong class="masked">{{ row.maskedCode }}</strong>
+          <span class="record-status" :class="{ done: status(row) === '可领取' }">{{ status(row) }}</span>
+          <button v-if="row.canReveal" class="link quiet" @click="revealing = row">
+            <AppIcon name="eye" :size="15" />
+            查看码值
+          </button>
+          <small v-else>历史码未保存完整码值</small>
+        </div>
+        <div class="code-actions">
+          <button class="quiet" :disabled="busy" @click="editing = row">编辑</button>
+          <button class="quiet" @click="selected = row.id">领取记录</button>
+          <ActionButton
+            v-if="status(row) === '可领取'"
+            class="danger"
+            :busy="stopping === row.id"
+            :disabled="busy"
+            @click="stop(row.id)"
+          >
+            停用
+          </ActionButton>
+        </div>
       </div>
-      <small>{{ formatDateTime(row.expiresAt) }} 到期（北京）</small>
-    </div>
-    <div>
-      <div class="record-title">
-        <strong>{{ row.points }} 积分</strong>
-        <button class="link" :disabled="busy" @click="editing = row">
-          <AppIcon name="edit" :size="15" />
-          修改积分
-        </button>
-      </div>
-      <small>已领取 {{ row.used }} / {{ row.maxUses }} · 每人 {{ row.perUser }} 次</small>
-    </div>
-    <div class="moderation-actions">
-      <button class="quiet" @click="selected = row.id">领取记录</button>
-      <ActionButton
-        v-if="status(row) === '可领取'"
-        class="danger"
-        :busy="stopping === row.id"
-        :disabled="busy"
-        @click="stop(row.id)"
-      >
-        停用
-      </ActionButton>
-    </div>
+      <dl class="code-facts">
+        <div>
+          <dt>领取积分</dt>
+          <dd><strong>{{ row.points }}</strong> 积分 / 次</dd>
+        </div>
+        <div>
+          <dt>领取限制</dt>
+          <dd>
+            {{
+              row.type === 'single'
+                ? '单次'
+                : '总 ' + row.maxUses + ' 次 · 每人 ' + row.perUser + ' 次'
+            }}
+          </dd>
+        </div>
+        <div>
+          <dt>已领取</dt>
+          <dd>{{ row.used }} / {{ row.maxUses }}</dd>
+        </div>
+        <div>
+          <dt>到期（北京时间）</dt>
+          <dd>{{ formatDateTime(row.expiresAt) }}</dd>
+        </div>
+      </dl>
+    </article>
   </div>
   <PageStatus :loading :error :cursor :empty="!rows.length" @next="next" />
   <IssueDialog v-if="issuing" @issued="refilter" @close="issuing = false" />
-  <PointsDialog v-if="editing" :row="editing" @close="editing = undefined" @updated="updated" />
+  <EditCodeDialog v-if="editing" :row="editing" @close="editing = undefined" @updated="updated" />
   <RevealDialog v-if="revealing" :row="revealing" @close="revealing = undefined" />
   <RecordsDialog v-if="selected" :id="selected" @close="selected = ''" />
 </template>
 <style scoped>
 .codes-head {
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
-.code-item {
+.codes-list {
   display: grid;
-  grid-template-columns: 1.3fr 1fr 174px;
-  align-items: center;
-  gap: 8px 12px;
-  padding: 10px 0;
+  gap: 10px;
 }
-.code-item small {
-  font-size: 13px;
+.code-card {
+  padding: 14px 18px;
+}
+.code-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+}
+.code-identity,
+.code-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.code-identity small {
   color: var(--muted);
+  font-size: 12px;
 }
 .masked {
   font:
@@ -117,32 +146,43 @@ const ask = useConfirm()
     monospace;
   letter-spacing: 0.04em;
 }
-.code-item .record-title .link {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 0 7px;
-  border-radius: 9px;
-  font-size: 14px;
+.code-actions button {
   min-height: 36px;
 }
-.code-item .link:is(:hover, :focus-visible) {
-  background: var(--tint);
+.code-actions .quiet {
+  background: var(--weak);
 }
-.code-item .danger {
-  padding: 0 10px;
+.code-actions .danger {
+  background: color-mix(in srgb, var(--error) 8%, var(--surface));
+}
+.code-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px 14px;
+  margin: 12px 0 0;
+  padding-top: 12px;
+  border-top: var(--edge);
+}
+.code-facts dt {
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 2px;
+}
+.code-facts dd {
+  margin: 0;
+  font-size: 13px;
+  color: var(--secondary);
+  overflow-wrap: anywhere;
+}
+.code-facts dd strong {
+  color: var(--ink);
 }
 @media (max-width: 820px) {
-  .code-item {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 6px;
+  .code-card {
+    padding: 12px 14px;
   }
-  .code-item .record-title .link {
-    margin-left: auto;
-    min-height: 40px;
-  }
-  .code-item .moderation-actions {
-    justify-content: flex-start;
+  .code-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 </style>

@@ -75,7 +75,6 @@ function closeCatalog() {
           请手动复制版本号 {{ manualVersion }}
         </p>
         <p v-if="error" role="alert">{{ error }}</p>
-        <BrandLoading v-if="busy && !preview && !checking" compact />
       </div>
       <CatalogDialog
         v-if="dialog && preview"
@@ -88,28 +87,31 @@ function closeCatalog() {
       />
     </template>
     <template #default>
-      <div class="admin-row source-header" v-if="value && (preview || error)">
-        <SourceSegments v-model="active" :options aria-label="来源类型" />
-        <small v-if="active === 'panTypes'">
-          {{ count(active) }} / {{ value[active].length }}
-          已启用
-        </small>
-        <div v-else class="period" role="group" aria-label="统计时间范围">
-          <button
-            v-for="n in [1, 7, 30]"
-            :key="n"
-            :aria-pressed="health.period === n"
-            @click="health.period = n"
-          >
-            {{ n === 1 ? '今天' : '近 ' + n + ' 天' }}
-          </button>
-          <ActionButton class="link" :busy="health.busy" @click="health.refresh()">
-            <AppIcon name="retry" :size="15" />
-            刷新数据
-          </ActionButton>
-        </div>
+      <div v-if="value && busy && !preview && !checking" class="catalog-loading">
+        <BrandLoading>正在加载上游目录…</BrandLoading>
       </div>
-      <template v-if="value && (preview || error)">
+      <template v-else-if="value && (preview || error)">
+        <div class="admin-row source-header">
+          <SourceSegments v-model="active" :options aria-label="来源类型" />
+          <small v-if="active === 'panTypes'">
+            {{ count(active) }} / {{ value[active].length }}
+            已启用
+          </small>
+          <div v-else class="period" role="group" aria-label="统计时间范围">
+            <button
+              v-for="n in [1, 7, 30]"
+              :key="n"
+              :aria-pressed="health.period === n"
+              @click="health.period = n"
+            >
+              {{ n === 1 ? '今天' : '近 ' + n + ' 天' }}
+            </button>
+            <ActionButton class="link" :busy="health.busy" @click="health.refresh()">
+              <AppIcon name="retry" :size="15" />
+              刷新数据
+            </ActionButton>
+          </div>
+        </div>
         <p v-if="!preview" class="hint">上游目录暂不可用，当前展示已保存的来源，暂不能判断下架状态。</p>
         <div
           v-for="group in options"
@@ -166,6 +168,12 @@ function closeCatalog() {
 .catalog-notice {
   font-size: 13px;
   margin-bottom: 10px;
+}
+.catalog-loading {
+  display: grid;
+  place-items: center;
+  min-height: 220px;
+  color: var(--secondary);
 }
 .catalog-info small {
   font-size: 13px;

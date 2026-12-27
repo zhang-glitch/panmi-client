@@ -27,28 +27,38 @@ const ask = useConfirm()
 </script>
 <template>
   <section>
-    <div class="admin-row">
+    <div class="admin-row qr-toolbar">
       <p class="hint" tabindex="-1" :aria-invalid="rows.length > 20">
-        最多 20 个入口，拖动手柄或选择序号调整顺序。
+        最多 20 个入口，拖动手柄或选择序号调整顺序；停用后不在门户展示。
       </p>
-      <button class="quiet" :disabled="rows.length >= 20" @click="editing = newCode(rows)">
+      <button class="quiet qr-add" :disabled="rows.length >= 20" @click="editing = newCode(rows)">
         ＋ 新增二维码
       </button>
     </div>
-    <OrderedList :items="rows" :identify="(row) => row.id" @change="rows = $event">
+    <OrderedList class="qr-list" :items="rows" :identify="(row) => row.id" @change="rows = $event">
       <template #default="{ row }">
-        <div class="grow admin-row">
-          <div class="record-info">
-            <strong>{{ row.name }}</strong>
-            <small>{{ row.shortName }} · {{ types[row.type] }}</small>
+        <div class="grow qr-row" :class="{ 'is-off': !row.enabled }">
+          <div class="qr-thumb">
+            <img v-if="row.imageKey" :src="qrUrl(row.imageKey)" :alt="row.name" loading="lazy" />
+            <span v-else>二维码</span>
           </div>
-          <div class="record-actions">
-            <button @click="preview = row">预览</button>
+          <div class="record-info qr-info">
+            <div class="qr-title">
+              <strong>{{ row.name }}</strong>
+              <span class="qr-tag">{{ types[row.type] }}</span>
+              <span class="record-status" :class="{ done: row.enabled }">
+                {{ row.enabled ? '已启用' : '已停用' }}
+              </span>
+            </div>
+            <small>{{ row.shortName }}<template v-if="row.description"> · {{ row.description }}</template></small>
+          </div>
+          <div class="record-actions qr-actions">
             <label class="switch">
               <AppSwitch v-model="row.enabled" :aria-label="'启用 ' + row.name" />
             </label>
-            <button @click="editing = row">编辑</button>
-            <button class="danger" @click="remove(row.id)">删除</button>
+            <button class="quiet" @click="preview = row">预览</button>
+            <button class="quiet" @click="editing = row">编辑</button>
+            <button class="quiet danger" @click="remove(row.id)">删除</button>
           </div>
         </div>
       </template>
@@ -64,11 +74,97 @@ const ask = useConfirm()
   </section>
 </template>
 <style scoped>
-.record-info {
-  flex: 1 1 140px;
+.qr-toolbar {
+  margin-bottom: 12px;
+}
+.qr-add.quiet {
+  background: var(--button);
+  color: white;
+  min-height: 38px;
+  padding-inline: 15px;
+}
+.qr-list :deep(.ordered-item) {
+  border: var(--edge);
+  border-radius: 12px;
+  background: var(--weak);
+  margin-bottom: 10px;
+  padding: 12px 14px;
+}
+.qr-list :deep(.ordered-item.dragging) {
+  background: var(--tint);
+}
+.qr-list :deep(.ordered-item.destination) {
+  box-shadow: inset 0 2px var(--accent);
+}
+.qr-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   min-width: 0;
 }
-.record-actions {
-  gap: 10px;
+.qr-thumb {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: var(--edge);
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+}
+.qr-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.qr-info {
+  flex: 1 1 140px;
+}
+.qr-title {
+  display: flex;
+  align-items: center;
+  gap: 6px 8px;
+  flex-wrap: wrap;
+}
+.qr-title strong {
+  font-size: 15px;
+  color: var(--ink);
+}
+.qr-tag {
+  font-size: 12px;
+  color: var(--accent);
+  background: var(--tint);
+  border-radius: 6px;
+  padding: 2px 7px;
+}
+.qr-info small {
+  color: var(--muted);
+  display: block;
+  margin-top: 4px;
+}
+.qr-actions {
+  gap: 8px;
+}
+.qr-actions button {
+  min-height: 36px;
+  padding-inline: 12px;
+}
+.is-off .qr-thumb,
+.is-off .qr-title strong {
+  opacity: 0.65;
+}
+@media (max-width: 720px) {
+  .qr-row {
+    flex-wrap: wrap;
+  }
+  .qr-actions {
+    flex-basis: 100%;
+    justify-content: flex-end;
+    padding-top: 8px;
+    border-top: var(--edge);
+  }
 }
 </style>
