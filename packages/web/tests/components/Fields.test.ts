@@ -30,10 +30,25 @@ test('确认框防止重入，页面卸载时取消等待且不会阻塞新页�
 
 test('日期组件清空后回传空字符串，选择日期保留日历原值', async () => {
   const view = mount(AppDatePicker, { props: { modelValue: '', ariaLabel: '测试日期' } })
+  expect(view.get('input').element.required).toBe(false)
   const picker = view.getComponent(ElDatePicker)
   picker.vm.$emit('update:modelValue', '2099-02-01')
   picker.vm.$emit('update:modelValue', null)
   expect(view.emitted('update:modelValue')).toEqual([['2099-02-01'], ['']])
+})
+
+test('必填日期与普通输入框共用错误提示，日历选择后解除关联', async () => {
+  const view = mount(AppDatePicker, { props: { modelValue: '', ariaLabel: '有效至', required: true } })
+  const input = view.get('input')
+  expect(input.element.reportValidity()).toBe(false)
+  await flushPromises()
+  const error = view.get('.input-problem')
+  expect(error.text()).toBe('请选择日期')
+  expect(input.attributes('aria-errormessage')).toBe(error.attributes('id'))
+  await view.setProps({ modelValue: '2099-02-01' })
+  expect(input.element.validity.valid).toBe(true)
+  expect(view.find('.input-problem').exists()).toBe(false)
+  expect(input.attributes('aria-errormessage')).toBeUndefined()
 })
 
 test('统一控件保留约束、数字类型、文本裁剪和禁用状态', async () => {

@@ -1,9 +1,11 @@
 import { onMounted, onBeforeUnmount, ref, useId, type Ref } from 'vue'
-import type { ElInput } from 'element-plus'
 type Field = HTMLInputElement | HTMLTextAreaElement
-function message(input: Field, hint?: string) {
+type FieldRef = { input?: HTMLInputElement; textarea?: HTMLTextAreaElement }
+type Hint = string | ((input: Field) => string)
+function message(input: Field, hint?: Hint) {
   const state = input.validity
   if (state.valid) return ''
+  if (typeof hint === 'function') return hint(input)
   if (state.badInput) return '请输入有效数字'
   if (state.valueMissing) {
     const label = input.labels?.[0]
@@ -29,7 +31,7 @@ function message(input: Field, hint?: string) {
   return '请检查输入内容'
 }
 // 使用原有的 min、max、required 等约束，把浏览器气泡替换为关联到字段的中文错误。
-export function useFieldValidation(field: Ref<InstanceType<typeof ElInput> | undefined>, hint?: string) {
+export function useFieldValidation(field: Ref<FieldRef | undefined>, hint?: Hint) {
   const problem = ref('')
   const errorId = useId()
   let input: Field | undefined
@@ -84,5 +86,5 @@ export function useFieldValidation(field: Ref<InstanceType<typeof ElInput> | und
     input?.removeEventListener('blur', onBlur)
     input?.removeEventListener('input', clear)
   })
-  return { problem, errorId }
+  return { problem, errorId, clear }
 }

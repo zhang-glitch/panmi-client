@@ -287,7 +287,7 @@ test('原样确认网盘不重复查询，空关键词暂存筛选并允许撤�
   expect(router.currentRoute.value.query.type).toEqual(['b'])
 })
 
-test('返回按钮按来路回退，直接打开搜索页时回首页', async () => {
+test('直接访问或已有筛选历史时，搜索页箭头均直达首页', async () => {
   const fetchMock = vi.fn(async () => Response.json({ items: [] }))
   vi.stubGlobal('fetch', fetchMock)
   const router = createRouter({
@@ -311,13 +311,18 @@ test('返回按钮按来路回退，直接打开搜索页时回首页', async ()
   expect(push).toHaveBeenCalledWith('/')
   expect(back).not.toHaveBeenCalled()
 
-  history.replaceState({ back: '/' }, '')
+  history.replaceState({ back: '/search?keyword=test' }, '')
   await router.push('/search?keyword=again')
   await flushPromises()
-  expect(view.get('.find .plain').attributes('aria-label')).toBe('返回上一页')
+  expect(view.get('.find .plain').attributes('aria-label')).toBe('返回首页')
   push.mockClear()
   await view.get('.find .plain').trigger('click')
+  expect(back).not.toHaveBeenCalled()
+  expect(push).toHaveBeenCalledWith('/')
+  history.replaceState({ back: '/' }, '')
+  await router.push('/search?keyword=fromHome')
+  await flushPromises()
+  await view.get('.find .plain').trigger('click')
   expect(back).toHaveBeenCalledOnce()
-  expect(push).not.toHaveBeenCalled()
   history.replaceState(null, '')
 })

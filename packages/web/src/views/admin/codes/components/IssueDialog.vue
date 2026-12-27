@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useCopy } from '@/components/useCopy'
+import CodeValue from './CodeValue.vue'
 import ActionButton from '@/components/ActionButton.vue'
 import AppInput from '@/components/AppInput.vue'
 import AppDatePicker from '@/components/AppDatePicker.vue'
@@ -8,20 +8,22 @@ import { computed, ref } from 'vue'
 import FormDialog from '@/modules/admin/FormDialog.vue'
 import { useAction } from '@/modules/admin/useAction'
 import { createCode } from '@/api/admin/codes'
-import { expiry } from '../code'
+import { expiry, randomCode } from '../code'
 const emit = defineEmits<{ close: []; issued: [] }>()
+const initialCode = randomCode()
+const datePicker = ref<InstanceType<typeof AppDatePicker>>()
 const type = ref<'single' | 'limited'>('single'),
-  code = ref(''),
+  code = ref(initialCode),
   date = ref(''),
   points = ref(1),
   maxUses = ref(1),
   perUser = ref(1)
-const receipt = ref('')
-const complete = ref(false)
-const { copied, copy, manual } = useCopy()
+const receipt = ref<{ code?: string; canReveal: boolean }>()
 const { busy, error, run, idempotency } = useAction()
 const dirty = computed(
-  () => !receipt.value && !!(code.value || date.value || points.value !== 1 || type.value === 'limited'),
+  () =>
+    !receipt.value &&
+    !!(code.value !== initialCode || date.value || points.value !== 1 || type.value === 'limited'),
 )
 function past(day: Date) {
   const key = [
@@ -41,15 +43,13 @@ function submit() {
     perUser: limited ? perUser.value : 1,
     expiresAt: expiry(date.value),
   }
-  if (!date.value || Date.parse(input.expiresAt) <= Date.now()) {
-    error.value = '请选择今天或之后的日期'
+  // 弹窗可能跨过北京时间零点，提交时再检查一次截止时间。
+  if (!(Date.parse(input.expiresAt) > Date.now())) {
+    datePicker.value!.reportError('请选择今天或之后的日期')
     return
   }
   run(async () => {
-    const result = await createCode(input, idempotency(input))
-    // 服务端重放只返回掩码。明码仅在本次弹窗中展示，不写入列表或浏览器存储。
-    complete.value = !!result.code
-    receipt.value = result.code || '已创建，完整码无法再次查看'
+    receipt.value = await createCode(input, idempotency(input))
     emit('issued')
   })
 }
@@ -57,21 +57,16 @@ function submit() {
 <template>
   <FormDialog v-slot="{ close: cancelDialog }" title="创建兑换码" :busy :dirty @close="emit('close')">
     <template v-if="receipt">
-      <p v-if="complete">完整码仅此一次，请立即保存</p>
-      <div class="receipt">
-        <output>{{ receipt }}</output>
-        <button v-if="complete" class="quiet" @click="copy(receipt)">
-          {{ copied ? '已复制' : '复制兑换码' }}
-        </button>
-      </div>
-      <p v-if="manual" role="status">请选中兑换码手动复制</p>
+      <p role="status">兑换码已创建{{ receipt.canReveal ? '，可在列表中再次查看' : '' }}</p>
+      <CodeValue v-if="receipt.code" :code="receipt.code" />
     </template>
     <form v-else @submit.prevent="submit">
       <fieldset :disabled="busy">
         <label>
-          码值（留空随机生成）
+          码值
           <AppInput
             v-model.trim="code"
+            placeholder="留空将自动生成新码"
             pattern="[A-Za-z0-9\-]+"
             validation-hint="码值只能含英文、数字和连字符"
             maxlength="50"
@@ -80,7 +75,13 @@ function submit() {
         </label>
         <label>
           <span class="required-label">积分</span>
-          <AppInput required type="number" min="1" v-model.number="points" />
+          <AppInput
+            required
+            type="number"
+            min="1"
+            :max="Number.MAX_SAFE_INTEGER"
+            v-model.number="points"
+          />
         </label>
         <label>
           领取限制
@@ -101,8 +102,10 @@ function submit() {
           </label>
         </div>
         <label>
-          有效至（含当日，北京时间）
+          <span class="required-label">有效至（含当日，北京时间）</span>
           <AppDatePicker
+            ref="datePicker"
+            required
             ariaLabel="有效至（含当日，北京时间）"
             v-model="date"
             :disabled="busy"
@@ -118,26 +121,3 @@ function submit() {
     </form>
   </FormDialog>
 </template>
-<style scoped>
-.receipt {
-  background: var(--bg);
-  padding: 16px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-/* 「复制兑换码」与「已复制」等宽，复制时输出框不移动。 */
-.receipt button {
-  min-width: 5em;
-}
-.receipt output {
-  font:
-    600 16px/1.5 Consolas,
-    monospace;
-  user-select: all;
-  min-width: 0;
-}
-</style>

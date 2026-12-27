@@ -107,13 +107,9 @@ onDeactivated(() => {
 })
 watch(() => [route.fullPath, session.user?.id], sync, { flush: 'post' })
 
-// 同一路由换关键词会复用本页实例，所以跟随路由重新读取来路。
-const canReturn = computed(() => {
-  void route.fullPath
-  return !!history.state?.back
-})
-function back() {
-  if (canReturn.value) router.back()
+function returnHome() {
+  // 上一条恰好是首页时复用原有历史位置，避免再次搜索同词时重复请求。
+  if (history.state?.back === '/') router.back()
   else router.push('/')
 }
 </script>
@@ -122,7 +118,7 @@ function back() {
   <div class="results wrap">
     <SearchFilters :query="selectedFilters" @change="filter">
       <div class="find stuck">
-        <button class="plain" @click="back" :aria-label="canReturn ? '返回上一页' : '返回首页'">
+        <button class="plain" @click="returnHome" aria-label="返回首页" title="返回首页">
           <AppIcon name="back" />
         </button>
         <SearchBox

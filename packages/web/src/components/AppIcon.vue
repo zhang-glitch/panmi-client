@@ -54,6 +54,7 @@ const paths: Record<string, string> = {
   plus: 'M12 4v16M4 12h16',
   lock: 'M5 10h14v11H5ZM8 10V7a4 4 0 0 1 8 0v3m-4 4v3',
   copy: 'M9 9h12v12H9ZM4 15H3V3h12v1',
+  eye: 'M2 12Q6 4.8 12 4.8T22 12Q18 19.2 12 19.2T2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
   trend: 'M2 17l7-7 4 4 8-9m-6 0h6v6',
 }
 </script>

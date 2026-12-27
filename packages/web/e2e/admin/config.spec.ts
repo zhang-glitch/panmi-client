@@ -31,6 +31,8 @@ async function prepare(page: Page, role = 'admin') {
     if (req.method() !== 'GET') {
       const body = req.postDataJSON()
       writes.push({ path, body, version: req.headers()['if-match'] })
+      if (key === 'reveal') return route.fulfill({ json: { code: 'G1K23ZX7JQS389YBUH2F9A' } })
+      if (key === 'points') return route.fulfill({ json: { ok: true } })
       if (key === 'preview')
         return route.fulfill({ json: { ...sheet, items: [{ ...sheet.items[0], avatarUrl: null }] } })
       if (key === 'redeem-codes') return route.fulfill({ json: { ...gift, code: 'ONE-TIME' } })
@@ -40,7 +42,7 @@ async function prepare(page: Page, role = 'admin') {
       key === 'search-catalog'
         ? { ...catalog, currentVersion: '21b68df' }
         : key === 'redeem-codes'
-          ? { items: [gift] }
+          ? { items: [{ ...gift, maskedCode: 'G1****9A' }] }
           : values[key]
     return route.fulfill({
       json,
@@ -142,7 +144,38 @@ test('管理员从门户进入，跨页保存仅提交本页，键盘与序号�
   expect(writes[1].body.value.search.windowMs).toBe(3500)
   expect(calls).toContain('GET /config/public')
 })
-test('草稿模板试查、未发布退出确认和一次性码值', async ({ page, calls }, info) => {
+test('管理员查看和复制码值，修改后续领取积分', async ({ page, calls }, info) => {
+  const writes = await prepare(page)
+  if (page.viewportSize()!.width === 981)
+    await page.addInitScript(() => localStorage.setItem('panmi-theme', 'dark'))
+  await page.goto('/admin/codes')
+  await page.getByRole('button', { name: '查看码值' }).click()
+  await expect(page.locator('dialog output')).toHaveText('G1K23ZX7JQS389YBUH2F9A')
+  await page.screenshot({ path: info.outputPath('code-view.png'), animations: 'disabled' })
+  await page.getByRole('button', { name: '复制兑换码' }).click()
+  await expect(page.getByText('已复制')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByText('G1K23ZX7JQS389YBUH2F9A')).toHaveCount(0)
+  await page.getByRole('button', { name: '修改积分' }).click()
+  const input = page.getByRole('spinbutton', { name: '每次领取积分' })
+  await expect(input).toHaveValue('5')
+  await input.fill('0')
+  await page.getByText('保存修改').click()
+  await expect(input).toHaveAttribute('aria-invalid', 'true')
+  await input.fill('8')
+  await page.screenshot({ path: info.outputPath('code-edit.png'), animations: 'disabled' })
+  await page.getByText('保存修改').click()
+  await expect(page.locator('.code-item')).toContainText('8 积分')
+  expect(writes.map((w) => w.path)).toEqual([
+    '/api/admin/redeem-codes/gift/reveal',
+    '/api/admin/redeem-codes/gift/points',
+  ])
+  expect(writes[1].body).toEqual({ points: 8 })
+  expect(calls).toContain('GET /config/public')
+  await page.screenshot({ path: info.outputPath('code-row.png'), animations: 'disabled' })
+})
+
+test('草稿模板试查、未发布退出确认和创建兑换码', async ({ page, calls }, info) => {
   const writes = await prepare(page)
   await page.goto('/admin/rankings')
   await page.getByRole('button', { name: '编辑', exact: true }).first().click()
@@ -158,7 +191,24 @@ test('草稿模板试查、未发布退出确认和一次性码值', async ({ pa
   await page.getByText('撤销修改').click()
   await page.getByRole('link', { name: '兑换码管理' }).click()
   await page.getByText('＋ 创建兑换码').click()
+  const code = page.getByRole('textbox', { name: '码值' })
+  const initial = await code.inputValue()
+  expect(initial).toMatch(/^[A-Z0-9-]{22}$/)
+  await page.getByRole('button', { name: '取消', exact: true }).click()
+  await expect(code).toHaveCount(0)
+  await page.getByText('＋ 创建兑换码').click()
+  const current = await code.inputValue()
+  expect(current).not.toBe(initial)
   const date = page.locator('dialog .app-date input')
+  const points = page.getByRole('spinbutton', { name: '积分' })
+  await points.fill('0')
+  await page.getByText('确认创建').click()
+  await expect(points).toBeFocused()
+  await expect(date).toHaveAttribute('aria-invalid', 'true')
+  await expect(page.locator('dialog .input-problem')).toHaveText([/请输入 1 至/, '请选择日期'])
+  await points.fill('2')
+  await expect(code).toHaveValue(current)
+  await page.screenshot({ path: info.outputPath('date-error.png'), animations: 'disabled' })
   await date.click()
   await expect(page.locator('dialog .el-date-picker')).toBeVisible()
   if (page.viewportSize()!.width <= 720) {
@@ -171,11 +221,14 @@ test('草稿模板试查、未发布退出确认和一次性码值', async ({ pa
   await page.screenshot({ path: info.outputPath('date.png'), animations: 'disabled' })
   await date.fill('2099-02-01')
   await date.press('Enter')
+  await expect(page.locator('dialog .input-problem')).toHaveCount(0)
+  await expect(date).not.toHaveAttribute('aria-invalid', 'true')
   await page.getByText('确认创建').click()
   await expect(page.getByText('ONE-TIME')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.getByText('ONE-TIME')).toHaveCount(0)
   expect(writes).toHaveLength(2)
+  expect(writes[1].body).toMatchObject({ code: current, points: 2 })
   await expect(page.getByText('＋ 创建兑换码')).toBeFocused()
   expect(calls).toContain('GET /config/public')
 })

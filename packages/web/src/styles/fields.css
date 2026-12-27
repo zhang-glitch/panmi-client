@@ -226,6 +226,7 @@ dialog.entry-dialog {
 :root
   :is(
     .app-input:not(.is-embedded) .el-input__wrapper:has([aria-invalid='true']),
+    .app-date .el-input__wrapper:has([aria-invalid='true']),
     .app-textarea .el-textarea__inner[aria-invalid='true'],
     .app-select[aria-invalid='true'] .el-select__wrapper
   ) {

@@ -120,7 +120,8 @@ test('同一原因和金额的调分重试带原键，改金额与身份动作�
 test('创建码的截止日、明码隔离和重放掩码，停用与领取记录按 ID 操作', async () => {
   let issued = 0
   const { view, click, fill, confirm, writes } = await adminPage('codes', (call) => {
-    if (call.method === 'POST') return response(issued++ ? gift : { ...gift, code: 'ONCE-123' })
+    if (call.method === 'POST')
+      return response(issued++ ? gift : { ...gift, canReveal: false, code: 'ONCE-123' })
     if (call.path.includes('/records'))
       return response({
         items: [
@@ -131,6 +132,8 @@ test('创建码的截止日、明码隔离和重放掩码，停用与领取记�
     if (call.path.includes('redeem-codes')) return response({ items: [gift] })
   })
   await click('＋ 创建兑换码')
+  const initialCode = view.get<HTMLInputElement>('dialog input').element.value
+  expect(initialCode).toMatch(/^[A-Z0-9-]{22}$/)
   const picker = view.getComponent(AppDatePicker)
   expect(picker.props('disabledDate')!(new Date(2001, 1, 1))).toBe(true)
   expect(picker.props('disabledDate')!(new Date(2099, 1, 1))).toBe(false)
@@ -140,8 +143,17 @@ test('创建码的截止日、明码隔离和重放掩码，停用与领取记�
     await flushPromises()
   }
   await submit()
-  expect(view.text()).toContain('请选择今天')
+  expect(view.get('dialog .input-problem').text()).toContain('请选择今天')
+  expect(picker.get('input').attributes('aria-invalid')).toBe('true')
+  expect(writes()).toHaveLength(0)
   await view.getComponent(AppDatePicker).setValue('2099-02-01')
+  expect(picker.find('.input-problem').exists()).toBe(false)
+  expect(picker.get('input').attributes('aria-invalid')).toBeUndefined()
+  vi.mocked(fetch).mockResolvedValueOnce(response({ message: '创建失败' }, 503))
+  await submit()
+  expect(view.get('dialog [role=alert]').text()).toContain('创建失败')
+  expect(view.get<HTMLInputElement>('dialog input').element.value).toBe(initialCode)
+  expect(picker.find('.input-problem').exists()).toBe(false)
   await fill('dialog input', 'once-123')
   await fill('dialog .app-select', 'limited')
   const numbers = view.findAll('dialog input[type=number]')
@@ -166,10 +178,14 @@ test('创建码的截止日、明码隔离和重放掩码，停用与领取记�
   await click('关闭')
   expect(view.text()).not.toContain('ONCE-123')
   await click('＋ 创建兑换码')
+  expect(view.get<HTMLInputElement>('dialog input').element.value).not.toBe(initialCode)
+  await fill('dialog input', '')
   await view.getComponent(AppDatePicker).setValue('2099-02-01')
   await submit()
   expect(writes()[1].body).toMatchObject({ type: 'single', perUser: 1, maxUses: 1 })
-  expect(view.get('output').text()).toContain('无法再次查看')
+  expect(writes()[1].body).not.toHaveProperty('code')
+  expect(view.text()).toContain('可在列表中再次查看')
+  expect(view.find('output').exists()).toBe(false)
   await click('关闭')
   await click('领取记录')
   expect(view.text()).toContain('领取人')
@@ -186,6 +202,58 @@ test('创建码的截止日、明码隔离和重放掩码，停用与领取记�
   view.getComponent(SuccessFeedback).vm.$emit('update:modelValue', '')
   await flushPromises()
   expect(view.find('.success-feedback').exists()).toBe(false)
+})
+
+test('管理员按需查看并复制，调整领取积分只修改目标行，历史码仍能查记录', async () => {
+  const { view, click, fill, writes } = await adminPage('codes', (call) => {
+    if (call.path.endsWith('/reveal')) return response({ code: 'GIFT-123' })
+    if (call.path.endsWith('/points')) return response({ ok: true })
+    if (call.path.includes('redeem-codes'))
+      return response({
+        items: [
+          { ...gift, used: 1 },
+          { ...gift, id: 'old', canReveal: false },
+        ],
+      })
+  })
+  expect(view.text()).toContain('历史码未保存完整码值')
+  expect(writes()).toHaveLength(0)
+  vi.mocked(fetch).mockResolvedValueOnce(response({ message: '读取失败' }, 503))
+  await click('查看码值')
+  expect(view.get('dialog').text()).toContain('读取失败')
+  await click('重试')
+  expect(writes()[0]).toMatchObject({ method: 'POST', path: '/admin/redeem-codes/gift/reveal' })
+  expect(view.get('output').text()).toBe('GIFT-123')
+  const writeText = vi.fn().mockRejectedValueOnce(Error()).mockResolvedValue(undefined)
+  vi.stubGlobal('navigator', { clipboard: { writeText } })
+  await click('复制兑换码')
+  expect(view.text()).toContain('手动复制')
+  await click('复制兑换码')
+  expect(writeText).toHaveBeenCalledWith('GIFT-123')
+  await click('关闭')
+  expect(view.text()).not.toContain('GIFT-123')
+  await click('修改积分', 1)
+  expect(view.get('dialog').text()).toContain('仅对之后的领取生效')
+  await click('取消')
+  await click('修改积分')
+  expect(view.get('dialog').text()).toContain('不会重新启用或补发')
+  await fill('dialog input', '8')
+  vi.mocked(fetch).mockResolvedValueOnce(response({ message: '保存失败' }, 503))
+  await view.get('dialog form').trigger('submit')
+  await flushPromises()
+  expect(view.get('dialog').text()).toContain('保存失败')
+  await view.get('dialog form').trigger('submit')
+  await flushPromises()
+  expect(writes()[1]).toMatchObject({
+    method: 'PUT',
+    path: '/admin/redeem-codes/gift/points',
+    body: { points: 8 },
+  })
+  expect(view.find('dialog').exists()).toBe(false)
+  const rows = view.findAll('.code-item')
+  expect(rows[0].text()).toContain('8 积分')
+  expect(rows[0].text()).toContain('已领取 1 / 1')
+  expect(rows[1].text()).toContain('5 积分')
 })
 
 test('无昵称使用默认头像，复制 ID 失败可手动复制，空搜索能清除查询', async () => {

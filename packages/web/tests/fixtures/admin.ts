@@ -67,6 +67,7 @@ export const gift = {
   type: 'single' as const,
   points: 5,
   maskedCode: 'G***T',
+  canReveal: true,
   used: 0,
   maxUses: 1,
   perUser: 1,

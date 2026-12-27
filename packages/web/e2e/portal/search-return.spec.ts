@@ -22,7 +22,7 @@ test('重新搜索和切换排序后，输入框显示本次查询词，筛选�
   await expect(box).toBeFocused()
   await expect(box).not.toHaveCSS('caret-color', 'rgba(0, 0, 0, 0)')
   await box.fill('未提交的草稿')
-  await page.getByRole('button', { name: '返回上一页' }).click()
+  await page.getByRole('button', { name: '返回首页' }).click()
   await expect(page.locator('.space')).toBeVisible()
   await box.fill(word)
   await page.locator('.go').click()
@@ -43,6 +43,8 @@ test('重新搜索和切换排序后，输入框显示本次查询词，筛选�
   await expect(box).toHaveValue(word)
   // 返回首页再提交同一关键词时复用本页缓存，不重复请求同一组筛选。
   await expect.poll(() => keywords).toEqual([word, '另一个词', word])
+  await page.getByRole('button', { name: '返回首页' }).click()
+  await expect(page).toHaveURL('/')
   expect(calls).toContain('GET /search/suggest')
 })
 

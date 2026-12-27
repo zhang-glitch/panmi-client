@@ -10,6 +10,7 @@ export interface Limit {
 export interface Code extends Limit {
   id: string
   maskedCode: string
+  canReveal: boolean
   used: number
   disabled: boolean
 }
@@ -27,5 +28,9 @@ export const createCode = (body: Limit & { code?: string }, key: string) =>
     headers: { 'Idempotency-Key': key },
   })
 const path = (id: string) => '/admin/redeem-codes/' + encodeURIComponent(id)
+export const setCodePoints = (id: string, points: number) =>
+  request<{ ok: true }>(path(id) + '/points', { method: 'PUT', body: { points } })
+export const revealCode = (id: string, signal: AbortSignal) =>
+  request<{ code: string }>(path(id) + '/reveal', { method: 'POST', signal })
 export const disable = (id: string) => request(path(id) + '/disable', { method: 'PUT' })
 export const records = (id: string) => pagedRequest<Redemption>(path(id) + '/records')
