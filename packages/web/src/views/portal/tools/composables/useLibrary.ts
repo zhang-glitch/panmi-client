@@ -100,6 +100,15 @@ export function useLibrary(catalog: ReturnType<typeof useToolsCatalog>) {
     close()
     notice.value = message
     const { rows, refresh, keyword, category, tag, total, cursor, sort } = catalog
+    // 分组预览移除一张后需要补位，改分类后也需同步各组总数。
+    if (catalog.grouped.value) return refresh()
+    const group = catalog.counts.value?.find((item) => item.category === entry.approved?.category)
+    if (success && group && updated?.category !== group.category) {
+      group.total--
+      const destination = catalog.counts.value!.find((item) => item.category === updated?.category)
+      if (destination) destination.total++
+      else if (updated) catalog.counts.value!.push({ category: updated.category, total: 1 })
+    }
     // 仅当编辑改变筛选结果或排序、分页锚点已失效时才重查列表。
     if (action === 'edit') {
       if (!updated || keyword.value || category.value || tag.value || sort.value !== 'latest')

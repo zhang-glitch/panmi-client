@@ -15,6 +15,8 @@ import { useSiteStore } from '@/stores/site'
 import AppIcon from '@/components/AppIcon.vue'
 import SubmissionDialog from '@/modules/tools/SubmissionDialog.vue'
 import ToolFilterRow from './components/ToolFilterRow.vue'
+import CategoryNav from './components/CategoryNav.vue'
+import { categoryIcon } from '@/modules/tools/categoryIcon'
 import ToolCard from '@/modules/tools/ToolCard.vue'
 import { useToolActions } from './composables/useToolActions'
 import { useToolsCatalog } from './composables/useToolsCatalog'
@@ -52,6 +54,8 @@ const {
   sort,
   total,
   categories,
+  navigation,
+  sections,
   keyword,
   category,
   tag,
@@ -68,7 +72,7 @@ const {
 const { submitting, submit, favorite, pending, failure } = useToolActions()
 const tagOptions = computed(() => tags.value.map((label) => ({ code: label, label })))
 const replacing = computed(() => showProgress.value && !cursor.value)
-const categoryLabel = computed(() => categories.value.find((t) => t.code === category.value)?.label)
+const categoryLabel = computed(() => navigation.value.find((t) => t.code === category.value)?.label)
 const filtered = computed(() => !!(keyword.value || tag.value || category.value))
 const noMatches = computed(() => !loading.value && !error.value && !cursor.value && !rows.value.length)
 const emptyTitle = computed(() => {
@@ -78,6 +82,10 @@ const emptyTitle = computed(() => {
   if (tag.value && !category.value) return '暂无带有「' + tag.value + '」标签的工具'
   return '没有符合条件的工具'
 })
+function chooseCategory(code: string) {
+  category.value = code
+  filters.value!.scrollIntoView?.({ block: 'nearest' })
+}
 function filterFromCard(label: string) {
   tag.value = label
   // 从长列表筛选时把条件带回视野。首屏已可见时不改变滚动位置。
@@ -133,134 +141,152 @@ function saved() {
         <button class="quiet" :disabled="categories.length === 1" @click="submit">推荐新工具</button>
       </SubmissionsPanel>
     </div>
-    <template v-else>
-      <label>
-        <AppIcon name="search" />
-        <AppInput
-          embedded
-          type="search"
-          enterkeyhint="search"
-          dismiss-on-enter
-          v-model.trim="keyword"
-          maxlength="50"
-          placeholder="搜索名称、简介或标签"
-          aria-label="搜索工具"
-        />
-      </label>
-      <div class="filter-block" ref="filters">
-        <ToolFilterRow v-model="category" :items="categories" />
-        <ToolFilterRow v-if="tagOptions.length" v-model="tag" :items="tagOptions" tags />
-      </div>
-      <div class="result-bar">
-        <span aria-live="polite">
-          {{ total != null ? '共 ' + total + ' 个工具' : '已显示 ' + rows.length + ' 个' }}
-        </span>
-        <button v-if="filtered" class="link" @click="clear">
-          清空筛选
-          <AppIcon name="close" :size="14" />
-        </button>
-        <AppSelect
-          v-model="sort"
-          aria-label="工具排序"
-          mobile-sheet
-          :options="{ latest: '最新收录', updated: '最近更新', name: '名称排序' }"
-        />
-      </div>
-      <div v-if="manageError" role="alert" class="retry-note">
-        {{ manageError }}
-        <button class="link" @click="retryManagement">刷新列表</button>
-      </div>
-      <p v-if="warning">{{ warning }}</p>
-      <p v-if="failure" role="alert">{{ failure }}</p>
-      <div v-if="error && rows.length && !cursor" role="alert" class="retry-note">
-        <span>{{ error }}</span>
-        <button class="quiet" @click="refresh">
-          <AppIcon name="retry" :size="16" />
-          重试
-        </button>
-      </div>
-      <div class="catalog-results" :aria-busy="loading">
-        <div v-if="replacing" class="catalog-loading"><BrandLoading /></div>
-        <div
-          v-if="rows.length"
-          class="grid"
-          :inert="loading && !cursor"
-          :class="{ updating: replacing }"
-        >
-          <ToolCard
-            v-for="tool in rows"
-            :key="tool.id"
-            :tool
-            :busy="pending.has(tool.id)"
-            filterable
-            @tag="filterFromCard"
-            @favorite="favorite(tool.id, !tool.isFavorite)"
-          >
-            <ElDropdown
-              v-if="session.isAdmin || (session.user && session.user.id === tool.submittedBy)"
-              trigger="click"
-              :persistent="false"
-              placement="bottom-end"
-              popper-class="tool-options"
-              class="tool-menu"
-            >
-              <button
-                class="menu-trigger"
-                :disabled="!!fetching"
-                :aria-busy="fetching === tool.id"
-                :aria-label="'管理工具 ' + tool.name"
-              >
-                <AppIcon name="more" :size="21" />
-              </button>
-              <template #dropdown>
-                <ElDropdownMenu>
-                  <ElDropdownItem @click="manage(tool.id, 'edit')">
-                    <AppIcon name="edit" :size="16" />
-                    编辑工具
-                  </ElDropdownItem>
-                  <ElDropdownItem v-if="session.isAdmin" @click="manage(tool.id, 'hide')">
-                    <AppIcon name="eyeOff" :size="16" />
-                    隐藏工具
-                  </ElDropdownItem>
-                  <ElDropdownItem v-if="session.isAdmin" divided @click="manage(tool.id, 'delete')">
-                    <AppIcon name="trash" :size="16" class="danger-text" />
-                    <span class="danger-text">删除工具</span>
-                  </ElDropdownItem>
-                </ElDropdownMenu>
-              </template>
-            </ElDropdown>
-          </ToolCard>
-        </div>
-        <div v-if="!replacing" role="status" class="end">
-          <template v-if="loading"><BrandLoading v-if="showProgress" compact /></template>
-          <div v-else-if="error && (!rows.length || cursor)" class="retry-note" role="alert">
-            <span>{{ error }}</span>
-            <button class="quiet" @click="load">
-              <AppIcon name="retry" :size="16" />
-              重试
+    <div v-else class="discovery">
+      <CategoryNav :items="navigation" :selected="category" @choose="chooseCategory" />
+      <div class="catalog-main">
+        <label class="tool-search">
+          <AppIcon name="search" />
+          <AppInput
+            embedded
+            type="search"
+            enterkeyhint="search"
+            dismiss-on-enter
+            v-model.trim="keyword"
+            maxlength="50"
+            placeholder="搜索名称、简介或标签"
+            aria-label="搜索工具"
+          />
+        </label>
+        <div class="filter-block" ref="filters">
+          <ToolFilterRow v-if="tagOptions.length" v-model="tag" :items="tagOptions" tags />
+          <div class="result-bar">
+            <span aria-live="polite">
+              {{ total != null ? '共 ' + total + ' 个工具' : '已显示 ' + rows.length + ' 个' }}
+            </span>
+            <button v-if="filtered" class="link" @click="clear">
+              清空筛选
+              <AppIcon name="close" :size="14" />
             </button>
+            <AppSelect
+              v-model="sort"
+              aria-label="工具排序"
+              mobile-sheet
+              :options="{ latest: '最新收录', updated: '最近更新', name: '名称排序' }"
+            />
           </div>
-          <button v-else-if="cursor" @click="load">加载更多</button>
-          <EmptyState
-            v-else-if="noMatches"
-            class="catalog-empty"
-            :icon="filtered ? 'search' : 'tools'"
-            :title="filtered ? emptyTitle : '还没有工具，欢迎提交第一个'"
-          >
-            <template v-if="filtered">
-              <p v-if="keyword && (category || tag)">试试其他关键词，或减少筛选条件。</p>
-              <p v-else-if="keyword">换个更简短的关键词试试。</p>
-              <p v-else-if="category && !tag">试试其他分类，或提交你常用的工具。</p>
-              <p v-else>换个标签，或查看全部工具。</p>
-              <button class="quiet" @click="clear">
-                {{ keyword && (category || tag) ? '清空搜索和筛选' : '查看全部工具' }}
+        </div>
+        <div v-if="manageError" role="alert" class="retry-note">
+          {{ manageError }}
+          <button class="link" @click="retryManagement">刷新列表</button>
+        </div>
+        <p v-if="warning">{{ warning }}</p>
+        <p v-if="failure" role="alert">{{ failure }}</p>
+        <div v-if="error && rows.length && !cursor" role="alert" class="retry-note">
+          <span>{{ error }}</span>
+          <button class="quiet" @click="refresh">
+            <AppIcon name="retry" :size="16" />
+            重试
+          </button>
+        </div>
+        <div class="catalog-results" :aria-busy="loading">
+          <div v-if="replacing" class="catalog-loading"><BrandLoading /></div>
+          <div class="sections" v-if="rows.length">
+            <section v-for="section in sections" :key="section.code" class="category-section">
+              <header v-if="section.code" class="group-heading">
+                <AppIcon :name="categoryIcon(section.code) || 'tools'" :size="20" />
+                <h2>{{ section.label }}</h2>
+                <span>{{ section.count }}</span>
+                <button
+                  class="link"
+                  :aria-label="'查看全部' + section.label"
+                  @click="chooseCategory(section.code)"
+                >
+                  查看全部
+                  <AppIcon name="arrow" :size="16" />
+                </button>
+              </header>
+              <div class="grid" :inert="loading && !cursor" :class="{ updating: replacing }">
+                <ToolCard
+                  v-for="tool in section.items"
+                  :key="tool.id"
+                  :tool
+                  :busy="pending.has(tool.id)"
+                  filterable
+                  @tag="filterFromCard"
+                  @favorite="favorite(tool.id, !tool.isFavorite)"
+                >
+                  <ElDropdown
+                    v-if="session.isAdmin || (session.user && session.user.id === tool.submittedBy)"
+                    trigger="click"
+                    :persistent="false"
+                    placement="bottom-end"
+                    popper-class="tool-options"
+                    class="tool-menu"
+                  >
+                    <button
+                      class="menu-trigger"
+                      :disabled="!!fetching"
+                      :aria-busy="fetching === tool.id"
+                      :aria-label="'管理工具 ' + tool.name"
+                    >
+                      <AppIcon name="more" :size="21" />
+                    </button>
+                    <template #dropdown>
+                      <ElDropdownMenu>
+                        <ElDropdownItem @click="manage(tool.id, 'edit')">
+                          <AppIcon name="edit" :size="16" />
+                          编辑工具
+                        </ElDropdownItem>
+                        <ElDropdownItem v-if="session.isAdmin" @click="manage(tool.id, 'hide')">
+                          <AppIcon name="eyeOff" :size="16" />
+                          隐藏工具
+                        </ElDropdownItem>
+                        <ElDropdownItem
+                          v-if="session.isAdmin"
+                          divided
+                          @click="manage(tool.id, 'delete')"
+                        >
+                          <AppIcon name="trash" :size="16" class="danger-text" />
+                          <span class="danger-text">删除工具</span>
+                        </ElDropdownItem>
+                      </ElDropdownMenu>
+                    </template>
+                  </ElDropdown>
+                </ToolCard>
+              </div>
+            </section>
+          </div>
+          <div v-if="!replacing" role="status" class="end">
+            <template v-if="loading"><BrandLoading v-if="showProgress" compact /></template>
+            <div v-else-if="error && (!rows.length || cursor)" class="retry-note" role="alert">
+              <span>{{ error }}</span>
+              <button class="quiet" @click="load">
+                <AppIcon name="retry" :size="16" />
+                重试
               </button>
-            </template>
-            <button v-if="categories.length > 1" class="link" @click="submit">推荐新工具</button>
-          </EmptyState>
+            </div>
+            <button v-else-if="cursor" @click="load">加载更多</button>
+            <EmptyState
+              v-else-if="noMatches"
+              class="catalog-empty"
+              :icon="filtered ? 'search' : 'tools'"
+              :title="filtered ? emptyTitle : '还没有工具，欢迎提交第一个'"
+            >
+              <template v-if="filtered">
+                <p v-if="keyword && (category || tag)">试试其他关键词，或减少筛选条件。</p>
+                <p v-else-if="keyword">换个更简短的关键词试试。</p>
+                <p v-else-if="category && !tag">试试其他分类，或提交你常用的工具。</p>
+                <p v-else>换个标签，或查看全部工具。</p>
+                <button class="quiet" @click="clear">
+                  {{ keyword && (category || tag) ? '清空搜索和筛选' : '查看全部工具' }}
+                </button>
+              </template>
+              <button v-if="categories.length > 1" class="link" @click="submit">推荐新工具</button>
+            </EmptyState>
+          </div>
         </div>
       </div>
-    </template>
+    </div>
     <SubmissionDialog
       v-if="submitting || author"
       :entry="author"
@@ -280,6 +306,130 @@ function saved() {
 .library {
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
+}
+.discovery {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  margin-top: 6px;
+}
+.catalog-main,
+.sections,
+.category-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+.sections {
+  gap: 28px;
+}
+.group-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  color: var(--accent);
+}
+.group-heading > svg {
+  flex: none;
+}
+.group-heading h2 {
+  font-size: 19px;
+  color: var(--ink);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.group-heading span {
+  font-size: 12px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--secondary);
+  padding-inline: 8px;
+  background: var(--surface);
+  border: var(--edge);
+  border-radius: 8px;
+}
+.group-heading button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  min-height: 36px;
+  padding-inline: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  border-radius: 10px;
+}
+.group-heading button:hover {
+  background: var(--tint);
+}
+@media (min-width: 981px) {
+  .library {
+    width: min(1260px, 94%);
+  }
+  .filter-block {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .filter-block .result-bar {
+    grid-column: 2;
+  }
+  .filter-block :deep(.filter-row.secondary) {
+    border: 0;
+    padding: 0;
+  }
+}
+@media (min-width: 981px) and (max-width: 1239px) {
+  .discovery {
+    gap: 18px;
+    grid-template-columns: 176px minmax(0, 1fr);
+  }
+  .sections .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 980px) {
+  .discovery {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    margin-top: 0;
+  }
+  .catalog-main {
+    display: contents;
+  }
+  .catalog-main .tool-search {
+    grid-row: 1;
+    top: 5px;
+    height: 46px;
+    z-index: 5;
+  }
+  .catalog-main .filter-block {
+    scroll-margin-top: 112px;
+    gap: 0;
+  }
+  .filter-block :deep(.filter-row.secondary) {
+    border: none;
+    padding: 0;
+  }
+  .library .discovery :deep(:focus) {
+    scroll-margin-top: 116px;
+  }
+  .group-heading h2 {
+    font-size: 17px;
+  }
+  .group-heading button {
+    font-size: 13px;
+  }
+  .category-section {
+    gap: 8px;
+  }
+  .sections {
+    gap: 20px;
+  }
 }
 .library-tabs,
 .result-bar {
@@ -382,9 +532,6 @@ function saved() {
   .library {
     gap: 8px;
   }
-  .library > label {
-    height: 46px;
-  }
   .library-tabs {
     gap: 0;
     justify-content: space-between;
@@ -474,7 +621,7 @@ label:focus-within {
 .filter-block {
   scroll-margin-top: 68px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 4px;
 }
 .catalog-results {
@@ -485,7 +632,7 @@ label:focus-within {
   align-items: start;
 }
 .catalog-loading,
-.grid {
+.sections {
   grid-area: 1/1;
 }
 .catalog-loading {

@@ -7,6 +7,7 @@ import AppIcon from '@/components/AppIcon.vue'
 import type { Tool } from '@/api/tools'
 import { useCopy } from '@/components/useCopy'
 import { formatDate } from '@/utils/format'
+import { categoryIcon } from './categoryIcon'
 const props = defineProps<{
   tool: Tool
   busy: boolean
@@ -18,23 +19,7 @@ const { copy, copied, manual, reset } = useCopy()
 const domain = computed(() => (URL.canParse(props.tool.url) ? new URL(props.tool.url).hostname : ''))
 const site = useSiteStore()
 const favorite = computed(() => props.saved || !!props.tool.isFavorite)
-const icons: Record<string, string> = {
-  dev: 'code',
-  ai: 'spark',
-  productivity: 'list',
-  design: 'edit',
-  media: 'play',
-  education: 'file',
-  storage: 'cloud',
-  browser: 'site',
-  data: 'github',
-  utility: 'search',
-  collaboration: 'feedback',
-  other: 'tools',
-}
-const icon = computed(() =>
-  Object.hasOwn(icons, props.tool.category) ? icons[props.tool.category] : undefined,
-)
+const icon = computed(() => categoryIcon(props.tool.category))
 const category = computed(
   () =>
     site.config?.tools.categories.find((item) => item.code === props.tool.category)?.label ??

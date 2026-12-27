@@ -1,5 +1,5 @@
 import { choose } from '../fixtures/fields'
-import { test, expect } from '../fixtures/portal'
+import { test, expect, config } from '../fixtures/portal'
 
 test('重新搜索和切换排序后，输入框显示本次查询词，筛选沿用输入框中的新词', async ({ page, calls }) => {
   const keywords: string[] = []
@@ -162,7 +162,7 @@ test('组合筛选，吸顶和第 25 条详情返回，刷新后分批重查到�
   })
   await page.goto('/search?keyword=stars')
   await page.locator('#diskBtn').click()
-  await page.getByText('测试网盘', { exact: true }).and(page.locator('.disk-chip')).click()
+  await page.locator('#diskMenu').getByText('测试网盘', { exact: true }).click()
   await page.locator('#diskMenu').getByText('云盘乙', { exact: true }).click()
   await page.locator('#diskMenu .primary').click()
   await choose(page, '时间范围', 'week')
@@ -247,13 +247,18 @@ test('快速换词取消旧查询，首屏失败后保留关键词重试', async
   expect(calls).not.toContain('POST /auth/qrcode')
 })
 
-test('手机多选网盘单行横滑，清空固定，打开排序不聚焦输入框', async ({ page, calls }) => {
+test('手机多选网盘单行横滑，面板入口固定，打开排序不聚焦输入框', async ({ page, calls }) => {
   test.skip(page.viewportSize()!.width > 720)
-  const types = Array.from({ length: 10 }, (_, i) => '&type=drive' + i).join('')
-  await page.goto('/search?keyword=合集' + types)
-  const rail = page.locator('#chosen')
-  await expect(rail.locator('button')).toHaveCount(10)
-  const clear = page.locator('.clear-selected')
+  const panTypes = Array.from({ length: 10 }, (_, i) => ({
+    code: 'drive' + i,
+    label: '网盘' + i,
+    enabled: true,
+  }))
+  await page.route('**/api/config/public', (r) => r.fulfill({ json: { ...config, panTypes } }))
+  await page.goto('/search?keyword=合集&type=drive0')
+  const rail = page.locator('.drive-shortcuts')
+  await expect(rail.locator('button')).toHaveCount(11)
+  const clear = page.locator('#diskBtn')
   const before = await clear.boundingBox()
   expect(
     await rail.evaluate((el) => {
@@ -266,7 +271,7 @@ test('手机多选网盘单行横滑，清空固定，打开排序不聚焦输�
   await expect(page.getByRole('dialog', { name: '排序' })).toBeVisible()
   expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('BUTTON')
   await page.keyboard.press('Escape')
-  await expect(rail.locator('button')).toHaveCount(10)
+  await expect(rail.locator('button')).toHaveCount(11)
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
@@ -280,11 +285,14 @@ test('手机筛选项可直接移除，清空网盘保留时间、排序和关�
   await page.goto('/search?keyword=合集&type=drive&type=cloud&range=day&sort=relevance')
   const bar = page.locator('.search-toolbar')
   await expect(bar.locator('.filter-count')).toHaveText('2')
-  await expect(bar.locator('.mobile-picker').first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
-  await bar.getByRole('button', { name: '移除测试网盘' }).click()
+  await expect(page.locator('.result-options .mobile-picker').first()).toHaveCSS(
+    'background-color',
+    'rgba(0, 0, 0, 0)',
+  )
+  await bar.getByRole('button', { name: '测试网盘' }).click()
   await expect(bar.locator('.filter-count')).toHaveText('1')
-  await bar.getByRole('button', { name: '清空已选网盘' }).click()
-  await expect(bar.locator('#chosen')).toHaveCount(0)
+  await bar.getByRole('button', { name: '全部', exact: true }).click()
+  await expect(bar.locator('.filter-count')).toHaveCount(0)
   const values = new URL(page.url()).searchParams
   expect(values.has('type')).toBe(false)
   expect(values.get('keyword')).toBe('合集')

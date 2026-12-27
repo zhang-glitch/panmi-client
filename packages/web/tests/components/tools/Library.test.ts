@@ -163,6 +163,27 @@ test('快捷管理按当前身份取稿，隐藏只移出一张卡片，失效�
   await choose('delete')
   changed('已删除', undefined, true)
   expect(catalog.rows.value).toHaveLength(0)
+  catalog.counts.value = [
+    { category: tool.category, total: 4 },
+    { category: 'other', total: 1 },
+  ]
+  catalog.grouped.value = true
+  refresh.mockClear()
+  await choose('hide')
+  changed('已隐藏', undefined, true)
+  expect(refresh).toHaveBeenCalledOnce()
+  catalog.grouped.value = false
+  for (const category of [tool.category, 'other', 'new']) {
+    await choose('edit')
+    changed('已修改', { ...edited, category }, true)
+  }
+  await choose('hide')
+  changed('已隐藏', undefined, true)
+  expect(catalog.counts.value).toEqual([
+    { category: tool.category, total: 1 },
+    { category: 'other', total: 2 },
+    { category: 'new', total: 1 },
+  ])
 })
 test('详情复制、收藏与手动复制兜底', async () => {
   const writeText = vi.fn().mockResolvedValue(undefined)

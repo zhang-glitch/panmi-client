@@ -12,6 +12,9 @@ export const getSuggestions = (value: string, signal: AbortSignal) =>
   request<Page<string>>('/search/suggest?q=' + encodeURIComponent(value), { signal })
 
 export interface SearchPage extends Page<Resource> {
+  snapshot?: string
+  total?: number
+  typeCounts?: Record<string, number>
   supplement?: string
   updateCursor?: string
   added?: number
@@ -21,11 +24,13 @@ export function searchResources(
   cursor: string,
   signal: AbortSignal,
   supplement = 'auto',
+  snapshot?: string,
 ) {
   const { keyword, range, sort, type } = query
   const params = new URLSearchParams({ keyword, range, sort })
   type.forEach((code) => params.append('type', code))
   if (cursor) params.set('cursor', cursor)
+  else if (snapshot) params.set('snapshot', snapshot)
   else params.set('supplement', supplement)
   return request<SearchPage>('/search?' + params, { signal })
 }

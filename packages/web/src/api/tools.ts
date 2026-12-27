@@ -18,6 +18,10 @@ export interface Tool extends ToolInput {
   submitterName: string
   isFavorite: boolean
 }
+export interface CategoryCount {
+  category: string
+  total: number
+}
 
 export function setFavorite(id: string, favorite: boolean) {
   return request('/tools/' + encodeURIComponent(id) + '/favorite', {
@@ -32,6 +36,7 @@ export function getTools(
   cursor: string,
   signal: AbortSignal,
   sort = 'latest',
+  preview?: number,
 ) {
   const params = new URLSearchParams()
   if (keyword) params.set('keyword', keyword)
@@ -39,7 +44,10 @@ export function getTools(
   if (tag) params.set('tag', tag)
   if (sort !== 'latest') params.set('sort', sort)
   if (cursor) params.set('cursor', cursor)
-  return request<Page<Tool> & { total?: number }>('/tools?' + params, { signal })
+  if (preview) params.set('preview', String(preview))
+  return request<Page<Tool> & { total?: number; groups?: CategoryCount[] }>('/tools?' + params, {
+    signal,
+  })
 }
 
 export interface Submission {

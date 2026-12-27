@@ -129,5 +129,5 @@ test('多条件编码，图标失败回退，收藏失败不改状态，空结�
   reply({ items: [] })
   await view.get('.end button').trigger('click')
   await vi.advanceTimersByTimeAsync(200)
-  expect(request(5).path).toBe('/api/tools?')
+  expect(request(5).path).toBe('/api/tools?preview=6')
 })

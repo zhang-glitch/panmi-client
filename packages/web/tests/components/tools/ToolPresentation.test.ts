@@ -68,4 +68,8 @@ test('折叠保留选中项，变宽后自动取消折叠', async () => {
   width = 400
   await view.setProps({ items: [...items] })
   expect(view.get('.toggle').classes()).toContain('omitted')
+  vi.stubGlobal('innerWidth', 375)
+  width = 160
+  await view.setProps({ modelValue: 'd' })
+  expect(view.findAll('.tags .omitted')).toHaveLength(0)
 })

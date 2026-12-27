@@ -1,0 +1,190 @@
+import { test, expect, config } from '../fixtures/portal'
+
+const categories = [
+  ['ai', 'AI 助手'],
+  ['dev', '开发工具'],
+  ['productivity', '效率办公'],
+  ['design', '设计创意'],
+  ['media', '影音媒体'],
+  ['education', '学习教育'],
+  ['storage', '网盘存储'],
+  ['browser', '浏览器扩展'],
+  ['data', '数据图表'],
+  ['utility', '实用查询'],
+  ['collaboration', '沟通协作'],
+  ['other', '其他'],
+].map(([code, label]) => ({ code, label }))
+const examples = [
+  ['知问助手', 'ask', '梳理文档重点，围绕原文提问，快速定位参考段落。', '文档', '部分免费'],
+  ['灵感画室', 'canvas', '用文字描述画面，生成插画和设计灵感图。', '绘图', '需注册'],
+  ['语音速记', 'voice', '把会议录音整理成逐字稿和行动清单。', '转写', '效率'],
+  ['译文对照', 'translate', '中英文段落对照翻译，支持导出双语文档。', '翻译', '免费'],
+  ['代码搭档', 'pair', '根据上下文补全代码，解释函数和报错信息。', '编程', '开源'],
+  ['思维导图', 'mindmap', '将长文整理为结构清晰、可编辑的思维导图。', '笔记', '免费'],
+  ['笔记整理', 'note', '整理笔记', '笔记', '免费'],
+  ['图片增强', 'photo', '放大图片', '图片', '免费'],
+  ['JSON 格式化', 'json', '美化数据结构并定位格式错误。', '开源', '免费'],
+  ['正则调试器', 'regex', '高亮匹配结果，逐步调试正则表达式。', '调试', '免登录'],
+  ['接口测试', 'api', '发送请求、查看响应与调试接口。', '调试', '免费'],
+  ['Markdown 笔记', 'memo', '用轻量语法快速记录想法。', '笔记', '免费'],
+  ['灵感配色', 'palette', '从图片中提取配色。', '配色', '免登录'],
+  ['音频剪辑', 'cut', '剪切音频片段，合并多条音轨。', '影音', '免费'],
+  ['在线词典', 'dict', '查词、例句和发音。', '学习', '免费'],
+  ['文件整理', 'drive', '按文件类型和时间整理目录。', '文件', '免费'],
+]
+test('按配置顺序分组，导航切换、展开与全部结果搜索', async ({ page, viewport }, info) => {
+  const width = viewport!.width
+  const limit = width <= 720 ? 3 : 6
+  const shot = async (name: string) => {
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
+    await page.screenshot({ path: info.outputPath(name + '.png'), animations: 'disabled' })
+  }
+  const items = examples.map(([name, id, description, ...tags], i) => ({
+    name,
+    id,
+    description,
+    tags,
+    category: categories[i < 8 ? 0 : i < 11 ? 1 : i - 9].code,
+    url: 'https://' + id + '.example.org',
+    submittedBy: 'author',
+    submitterName: '小林',
+    isFavorite: i === 1,
+  }))
+  let requests = 0
+  await page.route('**/api/me', (r) =>
+    r.fulfill({ json: { id: 'tester', nickname: '读者', role: 'user' } }),
+  )
+  await page.route('**/api/messages/unread-count', (r) => r.fulfill({ json: { count: 0 } }))
+  await page.route('**/api/config/public', (r) =>
+    r.fulfill({
+      json: {
+        ...config,
+        tools: {
+          ...config.tools,
+          categories,
+          suggestedTags: ['免费', '开源', '免登录', '国内可用', '浏览器插件', 'AI 驱动'],
+        },
+      },
+    }),
+  )
+  await page.route('**/api/tools?*', (r) => {
+    requests++
+    const query = new URL(r.request().url()).searchParams
+    const n = Number(query.get('preview'))
+    if (n) {
+      expect(n).toBe(limit)
+      const groups = categories
+        .map(({ code }) => ({ category: code, total: items.filter((t) => t.category === code).length }))
+        .filter((g) => g.total)
+        .reverse()
+      return r.fulfill({
+        json: {
+          groups,
+          total: items.length,
+          items: groups.flatMap((g) => items.filter((t) => t.category === g.category).slice(0, n)),
+        },
+      })
+    }
+    const rows = items.filter(
+      (t) =>
+        (!query.get('category') || t.category === query.get('category')) &&
+        t.name.includes(query.get('keyword') ?? ''),
+    )
+    return r.fulfill({ json: { items: rows, total: rows.length } })
+  })
+  await page.goto('/tools')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const cards = page.locator('.tool-card')
+  await expect(page.locator('.group-heading h2').first()).toHaveText('AI 助手')
+  await expect(page.locator('.category-section').first().locator('.tool-card')).toHaveCount(limit)
+  await expect(button('全部分类')).toContainText('16')
+  expect(requests).toBe(1)
+  await shot('overview')
+  if (width <= 980) {
+    await button('展开分类').click()
+    const sheet = page.getByRole('dialog', { name: '选择分类' })
+    await expect(sheet.getByRole('button', { name: '其他', exact: true })).toBeInViewport()
+    await expect(sheet.getByRole('button', { name: 'AI 助手', exact: true })).toContainText('8 个')
+    await shot('expanded')
+    await button('关闭分类').click()
+    await expect(sheet).toBeHidden()
+    await expect(button('展开分类')).toBeFocused()
+  }
+  await button('查看全部AI 助手').click()
+  await expect(cards).toHaveCount(8)
+  await expect(button('AI 助手')).toHaveAttribute('aria-pressed', 'true')
+  await shot('selected')
+  await page.getByLabel('搜索工具').fill('图片增强')
+  await expect(cards).toHaveCount(1)
+  await expect(cards.first()).toContainText('图片增强')
+  await button('清空筛选').click()
+  await expect(page.locator('.group-heading').first()).toBeVisible()
+  await page.locator('.category-section').last().scrollIntoViewIfNeeded()
+  await expect(page.locator('.category-nav')).toBeInViewport()
+  await button('开发工具').click()
+  await expect(cards).toHaveCount(3)
+  await expect(page.locator('.result-bar')).toBeInViewport()
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await button('全部分类').click()
+  await expect(page.locator('.group-heading').first()).toBeVisible()
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+  await shot('night')
+})
+
+test('全部分类都有数据时只加载预览，管理员菜单按需挂载，选分类后按页加载', async ({
+  page,
+  viewport,
+}) => {
+  const width = viewport!.width
+  const limit = width <= 720 ? 3 : 6
+  const groups = categories.map(({ code }) => ({ category: code, total: 1000 }))
+  const sample = (category: string, n: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      id: category + i,
+      category,
+      name: category + ' 工具 ' + i,
+      description: '用于测试分组浏览的工具',
+      url: 'https://example.org/' + category + i,
+      tags: ['免费', '开源'],
+      isFavorite: false,
+      submitterName: '小林',
+    }))
+  const queries: string[] = []
+  await page.route('**/api/me', (r) =>
+    r.fulfill({ json: { id: 'test', role: 'admin', nickname: '管理员' } }),
+  )
+  await page.route('**/api/messages/unread-count', (r) => r.fulfill({ json: { count: 0 } }))
+  await page.route('**/api/config/public', (r) =>
+    r.fulfill({ json: { ...config, tools: { ...config.tools, categories } } }),
+  )
+  await page.route('**/api/tools?*', async (r) => {
+    const url = new URL(r.request().url())
+    queries.push(url.search)
+    const category = url.searchParams.get('category')
+    if (category)
+      return r.fulfill({ json: { items: sample(category, 20), total: 1000, nextCursor: 'second' } })
+    return r.fulfill({
+      json: {
+        items: groups.flatMap((g) => sample(g.category, limit)),
+        total: groups.length * 1000,
+        groups,
+      },
+    })
+  })
+  await page.goto('/tools')
+  await expect(page.locator('.tool-card')).toHaveCount(limit * categories.length)
+  await expect(page.locator('.el-dropdown-menu__item')).toHaveCount(0)
+  await expect(page.locator('.result-bar')).toContainText('12000')
+  expect(queries).toEqual(['?preview=' + limit])
+  await page.locator('.tool-card').last().scrollIntoViewIfNeeded()
+  await expect(page.locator('.category-nav')).toBeInViewport()
+  if (width <= 980) await page.getByRole('button', { name: '展开分类', exact: true }).click()
+  const nav = page.locator(width <= 980 ? '.category-sheet' : '.category-list')
+  await nav.getByRole('button', { name: '开发工具', exact: true }).click()
+  await expect(page.locator('.tool-card')).toHaveCount(20)
+  await expect(page.locator('.tool-card').first()).toContainText('dev 工具')
+  await expect(page.locator('.result-bar')).toBeInViewport({ ratio: 1 })
+  expect(queries).toEqual(['?preview=' + limit, '?category=dev'])
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
+})

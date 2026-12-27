@@ -9,6 +9,125 @@ import { mountLogic, setupWeb } from '../../../../setup'
 import { mockHttp, pendingResponse } from '../../../../mocks/http'
 
 setupWeb()
+test('首搜等待期间多次切换，等首搜完成后只筛选最后一项', async () => {
+  const http = mockHttp()
+  const query = parseSearchQuery({ keyword: 'test' })
+  const { state } = mountLogic(() => useSearchResults(query, ref(null)))
+  const first = pendingResponse()
+  http.fetchMock.mockReturnValueOnce(first.promise)
+  const pending = state.load(true)
+  query.type = ['a']
+  await state.load(true, true)
+  query.type = ['b']
+  await state.load(true, true)
+  expect(http.fetchMock).toHaveBeenCalledOnce()
+  http.reply({ snapshot: 'first', total: 0, items: [] })
+  first.reply({ snapshot: 'first', items: [resource] })
+  await pending
+  expect(http.request(1).path).toContain('type=b&snapshot=first')
+  expect(state.rows.value).toEqual([])
+  expect(state.loading.value).toBe(false)
+  query.type = []
+  await state.load(true, true)
+  expect(http.fetchMock).toHaveBeenCalledTimes(2)
+  expect(state.rows.value).toEqual([resource])
+})
+test('筛选凭证被拒后，手动重试按当前条件重搜，不再使用失效凭证或旧首屏', async () => {
+  const http = mockHttp()
+  const query = parseSearchQuery({ keyword: 'test' })
+  const { state } = mountLogic(() => useSearchResults(query, ref(null)))
+  http.reply({ snapshot: 'old', items: [resource] })
+  await state.load(true)
+  query.type = ['quark']
+  http.reply({ code: 'CURSOR_INVALID', message: '筛选凭证无效' }, 400)
+  await state.load(true, true)
+  expect(state.error.value).toBe('筛选凭证无效')
+  expect(http.fetchMock).toHaveBeenCalledTimes(2)
+  http.reply({ snapshot: 'new', items: [] })
+  await state.load(true, true)
+  expect(http.request(2).path).toContain('type=quark&supplement=auto')
+  expect(state.error.value).toBe('')
+  query.type = []
+  http.reply({ snapshot: 'new', items: [] })
+  await state.load(true, true)
+  expect(http.request(3).path).toContain('snapshot=new')
+})
+test('在第 4 分钟筛选，详情返回时仍按原快照的 5 分钟期限检查更新', async () => {
+  vi.useFakeTimers()
+  const http = mockHttp()
+  const query = parseSearchQuery({ keyword: 'test' })
+  const { state } = mountLogic(() => useSearchResults(query, ref(null)))
+  const page = { snapshot: 'first', items: [resource], nextCursor: 'c1' }
+  http.reply(page)
+  await state.load(true)
+  await vi.advanceTimersByTimeAsync(240000)
+  query.type = ['quark']
+  http.reply(page)
+  await state.load(true, true)
+  expect(state.expired()).toBe(false)
+  await vi.advanceTimersByTimeAsync(60000)
+  expect(state.expired()).toBe(true)
+})
+test('同轮筛选复用结果、分页带原游标，切换身份和主动重搜不复用旧快照', async () => {
+  vi.useFakeTimers()
+  const http = mockHttp()
+  const query = parseSearchQuery({ keyword: 'test' })
+  const { state } = mountLogic(() => useSearchResults(query, ref(null)))
+  const page = {
+    snapshot: 's1',
+    typeCounts: { a: 25, b: 2 },
+    total: 27,
+    items: [resource],
+    nextCursor: 'c1',
+  }
+  http.reply(page)
+  await state.load(true)
+  expect(state.total.value).toBe(27)
+  query.type = ['a']
+  http.reply({ ...page, total: 25, nextCursor: 'c2' })
+  await state.load(true, true)
+  expect(http.request(1).path).toContain('type=a&snapshot=s1')
+  expect(state.total.value).toBe(25)
+  query.type = []
+  await state.load(true, true)
+  expect(state.total.value).toBe(27)
+  http.reply({ items: [resource] })
+  await state.load()
+  expect(http.request(2).path).toContain('cursor=c1')
+  expect(http.request(2).path).not.toContain('snapshot')
+  expect(state.total.value).toBe(27)
+  query.range = 'day'
+  const late = pendingResponse()
+  http.fetchMock.mockReturnValueOnce(late.promise)
+  const task = state.load(true, true)
+  expect(state.typeCounts.value).toBeUndefined()
+  expect(state.filtering.value).toBe(true)
+  query.range = 'all'
+  await state.load(true, true)
+  late.reply({ ...page, total: 0 })
+  await task
+  expect(state.total.value).toBe(27)
+  expect(state.filtering.value).toBe(false)
+  for (let i = 0; i < 9; i++) {
+    query.type = ['d' + i]
+    http.reply(page)
+    await state.load(true, true)
+  }
+  query.type = []
+  http.reply(page)
+  await state.load(true, true)
+  expect(http.request(13).path).toContain('snapshot=s1')
+  await vi.advanceTimersByTimeAsync(31000)
+  http.reply({ ...page, snapshot: 's2' })
+  await state.load(true, true)
+  expect(http.request(14).path).toContain('snapshot=s1')
+  http.reply(page)
+  await state.load(true, true, true)
+  expect(http.request(15).path).not.toContain('snapshot')
+  http.reply(page)
+  await state.load(true)
+  expect(http.request(16).path).not.toContain('snapshot')
+})
 function start() {
   const query = parseSearchQuery({ keyword: 'test' })
   const sentinel = ref<HTMLElement | null>(null)

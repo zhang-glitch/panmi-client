@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch, onMounted, onBeforeUnmount, useId } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
+import { revealChoice } from './revealChoice'
 
 const props = defineProps<{ items: { code: string; label: string }[]; tags?: boolean }>()
 const selected = defineModel<string>({ required: true })
@@ -15,6 +16,12 @@ let observer: ResizeObserver
 // 隐藏项仍能测量，窗口、字体或分类更新后都按实际宽度判断能否排成一行。
 function measure() {
   if (!row.value?.clientWidth || !choices.value || !toggle.value) return
+  if (props.tags && window.innerWidth <= 980) {
+    cutoff.value = undefined
+    expanded.value = false
+    revealChoice(choices.value)
+    return
+  }
   const width = row.value.getBoundingClientRect().width
   const gap = parseFloat(getComputedStyle(row.value).columnGap)
   const widths = Array.from(choices.value.children, (el) => el.getBoundingClientRect().width + gap)
@@ -142,6 +149,30 @@ watch(selected, measure, { flush: 'post' })
 }
 .toggle[aria-expanded='true'] svg {
   transform: rotate(180deg);
+}
+@media (max-width: 980px) {
+  .secondary .toggle {
+    display: none;
+  }
+  .tags {
+    position: relative;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    gap: 3px;
+    padding-right: 14px;
+    mask-image: linear-gradient(to right, #000 calc(100% - 14px), transparent);
+  }
+  .tags button {
+    position: static;
+    visibility: visible;
+    height: 38px;
+    min-height: 38px;
+    white-space: nowrap;
+    max-width: none;
+    padding-inline: 8px;
+  }
 }
 @media (max-width: 720px) {
   .filter-row {

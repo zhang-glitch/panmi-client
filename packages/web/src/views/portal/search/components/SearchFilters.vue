@@ -5,7 +5,13 @@ import type { SearchQuery } from '@/api/search'
 import { useSiteStore } from '@/stores/site'
 import AppIcon from '@/components/AppIcon.vue'
 
-const props = defineProps<{ query: SearchQuery }>()
+const props = defineProps<{
+  query: SearchQuery
+  typeCounts?: Record<string, number>
+  total?: number
+  partial?: boolean
+  filtering?: boolean
+}>()
 const emit = defineEmits<{ change: [patch: Partial<SearchQuery>] }>()
 const site = useSiteStore()
 // 桌面快捷入口遵循站点配置顺序，其余类型仍可在完整列表中批量选择。
@@ -16,14 +22,35 @@ const separateNotice = ref(false)
 const quickLimit = ref(0)
 function updateLayout() {
   separateNotice.value = !!short?.matches
-  quickLimit.value = desktop?.matches ? (wide?.matches ? 4 : 2) : 0
+  quickLimit.value = desktop?.matches ? (wide?.matches ? 6 : 4) : 0
 }
 updateLayout()
 for (const media of [desktop, wide, short]) {
   media?.addEventListener?.('change', updateLayout)
   onScopeDispose(() => media?.removeEventListener?.('change', updateLayout))
 }
-const shortcuts = computed(() => site.drives.slice(0, quickLimit.value))
+const shortcuts = computed(() =>
+  quickLimit.value ? site.drives.slice(0, quickLimit.value) : site.drives,
+)
+const allCount = computed(
+  () => props.typeCounts && Object.values(props.typeCounts).reduce((sum, n) => sum + n, 0),
+)
+const rail = ref<HTMLElement>()
+// 多选后仅横移网盘条，详情返回保留原位置。
+watch(
+  [() => props.query.type, shortcuts, () => props.typeCounts],
+  () => {
+    const el = rail.value!
+    if (quickLimit.value) return
+    const target = props.query.type.at(-1)
+    const selected = Array.from(el.querySelectorAll('button')).find((b) => b.dataset.drive === target)
+    if (!selected) return
+    const x = selected.offsetLeft
+    if (x < el.scrollLeft || x + selected.offsetWidth > el.scrollLeft + el.clientWidth - 14)
+      el.scrollLeft = x - (el.clientWidth - selected.offsetWidth) / 2
+  },
+  { flush: 'post' },
+)
 const extraDrives = computed(() =>
   props.query.type
     .filter((code) => !shortcuts.value.some((drive) => drive.code === code))
@@ -48,6 +75,12 @@ watch(
 const trigger = ref<HTMLButtonElement>()
 const choices = ref<HTMLElement>()
 const draft = ref<string[]>([])
+// 未确认的多选只合计本次各网盘数量，不为每次勾选发起搜索。
+const draftCount = computed(() => {
+  const counts = props.typeCounts
+  if (!counts || !draft.value.length) return allCount.value
+  return draft.value.reduce((sum, code) => sum + (counts[code] ?? 0), 0)
+})
 // 仅展开期间监听外部操作，切到详情时也要释放缓存页面上的监听。
 watch(
   menu,
@@ -111,64 +144,45 @@ function apply(type: string[]) {
   <div class="search-toolbar">
     <slot />
     <div class="filters" @keydown.esc="closeMenu">
-      <div v-if="shortcuts.length" class="drive-shortcuts" role="group" aria-label="网盘快捷筛选">
-        <button :aria-pressed="!query.type.length" @click="query.type.length && apply([])">全部</button>
+      <div ref="rail" class="drive-shortcuts" role="group" aria-label="网盘快捷筛选">
+        <button :aria-pressed="!query.type.length" @click="query.type.length && apply([])">
+          全部
+          <small v-if="allCount != null">{{ allCount }}</small>
+        </button>
         <button
           v-for="drive in shortcuts"
           :key="drive.code"
           :data-drive="drive.code"
+          :class="{ empty: typeCounts && !typeCounts[drive.code] }"
+          :aria-label="drive.label"
           :aria-pressed="query.type.includes(drive.code)"
           :title="drive.label"
           @click="apply(toggled(query.type, drive.code))"
         >
           <AppIcon :name="query.type.includes(drive.code) ? 'check' : 'cloud'" :size="16" />
-          <span>{{ drive.label }}</span>
+          <span>{{ quickLimit ? drive.label : drive.label.replace(/(.+)(网盘|云盘)$/, '$1') }}</span>
+          <small v-if="typeCounts">{{ typeCounts[drive.code] ?? 0 }}</small>
         </button>
       </div>
       <button
         id="diskBtn"
-        :class="{ 'has-selection': extraDrives.length }"
+        :class="{ 'has-selection': quickLimit ? extraDrives.length : query.type.length }"
         :title="shortcuts.length && extraDrives.length ? extraDrives.join('、') : undefined"
         ref="trigger"
         :aria-controls="menu ? 'diskMenu' : undefined"
         :aria-expanded="menu"
         @click="toggleMenu"
       >
-        <template v-if="shortcuts.length">
+        <template v-if="quickLimit">
           <span class="more-label">{{ extraDrives[0] || '更多' }}</span>
           <span v-if="extraDrives.length > 1">+{{ extraDrives.length - 1 }}</span>
           <span class="visually-hidden">网盘类型</span>
         </template>
         <template v-else>
-          网盘类型
+          <span class="visually-hidden">网盘类型</span>
           <span class="filter-count" v-if="query.type.length">{{ query.type.length }}</span>
         </template>
         <AppIcon name="down" :size="16" />
-      </button>
-      <AppSelect
-        mobile-sheet
-        aria-label="时间范围"
-        v-model="range"
-        :class="{ 'has-selection': range !== 'all' }"
-        :options="{ all: '全部时间', day: '一天内', week: '一周内', month: '一月内' }"
-      />
-
-      <AppSelect
-        mobile-sheet
-        aria-label="排序"
-        v-model="sort"
-        :class="{ 'has-selection': sort !== 'latest' }"
-        :options="{ latest: '最新', relevance: '相关度' }"
-      />
-
-      <button
-        v-if="quickLimit && (range !== 'all' || sort !== 'latest')"
-        class="reset-filters"
-        title="恢复全部网盘、全部时间和最新排序"
-        aria-label="重置网盘、时间和排序"
-        @click="emit('change', { type: [], range: 'all', sort: 'latest' })"
-      >
-        重置
       </button>
       <component
         :is="mobile ? 'dialog' : 'div'"
@@ -201,40 +215,65 @@ function apply(type: string[]) {
               v-for="drive in site.drives"
               :key="drive.code"
               class="disk-chip"
-              :class="{ active: draft.includes(drive.code) }"
+              :class="{
+                active: draft.includes(drive.code),
+                empty: typeCounts && !typeCounts[drive.code],
+              }"
               :aria-pressed="draft.includes(drive.code)"
               @click="toggleDrive(drive.code)"
             >
-              {{ drive.label }}
+              <span>{{ drive.label }}</span>
+              <small v-if="typeCounts">{{ typeCounts[drive.code] ?? 0 }}</small>
               <AppIcon v-if="draft.includes(drive.code)" name="check" :size="16" />
             </button>
           </div>
           <footer>
             <button class="quiet" @click="closeMenu">取消</button>
-            <button class="primary" @click="apply(draft)">确定</button>
+            <button class="primary" @click="apply(draft)">
+              {{ draftCount != null ? '查看 ' + draftCount + ' 条' : '确定' }}
+            </button>
           </footer>
         </div>
       </component>
     </div>
     <slot v-if="!separateNotice" name="renew" />
     <slot name="pending" />
-    <div v-if="!shortcuts.length && query.type.length" class="selected-drives">
-      <div id="chosen" role="group" aria-label="已选网盘">
-        <button
-          v-for="code in query.type"
-          :key="code"
-          :aria-label="'移除' + site.driveLabel(code)"
-          @click="apply(query.type.filter((value) => value !== code))"
-        >
-          <span>{{ site.driveLabel(code) }}</span>
-          <AppIcon name="close" :size="13" />
-        </button>
-      </div>
-      <button class="clear-selected" type="button" aria-label="清空已选网盘" @click="apply([])">
-        <AppIcon name="trash" :size="16" />
-        清空
-      </button>
-    </div>
+  </div>
+  <div class="filters result-options">
+    <span class="result-count" role="status">
+      <template v-if="filtering">筛选中…</template>
+      <template v-else-if="total != null">
+        {{ partial ? '已找到' : '共' }}
+        <b>{{ total }}</b>
+        条
+      </template>
+      <template v-else>搜索结果</template>
+    </span>
+    <AppSelect
+      mobile-sheet
+      aria-label="时间范围"
+      v-model="range"
+      :class="{ 'has-selection': range !== 'all' }"
+      :options="{ all: '全部时间', day: '一天内', week: '一周内', month: '一月内' }"
+    />
+
+    <AppSelect
+      mobile-sheet
+      aria-label="排序"
+      v-model="sort"
+      :class="{ 'has-selection': sort !== 'latest' }"
+      :options="{ latest: '最新', relevance: '相关度' }"
+    />
+
+    <button
+      v-if="quickLimit && (range !== 'all' || sort !== 'latest')"
+      class="reset-filters"
+      title="恢复全部网盘、全部时间和最新排序"
+      aria-label="重置网盘、时间和排序"
+      @click="emit('change', { type: [], range: 'all', sort: 'latest' })"
+    >
+      重置
+    </button>
   </div>
   <!-- 矮窗只让更新操作吸顶，避免搜索和筛选区占住大半个屏幕。 -->
   <slot v-if="separateNotice" name="renew" />

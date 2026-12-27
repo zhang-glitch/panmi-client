@@ -39,7 +39,7 @@ defineEmits<{ details: [id: string] }>()
       <span class="disk" :data-drive="resource.type">{{ drive }}</span>
       <span v-if="resource.sizeBytes != null">{{ formatBytes(resource.sizeBytes) }}</span>
       <span v-if="resource.source" class="origin" :title="resource.source">
-        来源：{{ resource.source }}
+        <span>来源：</span>{{ resource.source }}
       </span>
       <time v-if="resource.publishedAt" :datetime="resource.publishedAt">
         {{ formatDate(resource.publishedAt) }}

@@ -13,6 +13,32 @@ import SearchResultItem from '@/views/portal/search/components/SearchResultItem.
 import { resource } from '../../fixtures/portal'
 
 setupWeb()
+test('数量区分全部与多选，仅横移网盘栏，空网盘仍可取消', async () => {
+  useSiteStore().config = config
+  const query = parseSearchQuery({ keyword: '图' })
+  const view = mount(SearchFilters, { props: { query, total: 9, typeCounts: { a: 9 }, partial: true } })
+  expect(view.get('.result-count').text()).toContain('已找到 9 条')
+  expect(view.get('.drive-shortcuts small').text()).toBe('9')
+  const rail = view.get('.drive-shortcuts').element
+  Object.defineProperty(rail, 'clientWidth', { value: 100 })
+  const drive = view.get('[data-drive=a]').element
+  Object.defineProperties(drive, { offsetLeft: { value: 200 }, offsetWidth: { value: 60 } })
+  await view.setProps({ query: { ...query, type: ['a'] } })
+  expect(rail.scrollLeft).toBe(180)
+  await view.setProps({ query: { ...query, type: ['unknown'] }, filtering: true })
+  expect(view.get('.result-count').text()).toContain('筛选中')
+  await view.setProps({ query, filtering: false, partial: false })
+  expect(view.get('.result-count').text()).toContain('共 9 条')
+  await view.get('#diskBtn').trigger('click')
+  expect(view.get('.disk-chip small').text()).toBe('9')
+  expect(view.get('#diskMenu .primary').text()).toBe('查看 9 条')
+  await view.get('.disk-chip').trigger('click')
+  expect(view.get('#diskMenu .primary').text()).toBe('查看 9 条')
+  await view.setProps({ typeCounts: {} })
+  expect(view.get('#diskMenu .primary').text()).toBe('查看 0 条')
+  expect(view.get('.disk-chip small').text()).toBe('0')
+  expect(view.get('[data-drive=a] small').text()).toBe('0')
+})
 test('横屏矮窗只有更新提示独立吸顶，恢复高度后回到工具栏', async () => {
   const short = Object.assign(new EventTarget(), { matches: true })
   vi.stubGlobal('matchMedia', (q: string) => (q.includes('max-height') ? short : undefined))
@@ -57,14 +83,14 @@ test('网盘筛选支持撤销、清空、确认与移除，时间和排序只�
   await menu.trigger('click')
   await view.get('.disk-chip').trigger('click')
   expect(view.get('.disk-chip').attributes('aria-pressed')).toBe('false')
-  await view.get('.filters').trigger('keydown', { key: 'Escape' })
+  await view.get('.disk-chip').trigger('keydown', { key: 'Escape' })
   expect(view.emitted('change')).toBeUndefined()
   await menu.trigger('click')
   expect(view.get('.disk-chip').attributes('aria-pressed')).toBe('true')
   await view.get('#diskMenu button:nth-child(2)').trigger('click')
   await view.get('.disk-chip').trigger('click')
   await view.get('#diskMenu .primary').trigger('click')
-  await view.get('#chosen button').trigger('click')
+  await view.get('.drive-shortcuts [data-drive=a]').trigger('click')
   await choose(view, 'week')
   await choose(view, 'relevance', 1)
   expect(view.emitted('change')).toEqual([
@@ -128,7 +154,7 @@ test('手机网盘弹窗取消丢弃草稿，无可选网盘仍能清空旧条�
   expect(document.activeElement).toBe(view.get('.clear-drives').element)
   await view.get('#diskMenu').trigger('cancel')
   expect(view.emitted('change')).toBeUndefined()
-  await view.get('.clear-selected').trigger('click')
+  await view.get('.drive-shortcuts button').trigger('click')
   expect(view.emitted('change')).toEqual([[{ type: [] }]])
 })
 test('桌面快捷筛选只在有选择时清空，重置同步排序和时间', async () => {

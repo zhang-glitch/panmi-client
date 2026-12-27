@@ -17,16 +17,47 @@ export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTML
   const loading = ref(false)
   const slow = ref(false)
   const error = ref('')
+  const total = ref<number>()
+  const typeCounts = shallowRef<Record<string, number>>()
+  const filtering = ref(false)
+  // 只保留当前身份、当前关键词最近 8 种筛选的第一页，最多 160 条摘要。
+  // 同一轮的凭证不会因筛选续期，游标、补搜票据和用户授权不写入 URL 或持久缓存。
+  const memo = new Map<string, { page: SearchPage; at: number }>()
+  const key = () => JSON.stringify([query.range, query.sort, [...query.type].sort()])
+  let snapshot: string | undefined
+  let snapshotAt = 0
+  let countRange: SearchQuery['range']
+  function forget() {
+    memo.clear()
+    snapshot = undefined
+    total.value = typeCounts.value = undefined
+  }
 
   let fetchedAt = 0
   let invalidCursor = false
+  function remember(requested: string, page: SearchPage, at: number) {
+    if (!page.snapshot || page.snapshot !== snapshot) {
+      forget()
+      snapshotAt = at
+      snapshot = page.snapshot
+    }
+    if (snapshot) {
+      memo.set(requested, { page, at })
+      if (memo.size > 8) memo.delete(memo.keys().next().value!)
+    }
+  }
   function replace(page: SearchPage, at = Date.now()) {
+    remember(key(), page, at)
+    countRange = query.range
+    typeCounts.value = page.typeCounts
+    total.value = page.total
     invalidCursor = false
     pages.value = page.items.length ? [page.items] : []
     cursor.value = page.nextCursor || ''
     partial.value = !!page.partial
     error.value = ''
-    fetchedAt = at
+    // 筛选只换了第一页，同一轮快照仍从首次取得时开始计时。
+    fetchedAt = snapshotAt
   }
   const updates = useSearchUpdates(query, (page) => {
     replace(page)
@@ -37,6 +68,8 @@ export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTML
     const deep = pages.value.length > 1
     if (
       !first ||
+      total.value !== page.total ||
+      partial.value !== !!page.partial ||
       first.length !== page.items.length ||
       first.some((row, i) => fields.some((key) => row[key] !== page.items[i][key])) ||
       !!page.nextCursor !== (deep || invalidCursor || !!cursor.value)
@@ -61,15 +94,29 @@ export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTML
   let controller: AbortController | undefined
   onBeforeUnmount(() => controller?.abort())
   // 换条件时取消旧请求。续页失败保留已有结果，游标失效时重试从首页开始。
-  async function load(reset = false, retain = false) {
+  async function load(reset = false, retain = false, force = false): Promise<void> {
     if (reset) {
+      // 首搜未返回时允许继续改条件，等拿到凭证后只执行最后一组筛选。
+      if (retain && !force && loading.value && !snapshot && !cursor.value) return
       refresh.stop()
       updates.stop()
       controller?.abort()
+      if (!retain || force) forget()
+      const cached = memo.get(key())
+      const now = Date.now()
+      if (cached && now - cached.at < 30000 && now - snapshotAt < snapshotLifetime) {
+        loading.value = filtering.value = slow.value = false
+        replace(cached.page, cached.at)
+        return
+      }
+      filtering.value = !!snapshot
+      total.value = undefined
+      if (countRange !== query.range) typeCounts.value = undefined
       if (!retain) pages.value = []
       cursor.value = ''
       partial.value = false
     } else if (loading.value || updates.applying.value || refresh.state.value) return
+    const requested = key()
     const current = new AbortController()
     controller = current
     const { signal } = current
@@ -84,6 +131,7 @@ export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTML
     const deadline = setTimeout(() => {
       current.abort()
       if (reset) pages.value = []
+      filtering.value = false
       loading.value = false
       error.value = '搜索超时，请重试'
     }, 35000)
@@ -94,9 +142,22 @@ export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTML
     signal.addEventListener('abort', clearTimers, { once: true })
 
     try {
-      const page = await searchResources(query, cursor.value, signal)
+      const page = await searchResources(
+        query,
+        cursor.value,
+        signal,
+        'auto',
+        reset ? snapshot : undefined,
+      )
       if (signal.aborted) return
       if (reset) {
+        if (requested !== key()) {
+          // 等待时用户已切换条件。保留原首屏供切回，但不能把它显示在新条件下。
+          remember(requested, page, Date.now())
+          current.abort()
+          loading.value = false
+          return load(true, true)
+        }
         replace(page)
         if (page.supplement) void updates.check(page.supplement)
       } else {
@@ -109,13 +170,16 @@ export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTML
         if (reset) pages.value = []
         error.value = errorMessage(e)
         if (e instanceof ApiError && e.code === 'CURSOR_INVALID') {
+          // 首屏凭证被拒后，手动重试必须发起新搜索。续页失败仍保留当前列表。
+          if (reset) forget()
+          else memo.clear()
           invalidCursor = true
           cursor.value = ''
         }
       }
     } finally {
       clearTimers()
-      if (!signal.aborted) loading.value = false
+      if (!signal.aborted) loading.value = filtering.value = false
     }
   }
   watch([sentinel, refresh.state], ([el, renewal], _, cleanup) => {
@@ -132,5 +196,22 @@ export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTML
     cleanup(() => observer.disconnect())
   })
 
-  return { updates, refresh, renew, expired, rows, pages, partial, loading, slow, error, cursor, load }
+  return {
+    updates,
+    refresh,
+    renew,
+    expired,
+    rows,
+    pages,
+    total,
+    typeCounts,
+    filtering,
+    partial,
+    loading,
+    slow,
+    error,
+    cursor,
+    load,
+    forget,
+  }
 }

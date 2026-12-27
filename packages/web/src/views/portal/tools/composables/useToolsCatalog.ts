@@ -1,5 +1,5 @@
-import { ref, computed, watch } from 'vue'
-import { type Tool, getTools } from '@/api/tools'
+import { ref, computed, watch, onScopeDispose } from 'vue'
+import { type Tool, type CategoryCount, getTools } from '@/api/tools'
 import { errorMessage } from '@/api/http'
 import { ApiError } from '@panmi/shared'
 import { useSessionStore } from '@/stores/session'
@@ -23,6 +23,45 @@ export function useToolsCatalog() {
   const keyword = ref('')
   const category = ref('')
   const rows = ref<Tool[]>([])
+  const compact = ref(window.innerWidth <= 720)
+  function resize() {
+    compact.value = window.innerWidth <= 720
+  }
+  window.addEventListener('resize', resize)
+  onScopeDispose(() => window.removeEventListener('resize', resize))
+  // 搜索和分类详情始终查询完整可见范围。仅在分组模式跨过断点时重新读取预览。
+  const preview = computed(() =>
+    category.value || keyword.value || tag.value ? undefined : compact.value ? 3 : 6,
+  )
+  const counts = ref<CategoryCount[]>()
+  const grouped = ref(false)
+  const navigation = computed(() => {
+    const totals = new Map(counts.value?.map((item) => [item.category, item.total]))
+    const all = counts.value?.reduce((sum, item) => sum + item.total, 0)
+    const list = categories.value.map(({ code, label }) => ({
+      code,
+      label: code ? label : '全部分类',
+      count: code && counts.value ? (totals.get(code) ?? 0) : all,
+    }))
+    // 停用分类不再接受投稿，已公开的旧工具依然可查。
+    const configured = new Set(list.map((item) => item.code))
+    for (const [code, count] of totals)
+      if (!configured.has(code)) list.push({ code, label: code, count })
+    return list
+  })
+  const sections = computed(() => {
+    if (!grouped.value) return [{ code: '', label: '', count: total.value, items: rows.value }]
+    const buckets = new Map<string, Tool[]>()
+    for (const tool of rows.value) {
+      const bucket = buckets.get(tool.category)
+      if (bucket) bucket.push(tool)
+      else buckets.set(tool.category, [tool])
+    }
+    return navigation.value.flatMap((item) => {
+      const items = buckets.get(item.code)
+      return items ? [{ ...item, items }] : []
+    })
+  })
   const loading = ref(false)
   const showProgress = ref(false)
   const error = ref('')
@@ -43,7 +82,16 @@ export function useToolsCatalog() {
     { flush: 'sync' },
   )
   watch(
-    [revision, keyword, category, tag, () => session.user?.id, sort, () => session.catalogRevision],
+    [
+      revision,
+      keyword,
+      category,
+      tag,
+      () => session.user?.id,
+      sort,
+      () => session.catalogRevision,
+      preview,
+    ],
     (current, previous, cleanup) => {
       controller = new AbortController()
       const initial = !previous?.length
@@ -84,6 +132,7 @@ export function useToolsCatalog() {
         cursor.value,
         signal,
         sort.value,
+        more ? undefined : preview.value,
       )
       if (signal.aborted) return
       for (const tool of page.items) {
@@ -96,6 +145,8 @@ export function useToolsCatalog() {
       } else {
         rows.value = page.items
         total.value = page.total
+        grouped.value = !!page.groups
+        if (page.groups) counts.value = page.groups
       }
       cursor.value = page.nextCursor || ''
       if (page.partial) warning.value = '仅显示部分结果'
@@ -129,6 +180,10 @@ export function useToolsCatalog() {
     tag,
     tags,
     categories,
+    navigation,
+    sections,
+    grouped,
+    counts,
     keyword,
     category,
     rows,

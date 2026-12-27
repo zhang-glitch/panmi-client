@@ -22,7 +22,8 @@ const query = reactive(parseSearchQuery(route.query))
 const highlight = computed(() => titlePattern(query.keyword))
 const sentinel = useTemplateRef<HTMLButtonElement>('sentinel')
 const results = useSearchResults(query, sentinel)
-const { rows, pages, partial, loading, slow, error, cursor, load } = results
+const { rows, pages, total, typeCounts, filtering, partial, loading, slow, error, cursor, load } =
+  results
 const { checking, applying, added, notice, apply } = results.updates
 const { state: renewal, apply: showFresh } = results.refresh
 const showNotice = computed(
@@ -71,8 +72,14 @@ function navigate(patch: Partial<SearchQuery>) {
   cancel()
   const target = { name: 'search', query: { ...selectedFilters.value, ...patch } }
   pendingFilters.value = {}
-  if (router.resolve(target).fullPath === route.fullPath) load(true, true)
+  if (router.resolve(target).fullPath === route.fullPath) load(true, true, true)
   else router.push(target)
+}
+
+function submit(keyword: string) {
+  // 主动提交同词也应重查，不走筛选回看缓存。
+  results.forget()
+  navigate({ keyword })
 }
 
 // 同一身份从详情返回时，保留已经取回的分页和滚动位置。
@@ -116,17 +123,19 @@ function returnHome() {
 
 <template>
   <div class="results wrap">
-    <SearchFilters :query="selectedFilters" @change="filter">
+    <SearchFilters
+      :query="selectedFilters"
+      :total
+      :type-counts="typeCounts"
+      :filtering
+      :partial
+      @change="filter"
+    >
       <div class="find stuck">
         <button class="plain" @click="returnHome" aria-label="返回首页" title="返回首页">
           <AppIcon name="back" />
         </button>
-        <SearchBox
-          ref="box"
-          :key="lastKey"
-          :keyword="query.keyword"
-          @search="navigate({ keyword: $event })"
-        />
+        <SearchBox ref="box" :key="lastKey" :keyword="query.keyword" @search="submit" />
       </div>
       <template #actions>
         <BackToTop v-if="route.name === 'search'" />
@@ -162,8 +171,8 @@ function returnHome() {
         <template v-else>{{ notice }}</template>
       </span>
     </div>
-    <div v-if="rows.length" class="refresh-region" :aria-busy="replacing">
-      <BrandLoading class="refresh-progress" v-if="replacing">
+    <div v-if="rows.length" class="refresh-region" :class="{ filtering }" :aria-busy="replacing">
+      <BrandLoading class="refresh-progress" v-if="replacing && !filtering">
         {{ slow ? '仍在等待来源返回…' : '正在搜索…' }}
       </BrandLoading>
       <section
@@ -198,13 +207,13 @@ function returnHome() {
         </button>
       </div>
       <template v-else-if="loading">
-        <BrandLoading :compact="!!rows.length">
+        <BrandLoading v-if="!filtering" :compact="!!rows.length">
           {{ slow ? '仍在等待来源返回…' : rows.length ? '加载更多…' : '正在搜索…' }}
         </BrandLoading>
       </template>
       <div v-else-if="error" class="retry-note" role="alert">
         <span>{{ error }}</span>
-        <button class="quiet" @click="rows.length && !cursor ? results.renew() : load(!cursor)">
+        <button class="quiet" @click="rows.length && !cursor ? results.renew() : load(!cursor, true)">
           <AppIcon name="retry" :size="16" />
           重试
         </button>
