@@ -17,8 +17,7 @@
 .meta,
 .actions,
 .result,
-.drive-panel header,
-.drive-panel footer {
+.drive-panel header {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -127,7 +126,7 @@
 }
 .drive-panel {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
   max-height: min(530px, 70dvh);
   gap: 10px;
   padding: 10px 14px 14px;
@@ -136,18 +135,20 @@
   justify-content: space-between;
   padding-inline: 6px;
 }
-.drive-count {
-  margin-left: 6px;
-  font-size: 13px;
-  font-weight: 400;
-  color: var(--muted);
-}
 .reset-filters {
   color: var(--accent);
   border-radius: 8px;
   min-height: 36px;
   padding-inline: 7px;
   font-size: 13px;
+}
+@media (hover: hover) {
+  .drive-panel header button:hover,
+  .disk-chip:hover,
+  .drive-shortcuts button:hover {
+    color: var(--accent);
+    background: var(--tint);
+  }
 }
 .drive-panel header button {
   min-height: 40px;
@@ -174,12 +175,6 @@
   background: var(--tint);
   color: var(--accent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
-}
-.drive-panel footer button {
-  flex: 1;
-}
-.drive-panel footer .primary {
-  flex: 2;
 }
 .results .result-options {
   padding: 0 6px;
@@ -223,6 +218,62 @@
 .drive-shortcuts {
   position: relative;
 }
+.drive-shortcuts button[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  width: 24px;
+  height: 3px;
+  border-radius: 3px;
+  background: currentColor;
+}
+.drive-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  color: var(--accent);
+  padding: 4px 4px 0;
+  border-bottom: var(--edge);
+}
+.drive-heading h2 {
+  color: var(--ink);
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.drive-heading small {
+  background: var(--weak);
+  color: var(--secondary);
+  font-size: 12px;
+  border-radius: 8px;
+  padding: 2px 7px;
+}
+.drive-heading button {
+  margin-left: auto;
+  font-size: 13px;
+  min-height: 40px;
+  gap: 4px;
+  flex: none;
+}
+.drive-heading + .result-page .disk {
+  display: none;
+}
+.drive-heading + .result-page .result {
+  padding-block: 12px;
+}
+.drive-heading + .result-page .result h3 {
+  font-weight: 500;
+}
+.drive-heading[data-drive='quark'] > svg {
+  color: #8871dc;
+}
+.drive-heading[data-drive='aliyun'] > svg {
+  color: #159b92;
+}
+.drive-heading[data-drive='tianyi'] > svg {
+  color: #dc8342;
+}
+
 .results .refresh-region.filtering > [inert] {
   opacity: 0.84;
 }
@@ -291,7 +342,16 @@
   border-radius: 12px;
   margin: 6px 0;
 }
-#resultArea {
+#resultArea.grouped {
+  display: grid;
+  gap: 14px;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+}
+#resultArea,
+.drive-group {
   background: var(--surface);
   border: var(--edge);
   border-radius: var(--radius);
@@ -325,7 +385,7 @@
   border-radius: 0;
   min-height: 0;
 }
-.result-page + .result-page,
+.page-wrap + .page-wrap,
 .result + .result {
   border-top: 1px solid var(--weak);
 }
@@ -415,6 +475,8 @@
   cursor: pointer;
 }
 .result-title mark {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
   color: var(--accent);
   background: var(--tint);
   border-radius: 4px;
@@ -487,7 +549,7 @@
   .results .search-toolbar .filters {
     margin-top: 9px;
     gap: 6px;
-    padding-bottom: 3px;
+    padding-bottom: 0;
   }
   .drive-shortcuts {
     display: flex;
@@ -497,6 +559,7 @@
   }
   .drive-shortcuts button {
     min-width: 0;
+    white-space: nowrap;
     gap: 6px;
     padding: 0 10px;
     min-height: 36px;
@@ -537,7 +600,7 @@
     color: #dc8342;
   }
   .drive-shortcuts button[aria-pressed='true'] {
-    background: var(--tint);
+    position: relative;
     color: var(--accent);
     font-weight: 600;
   }
@@ -561,7 +624,7 @@
   #diskMenu {
     top: 42px;
     left: auto;
-    right: 18%;
+    right: 0;
   }
   @supports (left: anchor(center)) {
     #diskMenu {
@@ -625,6 +688,7 @@
     gap: 2px;
     overflow-x: auto;
     overflow-y: hidden;
+    scroll-padding-inline: 78px 14px;
     scrollbar-width: none;
     overscroll-behavior-x: contain;
     padding-right: 14px;
@@ -643,6 +707,16 @@
     min-height: 42px;
     max-width: 100%;
   }
+  .drive-shortcuts button:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--surface);
+    box-shadow: 6px 0 5px -3px var(--surface);
+  }
+  .drive-shortcuts [data-drive] {
+    max-width: calc(100% - 82px);
+  }
   .drive-shortcuts button span {
     overflow: hidden;
     text-overflow: ellipsis;
@@ -651,15 +725,7 @@
     color: var(--accent);
     font-weight: 650;
   }
-  .drive-shortcuts button[aria-pressed='true']::after {
-    content: '';
-    position: absolute;
-    bottom: 1px;
-    width: 24px;
-    height: 3px;
-    border-radius: 3px;
-    background: currentColor;
-  }
+
   .results .filters #diskBtn,
   .results .filters .mobile-picker {
     min-height: 42px;
@@ -690,15 +756,6 @@
     font-size: 13px;
     white-space: nowrap;
   }
-  .filter-count {
-    min-width: 18px;
-    padding-inline: 4px;
-    font:
-      600 12px/18px 'Segoe UI',
-      sans-serif;
-    border-radius: 9px;
-    background: var(--tint);
-  }
   .results .filters .mobile-picker {
     flex: none;
     width: auto;
@@ -724,7 +781,8 @@
     max-height: 80dvh;
     padding-bottom: calc(14px + env(safe-area-inset-bottom));
   }
-  #resultArea {
+  #resultArea,
+  .drive-group {
     padding: 0 13px;
   }
 

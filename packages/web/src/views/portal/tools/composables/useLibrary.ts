@@ -62,7 +62,7 @@ export function useLibrary(catalog: ReturnType<typeof useToolsCatalog>) {
   onScopeDispose(close)
   // 切换筛选时取消仍在读取的管理稿件，防止旧工具弹窗突然出现在新结果上。
   watch(
-    [catalog.keyword, catalog.category, catalog.tag, catalog.sort],
+    [catalog.keyword, catalog.category, catalog.selectedTags, catalog.sort],
     () => {
       if (fetching.value) close()
       failure.value = ''
@@ -99,7 +99,7 @@ export function useLibrary(catalog: ReturnType<typeof useToolsCatalog>) {
     const { entry, action } = selected.value!
     close()
     notice.value = message
-    const { rows, refresh, keyword, category, tag, total, cursor, sort } = catalog
+    const { rows, refresh, keyword, category, selectedTags, total, cursor, sort } = catalog
     // 分组预览移除一张后需要补位，改分类后也需同步各组总数。
     if (catalog.grouped.value) return refresh()
     const group = catalog.counts.value?.find((item) => item.category === entry.approved?.category)
@@ -111,7 +111,13 @@ export function useLibrary(catalog: ReturnType<typeof useToolsCatalog>) {
     }
     // 仅当编辑改变筛选结果或排序、分页锚点已失效时才重查列表。
     if (action === 'edit') {
-      if (!updated || keyword.value || category.value || tag.value || sort.value !== 'latest')
+      if (
+        !updated ||
+        keyword.value ||
+        category.value ||
+        selectedTags.value.length ||
+        sort.value !== 'latest'
+      )
         return refresh()
       const row = rows.value.find((item) => item.id === entry.id)
       if (!row) return refresh()

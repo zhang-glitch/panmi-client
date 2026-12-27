@@ -19,11 +19,12 @@ export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTML
   const error = ref('')
   const total = ref<number>()
   const typeCounts = shallowRef<Record<string, number>>()
+  const grouped = ref(false)
   const filtering = ref(false)
   // 只保留当前身份、当前关键词最近 8 种筛选的第一页，最多 160 条摘要。
   // 同一轮的凭证不会因筛选续期，游标、补搜票据和用户授权不写入 URL 或持久缓存。
   const memo = new Map<string, { page: SearchPage; at: number }>()
-  const key = () => JSON.stringify([query.range, query.sort, [...query.type].sort()])
+  const key = () => JSON.stringify([query.range, query.sort, query.type[0]])
   let snapshot: string | undefined
   let snapshotAt = 0
   let countRange: SearchQuery['range']
@@ -49,6 +50,7 @@ export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTML
   function replace(page: SearchPage, at = Date.now()) {
     remember(key(), page, at)
     countRange = query.range
+    grouped.value = !!page.grouped
     typeCounts.value = page.typeCounts
     total.value = page.total
     invalidCursor = false
@@ -68,6 +70,7 @@ export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTML
     const deep = pages.value.length > 1
     if (
       !first ||
+      grouped.value !== !!page.grouped ||
       total.value !== page.total ||
       partial.value !== !!page.partial ||
       first.length !== page.items.length ||
@@ -205,6 +208,7 @@ export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTML
     pages,
     total,
     typeCounts,
+    grouped,
     filtering,
     partial,
     loading,

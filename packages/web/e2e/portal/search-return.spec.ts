@@ -48,7 +48,7 @@ test('重新搜索和切换排序后，输入框显示本次查询词，筛选�
   expect(calls).toContain('GET /search/suggest')
 })
 
-test('桌面网盘快捷多选、取消及重置与完整筛选同步', async ({ page, calls }) => {
+test('桌面网盘快捷单选与面板切换同步', async ({ page, calls }) => {
   test.skip(page.viewportSize()!.width <= 720)
   await page.goto('/search?keyword=合集')
   const shortcuts = page.getByRole('group', { name: '网盘快捷筛选' })
@@ -57,13 +57,12 @@ test('桌面网盘快捷多选、取消及重置与完整筛选同步', async ({
   await first.click()
   await expect(first).toHaveAttribute('aria-pressed', 'true')
   await second.click()
-  await expect.poll(() => new URL(page.url()).searchParams.getAll('type')).toEqual(['drive', 'cloud'])
+  await expect.poll(() => new URL(page.url()).searchParams.getAll('type')).toEqual(['cloud'])
   await page.locator('#diskBtn').click()
-  await expect(page.locator('.disk-chip.active')).toHaveCount(2)
-  await page.keyboard.press('Escape')
-  await first.click()
-  await expect(first).toHaveAttribute('aria-pressed', 'false')
-  await expect(second).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.disk-chip.active')).toHaveText('云盘乙')
+  await page.locator('#diskMenu').getByText('测试网盘').click()
+  await expect(first).toHaveAttribute('aria-pressed', 'true')
+  await expect(second).toHaveAttribute('aria-pressed', 'false')
   await shortcuts.getByRole('button', { name: '全部' }).click()
   await expect.poll(() => new URL(page.url()).searchParams.has('type')).toBe(false)
 })
@@ -99,7 +98,7 @@ test('相同标题逐条展示，直接打开对应详情并返回原位置', as
   await expect(rows.nth(1).getByRole('img', { name: '已查看' })).toBeVisible()
 })
 
-test('桌面组合筛选可一次重置，未修改网盘时确认不重复搜索', async ({ page, calls }) => {
+test('桌面组合筛选可一次重置，重复点击当前网盘不重复搜索', async ({ page, calls }) => {
   test.skip(page.viewportSize()!.width <= 720)
   const queries: URLSearchParams[] = []
   await page.route('**/api/search?*', (route) => {
@@ -109,7 +108,7 @@ test('桌面组合筛选可一次重置，未修改网盘时确认不重复搜�
   await page.goto('/search?keyword=合集&type=drive&range=week&sort=relevance')
   await expect.poll(() => queries.length).toBe(1)
   await page.locator('#diskBtn').click()
-  await page.locator('#diskMenu .primary').click()
+  await page.locator('#diskMenu .active').click()
   await expect(page.locator('#diskMenu')).toHaveCount(0)
   await page.getByRole('button', { name: '重置网盘、时间和排序' }).click()
   await expect.poll(() => queries.length).toBe(2)
@@ -163,8 +162,6 @@ test('组合筛选，吸顶和第 25 条详情返回，刷新后分批重查到�
   await page.goto('/search?keyword=stars')
   await page.locator('#diskBtn').click()
   await page.locator('#diskMenu').getByText('测试网盘', { exact: true }).click()
-  await page.locator('#diskMenu').getByText('云盘乙', { exact: true }).click()
-  await page.locator('#diskMenu .primary').click()
   await choose(page, '时间范围', 'week')
   await expect(page).toHaveURL(/range=week/)
   await choose(page, '排序', 'relevance')
@@ -209,7 +206,7 @@ test('组合筛选，吸顶和第 25 条详情返回，刷新后分批重查到�
   await expect(up).toBeHidden()
   expect(searches.slice(-3).map((p) => p.get('cursor'))).toEqual([null, '20', '40'])
   for (const p of searches.slice(-3)) {
-    expect(p.getAll('type')).toEqual(['drive', 'cloud'])
+    expect(p.getAll('type')).toEqual(['drive'])
     expect(p.get('range')).toBe('week')
     expect(p.get('sort')).toBe('relevance')
   }
@@ -247,7 +244,7 @@ test('快速换词取消旧查询，首屏失败后保留关键词重试', async
   expect(calls).not.toContain('POST /auth/qrcode')
 })
 
-test('手机多选网盘单行横滑，面板入口固定，打开排序不聚焦输入框', async ({ page, calls }) => {
+test('手机单选网盘单行横滑，面板入口固定，打开排序不聚焦输入框', async ({ page, calls }) => {
   test.skip(page.viewportSize()!.width > 720)
   const panTypes = Array.from({ length: 10 }, (_, i) => ({
     code: 'drive' + i,
@@ -280,19 +277,19 @@ test('手机多选网盘单行横滑，面板入口固定，打开排序不聚�
   expect(calls).toContain('GET /search')
 })
 
-test('手机筛选项可直接移除，清空网盘保留时间、排序和关键词', async ({ page, calls }) => {
+test('旧链接只取第一个网盘，清空网盘保留时间、排序和关键词', async ({ page, calls }) => {
   test.skip(page.viewportSize()!.width > 720)
   await page.goto('/search?keyword=合集&type=drive&type=cloud&range=day&sort=relevance')
   const bar = page.locator('.search-toolbar')
-  await expect(bar.locator('.filter-count')).toHaveText('2')
+  await expect(bar.locator('[data-drive=drive]')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('.result-options .mobile-picker').first()).toHaveCSS(
     'background-color',
     'rgba(0, 0, 0, 0)',
   )
-  await bar.getByRole('button', { name: '测试网盘' }).click()
-  await expect(bar.locator('.filter-count')).toHaveText('1')
+  await bar.getByRole('button', { name: '云盘乙' }).click()
+  await expect(bar.locator('[data-drive=cloud]')).toHaveAttribute('aria-pressed', 'true')
   await bar.getByRole('button', { name: '全部', exact: true }).click()
-  await expect(bar.locator('.filter-count')).toHaveCount(0)
+  await expect(bar.locator('[aria-pressed=true]')).toHaveText('全部')
   const values = new URL(page.url()).searchParams
   expect(values.has('type')).toBe(false)
   expect(values.get('keyword')).toBe('合集')

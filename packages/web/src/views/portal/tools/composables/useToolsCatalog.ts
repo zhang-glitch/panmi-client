@@ -9,10 +9,17 @@ import { useSiteStore } from '@/stores/site'
 export function useToolsCatalog() {
   const site = useSiteStore()
   const session = useSessionStore()
-  const tag = ref('')
+  const selectedTags = ref<string[]>([])
+  function toggleTag(label: string) {
+    const current = selectedTags.value
+    selectedTags.value = current.includes(label)
+      ? current.filter((tag) => tag !== label)
+      : [...current, label]
+  }
   const tags = computed(() => {
     const list = site.config?.tools.suggestedTags ?? []
-    return tag.value && !list.includes(tag.value) ? [tag.value, ...list] : list
+    // 卡片可能带有建议词以外的标签，选中后仍须能在筛选栏取消。
+    return [...selectedTags.value.filter((tag) => !list.includes(tag)), ...list]
   })
   const sort = ref('latest')
   const total = ref<number>()
@@ -31,7 +38,7 @@ export function useToolsCatalog() {
   onScopeDispose(() => window.removeEventListener('resize', resize))
   // 搜索和分类详情始终查询完整可见范围。仅在分组模式跨过断点时重新读取预览。
   const preview = computed(() =>
-    category.value || keyword.value || tag.value ? undefined : compact.value ? 3 : 6,
+    category.value || keyword.value || selectedTags.value.length ? undefined : compact.value ? 3 : 6,
   )
   const counts = ref<CategoryCount[]>()
   const grouped = ref(false)
@@ -86,7 +93,7 @@ export function useToolsCatalog() {
       revision,
       keyword,
       category,
-      tag,
+      selectedTags,
       () => session.user?.id,
       sort,
       () => session.catalogRevision,
@@ -128,7 +135,7 @@ export function useToolsCatalog() {
       const page = await getTools(
         keyword.value,
         category.value,
-        tag.value,
+        selectedTags.value,
         cursor.value,
         signal,
         sort.value,
@@ -170,14 +177,16 @@ export function useToolsCatalog() {
   }
 
   function clear() {
-    keyword.value = category.value = tag.value = ''
+    keyword.value = category.value = ''
+    selectedTags.value = []
   }
   return {
     refresh: () => revision.value++,
     clear,
     sort,
     total,
-    tag,
+    selectedTags,
+    toggleTag,
     tags,
     categories,
     navigation,

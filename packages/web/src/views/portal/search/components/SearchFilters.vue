@@ -14,7 +14,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ change: [patch: Partial<SearchQuery>] }>()
 const site = useSiteStore()
-// 桌面快捷入口遵循站点配置顺序，其余类型仍可在完整列表中批量选择。
+// 桌面快捷入口遵循站点配置顺序，其余类型在更多面板单选。
 const desktop = window.matchMedia?.('(min-width: 721px)')
 const wide = window.matchMedia?.('(min-width: 960px)')
 const short = window.matchMedia?.('(max-height: 460px)')
@@ -36,26 +36,32 @@ const allCount = computed(
   () => props.typeCounts && Object.values(props.typeCounts).reduce((sum, n) => sum + n, 0),
 )
 const rail = ref<HTMLElement>()
-// 多选后仅横移网盘条，详情返回保留原位置。
+// 切换后仅横移网盘条，详情返回保留原位置。
 watch(
   [() => props.query.type, shortcuts, () => props.typeCounts],
   () => {
     const el = rail.value!
     if (quickLimit.value) return
-    const target = props.query.type.at(-1)
-    const selected = Array.from(el.querySelectorAll('button')).find((b) => b.dataset.drive === target)
+    const all = el.querySelector('button')!
+    const selected = el.querySelector<HTMLButtonElement>('[aria-pressed=true]')
     if (!selected) return
+    if (selected === all) {
+      el.scrollLeft = 0
+      return
+    }
+    // 「全部」在手机上固定于左侧，横移时必须把它占用的宽度扣掉。
     const x = selected.offsetLeft
-    if (x < el.scrollLeft || x + selected.offsetWidth > el.scrollLeft + el.clientWidth - 14)
-      el.scrollLeft = x - (el.clientWidth - selected.offsetWidth) / 2
+    const start = el.scrollLeft + all.offsetWidth
+    const width = el.clientWidth - all.offsetWidth - 14
+    if (x < start || x + selected.offsetWidth > start + width)
+      el.scrollLeft = x - all.offsetWidth - Math.max(0, (width - selected.offsetWidth) / 2)
   },
   { flush: 'post' },
 )
-const extraDrives = computed(() =>
-  props.query.type
-    .filter((code) => !shortcuts.value.some((drive) => drive.code === code))
-    .map((code) => site.driveLabel(code)),
-)
+const extraDrive = computed(() => {
+  const code = props.query.type[0]
+  return code && !shortcuts.value.some((drive) => drive.code === code) ? site.driveLabel(code) : ''
+})
 const range = computed({
   get: () => props.query.range,
   set: (range: SearchQuery['range']) => emit('change', { range }),
@@ -74,13 +80,6 @@ watch(
 )
 const trigger = ref<HTMLButtonElement>()
 const choices = ref<HTMLElement>()
-const draft = ref<string[]>([])
-// 未确认的多选只合计本次各网盘数量，不为每次勾选发起搜索。
-const draftCount = computed(() => {
-  const counts = props.typeCounts
-  if (!counts || !draft.value.length) return allCount.value
-  return draft.value.reduce((sum, code) => sum + (counts[code] ?? 0), 0)
-})
 // 仅展开期间监听外部操作，切到详情时也要释放缓存页面上的监听。
 watch(
   menu,
@@ -88,9 +87,10 @@ watch(
     if (!open) return
     const panel = choices.value!
     if (panel instanceof HTMLDialogElement) panel.showModal()
-    const first =
-      panel.querySelector<HTMLElement>('.disk-chip') ?? panel.querySelector<HTMLElement>('.clear-drives')
-    first?.focus()
+    const active =
+      panel.querySelector<HTMLElement>('.disk-chip.active') ??
+      panel.querySelector<HTMLElement>('.disk-chip')!
+    active.focus()
     if (mobile.value) {
       cleanup(() => (panel as HTMLDialogElement).close())
       return
@@ -121,23 +121,15 @@ watch(
   () => props.query.type,
   () => (menu.value = false),
 )
-// 网盘多选先写入草稿，确认时才修改路由。Esc 关闭后丢弃草稿。
+// 面板与快捷栏使用相同的单选状态，点选立即生效。
 function toggleMenu() {
   mobile.value = window.matchMedia?.('(max-width: 720px)').matches ?? false
-  draft.value = [...props.query.type]
   menu.value = !menu.value
 }
 
-function toggled(types: string[], code: string) {
-  return types.includes(code) ? types.filter((item) => item !== code) : [...types, code]
-}
-function toggleDrive(code: string) {
-  draft.value = toggled(draft.value, code)
-}
-
-function apply(type: string[]) {
+function apply(code: string) {
   closeMenu()
-  emit('change', { type })
+  emit('change', { type: code ? [code] : [] })
 }
 </script>
 <template>
@@ -145,7 +137,7 @@ function apply(type: string[]) {
     <slot />
     <div class="filters" @keydown.esc="closeMenu">
       <div ref="rail" class="drive-shortcuts" role="group" aria-label="网盘快捷筛选">
-        <button :aria-pressed="!query.type.length" @click="query.type.length && apply([])">
+        <button :aria-pressed="!query.type.length" @click="query.type.length && apply('')">
           全部
           <small v-if="allCount != null">{{ allCount }}</small>
         </button>
@@ -157,31 +149,24 @@ function apply(type: string[]) {
           :aria-label="drive.label"
           :aria-pressed="query.type.includes(drive.code)"
           :title="drive.label"
-          @click="apply(toggled(query.type, drive.code))"
+          @click="apply(drive.code)"
         >
-          <AppIcon :name="query.type.includes(drive.code) ? 'check' : 'cloud'" :size="16" />
+          <AppIcon name="cloud" :size="16" />
           <span>{{ quickLimit ? drive.label : drive.label.replace(/(.+)(网盘|云盘)$/, '$1') }}</span>
           <small v-if="typeCounts">{{ typeCounts[drive.code] ?? 0 }}</small>
         </button>
       </div>
       <button
         id="diskBtn"
-        :class="{ 'has-selection': quickLimit ? extraDrives.length : query.type.length }"
-        :title="shortcuts.length && extraDrives.length ? extraDrives.join('、') : undefined"
+        :class="{ 'has-selection': quickLimit && extraDrive }"
+        :title="extraDrive || undefined"
         ref="trigger"
         :aria-controls="menu ? 'diskMenu' : undefined"
         :aria-expanded="menu"
         @click="toggleMenu"
       >
-        <template v-if="quickLimit">
-          <span class="more-label">{{ extraDrives[0] || '更多' }}</span>
-          <span v-if="extraDrives.length > 1">+{{ extraDrives.length - 1 }}</span>
-          <span class="visually-hidden">网盘类型</span>
-        </template>
-        <template v-else>
-          <span class="visually-hidden">网盘类型</span>
-          <span class="filter-count" v-if="query.type.length">{{ query.type.length }}</span>
-        </template>
+        <span v-if="quickLimit" class="more-label">{{ extraDrive || '更多' }}</span>
+        <span class="visually-hidden">网盘类型</span>
         <AppIcon name="down" :size="16" />
       </button>
       <component
@@ -195,44 +180,29 @@ function apply(type: string[]) {
       >
         <div class="drive-panel">
           <header>
-            <strong>
-              网盘类型
-              <span class="drive-count">
-                {{ draft.length ? '已选 ' + draft.length + ' 项' : '可多选' }}
-              </span>
-            </strong>
-            <button
-              class="clear-drives link"
-              :disabled="!draft.length"
-              type="button"
-              @click="draft = []"
-            >
-              清空
+            <strong>网盘类型</strong>
+            <button type="button" aria-label="关闭" @click="closeMenu">
+              <AppIcon name="close" :size="18" />
             </button>
           </header>
           <div class="drive-list">
             <button
-              v-for="drive in site.drives"
+              v-for="drive in [{ code: '', label: '全部' }, ...site.drives]"
               :key="drive.code"
               class="disk-chip"
               :class="{
-                active: draft.includes(drive.code),
-                empty: typeCounts && !typeCounts[drive.code],
+                active: (query.type[0] || '') === drive.code,
+                empty: drive.code && typeCounts && !typeCounts[drive.code],
               }"
-              :aria-pressed="draft.includes(drive.code)"
-              @click="toggleDrive(drive.code)"
+              :aria-pressed="(query.type[0] || '') === drive.code"
+              @click="apply(drive.code)"
             >
               <span>{{ drive.label }}</span>
-              <small v-if="typeCounts">{{ typeCounts[drive.code] ?? 0 }}</small>
-              <AppIcon v-if="draft.includes(drive.code)" name="check" :size="16" />
+              <small v-if="typeCounts">
+                {{ drive.code ? (typeCounts[drive.code] ?? 0) : allCount }}
+              </small>
             </button>
           </div>
-          <footer>
-            <button class="quiet" @click="closeMenu">取消</button>
-            <button class="primary" @click="apply(draft)">
-              {{ draftCount != null ? '查看 ' + draftCount + ' 条' : '确定' }}
-            </button>
-          </footer>
         </div>
       </component>
     </div>

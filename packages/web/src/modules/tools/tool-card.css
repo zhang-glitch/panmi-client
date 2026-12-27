@@ -194,6 +194,10 @@ h3 a:focus-visible {
   min-height: 36px;
   color: var(--secondary);
 }
+.tag-list button[aria-pressed='true'] {
+  color: var(--accent);
+  font-weight: 650;
+}
 .tag-list button:hover {
   text-decoration: underline;
   color: var(--accent);

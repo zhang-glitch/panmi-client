@@ -8,6 +8,7 @@ import { useRouter, useRoute } from 'vue-router'
 import type { SearchQuery } from '@/api/search'
 import AppIcon from '@/components/AppIcon.vue'
 import SearchBox from '@/modules/search/SearchBox.vue'
+import { useSiteStore } from '@/stores/site'
 import { useSessionStore } from '@/stores/session'
 import SearchResultPage from './components/SearchResultPage.vue'
 import { write } from '@/utils/storage'
@@ -15,6 +16,7 @@ import SearchFilters from './components/SearchFilters.vue'
 import { parseSearchQuery, titlePattern } from './query'
 import { useSearchResults } from './composables/useSearchResults'
 
+const site = useSiteStore()
 const session = useSessionStore()
 const route = useRoute()
 const router = useRouter()
@@ -22,8 +24,31 @@ const query = reactive(parseSearchQuery(route.query))
 const highlight = computed(() => titlePattern(query.keyword))
 const sentinel = useTemplateRef<HTMLButtonElement>('sentinel')
 const results = useSearchResults(query, sentinel)
-const { rows, pages, total, typeCounts, filtering, partial, loading, slow, error, cursor, load } =
-  results
+const {
+  rows,
+  pages,
+  total,
+  typeCounts,
+  grouped,
+  filtering,
+  partial,
+  loading,
+  slow,
+  error,
+  cursor,
+  load,
+} = results
+// 分组顺序跟随站点配置，组内沿用服务端排序。配置尚未加载时也保留全部结果。
+const sections = computed(() => {
+  if (!grouped.value) return pages.value.map((items) => ({ code: '', items }))
+  const groups = new Map<string, typeof rows.value>(site.drives.map((drive) => [drive.code, []]))
+  for (const row of rows.value) {
+    const group = groups.get(row.type)
+    if (group) group.push(row)
+    else groups.set(row.type, [row])
+  }
+  return Array.from(groups, ([code, items]) => ({ code, items })).filter((group) => group.items.length)
+})
 const { checking, applying, added, notice, apply } = results.updates
 const { state: renewal, apply: showFresh } = results.refresh
 const showNotice = computed(
@@ -49,16 +74,13 @@ function filter(patch: Partial<SearchQuery>) {
     box.value?.focus()
     return
   }
-  // 在网盘面板里取消后重新勾选同一组，不重新请求或跳回首屏。
-  const types = patch.type
+  // 重复点击当前网盘不重查。重置时间和排序仍要生效。
   if (
     keyword === query.keyword &&
     !pending.value &&
-    types &&
+    patch.type &&
     patch.range === undefined &&
-    patch.sort === undefined &&
-    types.length === query.type.length &&
-    types.every((code) => query.type.includes(code))
+    patch.type[0] === query.type[0]
   )
     return
   navigate({ ...patch, keyword })
@@ -178,19 +200,38 @@ function returnHome() {
       <section
         :inert="replacing || undefined"
         id="resultArea"
+        :class="{ grouped }"
         aria-label="搜索结果"
         @focusin="trackFocus"
         @focusout="releaseFocus"
       >
-        <SearchResultPage
-          v-for="batch in pages"
-          :key="batch[0].id"
-          :items="batch"
-          :long="rows.length > 60"
-          :highlight="highlight"
-          :viewed="viewed"
-          @details="details"
-        />
+        <div
+          v-for="section in sections"
+          :key="section.items[0].id"
+          :class="section.code ? 'drive-group' : 'page-wrap'"
+        >
+          <header v-if="section.code" class="drive-heading" :data-drive="section.code">
+            <AppIcon name="cloud" :size="19" />
+            <h2>{{ site.driveLabel(section.code) }}</h2>
+            <small>{{ typeCounts?.[section.code] }}</small>
+            <button
+              v-if="typeCounts && typeCounts[section.code] > section.items.length"
+              class="link"
+              :aria-label="'查看全部' + site.driveLabel(section.code)"
+              @click="filter({ type: [section.code] })"
+            >
+              查看全部
+              <AppIcon name="arrow" :size="16" />
+            </button>
+          </header>
+          <SearchResultPage
+            :items="section.items"
+            :long="rows.length > 60"
+            :highlight="highlight"
+            :viewed="viewed"
+            @details="details"
+          />
+        </div>
       </section>
     </div>
     <div
@@ -219,9 +260,9 @@ function returnHome() {
         </button>
       </div>
       <button v-else-if="cursor" ref="sentinel" :disabled="!!renewal" @click="load()">加载更多</button>
-      <template v-else-if="rows.length">没有更多了</template>
+      <template v-else-if="rows.length && !grouped">没有更多了</template>
       <EmptyState
-        v-else-if="!checking && !added"
+        v-else-if="!rows.length && !checking && !added"
         :title="partial ? '暂未找到相关资料' : '没有找到相关资料'"
         :detail="
           partial ? '部分来源暂未返回，可以稍后再试。' : '试试去掉年份、版本号，或换个常用名称再搜一次。'

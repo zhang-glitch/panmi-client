@@ -13,7 +13,7 @@ import SearchResultItem from '@/views/portal/search/components/SearchResultItem.
 import { resource } from '../../fixtures/portal'
 
 setupWeb()
-test('数量区分全部与多选，仅横移网盘栏，空网盘仍可取消', async () => {
+test('数量区分全部与单选，仅横移网盘栏，空网盘仍可取消', async () => {
   useSiteStore().config = config
   const query = parseSearchQuery({ keyword: '图' })
   const view = mount(SearchFilters, { props: { query, total: 9, typeCounts: { a: 9 }, partial: true } })
@@ -24,18 +24,28 @@ test('数量区分全部与多选，仅横移网盘栏，空网盘仍可取消',
   const drive = view.get('[data-drive=a]').element
   Object.defineProperties(drive, { offsetLeft: { value: 200 }, offsetWidth: { value: 60 } })
   await view.setProps({ query: { ...query, type: ['a'] } })
+  expect(rail.scrollLeft).toBe(187)
+  // 当前网盘已完整可见，更新数量不能把用户横滑的位置拉回中央。
+  rail.scrollLeft = 180
+  await view.setProps({ typeCounts: { a: 8 } })
   expect(rail.scrollLeft).toBe(180)
+  const all = view.get('.drive-shortcuts button').element
+  Object.defineProperty(all, 'offsetWidth', { value: 30 })
+  rail.scrollLeft = 185
+  await view.setProps({ typeCounts: { a: 9 } })
+  expect(rail.scrollLeft).toBe(170)
   await view.setProps({ query: { ...query, type: ['unknown'] }, filtering: true })
   expect(view.get('.result-count').text()).toContain('筛选中')
   await view.setProps({ query, filtering: false, partial: false })
   expect(view.get('.result-count').text()).toContain('共 9 条')
   await view.get('#diskBtn').trigger('click')
   expect(view.get('.disk-chip small').text()).toBe('9')
-  expect(view.get('#diskMenu .primary').text()).toBe('查看 9 条')
-  await view.get('.disk-chip').trigger('click')
-  expect(view.get('#diskMenu .primary').text()).toBe('查看 9 条')
+  await view.setProps({ typeCounts: { a: 1, b: 2 } })
+  expect(view.find('[aria-label=结果布局]').exists()).toBe(false)
+  await view.findAll('.disk-chip')[1].trigger('click')
+  expect(view.emitted('change')).toEqual([[{ type: ['a'] }]])
   await view.setProps({ typeCounts: {} })
-  expect(view.get('#diskMenu .primary').text()).toBe('查看 0 条')
+  await view.get('#diskBtn').trigger('click')
   expect(view.get('.disk-chip small').text()).toBe('0')
   expect(view.get('[data-drive=a] small').text()).toBe('0')
 })
@@ -75,27 +85,24 @@ test('打开后可直接选网盘，外部指针和键盘移出均收起菜单',
   expect(view.find('#diskMenu').exists()).toBe(false)
 })
 
-test('网盘筛选支持撤销、清空、确认与移除，时间和排序只发送变更字段', async () => {
+test('面板支持关闭与直接切换到全部，时间和排序只发送变更字段', async () => {
   useSiteStore().config = config
   const query = parseSearchQuery({ keyword: '图', type: 'a' })
   const view = mount(SearchFilters, { props: { query } })
   const menu = view.get('#diskBtn')
   await menu.trigger('click')
-  await view.get('.disk-chip').trigger('click')
-  expect(view.get('.disk-chip').attributes('aria-pressed')).toBe('false')
-  await view.get('.disk-chip').trigger('keydown', { key: 'Escape' })
+  expect(view.findAll('.disk-chip')[1].attributes('aria-pressed')).toBe('true')
+  await view.get('#diskMenu header button').trigger('click')
   expect(view.emitted('change')).toBeUndefined()
   await menu.trigger('click')
-  expect(view.get('.disk-chip').attributes('aria-pressed')).toBe('true')
-  await view.get('#diskMenu button:nth-child(2)').trigger('click')
   await view.get('.disk-chip').trigger('click')
-  await view.get('#diskMenu .primary').trigger('click')
+  expect(view.find('#diskMenu').exists()).toBe(false)
   await view.get('.drive-shortcuts [data-drive=a]').trigger('click')
   await choose(view, 'week')
   await choose(view, 'relevance', 1)
   expect(view.emitted('change')).toEqual([
-    [{ type: ['a'] }],
     [{ type: [] }],
+    [{ type: ['a'] }],
     [{ range: 'week' }],
     [{ sort: 'relevance' }],
   ])
@@ -138,7 +145,7 @@ test('滚动后切换屏宽，回顶在桌面和手机都独立悬浮，不进�
   expect(view.find('.back-top').exists()).toBe(false)
 })
 
-test('手机网盘弹窗取消丢弃草稿，无可选网盘仍能清空旧条件', async () => {
+test('手机网盘弹窗取消不修改选中项，无可选网盘仍能清空旧条件', async () => {
   stubDialogs()
   vi.stubGlobal('matchMedia', (query: string) => ({
     matches: query.includes('max-width'),
@@ -151,7 +158,7 @@ test('手机网盘弹窗取消丢弃草稿，无可选网盘仍能清空旧条�
   })
   await view.get('#diskBtn').trigger('click')
   expect(view.get<HTMLDialogElement>('#diskMenu').element.open).toBe(true)
-  expect(document.activeElement).toBe(view.get('.clear-drives').element)
+  expect(document.activeElement).toBe(view.get('.disk-chip').element)
   await view.get('#diskMenu').trigger('cancel')
   expect(view.emitted('change')).toBeUndefined()
   await view.get('.drive-shortcuts button').trigger('click')
@@ -169,13 +176,13 @@ test('桌面快捷筛选只在有选择时清空，重置同步排序和时间',
   await view.get('.drive-shortcuts [data-drive=a]').trigger('click')
   await view.get('.drive-shortcuts button').trigger('click')
   await view.get('.reset-filters').trigger('click')
-  await view.setProps({ query: { ...query, type: ['extra', 'more'] } })
-  expect(view.get('#diskBtn').attributes('title')).toContain('、')
-  expect(view.get('#diskBtn').text()).toContain('+1')
+  await view.setProps({ query: { ...query, type: ['extra'] } })
+  expect(view.get('#diskBtn').attributes('title')).toBe('extra')
+  expect(view.get('#diskBtn').text()).toContain('extra')
   await view.setProps({ query: { ...query, type: [] } })
   await view.get('.drive-shortcuts button').trigger('click')
   expect(view.emitted('change')).toEqual([
-    [{ type: [] }],
+    [{ type: ['a'] }],
     [{ type: [] }],
     [{ type: [], range: 'all', sort: 'latest' }],
   ])

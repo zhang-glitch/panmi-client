@@ -13,7 +13,7 @@ const props = defineProps<{
   busy: boolean
   saved?: boolean
   disabled?: boolean
-  filterable?: boolean
+  selectedTags?: string[]
 }>()
 const { copy, copied, manual, reset } = useCopy()
 const domain = computed(() => (URL.canParse(props.tool.url) ? new URL(props.tool.url).hostname : ''))
@@ -77,7 +77,14 @@ onDeactivated(() => {
       <span v-if="category" class="category">{{ category }}</span>
       <span class="tag-list" v-if="tool.tags?.length">
         <template v-for="label in tool.tags.slice(0, 2)" :key="label">
-          <button v-if="filterable" :title="label" @click="$emit('tag', label)">#{{ label }}</button>
+          <button
+            v-if="selectedTags"
+            :title="label"
+            :aria-pressed="selectedTags.includes(label)"
+            @click="$emit('tag', label)"
+          >
+            #{{ label }}
+          </button>
           <span v-else>#{{ label }}</span>
         </template>
       </span>

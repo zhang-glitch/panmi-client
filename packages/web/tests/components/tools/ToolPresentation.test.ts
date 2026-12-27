@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { expect, test, vi } from 'vitest'
+import { expect, test } from 'vitest'
 import { mount } from '@vue/test-utils'
 import ToolCard from '@/modules/tools/ToolCard.vue'
 import ToolFilterRow from '@/views/portal/tools/components/ToolFilterRow.vue'
@@ -45,31 +45,18 @@ test('工具卡片按分类回退图标，详情展示全部标签，兼容缺�
   await view.get('#close').trigger('click')
   expect(view.find('.tool-detail').exists()).toBe(false)
 })
-test('折叠保留选中项，变宽后自动取消折叠', async () => {
-  const items = ['a', 'b', 'c', 'd'].map((code) => ({ code, label: code }))
-  const view = mount(ToolFilterRow, { props: { items, modelValue: 'd' } })
-  const row = view.get('.filter-row').element
-  Object.defineProperty(row, 'clientWidth', { value: 160 })
-  let width = 160
-  vi.spyOn(row, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, 0, width, 30))
-  for (const b of view.findAll('button'))
-    vi.spyOn(b.element, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 45, 30))
-  view.element.setAttribute('style', 'column-gap:4px')
-  await view.setProps({ items: [...items] })
-  expect(view.findAll('.chip.omitted')).toHaveLength(2)
-  expect(view.get('[aria-pressed=true]').classes()).not.toContain('omitted')
-  await view.get('.toggle').trigger('click')
-  expect(view.findAll('.chip.omitted')).toHaveLength(0)
-  await view.get('.toggle').trigger('click')
-  await view.setProps({ modelValue: 'a' })
-  expect(view.findAll('.chip.omitted')).toHaveLength(2)
-  await view.setProps({ modelValue: '', tags: true })
-  expect(view.findAll('.tags .omitted')).toHaveLength(2)
-  width = 400
-  await view.setProps({ items: [...items] })
-  expect(view.get('.toggle').classes()).toContain('omitted')
-  vi.stubGlobal('innerWidth', 375)
-  width = 160
-  await view.setProps({ modelValue: 'd' })
-  expect(view.findAll('.tags .omitted')).toHaveLength(0)
+test('标签横滑只拦截可滚动的纵向滚轮，保留缩放、原生横滑与边界翻页', async () => {
+  const view = mount(ToolFilterRow, { props: { items: ['a', 'b'], selected: [] } })
+  const rail = view.get('.tags').element
+  const wheel = (options: WheelEventInit) =>
+    rail.dispatchEvent(new WheelEvent('wheel', { cancelable: true, deltaY: 2, ...options }))
+  expect(wheel({ ctrlKey: true })).toBe(true)
+  expect(wheel({ shiftKey: true })).toBe(true)
+  expect(wheel({ deltaX: 1 })).toBe(true)
+  expect(wheel({ deltaY: 0 })).toBe(true)
+  expect(wheel({ deltaMode: 1 })).toBe(false)
+  expect(rail.scrollLeft).toBe(32)
+  expect(wheel({})).toBe(false)
+  Object.defineProperty(rail, 'scrollLeft', { get: () => 34, set: () => {} })
+  expect(wheel({})).toBe(true)
 })

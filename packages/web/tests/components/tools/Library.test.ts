@@ -135,9 +135,9 @@ test('快捷管理按当前身份取稿，隐藏只移出一张卡片，失效�
   expect(refresh).toHaveBeenCalledOnce()
   refresh.mockClear()
   catalog.rows.value = [row]
-  for (const field of [catalog.keyword, catalog.tag, catalog.category, catalog.sort]) {
+  for (const field of [catalog.keyword, catalog.selectedTags, catalog.category, catalog.sort]) {
     const original = field.value
-    field.value = 'name'
+    field.value = Array.isArray(original) ? ['name'] : 'name'
     await choose('edit')
     changed('更新', edited, true)
     expect(refresh).toHaveBeenCalled()
@@ -192,7 +192,7 @@ test('详情复制、收藏与手动复制兜底', async () => {
     props: {
       tool: { ...row, listedAt: '2026-12-01', publishedAt: '2026-12-05' },
       busy: false,
-      filterable: true,
+      selectedTags: [],
     },
     global: { stubs: { ElDialog: { template: '<div><slot/></div>' } } },
   })
@@ -269,6 +269,7 @@ test('库内视图、卡片标签与管理菜单按权限区分', async () => {
   expect(scroll).toHaveBeenCalledWith({ block: 'nearest' })
   await vi.advanceTimersByTimeAsync(5)
   expect(view.get('.tags').text()).toContain('图像')
+  expect(view.get('.tag-list button').attributes('aria-pressed')).toBe('true')
   useSiteStore().config = { ...config, tools: { ...config.tools, suggestedTags: ['开源'] } }
   await nextTick()
   expect(view.get('.tags').text()).toContain('图像')

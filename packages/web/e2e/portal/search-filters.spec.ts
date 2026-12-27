@@ -22,6 +22,10 @@ const examples = [
   ['Excel 办公效率提升教程｜函数、数据透视表与自动化报表', 'tianyi', '效率手册'],
   ['十点课堂的 PS 教程', 'quark', 'yunso'],
   ['视频剪辑基础教程 · 调色与音频处理', 'baidu', '影像课堂'],
+  ['风光摄影教程与 Lightroom 调色预设', 'baidu', '摄影笔记'],
+  ['剪映常用转场教程', 'xunlei', '公开课'],
+  ['摄影布光实战教程', '115', '摄影笔记'],
+  ['色彩搭配教程', '123', '每日设计'],
   ['零基础学习 Blender 建模教程', 'aliyun', '设计资料库'],
   ['数据分析实战教程：可视化与案例讲解', 'quark', '公开课'],
   ['手绘水彩教程与练习素材', 'quark', '每日设计'],
@@ -75,7 +79,7 @@ test('首搜等待时切换网盘，切回全部不发请求，凭证被拒可�
   expect(hits[3].has('snapshot')).toBe(false)
   expect(calls).not.toContain('POST /auth/qrcode')
 })
-test('counts', async ({ page, viewport }, info) => {
+test('网盘分组与单选复用同一轮搜索', async ({ page, viewport }, info) => {
   const mobile = viewport!.width <= 720
   const hits: URLSearchParams[] = []
   const sizes = [52, 36, 24, 9, 4, 2, 1, 0, 0]
@@ -110,6 +114,7 @@ test('counts', async ({ page, viewport }, info) => {
       0,
     )
     const matches = entries.filter((row) => !types.length || types.includes(row.type))
+    const grouped = q.get('group') === 'drive'
     const items = Array.from({ length: matches.length ? Math.min(20, total) : 0 }, (_, i) => {
       const row = matches[i % matches.length]
       return {
@@ -120,8 +125,11 @@ test('counts', async ({ page, viewport }, info) => {
     })
     await r.fulfill({
       json: {
-        items,
-        nextCursor: total > 20 ? 'next' : undefined,
+        grouped,
+        items: grouped
+          ? panTypes.flatMap(({ code }) => items.filter((item) => item.type === code).slice(0, 3))
+          : items,
+        nextCursor: !grouped && total > 20 ? 'next' : undefined,
         partial: true,
         total,
         typeCounts,
@@ -144,7 +152,12 @@ test('counts', async ({ page, viewport }, info) => {
       .evaluateAll((labels) => labels.every((el) => el.scrollWidth <= el.clientWidth)),
   ).toBeTruthy()
   await shot('initial')
-  await rail.locator('[data-drive=quark]').click()
+  const options = page.locator('.result-options')
+  expect(
+    await options.evaluate((el) => el.scrollWidth <= el.clientWidth && el.clientHeight < 55),
+  ).toBeTruthy()
+  await expect(page.locator('.drive-group').first().locator('h2')).toHaveText('百度网盘')
+  await page.getByRole('button', { name: '查看全部夸克网盘' }).click()
   await expect(count).toContainText('筛选中')
   await expect(page.locator('.refresh-progress')).toHaveCount(0)
   await shot('loading')
@@ -157,11 +170,10 @@ test('counts', async ({ page, viewport }, info) => {
   await page.locator('#diskBtn').click()
   await expect(page.locator('.disk-chip.active')).toContainText('36')
   await expect(page.locator('.disk-chip.empty')).toHaveCount(2)
-  await page.locator('.disk-chip').first().click()
-  await expect(page.locator('#diskMenu .primary')).toHaveText('查看 88 条')
-  expect(hits).toHaveLength(2)
   await shot('panel')
-  await page.locator('#diskMenu .quiet').click()
+  await page.locator('.disk-chip.active').click()
+  await expect(page.locator('#diskMenu')).toHaveCount(0)
+  expect(hits).toHaveLength(2)
   await rail.locator('button').first().click()
   await expect(count).toContainText('128')
   expect(hits).toHaveLength(2)
@@ -173,11 +185,20 @@ test('counts', async ({ page, viewport }, info) => {
   await page.emulateMedia({ colorScheme: 'dark' })
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await shot('dark')
+  await expect(page.getByRole('group', { name: '结果布局' })).toHaveCount(0)
   if (mobile) {
     await page.locator('#diskBtn').click()
-    await page.locator('.disk-chip').nth(6).click()
-    await page.locator('#diskMenu .primary').click()
-    await expect(rail.locator('[data-drive="123"]')).toBeInViewport({ ratio: 1 })
+    await page.locator('.disk-chip').nth(7).click()
+    const chosen = rail.locator('[data-drive="123"]')
+    await expect(chosen).toBeInViewport({ ratio: 1 })
+    const all = rail.locator('button').first()
+    await expect(all).toBeInViewport({ ratio: 1 })
+    expect((await chosen.boundingBox())!.x).toBeGreaterThanOrEqual(
+      (await all.boundingBox())!.x + (await all.boundingBox())!.width - 1,
+    )
+    await all.click()
+    await expect(rail.locator('[aria-pressed=true]')).toContainText('全部')
+    await expect.poll(() => rail.evaluate((el) => el.scrollLeft)).toBe(0)
   }
   await page.getByRole('combobox', { name: '搜索资料' }).press('Enter')
   await expect.poll(() => hits.at(-1)?.has('snapshot')).toBe(false)

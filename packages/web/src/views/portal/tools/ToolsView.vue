@@ -58,7 +58,8 @@ const {
   sections,
   keyword,
   category,
-  tag,
+  selectedTags,
+  toggleTag,
   tags,
   clear,
   rows,
@@ -70,16 +71,17 @@ const {
   load,
 } = catalog
 const { submitting, submit, favorite, pending, failure } = useToolActions()
-const tagOptions = computed(() => tags.value.map((label) => ({ code: label, label })))
+const hasTags = computed(() => selectedTags.value.length > 0)
 const replacing = computed(() => showProgress.value && !cursor.value)
 const categoryLabel = computed(() => navigation.value.find((t) => t.code === category.value)?.label)
-const filtered = computed(() => !!(keyword.value || tag.value || category.value))
+const filtered = computed(() => !!(keyword.value || hasTags.value || category.value))
 const noMatches = computed(() => !loading.value && !error.value && !cursor.value && !rows.value.length)
 const emptyTitle = computed(() => {
   if (keyword.value) return '没有找到与「' + keyword.value + '」相关的工具'
-  if (categoryLabel.value && category.value && !tag.value)
+  if (categoryLabel.value && category.value && !hasTags.value)
     return '「' + categoryLabel.value + '」暂时没有工具'
-  if (tag.value && !category.value) return '暂无带有「' + tag.value + '」标签的工具'
+  if (selectedTags.value.length === 1 && !category.value)
+    return '暂无带有「' + selectedTags.value[0] + '」标签的工具'
   return '没有符合条件的工具'
 })
 function chooseCategory(code: string) {
@@ -87,7 +89,7 @@ function chooseCategory(code: string) {
   filters.value!.scrollIntoView?.({ block: 'nearest' })
 }
 function filterFromCard(label: string) {
-  tag.value = label
+  toggleTag(label)
   // 从长列表筛选时把条件带回视野。首屏已可见时不改变滚动位置。
   filters.value!.scrollIntoView?.({ block: 'nearest' })
 }
@@ -158,15 +160,18 @@ function saved() {
           />
         </label>
         <div class="filter-block" ref="filters">
-          <ToolFilterRow v-if="tagOptions.length" v-model="tag" :items="tagOptions" tags />
+          <ToolFilterRow v-if="tags.length" :items="tags" :selected="selectedTags" @toggle="toggleTag" />
           <div class="result-bar">
-            <span aria-live="polite">
-              {{ total != null ? '共 ' + total + ' 个工具' : '已显示 ' + rows.length + ' 个' }}
+            <span aria-live="polite" class="tool-count">
+              <template v-if="selectedTags.length > 1">
+                <span class="visually-hidden">匹配任一标签</span>
+                {{ '匹配 ' + (total ?? rows.length) + ' 个工具' }}
+              </template>
+              <template v-else>
+                {{ total != null ? '共 ' + total + ' 个工具' : '已显示 ' + rows.length + ' 个' }}
+              </template>
             </span>
-            <button v-if="filtered" class="link" @click="clear">
-              清空筛选
-              <AppIcon name="close" :size="14" />
-            </button>
+            <button v-if="filtered" class="link" @click="clear">清空筛选</button>
             <AppSelect
               v-model="sort"
               aria-label="工具排序"
@@ -211,7 +216,7 @@ function saved() {
                   :key="tool.id"
                   :tool
                   :busy="pending.has(tool.id)"
-                  filterable
+                  :selected-tags="selectedTags"
                   @tag="filterFromCard"
                   @favorite="favorite(tool.id, !tool.isFavorite)"
                 >
@@ -273,12 +278,12 @@ function saved() {
               :title="filtered ? emptyTitle : '还没有工具，欢迎提交第一个'"
             >
               <template v-if="filtered">
-                <p v-if="keyword && (category || tag)">试试其他关键词，或减少筛选条件。</p>
+                <p v-if="keyword && (category || hasTags)">试试其他关键词，或减少筛选条件。</p>
                 <p v-else-if="keyword">换个更简短的关键词试试。</p>
-                <p v-else-if="category && !tag">试试其他分类，或提交你常用的工具。</p>
+                <p v-else-if="category && !hasTags">试试其他分类，或提交你常用的工具。</p>
                 <p v-else>换个标签，或查看全部工具。</p>
                 <button class="quiet" @click="clear">
-                  {{ keyword && (category || tag) ? '清空搜索和筛选' : '查看全部工具' }}
+                  {{ keyword && (category || hasTags) ? '清空搜索和筛选' : '查看全部工具' }}
                 </button>
               </template>
               <button v-if="categories.length > 1" class="link" @click="submit">推荐新工具</button>
@@ -377,10 +382,7 @@ function saved() {
   }
   .filter-block .result-bar {
     grid-column: 2;
-  }
-  .filter-block :deep(.filter-row.secondary) {
-    border: 0;
-    padding: 0;
+    align-self: start;
   }
 }
 @media (min-width: 981px) and (max-width: 1239px) {
@@ -410,10 +412,6 @@ function saved() {
   .catalog-main .filter-block {
     scroll-margin-top: 112px;
     gap: 0;
-  }
-  .filter-block :deep(.filter-row.secondary) {
-    border: none;
-    padding: 0;
   }
   .library .discovery :deep(:focus) {
     scroll-margin-top: 116px;
@@ -471,6 +469,22 @@ function saved() {
   font-size: 14px;
   color: var(--secondary);
   gap: 14px;
+}
+.tool-count {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.result-bar button {
+  min-height: 38px;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .library .result-bar :deep(.mobile-picker) {
+    min-height: 36px;
+    width: auto;
+    min-width: 0;
+    padding-inline: 6px;
+  }
 }
 .result-bar :deep(.app-select) {
   width: 130px;
@@ -561,8 +575,7 @@ function saved() {
   .manage-link {
     font-size: 13px;
   }
-  .library-tabs svg,
-  .result-bar button svg {
+  .library-tabs svg {
     display: none;
   }
 }

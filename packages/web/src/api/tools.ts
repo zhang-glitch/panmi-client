@@ -32,7 +32,7 @@ export function setFavorite(id: string, favorite: boolean) {
 export function getTools(
   keyword: string,
   category: string,
-  tag: string,
+  tags: string[],
   cursor: string,
   signal: AbortSignal,
   sort = 'latest',
@@ -41,7 +41,7 @@ export function getTools(
   const params = new URLSearchParams()
   if (keyword) params.set('keyword', keyword)
   if (category) params.set('category', category)
-  if (tag) params.set('tag', tag)
+  for (const tag of tags) params.append('tag', tag)
   if (sort !== 'latest') params.set('sort', sort)
   if (cursor) params.set('cursor', cursor)
   if (preview) params.set('preview', String(preview))

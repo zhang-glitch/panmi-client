@@ -1,188 +1,103 @@
 <script setup lang="ts">
-import { ref, watch, onMounted, onBeforeUnmount, useId } from 'vue'
+import { ref, watch } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { revealChoice } from './revealChoice'
 
-const props = defineProps<{ items: { code: string; label: string }[]; tags?: boolean }>()
-const selected = defineModel<string>({ required: true })
-const id = useId()
-const row = ref<HTMLElement>()
+const props = defineProps<{ items: string[]; selected: string[] }>()
+defineEmits<{ toggle: [label: string] }>()
 const choices = ref<HTMLElement>()
-const toggle = ref<HTMLButtonElement>()
-const expanded = ref(false)
-const cutoff = ref<number>()
-let observer: ResizeObserver
 
-// 隐藏项仍能测量，窗口、字体或分类更新后都按实际宽度判断能否排成一行。
-function measure() {
-  if (!row.value?.clientWidth || !choices.value || !toggle.value) return
-  if (props.tags && window.innerWidth <= 980) {
-    cutoff.value = undefined
-    expanded.value = false
-    revealChoice(choices.value)
-    return
-  }
-  const width = row.value.getBoundingClientRect().width
-  const gap = parseFloat(getComputedStyle(row.value).columnGap)
-  const widths = Array.from(choices.value.children, (el) => el.getBoundingClientRect().width + gap)
-  if (widths.reduce((sum, w) => sum + w, 0) <= width + gap) {
-    cutoff.value = undefined
-    expanded.value = false
-    return
-  }
-  const active = props.items.findIndex((item) => item.code === selected.value)
-  let space = width - toggle.value.getBoundingClientRect().width - (widths[active] ?? 0)
-  let end = 0
-  for (; end < widths.length; end++) {
-    if (end === active) continue
-    if (widths[end] > space) break
-    space -= widths[end]
-  }
-  cutoff.value = end
+function scrollTags(event: WheelEvent) {
+  if (event.ctrlKey || event.shiftKey || event.deltaX || !event.deltaY) return
+  const rail = choices.value!
+  const before = rail.scrollLeft
+  rail.scrollLeft += event.deltaY * (event.deltaMode === 1 ? 16 : 1)
+  // 滚到边界后继续滚动页面。
+  if (rail.scrollLeft !== before) event.preventDefault()
 }
-function observe() {
-  observer.disconnect()
-  observer.observe(row.value!)
-  observer.observe(toggle.value!)
-  for (const el of choices.value!.children) observer.observe(el)
-  measure()
-}
-onMounted(() => {
-  observer = new ResizeObserver(measure)
-  observe()
-})
-onBeforeUnmount(() => observer.disconnect())
-watch(() => props.items, observe, { flush: 'post' })
-watch(selected, measure, { flush: 'post' })
+watch(
+  () => props.selected,
+  (selected, previous) => {
+    // 只在新增时露出目标，取消时保留手指所在的位置。
+    if (selected.length > previous.length)
+      revealChoice(choices.value!, props.items.indexOf(selected.at(-1)!))
+  },
+  { flush: 'post' },
+)
 </script>
 <template>
-  <div ref="row" class="filter-row" :class="{ secondary: tags }">
-    <div
-      ref="choices"
-      :id="id"
-      class="choices"
-      :class="tags ? 'tags' : 'categories'"
-      role="group"
-      :aria-label="tags ? '标签' : '分类'"
-    >
-      <button
-        v-for="(item, index) in items"
-        :key="item.code"
-        :class="{
-          chip: !tags,
-          omitted: !expanded && cutoff !== undefined && index >= cutoff && item.code !== selected,
-        }"
-        :aria-pressed="item.code === selected"
-        :title="item.label"
-        @click="selected = tags && selected === item.code ? '' : item.code"
-      >
-        {{ tags ? '# ' + item.label : item.label }}
-      </button>
-    </div>
+  <div ref="choices" class="tags" role="group" aria-label="标签，可多选，匹配任一项" @wheel="scrollTags">
     <button
-      ref="toggle"
-      class="toggle"
-      :class="{ omitted: cutoff === undefined }"
-      :aria-controls="id"
-      :aria-expanded="expanded"
-      :aria-label="(expanded ? '收起' : '展开') + (tags ? '标签' : '分类')"
-      @click="expanded = !expanded"
+      v-for="label in items"
+      :key="label"
+      :aria-pressed="selected.includes(label)"
+      :aria-label="'# ' + label"
+      :title="label"
+      @click="$emit('toggle', label)"
     >
-      {{ expanded ? '收起' : '展开' }}
-      <AppIcon name="down" :size="16" />
+      <AppIcon v-if="selected.includes(label)" name="check" :size="14" />
+      <span v-else aria-hidden="true">#</span>
+      {{ label }}
     </button>
   </div>
 </template>
 <style scoped>
-.filter-row {
+.tags {
   display: flex;
   position: relative;
-  align-items: flex-start;
   min-width: 0;
-  column-gap: 8px;
-}
-.choices {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  flex-wrap: wrap;
-  column-gap: inherit;
-  row-gap: 5px;
-}
-.choices button {
-  flex: none;
-  min-height: 40px;
-  max-width: 100%;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  padding: 0 9px;
-}
-.omitted {
-  position: absolute;
-  visibility: hidden;
-  top: 0;
-  left: 0;
-}
-.secondary {
-  border-top: var(--edge);
-  padding-top: 4px;
-  color: var(--muted);
+  gap: 7px;
   font-size: 13px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  padding-right: 14px;
+  scroll-padding-inline: 14px;
+  mask-image: linear-gradient(to right, #000 calc(100% - 14px), transparent);
 }
 .tags button {
+  flex: none;
+  white-space: nowrap;
+  padding: 0 9px;
   border-radius: 10px;
+  gap: 4px;
+  color: var(--secondary);
+  background: color-mix(in srgb, var(--surface) 76%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 12%, transparent);
   min-height: 36px;
+}
+.tags button span {
+  width: 14px;
+  color: var(--muted);
+}
+@media (hover: hover) {
+  .tags button:hover {
+    color: var(--accent);
+    background: var(--tint);
+  }
 }
 .tags button[aria-pressed='true'] {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
   background: var(--tint);
   color: var(--accent);
 }
-.toggle {
-  flex: none;
-  min-height: 40px;
-  gap: 4px;
-  padding: 0 7px;
-  color: var(--accent);
-  font-size: 13px;
-  border-radius: 10px;
-}
-.toggle[aria-expanded='true'] svg {
-  transform: rotate(180deg);
+@media (min-width: 981px) {
+  .tags {
+    margin-right: 8px;
+  }
 }
 @media (max-width: 980px) {
-  .secondary .toggle {
-    display: none;
-  }
   .tags {
-    position: relative;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-    gap: 3px;
-    padding-right: 14px;
-    mask-image: linear-gradient(to right, #000 calc(100% - 14px), transparent);
+    gap: 6px;
   }
   .tags button {
-    position: static;
-    visibility: visible;
-    height: 38px;
-    min-height: 38px;
-    white-space: nowrap;
-    max-width: none;
+    height: 30px;
+    min-height: 30px;
     padding-inline: 8px;
-  }
-}
-@media (max-width: 720px) {
-  .filter-row {
-    column-gap: 4px;
-  }
-  .choices button,
-  .toggle {
-    min-height: 40px;
-    font-size: 13px;
-    padding-inline: 8px;
+    font-size: 12px;
+    border-radius: 8px;
+    gap: 3px;
   }
 }
 </style>

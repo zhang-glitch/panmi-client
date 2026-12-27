@@ -22,7 +22,7 @@ test('分页参数和路径分别编码，游客与登录用户请求不同消�
   await getRanking('x/y', signal, new URLSearchParams({ mode: 'new', period: 'today' }))
   await getInbox(false, '', signal)
   await getInbox(true, 'a+b', signal)
-  await getTools('c++', 'a&b', '', 'r/2', signal)
+  await getTools('c++', 'a&b', [], 'r/2', signal)
   expect(call(0).path).toBe('/api/github/rankings/x%2Fy/results?mode=new&period=today')
   expect(call(1).path).toBe('/api/notices')
   expect(call(2).path).toBe('/api/messages?cursor=a%2Bb')

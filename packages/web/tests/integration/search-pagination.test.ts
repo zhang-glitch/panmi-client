@@ -4,6 +4,8 @@ import { KeepAlive, h, ref } from 'vue'
 import { createPinia } from 'pinia'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import { afterEach, expect, test, vi } from 'vitest'
+import { useSiteStore } from '@/stores/site'
+import { config } from '../fixtures/portal'
 import SearchView from '@/views/portal/search/SearchView.vue'
 import SearchFilters from '@/views/portal/search/components/SearchFilters.vue'
 import { mockHttp, pendingResponse } from '../mocks/http'
@@ -167,7 +169,7 @@ test('续页失败保留原结果，重试使用相同的游标和路由筛选',
   expect(paths[1]).toBe(paths[2])
   const params = new URL(paths[2], 'https://example.test').searchParams
   expect(params.get('cursor')).toBe('page+2')
-  expect(params.getAll('type')).toEqual(['a', 'b'])
+  expect(params.getAll('type')).toEqual(['a'])
   fetchMock.mockImplementation(async () => Response.json({ items: [] }))
   await router.push('/search?keyword=test&range=week')
   await flushPromises()
@@ -327,4 +329,37 @@ test('直接访问或已有筛选历史时，搜索页箭头均直达首页', as
   await view.get('.find .plain').trigger('click')
   expect(back).toHaveBeenCalledOnce()
   history.replaceState(null, '')
+})
+
+test('全部网盘按配置分组，可进入单一网盘', async () => {
+  const pinia = createPinia()
+  useSiteStore(pinia).config = config
+  const http = mockHttp()
+  const items = [
+    { id: '1', type: 'other', title: '其他' },
+    { id: '2', type: 'a', title: '甲一' },
+    { id: '3', type: 'a', title: '甲二' },
+    { id: '4', type: 'a', title: '甲三' },
+  ]
+  const page = { snapshot: 'round', items, typeCounts: { a: 4, other: 1 }, total: 5 }
+  http.reply({ ...page, grouped: true })
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/search', name: 'search', component: SearchView }],
+  })
+  await router.push('/search?keyword=test')
+  const view = mount(
+    { render: () => h(KeepAlive, () => h(SearchView)) },
+    { global: { plugins: [pinia, router] } },
+  )
+  await flushPromises()
+  expect(http.request(0).path).toContain('group=drive')
+  expect(view.findAll('.drive-heading h2').map((h) => h.text())).toEqual(['甲盘', 'other'])
+  expect(view.findAll('.drive-heading button')).toHaveLength(1)
+  expect(view.text()).not.toContain('查看完整列表')
+  http.reply({ ...page, total: 4, items: items.slice(1) })
+  await view.get('.drive-heading button').trigger('click')
+  await flushPromises()
+  expect(http.request(1).path).toContain('type=a&snapshot=round')
+  expect(view.findAll('.drive-heading')).toHaveLength(0)
 })

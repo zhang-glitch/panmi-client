@@ -208,7 +208,7 @@ async function readShare(image: Locator) {
   return jsQR(new Uint8ClampedArray(Buffer.from(data, 'base64')), width, width)?.data
 }
 
-test('长联想列表反向选择时可见，筛选取消丢弃草稿并还焦', async ({ page, calls }) => {
+test('长联想列表反向选择时可见，网盘面板退出并还焦', async ({ page, calls }) => {
   const items = Array.from({ length: 10 }, (_, i) => '星空摄影技巧与制作方法' + i)
   await page.route('**/api/search/suggest*', (route) => route.fulfill({ json: { items } }))
   await page.goto('/')
@@ -229,11 +229,10 @@ test('长联想列表反向选择时可见，筛选取消丢弃草稿并还焦',
   await trigger.click()
   const chip = page.locator('.disk-chip').first()
   await expect(chip).toBeFocused()
-  await chip.press('Space')
   await chip.press('Escape')
   await expect(trigger).toBeFocused()
   await trigger.press('Enter')
-  await expect(chip).toHaveAttribute('aria-pressed', 'false')
+  await expect(chip).toHaveAttribute('aria-pressed', 'true')
   if (page.viewportSize()!.width <= 720) await page.mouse.click(12, 18)
   else await input.click()
   await expect(chip).toHaveCount(0)
@@ -341,7 +340,6 @@ test('搜索续页、单击解锁、举报及返回列表', async ({ page, calls
   await expect(page.locator('.result')).toHaveCount(2)
   await page.getByRole('button', { name: '网盘类型' }).click()
   await page.locator('#diskMenu').getByRole('button', { name: '测试网盘' }).click()
-  await page.getByRole('button', { name: '确定', exact: true }).click()
   await expect(page).toHaveURL(/type=drive/)
   await expect(page.getByText('夜景实拍')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
