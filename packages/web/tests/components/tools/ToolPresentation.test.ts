@@ -4,6 +4,8 @@ import { mount } from '@vue/test-utils'
 import ToolCard from '@/modules/tools/ToolCard.vue'
 import ToolFilterRow from '@/views/portal/tools/components/ToolFilterRow.vue'
 import { tool } from '../../fixtures/tools'
+import { config } from '../../fixtures/portal'
+import { useSiteStore } from '@/stores/site'
 import { setupWeb } from '../../setup'
 setupWeb()
 test('工具卡片按分类回退图标，详情展示全部标签，兼容缺少标签的历史条目', async () => {
@@ -36,6 +38,10 @@ test('工具卡片按分类回退图标，详情展示全部标签，兼容缺�
   expect(view.get('.tool-detail small').text()).toBe('dev')
   await view.setProps({ tool: { ...item, category: '', tags: [], submitterName: '' } })
   expect(view.find('.tool-detail small').exists()).toBe(false)
+  expect(view.find('.correction').exists()).toBe(false)
+  useSiteStore().config = config
+  await view.vm.$nextTick()
+  expect(view.get('.correction').attributes('href')).toBe(config.site.feedbackTarget)
   await view.get('#close').trigger('click')
   expect(view.find('.tool-detail').exists()).toBe(false)
 })

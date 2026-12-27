@@ -10,7 +10,12 @@ export function useToolsCatalog() {
   const site = useSiteStore()
   const session = useSessionStore()
   const tag = ref('')
-  const tags = computed(() => site.config?.tools.suggestedTags ?? [])
+  const tags = computed(() => {
+    const list = site.config?.tools.suggestedTags ?? []
+    return tag.value && !list.includes(tag.value) ? [tag.value, ...list] : list
+  })
+  const sort = ref('latest')
+  const total = ref<number>()
   const categories = computed(() => [
     { code: '', label: '全部' },
     ...(site.config?.tools.categories ?? []),
@@ -38,13 +43,14 @@ export function useToolsCatalog() {
     { flush: 'sync' },
   )
   watch(
-    [revision, keyword, category, tag, () => session.user?.id],
+    [revision, keyword, category, tag, () => session.user?.id, sort, () => session.catalogRevision],
     (current, previous, cleanup) => {
       controller = new AbortController()
       const initial = !previous?.length
       const switched = !initial && (current[2] !== previous[2] || current[3] !== previous[3])
       const typing = !initial && !switched && current[1] !== previous[1]
       if (current[4] !== previous?.[4]) rows.value = []
+      total.value = undefined
       cursor.value = error.value = warning.value = ''
       loading.value = true
       showProgress.value = !rows.value.length && !typing
@@ -71,19 +77,32 @@ export function useToolsCatalog() {
     loading.value = true
     error.value = ''
     try {
-      const page = await getTools(keyword.value, category.value, tag.value, cursor.value, signal)
+      const page = await getTools(
+        keyword.value,
+        category.value,
+        tag.value,
+        cursor.value,
+        signal,
+        sort.value,
+      )
       if (signal.aborted) return
       for (const tool of page.items) {
         const favorite = changes.get(tool.id)
         if (favorite !== undefined) tool.isFavorite = favorite
       }
-      if (more) rows.value.push(...page.items)
-      else rows.value = page.items
+      if (more) {
+        const existing = new Set(rows.value.map((tool) => tool.id))
+        rows.value.push(...page.items.filter((tool) => !existing.has(tool.id)))
+      } else {
+        rows.value = page.items
+        total.value = page.total
+      }
       cursor.value = page.nextCursor || ''
       if (page.partial) warning.value = '仅显示部分结果'
     } catch (e) {
       if (signal.aborted) return
       if (e instanceof ApiError && e.code === 'CURSOR_INVALID') {
+        total.value = undefined
         rows.value = []
         cursor.value = warning.value = ''
       }
@@ -105,6 +124,8 @@ export function useToolsCatalog() {
   return {
     refresh: () => revision.value++,
     clear,
+    sort,
+    total,
     tag,
     tags,
     categories,

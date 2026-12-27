@@ -17,7 +17,7 @@ async function menu(view: Awaited<ReturnType<typeof adminPage>>['view'], label: 
 async function openReview() {
   useSiteStore().config = config
   const page = await adminPage('review', (call) =>
-    call.method === 'GET' ? response({ items: [reviewItem] }) : response(reviewItem),
+    call.method === 'GET' ? response({ items: [reviewItem], pendingCount: 2 }) : response(reviewItem),
   )
   async function submit() {
     await page.view.get('dialog form').trigger('submit')
@@ -63,6 +63,7 @@ test('审核分页沿用查询条件，切换展示状态从头查，旧分类�
 })
 test('确认候选变更后按版本通过，拒绝和隐藏各自写明原因', async () => {
   const { click, view, submit, writes, fill } = await openReview()
+  expect(view.get('.source-segments span').text()).toBe('2')
   expect(view.text()).toContain('图像')
   await click('通过')
   expect(view.get('dialog').text()).toContain(candidate.url)

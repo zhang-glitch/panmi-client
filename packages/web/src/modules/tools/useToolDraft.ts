@@ -2,6 +2,11 @@ import { computed, reactive, ref } from 'vue'
 import { ApiError } from '@panmi/shared'
 import type { ToolInput } from '@/api/tools'
 
+export const attributes = [
+  ['免费', '部分免费', '付费'],
+  ['无需注册', '需注册'],
+]
+
 // 投稿与管理编辑使用相同的输入、标签和字段约束。由调用方指定要编辑的版本。
 export function useToolDraft(source?: ToolInput) {
   const draft = reactive({
@@ -38,6 +43,9 @@ export function useToolDraft(source?: ToolInput) {
           : '请填写工具网址',
     category: draft.category ? '' : '请选择分类',
     description: draft.description.trim() ? '' : '请填写工具简介',
+    tags: attributes.some((group) => group.filter((item) => tags.value.includes(item)).length > 1)
+      ? '费用和账号条件各选一项，请移除冲突标签'
+      : '',
   }))
   function validate() {
     submitted.value = true

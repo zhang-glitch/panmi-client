@@ -28,7 +28,7 @@ watch([last, restoring], ([record, busy], _, cleanup) => {
     />
   </div>
   <RecordFooter title="还没有收藏工具" :loading :error :cursor :empty="!rows.length" @next="next">
-    <RouterLink class="link" to="/tools">去工具库</RouterLink>
+    <slot><RouterLink class="link" to="/tools">去工具库</RouterLink></slot>
   </RecordFooter>
   <div v-if="last" role="status" class="undo-favorite">
     <span>已取消收藏「{{ last.tool.name }}」</span>

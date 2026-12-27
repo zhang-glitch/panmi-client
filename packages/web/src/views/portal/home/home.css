@@ -20,19 +20,23 @@
   position: relative;
   isolation: isolate;
   background:
-    radial-gradient(ellipse 48% 58% at 54% 41%, #effbff 5%, #d6effcaa 61%, transparent 100%),
-    radial-gradient(ellipse 55% 78% at 13% 100%, #95e6e4, transparent 88%),
-    radial-gradient(ellipse 66% 65% at 99% 20%, #a6c3fa, transparent 84%),
-    linear-gradient(135deg, #bad9f9, #f2f7ff 54%, #aecff8);
-  background-attachment: fixed;
+    radial-gradient(ellipse 48% 58svh at 54% 41svh, #effbff 5%, #d6effcaa 61%, transparent 100%),
+    radial-gradient(ellipse 58% 78svh at 10% 89svh, #9de6e6, transparent 88%),
+    radial-gradient(ellipse 66% 80svh at 99% 22svh, #accafb, transparent 84%),
+    linear-gradient(145deg, #bad9f9, #ecf6ff 47%, #d8e6ff 76%, #f1faff);
   overflow-x: clip;
+}
+/* 窄屏没有侧边留白，回顶按钮随页脚滚动，避免挡住问答和赞助入口。 */
+@media (max-width: 1180px) {
+  .landing .back-top {
+    position: absolute;
+  }
 }
 :root[data-theme='dark'] .landing {
   background:
-    radial-gradient(ellipse 45% 48% at 50% 38%, #20477bbb, transparent),
-    radial-gradient(ellipse 74% 40% at 20% 107%, #1d7e96, transparent),
-    radial-gradient(ellipse 48% 60% at 96% 70%, #172b62, transparent), #060f21;
-  background-attachment: fixed;
+    radial-gradient(ellipse 45% 48svh at 50% 38svh, #20477bbb, transparent),
+    radial-gradient(ellipse 70% 55svh at 5% 107svh, #15546e, transparent),
+    radial-gradient(ellipse 60% 80svh at 96% 76svh, #172b62, transparent), #060f21;
 }
 :root .landing #main {
   position: static;
@@ -51,6 +55,12 @@
   height: 100svh;
   z-index: -1;
   pointer-events: none;
+  mask-image: linear-gradient(black 82%, transparent);
+}
+@media (min-width: 981px) {
+  .orbits {
+    height: min(88svh, 760px);
+  }
 }
 .space {
   position: relative;
@@ -115,7 +125,7 @@
 }
 .space .hot {
   --tag-gap: 10px;
-  max-width: 490px;
+  max-width: 540px;
   margin: 35px auto 0;
 }
 .hot-heading {
@@ -172,6 +182,7 @@
   }
   .space {
     width: 88%;
+    margin-bottom: 36px;
   }
   .space h1 {
     font-size: clamp(60px, 20vw, 76px);

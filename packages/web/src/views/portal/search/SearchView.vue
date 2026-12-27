@@ -214,7 +214,9 @@ function returnHome() {
       <EmptyState
         v-else-if="!checking && !added"
         :title="partial ? '暂未找到相关资料' : '没有找到相关资料'"
-        detail="试试其他关键词或筛选条件"
+        :detail="
+          partial ? '部分来源暂未返回，可以稍后再试。' : '试试去掉年份、版本号，或换个常用名称再搜一次。'
+        "
       >
         <button
           v-if="query.type.length || query.range !== 'all' || query.sort !== 'latest'"

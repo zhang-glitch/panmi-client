@@ -18,7 +18,11 @@ const { model, busy, error, urlError, leave, submit, latest, acceptVersion } = u
   () => emit('saved'),
   () => fields.value?.focusInvalid(),
 )
-const comparison = computed(() => latest.value?.candidate ?? latest.value?.approved)
+const comparison = computed(() =>
+  session.isAdmin && latest.value?.approved
+    ? latest.value.approved
+    : (latest.value?.candidate ?? latest.value?.approved),
+)
 onMounted(() => modal.value?.showModal())
 async function cancel() {
   if (await leave()) emit('close')
@@ -40,6 +44,13 @@ async function cancel() {
         </button>
       </div>
       <fieldset :disabled="busy">
+        <p v-if="entry?.approved" class="revision-hint">
+          {{
+            session.isAdmin
+              ? '管理员编辑已发布版本，保存后直接生效，保留候选稿。'
+              : '修改后需要重新审核，审核期间原版本的展示状态保持不变。'
+          }}
+        </p>
         <ToolFields ref="fields" :model :url-error="urlError" />
         <p v-if="error" role="alert">{{ error }}</p>
         <section v-if="comparison">
@@ -50,7 +61,7 @@ async function cancel() {
           <p>{{ comparison.url }}</p>
           <p>{{ comparison.description }}</p>
           <button type="button" class="quiet" @click="acceptVersion">
-            保留我的修改，按最新版本重审
+            {{ session.isAdmin ? '保留我的修改，基于最新版本编辑' : '保留我的修改，按最新版本重审' }}
           </button>
         </section>
       </fieldset>
@@ -61,13 +72,18 @@ async function cancel() {
         </small>
         <button type="button" :disabled="busy" @click="cancel">取消</button>
         <ActionButton type="submit" class="primary" :busy="busy" :disabled="!!latest">
-          {{ entry ? '提交重审' : '提交审核' }}
+          {{ entry ? (session.isAdmin ? '保存修改' : '提交重审') : '提交审核' }}
         </ActionButton>
       </div>
     </form>
   </dialog>
 </template>
 <style scoped>
+.revision-hint {
+  color: var(--secondary);
+  font-size: 13px;
+  margin-bottom: 12px;
+}
 .tool-editor {
   width: min(560px, 94vw);
 }

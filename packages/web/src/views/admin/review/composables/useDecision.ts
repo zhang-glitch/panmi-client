@@ -1,6 +1,7 @@
 import { computed, ref, watch } from 'vue'
 import { review, visibility, type ReviewItem } from '@/api/admin/review'
-import { editSubmission, deleteSubmission } from '@/api/tools'
+import { editSubmission, deleteSubmission, type ToolInput } from '@/api/tools'
+import { useSessionStore } from '@/stores/session'
 import { useToolDraft, urlProblem } from '@/modules/tools/useToolDraft'
 import { useModeration } from '@/modules/admin/useModeration'
 
@@ -17,10 +18,12 @@ export type Decision = keyof typeof actions
 export function useDecision(
   entry: ReviewItem,
   action: Decision,
-  done: (message: string) => void,
+  done: (message: string, updated?: ToolInput) => void,
   focus: () => void,
 ) {
   const { execute, busy, error, stale } = useModeration()
+  const session = useSessionStore()
+  let updated: ToolInput | undefined
   const reason = ref(''),
     urlError = ref('')
   const requiresReason = action === 'reject' || action === 'hide'
@@ -33,7 +36,8 @@ export function useDecision(
   async function write() {
     switch (action) {
       case 'edit':
-        return editSubmission(entry, { ...model.draft, tags: model.tags.value })
+        updated = (await editSubmission(entry, { ...model.draft, tags: model.tags.value })).approved
+        return
       case 'delete':
         return deleteSubmission(entry)
       case 'approve':
@@ -53,7 +57,7 @@ export function useDecision(
     }
     await execute(async (signal) => {
       try {
-        await write()
+        await session.accountCache.change(['submissions', 'favorites'], write())
       } catch (e) {
         if (signal.aborted) return
         if (action === 'edit') {
@@ -62,7 +66,7 @@ export function useDecision(
         }
         throw e
       }
-      if (!signal.aborted) done(actions[action] + '成功')
+      if (!signal.aborted) done(actions[action] + '成功', updated)
     })
     // 判重发生在服务端，解除表单禁用后定位原输入，不自动重新提交。
     if (urlError.value) focus()

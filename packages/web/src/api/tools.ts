@@ -11,6 +11,9 @@ export interface ToolInput {
 }
 export interface Tool extends ToolInput {
   id: string
+  submittedBy?: string
+  listedAt?: string
+  publishedAt?: string
   iconUrl?: string
   submitterName: string
   isFavorite: boolean
@@ -28,13 +31,15 @@ export function getTools(
   tag: string,
   cursor: string,
   signal: AbortSignal,
+  sort = 'latest',
 ) {
   const params = new URLSearchParams()
   if (keyword) params.set('keyword', keyword)
   if (category) params.set('category', category)
   if (tag) params.set('tag', tag)
+  if (sort !== 'latest') params.set('sort', sort)
   if (cursor) params.set('cursor', cursor)
-  return request<Page<Tool>>('/tools?' + params, { signal })
+  return request<Page<Tool> & { total?: number }>('/tools?' + params, { signal })
 }
 
 export interface Submission {

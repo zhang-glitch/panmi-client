@@ -9,13 +9,18 @@ import ReviewEntry from './components/ReviewEntry.vue'
 import DecisionDialog from './components/DecisionDialog.vue'
 import PageStatus from '@/modules/admin/PageStatus.vue'
 import type { ToolFilters } from '@/api/admin/review'
-const tabs = [
-  { value: '', label: '全部' },
-  { value: 'pending', label: '待审' },
-  { value: 'approved', label: '已通过' },
-  { value: 'rejected', label: '已拒绝' },
-] satisfies { value: ToolFilters['status']; label: string }[]
+import { computed } from 'vue'
+const tabs = computed(
+  () =>
+    [
+      { value: '', label: '全部' },
+      { value: 'pending', label: '待审', count: pendingCount.value },
+      { value: 'approved', label: '已通过' },
+      { value: 'rejected', label: '已拒绝' },
+    ] satisfies { value: ToolFilters['status']; label: string; count?: number }[],
+)
 const {
+  pendingCount,
   keyword,
   status,
   visible,
@@ -42,7 +47,7 @@ const { replacing, rows, error, cursor, loading, next } = list
       aria-label="展示状态"
       v-model="visible"
       @change="search"
-      :options="{ '': '全部展示状态', true: '展示中', false: '未展示' }"
+      :options="{ '': '全部展示状态', true: '展示中', hidden: '已隐藏', false: '未展示' }"
     />
     <form class="review-search" @submit.prevent="search">
       <AppInput

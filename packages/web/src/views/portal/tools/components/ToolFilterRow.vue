@@ -118,7 +118,7 @@ watch(selected, measure, { flush: 'post' })
 }
 .secondary {
   border-top: var(--edge);
-  padding-top: 8px;
+  padding-top: 4px;
   color: var(--muted);
   font-size: 13px;
 }
@@ -149,7 +149,7 @@ watch(selected, measure, { flush: 'post' })
   }
   .choices button,
   .toggle {
-    min-height: 44px;
+    min-height: 40px;
     font-size: 13px;
     padding-inline: 8px;
   }

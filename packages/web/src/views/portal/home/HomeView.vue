@@ -9,6 +9,7 @@ import { useHotKeywords } from './useHotKeywords'
 import { useSiteStore } from '@/stores/site'
 import { read, write } from '@/utils/storage'
 import { sky } from './orbit'
+import HomeExplore from './HomeExplore.vue'
 
 const site = useSiteStore()
 const router = useRouter()
@@ -56,6 +57,7 @@ function navigate(keyword: string) {
       </div>
     </section>
   </div>
+  <HomeExplore @search="navigate" />
 </template>
 
 <style src="./home.css"></style>

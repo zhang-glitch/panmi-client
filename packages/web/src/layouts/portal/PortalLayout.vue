@@ -15,7 +15,9 @@ const site = useSiteStore()
 const { desktop, mobile } = useQrLayout(site)
 watchEffect(() => {
   document.body.classList.toggle('landing', route.name === 'home')
-  document.title = (site.config?.site.siteName || '盘觅') + ' PanMi · 云端资料搜索'
+  document.title =
+    (site.config?.site.siteName || '盘觅') +
+    (route.name === 'faq' ? ' · 全部问答' : ' PanMi · 云端资料搜索')
 })
 onUnmounted(() => document.body.classList.remove('landing'))
 </script>

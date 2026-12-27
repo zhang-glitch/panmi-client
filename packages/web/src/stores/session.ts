@@ -16,6 +16,8 @@ export const useSessionStore = defineStore('session', () => {
   const lastAdmin = ref('/admin')
   // 工具库和个人中心收藏操作成功后，同步当前列表及正在加载的结果。
   const favoriteChange = ref<{ id: string; favorite: boolean }>()
+  // 工具库由 KeepAlive 保留，个人中心写入公开版本时也要更新缓存列表。
+  const catalogRevision = ref(0)
   // 个人中心写操作完成、同一账号前台复核成功后，通知常驻页头重新读取未读数。
   const inboxRevision = ref(0)
   // 详情解锁后同步已缓存的搜索列表，切换身份时清空。
@@ -153,6 +155,7 @@ export const useSessionStore = defineStore('session', () => {
   return {
     accountCache,
     favoriteChange,
+    catalogRevision,
     lastAdmin,
     isAdmin,
     localLogin,

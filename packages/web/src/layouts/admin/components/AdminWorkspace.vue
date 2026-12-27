@@ -85,7 +85,7 @@ defineExpose({ canLeave })
     class="admin-row moderation-heading"
   >
     <div class="guided-heading">
-      <h2>{{ route.path === '/admin/review' ? '工具审核' : '举报处理' }}</h2>
+      <h2>{{ route.path === '/admin/review' ? '工具管理' : '举报处理' }}</h2>
       <ConfigHelp :topic="route.path === '/admin/review' ? 'review' : 'reports'" />
     </div>
     <RouterLink

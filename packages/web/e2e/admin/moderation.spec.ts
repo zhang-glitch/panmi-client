@@ -46,6 +46,7 @@ test('从工具库核对两版，编辑判重定位，并发审核刷新后再�
   await page.route('**/api/admin/tools', (r) =>
     r.fulfill({
       json: {
+        pendingCount: approved ? 0 : 1,
         items: approved
           ? []
           : [
@@ -77,9 +78,10 @@ test('从工具库核对两版，编辑判重定位，并发审核刷新后再�
     })
   })
   await page.goto('/admin/tools')
-  await page.getByRole('link', { name: /工具审核/ }).click()
+  await page.getByRole('link', { name: /工具管理/ }).click()
   const first = page.locator('.admin-entry').first()
   await expect(first).toContainText(candidate.url)
+  await expect(page.locator('.review-toolbar .source-segments span')).toHaveText('1')
   await capture(page, info, 'review')
   const search = page.getByRole('searchbox', { name: '工具名称或网址' })
   const submit = page.getByRole('button', { name: '查询', exact: true })

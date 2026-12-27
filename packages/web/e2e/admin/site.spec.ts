@@ -79,7 +79,10 @@ test('上传与排序写入站点草稿，单独发布公告，保存后门户�
     }),
   ).toBe(true)
   await page.locator('.logo').click()
-  await expect(page.locator('footer a')).toHaveAttribute('href', 'mailto:help@example.test')
+  await expect(page.getByRole('contentinfo').getByRole('link', { name: '意见反馈' })).toHaveAttribute(
+    'href',
+    'mailto:help@example.test',
+  )
   // 门户必须按公共配置展示新顺序，停用项不能泄漏，新增图片能从“更多”或窄屏面板打开。
   if (page.viewportSize()!.width >= 768) {
     await expect(page.locator('.qr-trigger')).toHaveText(['社区', '公众号', '更多'])

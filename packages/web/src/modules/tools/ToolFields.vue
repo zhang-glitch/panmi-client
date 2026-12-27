@@ -4,13 +4,22 @@ import AppTextarea from '@/components/AppTextarea.vue'
 import AppSelect from '@/components/AppSelect.vue'
 import { computed, nextTick, useId, useTemplateRef } from 'vue'
 import { useSiteStore } from '@/stores/site'
-import type { useToolDraft } from './useToolDraft'
+import { attributes, type useToolDraft } from './useToolDraft'
 const { model, urlError } = defineProps<{ model: ReturnType<typeof useToolDraft>; urlError: string }>()
 const { draft, tags, toggle, submitted, issues } = model
 const errors = computed(() => (submitted.value ? issues.value : undefined))
 const nameLabel = useTemplateRef<HTMLLabelElement>('nameLabel')
 const id = useId()
 const site = useSiteStore()
+// 属性作为可检索标签随版本一同审核，不推断未知工具的费用和注册条件。
+const suggestions = computed(() =>
+  site.config?.tools.suggestedTags?.filter((t) => !attributes.flat().includes(t)),
+)
+function pick(options: string[], value: string) {
+  const rest = tags.value.filter((item) => !options.includes(item))
+  if (!tags.value.includes(value)) rest.push(value)
+  draft.tags = rest.join('，')
+}
 const urlInput = useTemplateRef<InstanceType<typeof AppInput>>('urlInput')
 async function focusInvalid() {
   await nextTick()
@@ -100,7 +109,9 @@ function finishTag(e: KeyboardEvent) {
           maxlength="160"
           aria-describedby="description-count"
           :placeholder="
-            draft.category === 'other' ? '请说明工具用途，方便审核时归类' : '这个工具可以帮用户做什么？'
+            draft.category === 'other'
+              ? '请说明工具用途，方便审核时归类'
+              : '说明用途和使用条件，例如「在线压缩图片，无需注册」'
           "
           v-model.trim="draft.description"
         />
@@ -119,16 +130,35 @@ function finishTag(e: KeyboardEvent) {
         <span class="field-label">标签</span>
         <AppInput
           placeholder="多个标签用逗号分隔"
+          :aria-invalid="errors?.tags ? true : undefined"
+          :aria-errormessage="errors?.tags ? id + '-tags' : undefined"
           v-model="draft.tags"
           @blur="draft.tags = tags.join('，')"
           @keydown.enter="finishTag"
         />
       </label>
-      <div class="suggestions" v-if="site.config?.tools.suggestedTags?.length">
+      <p class="field-error input-problem" :id="id + '-tags'" role="alert" v-if="errors?.tags">
+        {{ errors.tags }}
+      </p>
+      <div class="attributes">
+        <div v-for="(options, i) in attributes" :key="i">
+          <span>{{ i ? '账号' : '费用' }}</span>
+          <button
+            type="button"
+            v-for="item in options"
+            :key="item"
+            :aria-pressed="tags.includes(item)"
+            @click="pick(options, item)"
+          >
+            {{ item }}
+          </button>
+        </div>
+      </div>
+      <div class="suggestions" v-if="suggestions?.length">
         <button
           type="button"
           class="chip"
-          v-for="t in site.config?.tools.suggestedTags"
+          v-for="t in suggestions"
           :key="t"
           :aria-pressed="tags.includes(t)"
           @click="toggle(t)"
@@ -140,6 +170,33 @@ function finishTag(e: KeyboardEvent) {
   </div>
 </template>
 <style scoped>
+.attributes {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+  color: var(--secondary);
+  font-size: 13px;
+}
+.attributes div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.attributes button {
+  background: var(--weak);
+  border-radius: 10px;
+  min-height: 34px;
+  padding: 0 10px;
+}
+.attributes button[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--tint);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.attributes button:hover {
+  color: var(--accent);
+}
 .tool-fields {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);

@@ -52,7 +52,7 @@ test.each([200, 503])(
     expect(fetchMock).toHaveBeenCalledTimes(1)
     state.keyword.value = '图'
     state.category.value = 'pic'
-    const tool = { name: '绘图', url: 'https://example.test', description: '测试' }
+    const tool = { id: 'draw', name: '绘图', url: 'https://example.test', description: '测试' }
     reply({ items: [tool], partial: true, nextCursor: 'next' })
     await vi.advanceTimersByTimeAsync(200)
     slow.reply({ items: [] }, httpStatus)
@@ -63,7 +63,7 @@ test.each([200, 503])(
     reply({ message: '请重试' }, 503)
     await state.load()
     expect(state.error.value).toBe('请重试')
-    reply({ items: [{ ...tool, name: '修图' }] })
+    reply({ items: [tool, { ...tool, id: 'edit', name: '修图' }] })
     await state.load()
     expect(request(2).path).toBe(request(3).path)
     expect(state.rows.value).toHaveLength(2)

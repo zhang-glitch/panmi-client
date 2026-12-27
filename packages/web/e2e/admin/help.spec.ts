@@ -145,7 +145,7 @@ test('管理栏目说明、字段对齐与键盘操作', async ({ page, calls },
     }
     if (tab === 'rules') await checkHelp('工具采纳奖励', '工具采纳奖励')
     if (tab === 'limits') await checkHelp('动态密钥输错上限', '动态密钥输错上限')
-    if (tab === 'review') await checkHelp('工具审核', '候选稿与已发布版')
+    if (tab === 'review') await checkHelp('工具管理', '候选稿与已发布版')
     if (tab === 'reports') {
       await checkHelp('举报处理', '核验链接')
       await page.getByRole('button', { name: '处理', exact: true }).click()

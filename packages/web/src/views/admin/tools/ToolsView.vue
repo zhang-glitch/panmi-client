@@ -111,7 +111,7 @@ const ask = useConfirm()
         GitHub 榜单
       </RouterLink>
       <RouterLink to="/admin/review">
-        工具审核
+        工具管理
         <AppIcon name="arrow" :size="16" />
       </RouterLink>
     </template>

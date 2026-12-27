@@ -6,6 +6,7 @@ import { setupWeb, stubDialogs } from '../../setup'
 import { mockHttp } from '../../mocks/http'
 import { config } from '../../fixtures/portal'
 import { useSiteStore } from '@/stores/site'
+import { useSessionStore } from '@/stores/session'
 import SubmissionsPanel from '@/views/portal/account/panels/SubmissionsPanel.vue'
 import FavoritesPanel from '@/views/portal/account/panels/FavoritesPanel.vue'
 import RecordFooter from '@/views/portal/account/components/RecordFooter.vue'
@@ -120,6 +121,25 @@ test('未展示投稿的已停用分类显示原代码', async () => {
   await flushPromises()
   expect(view.text()).toContain('old')
   expect(view.text()).toContain('未展示')
+  mockConfirm().mockReturnValue(true)
+  reply({})
+  await view.get('.remove-submission').trigger('click')
+  await flushPromises()
+  expect(useSessionStore().catalogRevision).toBe(0)
+})
+
+test('个人中心删除展示中的投稿会同步工具库，退回候选时区分原版本', async () => {
+  const { reply } = mockHttp()
+  reply({ items: [{ ...entry, status: 'rejected', candidate: tool, reason: '补充说明' }] })
+  const view = mount(SubmissionsPanel, { global })
+  await flushPromises()
+  expect(view.text()).toContain('原版本展示中')
+  expect(view.text()).toContain('退回原因')
+  mockConfirm().mockReturnValue(true)
+  reply({})
+  await view.get('.remove-submission').trigger('click')
+  await flushPromises()
+  expect(useSessionStore().catalogRevision).toBe(1)
 })
 
 test('撤销入口只在取消成功后保留六秒', async () => {

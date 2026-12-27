@@ -1,6 +1,18 @@
 import { selectScan } from '../fixtures/fields'
 import { choose } from '../fixtures/fields'
-import { test, expect } from '../fixtures/portal'
+import { config, test, expect } from '../fixtures/portal'
+test('配置了反馈地址时从工具详情纠错，不自动发出消息', async ({ page, calls }) => {
+  await page.route('**/api/config/public', (r) =>
+    r.fulfill({ json: { ...config, site: { ...config.site, feedbackTarget: 'help@example.test' } } }),
+  )
+  await page.goto('/tools')
+  await page.getByRole('button', { name: '查看工具详情 样例工具' }).click()
+  const dialog = page.getByRole('dialog', { name: '工具详情' })
+  const link = dialog.getByRole('link', { name: '反馈链接失效或信息有误' })
+  await expect(link).toHaveAttribute('href', 'mailto:help@example.test')
+  await expect(link).toBeInViewport({ ratio: 0.99 })
+  expect(calls.filter((x) => x.startsWith('POST'))).toEqual([])
+})
 test('游客筛选与扫码收藏，个人中心取消，重复投稿留在原表单', async ({ page, calls }, info) => {
   await page.goto('/tools')
   const button = (name: string) => page.getByRole('button', { name, exact: true })

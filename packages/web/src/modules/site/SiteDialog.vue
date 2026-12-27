@@ -1,0 +1,52 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import AppIcon from '@/components/AppIcon.vue'
+defineProps<{ title: string }>()
+defineEmits<{ close: [] }>()
+const dialog = ref<HTMLDialogElement>()
+onMounted(() => dialog.value!.showModal())
+</script>
+
+<template>
+  <dialog
+    ref="dialog"
+    class="site-dialog"
+    :aria-label="title"
+    @close="$emit('close')"
+    @click.self="dialog!.close()"
+  >
+    <div class="site-content">
+      <div class="dialoghead">
+        <h2>{{ title }}</h2>
+        <button class="plain" type="button" aria-label="关闭" @click="dialog!.close()">
+          <AppIcon name="close" />
+        </button>
+      </div>
+      <slot />
+    </div>
+  </dialog>
+</template>
+<style scoped>
+.site-dialog {
+  padding: 0;
+  width: min(500px, 92vw);
+  border-radius: 22px;
+  overscroll-behavior: contain;
+  text-align: left;
+  font-size: 15px;
+}
+.site-content {
+  padding: 0 clamp(16px, 4vw, 26px) 22px;
+}
+.dialoghead {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding: 14px 0 10px;
+  background: var(--surface);
+  margin-bottom: 0;
+}
+.dialoghead h2 {
+  font-size: 20px;
+}
+</style>

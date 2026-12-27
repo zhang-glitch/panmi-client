@@ -11,9 +11,16 @@ export function useReviewList() {
   const notice = ref('')
   // 续页沿用已提交的搜索条件，避免输入到一半时拼接不同查询的结果。
   let applied = ''
-  const list = useRecords((cursor, signal) =>
-    adminTools({ status: status.value, visible: visible.value, keyword: applied }, cursor, signal),
-  )
+  const pendingCount = ref<number>()
+  const list = useRecords(async (cursor, signal) => {
+    const page = await adminTools(
+      { status: status.value, visible: visible.value, keyword: applied },
+      cursor,
+      signal,
+    )
+    if (!signal.aborted && !cursor) pendingCount.value = page.pendingCount
+    return page
+  })
   function search() {
     applied = keyword.value
     notice.value = ''
@@ -39,6 +46,7 @@ export function useReviewList() {
     list.refilter()
   }
   return {
+    pendingCount,
     keyword,
     status,
     visible,

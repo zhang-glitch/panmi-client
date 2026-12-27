@@ -3,24 +3,28 @@ import ActionButton from '@/components/ActionButton.vue'
 import AppTextarea from '@/components/AppTextarea.vue'
 import { useTemplateRef } from 'vue'
 import type { ReviewItem } from '@/api/admin/review'
+import type { ToolInput } from '@/api/tools'
 import FormDialog from '@/modules/admin/FormDialog.vue'
 import ToolFields from '@/modules/tools/ToolFields.vue'
 import ToolComparison from './ToolComparison.vue'
 import { actions, useDecision, type Decision } from '../composables/useDecision'
 const props = defineProps<{ entry: ReviewItem; action: Decision }>()
-const emit = defineEmits<{ close: []; reload: [message: string] }>()
+const emit = defineEmits<{
+  close: []
+  reload: [message: string, updated?: ToolInput, success?: boolean]
+}>()
 const fields = useTemplateRef<InstanceType<typeof ToolFields>>('fields')
 const { model, requiresReason, dirty, stale, busy, error, urlError, reason, submit } = useDecision(
   props.entry,
   props.action,
-  (text) => emit('reload', text),
+  (text, updated) => emit('reload', text, updated, true),
   () => fields.value!.focusInvalid(),
 )
 const tips = {
   approve: '通过后将在工具库公开。仅普通用户的首次采纳可获得积分。',
   reject: '拒绝原因将通知投稿人。',
-  hide: '隐藏后立即从工具库移除，并清除用户收藏。',
-  show: '恢复已发布版本的展示，不恢复已清除的收藏。',
+  hide: '工具将从公开列表和收藏夹中暂时隐藏。恢复展示后，原收藏会重新出现。',
+  show: '恢复已发布版本的展示，原收藏也会重新出现。',
   delete: '删除后将移除全部版本及收藏，已发奖励不追回。',
 }
 </script>
@@ -93,7 +97,64 @@ const tips = {
 </template>
 
 <style scoped>
+.decision-dialog.admin-dialog {
+  width: min(560px, 94vw);
+  padding: 0 clamp(16px, 4vw, 24px) 16px;
+  max-height: 92dvh;
+  scroll-padding-block: 76px 84px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.decision-dialog :deep(.admin-row:first-child) {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  padding: 10px 0;
+  background: var(--surface);
+  border-bottom: var(--edge);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.decision-dialog :deep(.dialog-actions) {
+  position: sticky;
+  bottom: -16px;
+  z-index: 2;
+  background: var(--surface);
+  border-top: var(--edge);
+  padding: 12px 0 16px;
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+.decision-dialog .destructive {
+  background: #b63642;
+  color: white;
+}
+.decision-dialog .dialog-actions .primary {
+  min-width: 116px;
+}
+.decision-dialog fieldset {
+  display: grid;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  gap: 12px;
+}
+.decision-dialog .context-note {
+  margin: 0;
+  background: var(--bg);
+  color: var(--secondary);
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.6;
+}
 .decision-meta {
+  margin-block: 12px;
+  overflow-wrap: anywhere;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -101,12 +162,9 @@ const tips = {
   font-size: 13px;
   gap: 8px;
 }
-.warning {
+.decision-dialog .warning {
   color: var(--error);
   background: color-mix(in srgb, var(--error) 8%, var(--surface));
-}
-.decision-dialog fieldset {
-  gap: 10px;
 }
 .decision-dialog :deep(.suggestions) {
   gap: 4px 6px;

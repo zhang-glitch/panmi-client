@@ -88,13 +88,138 @@ async function openPortal() {
   return { pinia, view, fetchMock }
 }
 
+test('首页问答随积分配置变化，榜单入口与导航同步，搜索示例沿用主搜索', async () => {
+  const { pinia, view } = await openPortal()
+  const site = useSiteStore(pinia)
+  expect(view.findAll('.faq details')).toHaveLength(6)
+  expect(view.find('.explore .projects').exists()).toBe(true)
+  expect(view.find('.faq').text()).not.toContain('签到可得')
+  expect(view.get('.faq').text()).toContain('确认所需积分')
+  const session = useSessionStore(pinia)
+  site.config = {
+    ...config,
+    points: { signin: 0, toolApproved: 6, detailUnlockCost: 0 },
+    tools: { ...config.tools, categories: [] },
+  }
+  await flushPromises()
+  expect(view.get('.faq').text()).toContain('当前解锁不扣积分')
+  expect(view.find('.faq a[href="/tools"]').exists()).toBe(false)
+  expect(view.get('.faq').text()).not.toContain('首次被采纳')
+  session.user = { ...user, role: 'admin' }
+  site.config = {
+    ...config,
+    points: { signin: 2, toolApproved: 6, detailUnlockCost: 1 },
+    tools: { ...config.tools, githubBoards: [] },
+  }
+  await flushPromises()
+  expect(view.find('a[href="/github"]').exists()).toBe(false)
+  expect(view.get('.faq').text()).toContain('当前解锁不扣积分')
+  expect(view.get('.faq').text()).not.toContain('首次被采纳')
+  session.user = user
+  await flushPromises()
+  expect(view.get('.faq').text()).toContain('首次解锁每条资料需 1 积分')
+  expect(view.get('.faq').text()).toContain('每日签到可得 2 积分')
+  expect(view.get('.faq').text()).toContain('首次被采纳可得 6 积分')
+  await view.get('.start').trigger('click')
+  const modal = view.get('dialog.site-dialog')
+  await modal.get('.dialoghead button').trigger('click')
+  await modal.trigger('close')
+  await view.get('.start').trigger('click')
+  const tips = view.get('dialog.site-dialog')
+  await tips.findAll('.topics button')[1].trigger('click')
+  expect(tips.get('.example').text()).toContain('项目周报')
+  await tips.findAll('.topics button')[0].trigger('click')
+  await tips.trigger('click')
+  await tips.trigger('close')
+  expect(view.find('.site-dialog').exists()).toBe(false)
+  await view.get('.start').trigger('click')
+  await navigateByClick(() => view.get('.example').trigger('click'))
+  expect(router.currentRoute.value.query.keyword).toBe('摄影入门')
+  await router.push('/')
+  await flushPromises()
+  expect(view.find('.site-dialog').exists()).toBe(false)
+})
+test('精选内容和全部问答一致，按分类和正文筛选，问答随公开配置变化', async () => {
+  const { pinia, view, fetchMock } = await openPortal()
+  const home = view.findAll('.faq details').map((row) => row.text())
+  await navigateByClick(() => view.get('.all-questions').trigger('click'))
+  expect(document.title).toContain('全部问答')
+  expect(view.findAll('.topic')).toHaveLength(5)
+  const all = view.findAll('.topic details').map((row) => row.text())
+  expect(all).toHaveLength(22)
+  expect(all).toEqual(expect.arrayContaining(home))
+  expect(view.get('.topic a[target="_blank"]').attributes('href')).toBe(config.site.feedbackTarget)
+  const input = view.get('.lookup input')
+  fetchMock.mockClear()
+  await view.findAll('.categories button')[2].trigger('click')
+  expect(view.findAll('.topic')).toHaveLength(1)
+  expect(view.get('.topic h2').text()).toBe('搜索与使用')
+  await input.setValue('  ppt ')
+  expect(view.findAll('.topic details[open]')).toHaveLength(1)
+  expect(view.get('.topic details p').text()).toContain('项目周报')
+  expect(view.get('.topic mark').text()).toBe('PPT')
+  await input.setValue('积分')
+  expect(view.get('.topic summary mark').text()).toBe('积分')
+  await view.findAll('.categories button')[3].trigger('click')
+  expect(view.get('.result-count').text()).toContain(
+    '找到 ' + view.findAll('.topic details').length + ' 个相关问题',
+  )
+  await view.get('.lookup button').trigger('click')
+  expect(view.findAll('.topic details[open]')).toHaveLength(0)
+  await input.setValue('.*[找不到这个词')
+  expect(view.get('.no-match').text()).toContain('没有匹配')
+  await view.get('.no-match button').trigger('click')
+  expect(view.findAll('.topic details')).toHaveLength(22)
+  expect(fetchMock).not.toHaveBeenCalled()
+  const site = useSiteStore(pinia)
+  site.config = {
+    ...config,
+    site: { ...config.site, feedbackTarget: '' },
+    tools: { ...config.tools, categories: [], githubBoards: [] },
+  }
+  await flushPromises()
+  expect(view.findAll('.topic details')).toHaveLength(21)
+  expect(view.find('.topic a[target="_blank"]').exists()).toBe(false)
+  expect(view.get('.answers').text()).toContain('暂未开放投稿')
+  expect(view.get('.answers').text()).not.toContain('GitHub')
+  site.config = undefined
+  await flushPromises()
+  expect(view.get('.answers').text()).toContain('确认所需积分')
+})
+test('页脚指向全部问答，阅读后能直达个人记录和工具库', async () => {
+  const { view } = await openPortal()
+  for (const to of ['/points?tab=unlocked', '/tools', '/points?tab=submissions']) {
+    await navigateByClick(() => view.get('.foot-links a[href="/faq"]').trigger('click'))
+    await navigateByClick(() => view.get('.topic a[href="' + to + '"]').trigger('click'))
+    expect(router.currentRoute.value.fullPath).toBe(to)
+    expect(view.find('.site-dialog').exists()).toBe(false)
+  }
+})
+test('赞助只在主动展开时加载对应图片，切换后可恢复，关闭不请求支付或积分接口', async () => {
+  const { view, fetchMock } = await openPortal()
+  expect(view.find('.support-dialog').exists()).toBe(false)
+  fetchMock.mockClear()
+  await view.get('.support button').trigger('click')
+  const dialog = view.get('dialog.support-dialog')
+  expect(dialog.get('img').attributes('alt')).toBe('微信支付收款码')
+  await dialog.get('img').trigger('error')
+  expect(dialog.get('[role=alert]').text()).toContain('未能加载')
+  await dialog.get('.alipay').trigger('click')
+  expect(dialog.get('img').attributes('alt')).toBe('支付宝收款码')
+  expect(dialog.get('a').attributes('download')).toBe('panmi-alipay.jpg')
+  await dialog.get('.wechat').trigger('click')
+  expect(dialog.get('a').attributes('href')).toBe(dialog.get('img').attributes('src'))
+  await dialog.trigger('close')
+  expect(view.find('.support-dialog').exists()).toBe(false)
+  expect(fetchMock).not.toHaveBeenCalled()
+})
 test('空关键词回首页，配置重试、主题、消息与会话联动', async () => {
   const { pinia, view } = await openPortal()
   expect(document.title).toContain('测试站点')
   expect(view.get('#firstTip').text()).toContain('初次访问')
   await view.get('#firstTip button').trigger('click')
   expect(localStorage.getItem('panmi-visited')).toBe('1')
-  expect(view.get('.foot-links a').attributes('href')).toBe(config.site.feedbackTarget)
+  expect(view.get('.foot-links a[target="_blank"]').attributes('href')).toBe(config.site.feedbackTarget)
   await view.get('.foot-links button').trigger('click')
   expect(view.get('dialog').element.open).toBe(true)
   await flushPromises()
@@ -278,7 +403,7 @@ test('审核、到账和举报消息跳转指定页面并收起面板，审核�
   }
   expect(fetchMock.mock.calls.map(([url]) => url)).toContain('/api/tools/mine')
 })
-test('工具库投稿离开保护和成功跳转，返回个人中心重新读本人投稿', async () => {
+test('工具库投稿离开保护，成功后就地切换到我的投稿', async () => {
   const { view, fetchMock } = await openPortal()
   await router.push('/tools')
   await flushPromises()
@@ -293,11 +418,28 @@ test('工具库投稿离开保护和成功跳转，返回个人中心重新读�
   await form.get('input[type=url]').setValue('https://example.test/pencil')
   await form.get('textarea').setValue('绘图')
   await choose(form, 'pic')
-  await navigateByClick(() => form.trigger('submit'))
-  expect(router.currentRoute.value.fullPath).toBe('/points?tab=submissions')
+  await form.trigger('submit')
+  await flushPromises()
+  expect(router.currentRoute.value.fullPath).toBe('/tools')
+  expect(view.get('.library-tabs [aria-pressed=true]').text()).toBe('我的投稿')
+  expect(fetchMock.mock.calls.map(([url]) => url)).toContain('/api/tools/mine')
   expect(
     fetchMock.mock.calls.filter(([url, options]) => url === '/api/tools' && options?.method === 'POST'),
   ).toHaveLength(1)
+  const reads = () => fetchMock.mock.calls.filter(([url]) => url === '/api/tools/mine').length
+  const initial = reads()
+  await router.push('/')
+  await flushPromises()
+  await router.push('/tools')
+  await flushPromises()
+  expect(view.get('.library-tabs [aria-pressed=true]').text()).toBe('我的投稿')
+  expect(reads()).toBe(initial)
+  await router.push('/')
+  await flushPromises()
+  useSessionStore().accountCache.submissions.clear()
+  await router.push('/tools')
+  await flushPromises()
+  expect(reads()).toBe(initial + 1)
 })
 
 test('运行时切换入口只保留一处，移除最后一项清空面板', async () => {

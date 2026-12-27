@@ -4,7 +4,13 @@ import { inject, nextTick, onScopeDispose, ref, watch } from 'vue'
 import { routerKey } from 'vue-router'
 import { useToolDraft, urlProblem } from './useToolDraft'
 import { ApiError } from '@panmi/shared'
-import { createSubmission, editSubmission, getOwnSubmission, getSubmissions, type Submission } from '@/api/tools'
+import {
+  createSubmission,
+  editSubmission,
+  getOwnSubmission,
+  getSubmissions,
+  type Submission,
+} from '@/api/tools'
 import { errorMessage } from '@/api/http'
 import { useSessionStore } from '@/stores/session'
 
@@ -21,7 +27,8 @@ export function useSubmission(
   // 只编辑候选副本。重审保留线上版本，冲突时先展示服务器最新稿再由作者决定。
   const version = ref(entry)
   const latest = ref<Submission>()
-  const source = entry?.candidate ?? entry?.approved
+  const source =
+    session.isAdmin && entry?.approved ? entry.approved : (entry?.candidate ?? entry?.approved)
   const model = useToolDraft(source)
   const { draft, tags, dirty, validate } = model
   let key = requestId()
@@ -70,7 +77,7 @@ export function useSubmission(
     const body = { ...draft, tags: tags.value }
     try {
       await session.accountCache.change(
-        ['submissions'],
+        ['submissions', 'favorites'],
         version.value ? editSubmission(version.value, body) : createSubmission(body, key),
       )
       if (!signal.aborted) saved()

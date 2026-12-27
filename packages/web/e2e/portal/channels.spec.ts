@@ -7,7 +7,7 @@ test('扫码入口单图预览、更多切换、固定与还焦，767 和 768 �
   const rail = page.locator('.qr-rail')
   const trigger = page.getByRole('button', { name: '扫码关注' })
   expect(state.reads).toBe(0)
-  await expect(page.locator('footer a')).toHaveCount(0)
+  await expect(page.getByRole('contentinfo').getByRole('link', { name: '意见反馈' })).toHaveCount(0)
   if (page.viewportSize()!.width >= 768) {
     await expect(trigger).toHaveCount(0)
     const first = rail.getByText('公众号', { exact: true })

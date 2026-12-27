@@ -8,6 +8,7 @@ export const portalRoute: RouteRecordRaw = {
   component: PortalLayout,
   children: [
     { path: '', name: 'home', component: HomeView },
+    { path: 'faq', name: 'faq', component: () => import('@/views/portal/faq/FaqView.vue') },
     {
       path: 'search',
       name: 'search',
