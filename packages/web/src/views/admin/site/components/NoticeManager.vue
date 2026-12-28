@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CreateAction from '@/modules/admin/CreateAction.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import SuccessFeedback from '@/components/SuccessFeedback.vue'
 import { shallowRef, ref, watchEffect } from 'vue'
@@ -29,11 +30,7 @@ function expandable(row: AdminNotice) {
 <template>
   <section class="site-list">
     <div class="site-toolbar">
-      <p class="hint">公告独立保存</p>
-      <button class="primary notice-add" @click="editing = {}">
-        <AppIcon name="plus" :size="16" />
-        新增公告
-      </button>
+      <CreateAction class="notice-add" @click="editing = {}">新增公告</CreateAction>
     </div>
     <SuccessFeedback v-model="notice" />
     <article v-for="row in rows" :inert="replacing" :key="row.id" class="notice-row">

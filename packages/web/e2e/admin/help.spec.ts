@@ -98,6 +98,17 @@ test('管理栏目说明、字段对齐与键盘操作', async ({ page, calls },
     await expect(page.locator(selector).first()).toBeVisible()
     await page.locator('.admin-nav').evaluate((el) => el.scrollIntoView({ block: 'start' }))
     await capture(tab)
+    const insets = await page
+      .locator(
+        '.admin-page :is(.admin-entry, .ordered-item, .limit-row, article.member-row, .code-card):visible',
+      )
+      .evaluateAll((rows) =>
+        rows.map((row) => {
+          const style = getComputedStyle(row)
+          return Math.min(parseFloat(style.paddingInlineStart), parseFloat(style.paddingInlineEnd))
+        }),
+      )
+    for (const inset of insets) expect(inset, tab).toBeGreaterThanOrEqual(10)
     if ((tab === 'users' || tab === 'limits') && page.viewportSize()!.width >= 980) {
       const region = page.locator(tab === 'users' ? '.members' : '.rules-list')
       const drift = await region.evaluate((el) => {

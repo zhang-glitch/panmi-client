@@ -137,7 +137,7 @@ test('创建码的截止日、明码隔离和重放掩码，停用与领取记�
       })
     if (call.path.includes('redeem-codes')) return response({ items: [gift] })
   })
-  await click('＋ 创建兑换码')
+  await click('创建兑换码')
   const initialCode = view.get<HTMLInputElement>('dialog input').element.value
   expect(initialCode).toMatch(/^[A-Z0-9-]{22}$/)
   const picker = view.getComponent(AppDatePicker)
@@ -181,7 +181,7 @@ test('创建码的截止日、明码隔离和重放掩码，停用与领取记�
   expect(view.text()).toContain('已复制')
   await click('关闭')
   expect(view.text()).not.toContain('ONCE-123')
-  await click('＋ 创建兑换码')
+  await click('创建兑换码')
   expect(view.get<HTMLInputElement>('dialog input').element.value).not.toBe(initialCode)
   await fill('dialog input', '')
   await view.getComponent(AppDatePicker).setValue('2099-02-01')
@@ -367,7 +367,7 @@ test('列表直接复制，旧码保留个人限额，清空次数后可重复�
   expect(view.text()).toContain('可领取')
 })
 
-test.each(['复制码值', '编辑', '＋ 创建兑换码'])(
+test.each(['复制码值', '编辑', '创建兑换码'])(
   '会话失效后忽略兑换码操作的迟到结果 · %s',
   async (action) => {
     const wait = pendingResponse()

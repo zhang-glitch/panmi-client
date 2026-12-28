@@ -41,9 +41,7 @@ function apply() {
             max="100"
             v-model.number="draft.dailySubmitLimit"
           />
-          <small class="hint">
-            仅限制普通用户。管理员和超级管理员投稿不限次数，仍需审核，采纳不发积分。
-          </small>
+          <small class="hint">仅限普通用户，管理账号可直接发布。</small>
         </GuidedField>
         <WordList topic="tools" :problem="invalid" label="建议标签" v-model="draft.suggestedTags" />
         <WordList topic="tools" label="网址黑名单" v-model="draft.urlBlacklist" />

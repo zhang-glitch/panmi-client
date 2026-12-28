@@ -2,11 +2,12 @@
 import { mount } from '@vue/test-utils'
 import { test, expect, vi } from 'vitest'
 import { useSiteStore } from '@/stores/site'
+import { useSessionStore } from '@/stores/session'
 import ToolsView from '@/views/portal/tools/ToolsView.vue'
 import CategoryNav from '@/views/portal/tools/components/CategoryNav.vue'
 import { config } from '../../fixtures/portal'
 import { tool } from '../../fixtures/tools'
-import { mockHttp } from '../../mocks/http'
+import { mockHttp, pendingResponse } from '../../mocks/http'
 import { setupWeb, stubDialogs } from '../../setup'
 import { nextTick } from 'vue'
 setupWeb()
@@ -31,7 +32,7 @@ test('分组遵循后台顺序，保留空分类入口和历史工具，仅在�
     items: ['pic', 'ai', 'ai', 'legacy'].map((category, i) => ({ ...tool, category, id: String(i) })),
   }
   http.reply(page)
-  const view = mount(ToolsView)
+  const view = mount(ToolsView, { global: { stubs: { RouterLink: true } } })
   await vi.advanceTimersByTimeAsync(2)
   expect(http.request(0).path).toBe('/api/tools?preview=6')
   expect(view.findAll('.group-heading h2').map((el) => el.text())).toEqual(['AI 助手', '图像', 'legacy'])
@@ -54,6 +55,32 @@ test('分组遵循后台顺序，保留空分类入口和历史工具，仅在�
   expect(view.find('.group-heading').exists()).toBe(false)
   await resize(1440)
   expect(http.fetchMock).toHaveBeenCalledTimes(3)
+  // 分类详情只返回局部 total，跨页面发布后仍需校正导航的全站计数。
+  const session = useSessionStore()
+  http.reply({ ...page, groups: [{ category: 'ai', total: 4 }] })
+  http.reply({ items: page.items.slice(1, 3), total: 4 })
+  session.catalogRevision++
+  await vi.advanceTimersByTimeAsync(5)
+  expect(http.request(3).path).toBe('/api/tools?preview=3')
+  expect(http.request(4).path).toBe('/api/tools?category=ai')
+  expect(view.findAll('.category-list small').map((el) => el.text())).toEqual(['4', '4', '0', '0'])
+  http.reply({}, 503)
+  http.reply({ items: [], total: 0 })
+  session.catalogRevision++
+  await vi.advanceTimersByTimeAsync(5)
+  expect(view.find('.category-list small').exists()).toBe(false)
+  expect(view.find('.catalog-empty').exists()).toBe(true)
+  const stale = pendingResponse()
+  http.fetchMock.mockReturnValueOnce(stale.promise)
+  http.reply({ items: [], total: 0 })
+  session.catalogRevision++
+  await vi.advanceTimersByTimeAsync(5)
+  http.reply(page)
+  await view.get('.category-list button').trigger('click')
+  await vi.advanceTimersByTimeAsync(5)
+  stale.reply({ groups: [], items: [] })
+  await vi.advanceTimersByTimeAsync(5)
+  expect(view.get('.category-list small').text()).toBe('12')
 })
 test('导航自动滚到选中项，底部面板支持选中、遮罩、关闭和原生关闭事件', async () => {
   stubDialogs()

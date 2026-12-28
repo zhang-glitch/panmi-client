@@ -23,6 +23,7 @@ const open = ref(false)
     <span v-if="label">{{ label }}</span>
   </button>
   <FormDialog v-if="open" :title="guide.title + '说明'" class="config-guide" @close="open = false">
+    <slot />
     <figure>
       <div class="diagram">
         <template v-for="([icon, step], index) in guide.diagram" :key="step">

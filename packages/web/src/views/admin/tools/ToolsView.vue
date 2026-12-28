@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CreateAction from '@/modules/admin/CreateAction.vue'
 import AppInput from '@/components/AppInput.vue'
 import AppSwitch from '@/components/AppSwitch.vue'
 import { useConfirm } from '@/components/useConfirm'
@@ -142,7 +143,7 @@ const ask = useConfirm()
             </div>
             <small>
               已启用 {{ value.categories.filter((row) => row.enabled).length }} /
-              {{ value.categories.length }} · 拖动或选择序号排序
+              {{ value.categories.length }}
             </small>
           </div>
           <div class="admin-row">
@@ -151,10 +152,7 @@ const ask = useConfirm()
               投稿设置
               <span v-if="submissionDirty">· 未保存</span>
             </button>
-            <button v-if="!adding" class="primary" @click="startAdd">
-              <AppIcon name="plus" :size="16" />
-              新增分类
-            </button>
+            <CreateAction v-if="!adding" @click="startAdd">新增分类</CreateAction>
           </div>
         </div>
         <form v-if="adding" class="pending-entry" @keydown.esc="closeEntry" @submit.prevent="add">

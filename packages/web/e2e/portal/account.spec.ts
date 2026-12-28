@@ -14,6 +14,11 @@ test('余额不足去签到、兑换并返回，单击解锁后从个人中心�
   await expect(page.locator('.account')).not.toContainText('用户 ID')
   await expect(page.locator('.account')).not.toContainText('test-reader')
   await expect(page.getByText('还没有解锁过资源', { exact: false })).toBeVisible()
+  await expect(button('返回查看详情')).toHaveCount(0)
+  await expect(page.getByLabel('搜索已解锁资源')).toHaveCount(0)
+  await expect(page.getByRole('link', { name: '去搜索', exact: true })).toHaveAttribute('href', '/')
+  const empty = page.locator('.account-content .record-footer')
+  expect((await empty.boundingBox())!.height).toBeLessThanOrEqual(210)
   if ([375, 1440].includes(page.viewportSize()!.width)) {
     await page.screenshot({ path: info.outputPath('account.png') })
   }
@@ -64,7 +69,7 @@ test('余额不足去签到、兑换并返回，单击解锁后从个人中心�
   await expect(dialog).toHaveCount(0)
   await expect(page.locator('.balance-value')).toHaveText('4')
   await expect(page.locator('.account-row b')).toHaveText(['+3', '+1'])
-  await button('返回查看详情').click()
+  await page.goBack()
   await expect(page).toHaveURL(/resource\/low$/)
   const charges = () => calls.filter((key) => key === 'POST /resource/low/unlock')
   expect(charges()).toHaveLength(0)
@@ -151,6 +156,16 @@ test('个人中心切换栏目、加载和空列表时保持相同的上间距',
   const checkGap = async (key: string) => {
     const first = page.locator(`.account-content[data-section="${key}"] > :visible`).first()
     await expect(first).toBeVisible()
+    if (page.viewportSize()!.width >= 981) {
+      const side = (await page.locator('.account-side').boundingBox())!
+      const wallet = (await page.locator('.balance-card').boundingBox())!
+      const heading = (await first.boundingBox())!
+      expect(side.y).toBe(wallet.y)
+      expect(wallet.x - side.x - side.width).toBeGreaterThanOrEqual(20)
+      expect(heading.y - wallet.y - wallet.height).toBeGreaterThanOrEqual(20)
+      expect(heading.x).toBeGreaterThanOrEqual(wallet.x)
+      return
+    }
     const gap = await first.evaluate(
       (el) =>
         el.getBoundingClientRect().top -
@@ -238,4 +253,129 @@ test('键盘平移后兑换弹窗完整可见，取消后签到回执不被草�
   await expect(dialog.getByLabel('兑换码')).toHaveValue('DRAFT')
   expect(calls.filter((key) => key === 'POST /points/signin')).toHaveLength(1)
   expect(calls).not.toContain('POST /points/redeem')
+})
+
+test('个人中心标签支持键盘循环，设置行高亮时两端留白且不跳动', async ({ page, calls }, info) => {
+  await page.route('**/api/me', (r) =>
+    r.fulfill({ json: { id: 'reader', nickname: '读者', role: 'user' } }),
+  )
+  await page.goto('/account?tab=settings')
+  const selected = page.locator('.account-tab[aria-pressed=true]')
+  await expect(selected).toHaveAttribute('aria-label', '设置')
+  await selected.press('ArrowRight')
+  await expect(selected).toHaveAttribute('aria-label', '已解锁资源')
+  await selected.press('ArrowLeft')
+  await expect(selected).toHaveAttribute('aria-label', '设置')
+  await expect(selected).toBeFocused()
+  await selected.press('ArrowDown')
+  await expect(selected).toHaveAttribute('aria-label', '已解锁资源')
+  await selected.press('ArrowUp')
+  await expect(selected).toHaveAttribute('aria-label', '设置')
+  for (const theme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: theme })
+    for (const row of await page
+      .locator('.settings-links > button,.settings-links summary,.settings-links > a')
+      .all()) {
+      await row.scrollIntoViewIfNeeded()
+      const before = await row.boundingBox()
+      await row.hover()
+      expect(await row.boundingBox()).toEqual(before)
+      const padding = await row.evaluate((el) => {
+        const rect = el.getBoundingClientRect(),
+          icons = el.querySelectorAll('svg')
+        return Math.min(
+          icons[0].getBoundingClientRect().left - rect.left,
+          rect.right - icons[1].getBoundingClientRect().right,
+        )
+      })
+      expect(padding).toBeGreaterThanOrEqual(10)
+      if (await row.evaluate((el) => el.tagName === 'BUTTON')) {
+        await page.screenshot({
+          path: info.outputPath('account-settings-' + theme + '.png'),
+          animations: 'disabled',
+        })
+      }
+    }
+    await page.locator('.settings-links summary').click()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
+  expect(calls).toContain('GET /config/public')
+})
+
+test('个人中心四类记录高亮均有留白，长内容不改变行宽', async ({ page, calls }, info) => {
+  const createdAt = '2026-12-27T04:00:00Z'
+  const tool = {
+    id: 'blue',
+    name: '配色助手',
+    url: 'https://example.test/design',
+    category: 'design',
+    tags: ['设计'],
+    description: '从图片中提取配色，预览文字对比度。',
+  }
+  await page.route('**/api/me', (r) =>
+    r.fulfill({ json: { id: 'reader', nickname: '测试读者', role: 'user' } }),
+  )
+  const lists: Record<string, unknown[]> = {
+    'resources/unlocked': ['文字排版与配色指南', '产品设计参考手册', '摄影入门教程'].map((title, i) => ({
+      id: String(i),
+      title,
+      source: '学习资料',
+      type: 'pan',
+      available: true,
+      unlockedAt: createdAt,
+    })),
+    'tools/favorites': [tool, { ...tool, id: '2', name: '图标库' }],
+    'tools/mine': [
+      { id: '1', revision: 1, approved: tool, visible: true, status: 'approved', createdAt },
+      {
+        id: '2',
+        revision: 1,
+        candidate: { ...tool, name: '格式转换' },
+        visible: false,
+        status: 'pending',
+        createdAt,
+      },
+    ],
+    'points/transactions': [
+      { id: '1', kind: 'signin', delta: 1, balance: 12, createdAt },
+      { id: '2', kind: 'unlock', delta: -1, balance: 11, createdAt },
+      { id: '3', kind: 'redeem', delta: 12, balance: 12, createdAt },
+    ],
+  }
+  for (const [path, items] of Object.entries(lists))
+    await page.route('**/api/' + path + '*', (r) => r.fulfill({ json: { items } }))
+  await page.emulateMedia({ colorScheme: page.viewportSize()!.width <= 375 ? 'dark' : 'light' })
+  for (const tab of ['unlocked', 'transactions', 'favorites', 'submissions']) {
+    await page.goto('/account?tab=' + tab)
+    const row = page.locator('.account-content :is(.account-row,.tool-card)').first()
+    await expect(page.locator('.earn-actions .reward button')).toBeVisible()
+    expect(
+      await page
+        .locator('.earn-actions button')
+        .evaluateAll((buttons) =>
+          buttons.every(
+            (el) =>
+              parseFloat(getComputedStyle(el).paddingLeft) >= 8 && el.scrollWidth <= el.clientWidth,
+          ),
+        ),
+    ).toBe(true)
+    await expect(row).toBeVisible()
+    await row.scrollIntoViewIfNeeded()
+    const before = await row.boundingBox()
+    await row.hover()
+    const [left, right, overflow] = await row.evaluate((el) => {
+      const style = getComputedStyle(el)
+      return [
+        parseFloat(style.paddingLeft),
+        parseFloat(style.paddingRight),
+        document.documentElement.scrollWidth - innerWidth,
+      ]
+    })
+    expect(Math.min(left, right)).toBeGreaterThanOrEqual(12)
+    expect(overflow).toBeLessThanOrEqual(0)
+    expect(await row.boundingBox()).toEqual(before)
+    if ([1440, 375, 320].includes(page.viewportSize()!.width))
+      await page.screenshot({ path: info.outputPath('account-' + tab + '.png'), animations: 'disabled' })
+  }
+  expect(calls).toContain('GET /config/public')
 })

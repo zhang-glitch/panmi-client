@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CreateAction from '@/modules/admin/CreateAction.vue'
 import BrandLoading from '@/components/BrandLoading.vue'
 import SuccessFeedback from '@/components/SuccessFeedback.vue'
 import AppInput from '@/components/AppInput.vue'
@@ -9,7 +10,16 @@ import ReviewEntry from './components/ReviewEntry.vue'
 import DecisionDialog from './components/DecisionDialog.vue'
 import PageStatus from '@/modules/admin/PageStatus.vue'
 import type { ToolFilters } from '@/api/admin/review'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import type { Submission } from '@/api/tools'
+import SubmissionDialog from '@/modules/tools/SubmissionDialog.vue'
+import { useSiteStore } from '@/stores/site'
+const site = useSiteStore()
+const publishing = ref(false)
+function published(result: Submission) {
+  publishing.value = false
+  reload(result.status === 'approved' && result.visible ? '工具已发布' : '已提交，待审核')
+}
 const tabs = computed(
   () =>
     [
@@ -60,9 +70,25 @@ const { replacing, rows, error, cursor, loading, next } = list
       />
       <button class="quiet">查询</button>
     </form>
+    <button v-if="site.failed && !site.config" class="quiet" @click="site.load">重试加载分类</button>
+    <CreateAction
+      v-else
+      :disabled="!site.config?.tools.categories.length"
+      class="publish-tool"
+      @click="publishing = true"
+    >
+      发布工具
+    </CreateAction>
   </div>
+  <SubmissionDialog v-if="publishing" @close="publishing = false" @saved="published" />
   <SuccessFeedback v-model="notice" />
-  <div class="refresh-region" :aria-busy="replacing">
+  <div class="review-legend" v-if="rows.length" aria-hidden="true">
+    <span>工具信息</span>
+    <span>投稿人 / 时间</span>
+    <span>状态</span>
+    <span>操作</span>
+  </div>
+  <div class="refresh-region review-rows" :aria-busy="replacing">
     <BrandLoading v-if="replacing" class="refresh-progress" />
     <ReviewEntry
       v-for="row in rows"
@@ -95,7 +121,7 @@ const { replacing, rows, error, cursor, loading, next } = list
 <style scoped>
 .review-toolbar {
   display: grid;
-  grid-template-columns: minmax(max-content, 1fr) 154px minmax(250px, 370px);
+  grid-template-columns: minmax(max-content, 1fr) 146px minmax(252px, 330px) auto;
   align-items: center;
   gap: 12px;
   margin-bottom: 17px;
@@ -119,17 +145,17 @@ const { replacing, rows, error, cursor, loading, next } = list
 .review-search button {
   min-height: 42px;
 }
-@media (max-width: 900px) {
+@media (max-width: 1060px) {
   .review-toolbar {
-    grid-template-columns: minmax(0, 1fr) 152px;
+    grid-template-columns: 160px minmax(0, 1fr) auto;
   }
-  .review-search {
+  .review-toolbar .source-segments {
     grid-column: 1/-1;
   }
 }
-@media (max-width: 560px) {
+@media (max-width: 645px) {
   .review-toolbar {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 9px;
   }
   .review-toolbar .source-segments {
@@ -142,6 +168,9 @@ const { replacing, rows, error, cursor, loading, next } = list
   }
   .review-toolbar :deep(.app-select) {
     width: 100%;
+  }
+  .review-search {
+    grid-area: 3 / 1 / 4 / -1;
   }
   .review-search button {
     padding-inline: 10px;
@@ -156,6 +185,35 @@ const { replacing, rows, error, cursor, loading, next } = list
   }
   .review-search button {
     padding-inline: 7px;
+  }
+}
+.review-toolbar .publish-tool {
+  min-height: 42px;
+  white-space: nowrap;
+}
+.review-legend,
+.review-rows {
+  --review-grid: minmax(0, 1fr) minmax(132px, 17%) 106px 264px;
+}
+.review-legend {
+  display: grid;
+  grid-template-columns: var(--review-grid);
+  align-items: center;
+  gap: 16px;
+  padding: 11px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--secondary);
+  background: var(--weak);
+  border-radius: 10px;
+}
+.review-legend :last-child {
+  text-align: right;
+  padding-right: 10px;
+}
+@media (max-width: 1000px) {
+  .review-legend {
+    display: none;
   }
 }
 </style>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CreateAction from '@/modules/admin/CreateAction.vue'
 import ConfigHelp from '@/modules/admin/ConfigHelp.vue'
 import { formatDateTime } from '@/utils/format'
 import SuccessFeedback from '@/components/SuccessFeedback.vue'
@@ -66,7 +67,7 @@ const ask = useConfirm()
       <h2>兑换码管理</h2>
       <ConfigHelp topic="codes" />
     </div>
-    <button class="primary" @click="issuing = true">＋ 创建兑换码</button>
+    <CreateAction @click="issuing = true">创建兑换码</CreateAction>
   </div>
   <SuccessFeedback v-model="message" />
   <div class="codes-list" :inert="replacing">
@@ -92,10 +93,10 @@ const ask = useConfirm()
           <small v-if="!row.canReveal">历史码未保存完整码值</small>
         </div>
         <div class="code-actions">
-          <button class="quiet" :disabled="busy" @click="editing = row">编辑</button>
+          <button class="row-action" :disabled="busy" @click="editing = row">编辑</button>
           <ActionButton
             v-if="status(row) === '可领取'"
-            class="danger"
+            class="row-action danger"
             :busy="stopping === row.id"
             :disabled="busy"
             @click="stop(row.id)"
@@ -179,15 +180,6 @@ const ask = useConfirm()
     monospace;
   letter-spacing: 0.04em;
 }
-.code-actions button {
-  min-height: 36px;
-}
-.code-actions .quiet {
-  background: var(--weak);
-}
-.code-actions .danger {
-  background: color-mix(in srgb, var(--error) 8%, var(--surface));
-}
 .code-facts {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -219,7 +211,7 @@ const ask = useConfirm()
 .records::before {
   content: '';
   position: absolute;
-  inset: -2px -5px;
+  inset: -6px -8px;
   min-height: 40px;
   border-radius: 6px;
 }

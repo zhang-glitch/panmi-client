@@ -693,8 +693,7 @@ body:has(.admin-dialog[open]) {
 }
 @media (hover: hover) {
   .admin-shell :is(.catalog-info, .config-actions) button.link:enabled:hover,
-  .admin-shell .admin-heading button:hover,
-  .admin-shell .admin-entry:hover {
+  .admin-shell .admin-heading button:hover {
     background: color-mix(in srgb, var(--tint) 42%, transparent);
   }
 }
@@ -791,10 +790,7 @@ body:has(.admin-dialog[open]) {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 6px 24px;
-  padding: 14px 0;
-}
-.admin-sheet .moderation-row:last-child {
-  padding-bottom: 0;
+  padding: 16px 12px;
 }
 .record-info {
   min-width: 0;

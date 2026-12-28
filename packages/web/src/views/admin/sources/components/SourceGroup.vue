@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CreateAction from '@/modules/admin/CreateAction.vue'
 import AppInput from '@/components/AppInput.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import ConfigHelp from '@/modules/admin/ConfigHelp.vue'
@@ -101,13 +102,12 @@ function addChannel() {
         {{ health.error }} · 数据未更新
         <button class="link" :disabled="health.busy" @click="health.refresh()">重试</button>
       </span>
-      <span v-else-if="health.runtime" :class="{ warn: health.runtime.version !== health.version }">
-        运行版本 v{{ health.runtime.version
-        }}{{ health.runtime.version !== health.version ? ' · 与已保存配置不一致' : '' }}
+      <span v-else-if="!health.runtime">
+        {{ health.busy ? '正在读取运行状态…' : '运行状态暂不可用' }}
       </span>
-      <span v-else>{{ health.busy ? '正在读取运行状态…' : '运行状态暂不可用' }}</span>
-      <span v-if="health.refreshed">更新于 {{ health.refreshed }}</span>
-      <ConfigHelp topic="health" label="统计说明" />
+      <span v-else-if="health.runtime.version !== health.version" class="warn">
+        当前运行配置与已保存的版本不一致
+      </span>
     </div>
   </template>
   <div ref="listStart" aria-hidden="true"></div>
@@ -135,15 +135,14 @@ function addChannel() {
       <AppSelect mobile-sheet v-model="filter" aria-label="来源状态" :options="filters" />
       <AppSelect mobile-sheet v-model="order" aria-label="来源排序" :options="orders" />
     </template>
-    <button
+    <CreateAction
       v-if="group === 'channels'"
-      class="quiet"
       @click="adding = !adding"
       :aria-expanded="adding || !!channel"
       :disabled="!!channel || !preview?.currentVersion"
     >
-      ＋ 新增频道
-    </button>
+      新增频道
+    </CreateAction>
     <slot />
   </div>
   <form
@@ -174,12 +173,19 @@ function addChannel() {
   <div class="admin-row source-summary">
     <div class="summary-count">
       <span role="status">匹配 {{ rows.length }} 项</span>
+      <ConfigHelp v-if="group !== 'panTypes'" topic="health" label="统计说明">
+        <p class="hint">
+          <span v-if="health.runtime">运行版本 v{{ health.runtime.version }} ·</span>
+          <span v-if="health.refreshed">更新于 {{ health.refreshed }}</span>
+        </p>
+      </ConfigHelp>
       <button v-if="filtered" class="link" @click="clearFilters">清除筛选</button>
     </div>
     <div v-if="batchActions.length" class="admin-row bulk">
       <button
         v-for="enabled in batchActions"
         :key="String(enabled)"
+        class="row-action"
         :class="{ danger: !enabled }"
         @click="batch(enabled)"
       >
@@ -296,13 +302,28 @@ function addChannel() {
   color: var(--muted);
   font-size: 12px;
 }
-.monitor :deep(.config-help) {
-  margin-left: auto;
+.monitor:empty {
+  display: none;
+}
+@container (max-width:520px) {
+  .summary-count {
+    gap: 0 4px;
+  }
+  .summary-count :deep(.config-help span) {
+    display: none;
+  }
 }
 .source-list {
-  --source-columns: minmax(0, 2.8fr) repeat(2, 1fr) 1.06fr 1fr 106px;
+  --source-columns: minmax(0, 2.8fr) repeat(2, 1fr) 1.06fr 1fr 88px;
   --column-gap: 8px;
-  --row-inset: 10px;
+  --row-inset: clamp(6px, 1.4cqi, 16px);
+}
+.source-list:not(:has(.metrics, .no-stats small)) {
+  --source-columns: minmax(0, 1fr) 180px 88px;
+}
+.source-list:not(:has(.metrics, .no-stats small)) .legend > :nth-child(n + 2):nth-child(-n + 4),
+.source-list:not(:has(.metrics, .no-stats small)) :deep(.no-stats) {
+  display: none;
 }
 .legend {
   display: grid;
@@ -316,9 +337,9 @@ function addChannel() {
   font-size: 13px;
   line-height: 20px;
   background: var(--weak);
-  box-shadow: 0 1px var(--line);
+  box-shadow: none;
   color: var(--secondary);
-  border-radius: 10px 10px 0 0;
+  border-radius: 9px;
   font-weight: 600;
 }
 .legend > :not(:first-child) {
@@ -363,10 +384,10 @@ function addChannel() {
   padding: 6px 0;
   min-height: var(--source-toolbar-height);
 }
-.source-toolbar:not(:has(> .quiet)) {
+.source-toolbar:not(:has(> .create-action)) {
   grid-template-columns: minmax(0, 1fr) 148px 168px;
 }
-.source-toolbar.drives:not(:has(> .quiet)) {
+.source-toolbar.drives:not(:has(> .create-action)) {
   grid-template-columns: minmax(0, 1fr) auto;
 }
 .source-toolbar :deep(.app-input.filter),
@@ -388,9 +409,6 @@ function addChannel() {
   white-space: nowrap;
   text-overflow: ellipsis;
   overflow: hidden;
-}
-.source-toolbar > .quiet {
-  font-size: 13px;
 }
 .drive-states {
   display: flex;
@@ -437,15 +455,15 @@ function addChannel() {
     display: none;
   }
   .source-toolbar,
-  .source-toolbar:not(:has(> .quiet)),
-  .source-toolbar.drives:not(:has(> .quiet)) {
+  .source-toolbar:not(:has(> .create-action)),
+  .source-toolbar.drives:not(:has(> .create-action)) {
     grid-auto-flow: row;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.13fr);
   }
   .source-toolbar:has(.back-top):not(.drives) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.23fr) 40px;
   }
-  .source-toolbar.drives:has(.back-top):not(:has(> .quiet)) {
+  .source-toolbar.drives:has(.back-top):not(:has(> .create-action)) {
     grid-template-columns: minmax(0, 1fr) 40px;
   }
   .source-toolbar.drives:has(.back-top) :deep(.app-input.filter) {
@@ -458,14 +476,13 @@ function addChannel() {
   .drive-states {
     grid-column: 1/-1;
   }
-  .source-toolbar:has(> .quiet) :deep(.app-input.filter) {
-    width: calc(100% - 106px);
+  .source-toolbar:has(> .create-action) :deep(.app-input.filter) {
+    width: calc(100% - 112px);
   }
-  .source-toolbar > .quiet {
+  .source-toolbar > .create-action {
     position: absolute;
     right: 0;
     top: 7px;
-    width: 98px;
     padding: 0;
   }
 }
@@ -505,11 +522,8 @@ function addChannel() {
   .source-toolbar :deep(.el-input__inner::placeholder) {
     font-size: 13px;
   }
-  .source-toolbar:has(> .quiet) :deep(.app-input.filter) {
-    width: calc(100% - 94px);
-  }
-  .source-toolbar > .quiet {
-    width: 88px;
+  .source-toolbar:has(> .create-action) :deep(.app-input.filter) {
+    width: calc(100% - 102px);
   }
   .source-toolbar :deep(.mobile-picker) {
     padding-inline: 5px;

@@ -16,7 +16,7 @@ import { useSessionStore } from '@/stores/session'
 
 export function useSubmission(
   entry: Submission | undefined,
-  saved: () => void,
+  saved: (result: Submission) => void,
   focusInvalid: () => void,
 ) {
   const ask = useConfirm()
@@ -85,11 +85,11 @@ export function useSubmission(
     busy.value = true
     const body = { ...draft, tags: tags.value }
     try {
-      await session.accountCache.change(
+      const result = await session.accountCache.change(
         ['submissions', 'favorites'],
         version.value ? editSubmission(version.value, body) : createSubmission(body, key),
       )
-      if (!signal.aborted) saved()
+      if (!signal.aborted) saved(result)
     } catch (e) {
       if (signal.aborted) return
       urlError.value = urlProblem(e)

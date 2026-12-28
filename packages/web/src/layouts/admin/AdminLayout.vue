@@ -25,4 +25,8 @@ async function beforeSwitch() {
   </main>
   <PortalNav mobile />
 </template>
-<style src="./admin.css"></style>
+<style>
+@import './admin.css';
+@import './workspace.css';
+@import './controls.css';
+</style>

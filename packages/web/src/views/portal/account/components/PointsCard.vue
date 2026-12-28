@@ -47,7 +47,6 @@ watch(revision, () => {
 </script>
 <template>
   <section class="balance-card" :aria-busy="busy" aria-label="积分账户">
-    <slot />
     <div class="balance-info">
       <BalanceArt />
       <div>
@@ -74,15 +73,18 @@ watch(revision, () => {
           每日签到
           <template v-if="site.config?.points?.signin">+{{ site.config.points.signin }} 积分</template>
         </ActionButton>
-        <button class="quiet" :disabled="busy" @click="openRedeem">输入兑换码</button>
+        <button class="quiet" :disabled="busy" @click="openRedeem">
+          <AppIcon name="codes" :size="17" />
+          输入兑换码
+        </button>
       </template>
       <ActionButton v-else-if="status || retrying" class="quiet" :busy="busy" @click="retry">
         刷新积分
       </ActionButton>
-      <span class="reward">
+      <span v-if="site.config?.tools.categories.length" class="reward">
         <button class="link" @click="emit('submitTool')">
           <AppIcon name="plus" :size="16" />
-          提交工具
+          {{ session.isAdmin ? '发布工具' : '提交工具' }}
         </button>
       </span>
     </div>

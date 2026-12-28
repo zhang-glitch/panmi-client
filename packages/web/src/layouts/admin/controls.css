@@ -1,0 +1,294 @@
+/* 统一管理区控件。操作按用途分层，页面只决定排列与断点。 */
+.admin-shell {
+  --control-radius: 9px;
+  --row-height: 36px;
+  --action-padding: 15px;
+  --row-padding: 10px;
+  --field-border: light-dark(#ced8e5, #405370);
+  --focus-ring:
+    inset 0 0 0 1px var(--accent), 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
+}
+@media (max-width: 720px), (pointer: coarse) {
+  .admin-shell {
+    --row-height: 44px;
+    --action-padding: 12px;
+    --row-padding: 8px;
+  }
+}
+/* 标题栏、查询、表单及保存栏。操作中不改变按钮尺寸。 */
+.admin-shell
+  .admin-content
+  .admin-page
+  :is(
+    button.primary,
+    button.quiet,
+    button.create-action,
+    .dialog-actions > button,
+    .pending-entry > button,
+    .admin-save > button,
+    .buttonrow > button
+  ) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--control-height);
+  padding-inline: var(--action-padding);
+  border-radius: var(--control-radius);
+  border: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  box-shadow: none;
+}
+.admin-shell
+  .admin-content
+  .admin-page
+  :is(
+    button.quiet,
+    .dialog-actions > button:not(.primary),
+    .buttonrow > button:not(.primary),
+    .admin-save > .discard
+  ):not(.danger) {
+  background: var(--surface);
+  color: var(--secondary);
+  box-shadow: inset 0 0 0 1px var(--field-border);
+}
+.admin-shell
+  .admin-content
+  .admin-page
+  button.primary:not(.destructive, .danger):is(:enabled, [aria-busy='true']) {
+  background: var(--button);
+  color: white;
+  box-shadow: none;
+}
+.admin-shell .admin-content .admin-page button.primary:is(.destructive, .danger):enabled {
+  background: #b83646;
+  color: white;
+}
+.admin-shell .admin-content .admin-page button.create-action {
+  white-space: nowrap;
+  flex: none;
+}
+.admin-shell .admin-content .admin-page button.create-action svg {
+  flex: none;
+}
+.admin-shell .admin-content .admin-page :is(.member-search, .review-search) button.quiet {
+  flex: none;
+  white-space: nowrap;
+}
+.admin-shell .admin-content .admin-page .dialog-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.admin-shell .admin-content .admin-page .dialog-actions > button {
+  min-width: 76px;
+}
+.admin-shell .admin-content .admin-page .dialog-actions > button.primary {
+  min-width: 104px;
+}
+/* 行操作均为同尺寸的文字按钮。避免重复的实心主按钮在一列争夺注意力。 */
+.admin-shell
+  .admin-content
+  .admin-page
+  :is(.board-actions, .code-actions, .moderation-actions, .member-actions, .bulk) {
+  align-items: center;
+  gap: 4px;
+}
+.admin-shell .admin-content .admin-page button.row-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--row-height);
+  gap: 4px;
+  padding-inline: var(--row-padding);
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 500;
+  white-space: nowrap;
+  border-radius: 8px;
+  color: var(--accent);
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+}
+.admin-shell
+  .admin-content
+  .admin-page
+  :is(.moderation-actions, .board-actions, .code-actions, .bulk)
+  button:is(.danger, .reject-action, .remove) {
+  color: var(--error);
+  background: transparent;
+  box-shadow: none;
+}
+.admin-shell
+  .admin-content
+  .admin-page
+  :is(.member-actions, .moderation-actions, .category-actions, .qr-actions, .notice-row)
+  button:is(.site-action, .more-actions, .rename-start, .remove-category) {
+  display: inline-grid;
+  place-items: center;
+  min-height: var(--row-height);
+  height: var(--row-height);
+  width: var(--row-height);
+  padding: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+}
+.admin-shell
+  .admin-content
+  .admin-page
+  :is(.member-actions, .moderation-actions, .category-actions, .qr-actions, .notice-row)
+  button:is(.remove, .remove-category) {
+  color: var(--error);
+}
+@media (hover: hover) {
+  .admin-shell
+    .admin-content
+    .admin-page
+    :is(button.quiet, .dialog-actions > button:not(.primary), .admin-save > .discard):enabled:hover {
+    color: var(--accent);
+    background: var(--tint);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+  .admin-shell
+    .admin-content
+    .admin-page
+    :is(
+      .board-actions,
+      .code-actions,
+      .moderation-actions,
+      .member-actions,
+      .bulk,
+      .category-actions,
+      .qr-actions,
+      .notice-row
+    )
+    button:enabled:hover,
+  .admin-shell .admin-content .admin-page button.row-action:enabled:hover {
+    box-shadow: none;
+    background: var(--tint);
+    color: var(--accent);
+    translate: 0;
+    filter: none;
+  }
+  .admin-shell
+    .admin-content
+    .admin-page
+    :is(.moderation-actions, .board-actions, .code-actions, .bulk, .category-actions, .qr-actions)
+    button:is(.remove, .danger, .reject-action, .remove-category):enabled:hover {
+    color: var(--error);
+    background: color-mix(in srgb, var(--error) 8%, transparent);
+  }
+}
+.admin-shell
+  .admin-content
+  .admin-page
+  :is(
+    button.primary,
+    button.quiet,
+    .dialog-actions > button,
+    .pending-entry > button,
+    .admin-save > button
+  ):disabled:not([aria-busy='true']) {
+  cursor: not-allowed;
+  opacity: 1;
+  color: var(--muted);
+  background: var(--weak);
+  box-shadow: none;
+}
+/* 所有录入区使用相同标签、圆角和输入高度，排序和翻页使用紧凑高度。 */
+.admin-shell
+  .admin-content
+  .admin-page
+  :is(
+    .app-input:not(.is-embedded) .el-input__wrapper,
+    .app-select .el-select__wrapper,
+    .app-date .el-input__wrapper,
+    .mobile-picker:not(.order-picker)
+  ) {
+  border-radius: var(--control-radius);
+  min-height: var(--control-height);
+}
+.admin-shell .admin-content .admin-page :is(.app-input, .app-select, .app-date, .app-textarea) {
+  --el-border-color: var(--field-border);
+  --el-fill-color-blank: var(--surface);
+  --el-input-bg-color: var(--surface);
+  --el-input-text-color: var(--ink);
+}
+.admin-shell .admin-content .admin-page .app-textarea textarea {
+  border-radius: var(--control-radius);
+}
+.admin-shell
+  .admin-content
+  .admin-page
+  :is(.admin-dialog, .config-fields, .pending-entry)
+  label:not(.switch, .quota, .failure-input, .el-radio, .el-checkbox) {
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 500;
+  gap: 6px;
+}
+.admin-shell .admin-content .admin-page :is(.field-label, .guided-heading > label, .required-label) {
+  font-size: 14px;
+  color: var(--ink);
+  font-weight: 600;
+}
+.admin-shell .admin-content .admin-page .admin-dialog fieldset {
+  row-gap: 16px;
+}
+@media (max-width: 520px) {
+  .admin-shell .admin-content .admin-page .dialog-actions {
+    gap: 8px;
+  }
+  .admin-shell .admin-content .admin-page .dialog-actions > button {
+    padding-inline: 11px;
+    min-width: 60px;
+  }
+  .admin-shell .admin-content .admin-page .dialog-actions > button.primary {
+    min-width: 80px;
+  }
+  .admin-shell
+    .admin-content
+    .admin-page
+    :is(.board-actions, .code-actions, .moderation-actions, .member-actions, .bulk)
+    button:not(.more-actions) {
+    font-size: 13px;
+    padding-inline: 7px;
+  }
+  .admin-shell .admin-content .admin-page .bulk {
+    gap: 0;
+  }
+  .admin-shell .admin-content .admin-page .bulk button:not(.more-actions) {
+    padding-inline: 5px;
+    font-size: 12px;
+  }
+  .admin-shell .admin-content .admin-page .admin-save > button {
+    padding-inline: 9px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 370px) {
+  .admin-shell {
+    --action-padding: 8px;
+  }
+}
+.admin-shell .admin-content .admin-page .config-actions .catalog-info > small {
+  gap: 12px;
+}
+.admin-shell
+  .admin-content
+  .admin-page
+  :is(.board-actions, .code-actions, .moderation-actions, .member-actions)
+  button:disabled:not([aria-busy='true']) {
+  color: var(--muted);
+  background: none;
+  opacity: 0.65;
+}

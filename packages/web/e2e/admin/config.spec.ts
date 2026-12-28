@@ -212,13 +212,13 @@ test('草稿模板试查、未发布退出确认和创建兑换码', async ({ pa
   await page.getByText('撤销修改').click()
   await page.getByRole('button', { name: '放弃修改' }).click()
   await page.getByRole('link', { name: '兑换码管理' }).click()
-  await page.getByText('＋ 创建兑换码').click()
+  await page.getByRole('button', { name: '创建兑换码', exact: true }).click()
   const code = page.getByRole('textbox', { name: '码值' })
   const initial = await code.inputValue()
   expect(initial).toMatch(/^[A-Z0-9-]{22}$/)
   await page.getByRole('button', { name: '取消', exact: true }).click()
   await expect(code).toHaveCount(0)
-  await page.getByText('＋ 创建兑换码').click()
+  await page.getByRole('button', { name: '创建兑换码', exact: true }).click()
   const current = await code.inputValue()
   expect(current).not.toBe(initial)
   const date = page.locator('dialog .app-date input')
@@ -258,7 +258,7 @@ test('草稿模板试查、未发布退出确认和创建兑换码', async ({ pa
   await expect(page.getByText('ONE-TIME')).toHaveCount(0)
   expect(writes).toHaveLength(2)
   expect(writes[1].body).toMatchObject({ code: current, points: 2 })
-  await expect(page.getByText('＋ 创建兑换码')).toBeFocused()
+  await expect(page.getByRole('button', { name: '创建兑换码', exact: true })).toBeFocused()
   expect(calls).toContain('GET /config/public')
 })
 
@@ -343,6 +343,8 @@ test('来源功能检索和批量停用只影响匹配项，明暗主题均可�
     'yunpan139',
     'xx123pan',
     'wpzyk',
+    // 宽屏侧栏和紧凑列表减少了页面高度，补足可滚动的测试数据。
+    ...Array.from({ length: 5 }, (_, i) => 'example_channel_' + i),
   ]
   const channels = ids.map((id, i) => ({ id, enabled: i < 6, name: i === 0 ? 'TG 搜索频道 7' : id }))
   const runtime = {
@@ -390,7 +392,11 @@ test('来源功能检索和批量停用只影响匹配项，明暗主题均可�
   const panel = page.locator('[data-panel=channels]')
   await expect(panel.getByText('冷却中')).toBeVisible()
   await expect(panel.getByText('检索频道中的图书与电子书')).toBeVisible()
-  await page.locator('.source-header').evaluate((el) => el.scrollIntoView({ block: 'start' }))
+  // 触发回顶按钮需要滚过 280px，宽屏侧栏不再占据页面顶部。
+  await panel.locator('.source-toolbar').evaluate((el) => {
+    el.scrollIntoView({ block: 'start' })
+    if (window.scrollY < 300) window.scrollTo(0, 300)
+  })
   const legend = panel.locator('.legend')
   const firstRow = panel.locator('.admin-entry').first()
   await expect(page.getByRole('button', { name: '回到顶部' })).toBeVisible()
@@ -440,7 +446,9 @@ test('来源功能检索和批量停用只影响匹配项，明暗主题均可�
   await expect(panel.locator('.admin-entry')).toHaveCount(1)
   await panel.getByRole('button', { name: /批量停用/ }).click()
   await page.getByRole('button', { name: '停用 1 项', exact: true }).click()
-  await expect(panel.getByText('待保存')).toBeVisible()
+  await expect(panel.getByRole('img', { name: '将停用，尚未保存' })).toBeVisible()
+  await expect(panel.getByText('待保存')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '保存并生效' })).toBeEnabled()
   await page.getByRole('button', { name: '保存并生效' }).click()
   await expect.poll(() => writes.length).toBe(1)
   expect(writes[0].body.value.channels).toEqual(
@@ -633,4 +641,49 @@ test('工具分类按需编辑、取消、创建及排序，投稿设置应用�
   expect(writes[0].body.value.libraryIntro).toBe('发现实用工具')
   expect(writes[0].body.value.categories[0]).toMatchObject({ code: 'art', label: '艺术', order: 1 })
   expect(calls).toContain('GET /config/public')
+})
+
+test('不同管理页共享新增、查询和行操作样式', async ({ page, calls }) => {
+  await prepare(page)
+  await page.route('**/api/admin/tools*', (route) =>
+    route.fulfill({ json: { items: [], pendingCount: 0 } }),
+  )
+  await page.route('**/api/admin/users*', (route) => route.fulfill({ json: { items: [] } }))
+  async function style(name: string) {
+    const action = page.getByRole('button', { name, exact: true }).first()
+    await expect(action).toBeEnabled()
+    return action.evaluate((el) => {
+      const css = getComputedStyle(el)
+      return [
+        el.getBoundingClientRect().height,
+        css.fontSize,
+        css.fontWeight,
+        css.borderRadius,
+        css.backgroundColor,
+        css.color,
+        css.boxShadow,
+        el.querySelector('svg')?.getBoundingClientRect().width,
+      ]
+    })
+  }
+  await page.goto('/admin/review')
+  const create = await style('发布工具')
+  expect(calls).toContain('GET /config/public')
+  const search = await style('查询')
+  expect(create[0]).toBe(search[0])
+  expect(create[7]).toBe(16)
+  await page.goto('/admin/users')
+  expect(await style('查询')).toEqual(search)
+  for (const [path, name] of [
+    ['sources', '新增频道'],
+    ['tools', '新增分类'],
+    ['codes', '创建兑换码'],
+  ]) {
+    await page.goto('/admin/' + path)
+    expect(await style(name)).toEqual(create)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
+  const edit = await style('编辑')
+  expect(edit[4]).toBe('rgba(0, 0, 0, 0)')
+  expect(edit[6]).toBe('none')
 })

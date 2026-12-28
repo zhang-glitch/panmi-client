@@ -13,6 +13,7 @@ import SubmissionsPanel from '../account/panels/SubmissionsPanel.vue'
 import '../account/account.css'
 import { useSiteStore } from '@/stores/site'
 import AppIcon from '@/components/AppIcon.vue'
+import type { Submission } from '@/api/tools'
 import SubmissionDialog from '@/modules/tools/SubmissionDialog.vue'
 import ToolFilterRow from './components/ToolFilterRow.vue'
 import CategoryNav from './components/CategoryNav.vue'
@@ -101,9 +102,16 @@ function cancelSubmission() {
   submitting.value = false
   close()
 }
-function saved() {
+function saved(result: Submission) {
   submitting.value = false
   close()
+  // 以写入结果判断是否已公开，兼容后端尚未更新或旧请求重放。
+  if (result.status === 'approved' && result.visible) {
+    select('all')
+    session.catalogRevision++
+    notice.value = '工具已发布'
+    return
+  }
   notice.value = '已提交，待审核'
   select('submissions')
   revision.value++
@@ -116,7 +124,7 @@ function saved() {
       <p v-if="intro" class="library-intro">{{ intro }}</p>
       <button class="primary" @click="submit" :disabled="categories.length === 1">
         <AppIcon name="plus" :size="16" />
-        提交工具
+        {{ session.isAdmin ? '发布工具' : '提交工具' }}
       </button>
     </div>
     <div class="library-tabs" role="group" aria-label="工具视图">
@@ -370,7 +378,7 @@ function saved() {
   gap: 6px;
   margin-left: auto;
   min-height: 36px;
-  padding-inline: 6px;
+  padding-inline: 10px;
   font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
@@ -547,12 +555,6 @@ function saved() {
 .personal {
   min-width: 0;
   padding-top: 0;
-}
-.personal:has(.submission) {
-  background: var(--surface);
-  border: var(--edge);
-  border-radius: 20px;
-  overflow: hidden;
 }
 .catalog-empty .link {
   padding: 0 12px;

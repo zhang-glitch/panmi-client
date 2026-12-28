@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CreateAction from '@/modules/admin/CreateAction.vue'
 import AppSwitch from '@/components/AppSwitch.vue'
 import { useConfirm } from '@/components/useConfirm'
 import { ref, computed } from 'vue'
@@ -51,11 +52,11 @@ const ask = useConfirm()
       <template v-if="value">
         <div class="admin-row">
           <p class="hint" tabindex="-1" :aria-invalid="boards.length > 20">
-            已有 {{ boards.length }} / 20 个榜单 · 内容维护独立保存
+            榜单 {{ boards.length }} / 20
           </p>
-          <button class="primary" :disabled="boards.length >= 20" @click="editing = newBoard(boards)">
-            ＋ 新增榜单
-          </button>
+          <CreateAction :disabled="boards.length >= 20" @click="editing = newBoard(boards)">
+            新增榜单
+          </CreateAction>
         </div>
         <OrderedList
           class="boards"
@@ -72,18 +73,18 @@ const ask = useConfirm()
               <AppSwitch v-model="row.enabled" :aria-label="'显示榜单 ' + row.name" />
             </label>
             <div class="board-actions">
-              <button class="quiet" :aria-invalid="issue?.id === row.id" @click="editing = row">
+              <button class="row-action" :aria-invalid="issue?.id === row.id" @click="editing = row">
                 编辑
               </button>
               <button
-                class="quiet"
+                class="row-action"
                 :disabled="!current!.data.githubBoards?.some((b) => b.id === row.id)"
                 @click="content = row.id"
               >
                 内容维护
               </button>
               <button
-                class="remove quiet danger"
+                class="remove row-action danger"
                 v-if="row.source !== 'trending'"
                 @click="remove(row.id)"
               >

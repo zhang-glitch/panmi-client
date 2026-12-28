@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CreateAction from '@/modules/admin/CreateAction.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import AppSwitch from '@/components/AppSwitch.vue'
 import { useConfirm } from '@/components/useConfirm'
@@ -29,13 +30,12 @@ const ask = useConfirm()
 <template>
   <section class="site-list">
     <div class="site-toolbar">
-      <p class="hint" tabindex="-1" :aria-invalid="rows.length > 20">
-        {{ rows.length > 1 ? '拖动或选序号排序' : '启用后在门户展示' }}
+      <p v-if="rows.length >= 20" class="hint" tabindex="-1" :aria-invalid="rows.length > 20">
+        最多添加 20 个二维码
       </p>
-      <button class="primary qr-add" :disabled="rows.length >= 20" @click="editing = newCode(rows)">
-        <AppIcon name="plus" :size="16" />
+      <CreateAction class="qr-add" :disabled="rows.length >= 20" @click="editing = newCode(rows)">
         新增二维码
-      </button>
+      </CreateAction>
     </div>
     <OrderedList
       v-if="rows.length"

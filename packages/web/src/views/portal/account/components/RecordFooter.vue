@@ -3,7 +3,14 @@ import AppIcon from '@/components/AppIcon.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import BrandLoading from '@/components/BrandLoading.vue'
 import { ref, watch } from 'vue'
-defineProps<{ loading: boolean; error: string; cursor: string; empty: boolean; title?: string }>()
+defineProps<{
+  loading: boolean
+  error: string
+  cursor: string
+  empty: boolean
+  title?: string
+  icon?: string
+}>()
 const emit = defineEmits<{ next: [] }>()
 const more = ref<HTMLElement>()
 // 使用按钮作为滚动触发点，键盘与不支持观察器的浏览器也能继续加载。
@@ -27,6 +34,6 @@ watch(more, (el, _, cleanup) => {
       </button>
     </div>
     <button v-else-if="cursor" ref="more" class="link" @click="emit('next')">加载更多</button>
-    <EmptyState v-else-if="empty" :title><slot /></EmptyState>
+    <EmptyState v-else-if="empty" :title :icon><slot /></EmptyState>
   </div>
 </template>

@@ -1,0 +1,379 @@
+/* 管理页沿用门户的主题和品牌色。信息密集区使用中性色，蓝色留给可操作内容。 */
+body:has(.admin-shell) {
+  background: light-dark(#f5f7fa, #0c1422);
+}
+.admin-shell {
+  --ink: light-dark(#182437, #edf3fe);
+  --secondary: light-dark(#435369, #c6d3e5);
+  --muted: light-dark(#607087, #a2b3cb);
+  --line: light-dark(#e3e8ef, #2b3b52);
+  --edge: 1px solid var(--line);
+  --surface: light-dark(#fff, #141f31);
+  --weak: light-dark(#f3f6fa, #1d2c41);
+  --bg: light-dark(#f7f9fc, #101b2b);
+  --tint: light-dark(#eaf2ff, #203c61);
+  --soft: 0 2px 5px #081d4205;
+  --radius: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.admin-content {
+  min-width: 0;
+}
+.admin-content .admin-sheet:not(.el-collapse-item, .admin-gate) {
+  padding: clamp(16px, 2vw, 26px);
+}
+.admin-shell .admin-heading button {
+  border-radius: 8px;
+}
+.admin-shell .admin-heading button:hover {
+  color: var(--accent);
+}
+.admin-shell .admin-save {
+  width: min(720px, 92%);
+  border-radius: 15px;
+  box-shadow:
+    0 6px 30px #081f471f,
+    0 1px 4px #081f470f;
+  padding-block: 10px;
+}
+.admin-shell .admin-save .save-state {
+  color: var(--ink);
+  font-weight: 600;
+}
+.admin-shell .admin-save .save-state:not(.applied)::before {
+  display: inline-block;
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin-right: 8px;
+  background: var(--accent);
+  vertical-align: 2px;
+}
+.admin-content .config-panels.el-collapse {
+  background: none;
+  box-shadow: none;
+  gap: 12px;
+}
+.admin-content .config-panels .el-collapse-item.admin-sheet {
+  background: var(--surface);
+  border: var(--edge);
+  border-radius: var(--radius);
+  box-shadow: var(--soft);
+}
+.admin-content .config-panels .el-collapse-item__header {
+  min-height: 60px;
+}
+.admin-content .config-panels .el-collapse-item__header:hover {
+  background: var(--bg);
+}
+.admin-shell .config-panels .el-collapse-item__content {
+  padding-block: 20px 24px;
+}
+.admin-content .config-panels .group-icon {
+  background: var(--weak);
+  border-radius: 9px;
+  color: var(--secondary);
+}
+.admin-content .config-panels .is-active > .el-collapse-item__header .group-icon,
+.admin-content .config-panels .is-active .el-collapse-item__title .group-icon {
+  background: var(--tint);
+  color: var(--accent);
+}
+.admin-content .admin-dialog {
+  border-radius: 18px;
+  border: var(--edge);
+  box-shadow: 0 16px 64px #07162929;
+}
+.admin-shell .admin-dialog::backdrop {
+  background: #0a142854;
+  backdrop-filter: blur(4px);
+}
+.admin-shell :is(.app-input, .app-textarea, .app-select) {
+  --el-border-radius-base: 9px;
+  --el-border-color: light-dark(#cfd9e6, #3b506c);
+}
+.admin-shell .admin-page :is(.guided-heading > label, .required-label) {
+  font-weight: 600;
+  color: var(--ink);
+}
+.admin-content :is(.admin-sheet, .config-panels) .hint {
+  color: var(--muted);
+}
+.admin-content .admin-page .member-head,
+.admin-content .admin-page .category-labels,
+.admin-content .admin-page .legend,
+.admin-content .admin-page .review-legend {
+  background: var(--weak);
+  color: var(--secondary);
+  font-weight: 600;
+  border: 0;
+  border-radius: 9px;
+  min-height: 40px;
+}
+.admin-content .members .member-row:not(.member-head) {
+  padding-block: 13px;
+}
+.admin-content .admin-page .member-row:last-child {
+  border-bottom: 0;
+}
+.admin-content .admin-page .code-card {
+  padding: 16px;
+  border: var(--edge);
+  border-radius: 12px;
+}
+.admin-content .admin-page .code-facts {
+  margin-bottom: 0;
+}
+.admin-content .admin-page :is(.record-status, .member-role) {
+  border-radius: 6px;
+  font-weight: 500;
+}
+.admin-shell .admin-page .admin-entry:has(:focus-visible) {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+@media (hover: hover) {
+  .admin-content
+    .admin-page
+    :is(
+      .member-row:not(.member-head),
+      .admin-entry:not(.modified),
+      .limit-row:not(.overall),
+      .notice-row
+    ):hover {
+    background: color-mix(in srgb, var(--weak) 54%, transparent);
+  }
+}
+/* 宽屏让栏目常驻，长列表操作时不用滚回页首。较窄视口继续平铺全部栏目。 */
+@media (min-width: 1200px) {
+  .admin-shell:has(.admin-directory) {
+    --rail: 184px;
+    --gutter: 26px;
+    width: min(1320px, 94%);
+    display: grid;
+    grid-template-columns: var(--rail) minmax(0, 1fr);
+    gap: var(--gutter);
+    align-items: start;
+    margin-top: 26px;
+  }
+  .admin-directory {
+    position: sticky;
+    top: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .admin-directory .admin-heading {
+    display: contents;
+  }
+  .admin-directory h1 {
+    font-size: 19px;
+    line-height: 40px;
+    padding-left: 12px;
+    letter-spacing: 0;
+  }
+  .admin-directory .admin-heading button {
+    order: 3;
+    justify-content: flex-start;
+    padding: 0 14px;
+    gap: 12px;
+    align-self: stretch;
+    min-height: 42px;
+  }
+  .admin-directory .admin-nav {
+    margin: 0;
+    padding-bottom: 12px;
+    border-bottom: var(--edge);
+  }
+  .admin-directory .admin-tabs {
+    grid-template-columns: 1fr;
+    gap: 4px;
+    background: none;
+    box-shadow: none;
+    border: 0;
+    padding: 0;
+  }
+  .admin-directory .admin-tabs a {
+    justify-content: flex-start;
+    padding: 0 15px;
+    gap: 12px;
+    border-radius: 9px;
+    color: var(--secondary);
+  }
+  .admin-directory .admin-tabs a:hover {
+    background: var(--surface);
+  }
+  .admin-directory .admin-tabs :is(.router-link-active, .selected) {
+    color: var(--accent);
+    background: var(--tint);
+    box-shadow: inset 3px 0 var(--accent);
+  }
+  .admin-directory .dirty-dot {
+    right: 14px;
+    top: calc(50% - 4px);
+  }
+  .admin-content .admin-save {
+    left: calc(50% + (var(--rail) + var(--gutter)) / 2);
+  }
+  .admin-content .moderation-heading {
+    margin: 0 0 14px;
+    min-height: 40px;
+  }
+  .admin-content :is(.config-head, .moderation-heading) h2 {
+    font-size: 23px;
+  }
+}
+@media (max-width: 768px) {
+  .admin-content .admin-sheet:not(.el-collapse-item, .admin-gate) {
+    padding: 15px 14px;
+  }
+  .admin-shell .admin-save {
+    width: calc(100% - 20px);
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .admin-content .config-panels.el-collapse {
+    gap: 10px;
+  }
+  .admin-content .config-panels .el-collapse-item__header {
+    min-height: 54px;
+  }
+  .admin-content .config-panels .el-collapse-item__content {
+    padding-block: 14px 18px;
+  }
+  .admin-content .admin-page .code-card {
+    padding: 12px;
+  }
+  .admin-content .admin-dialog {
+    border-radius: 15px;
+  }
+}
+@media (max-width: 360px) {
+  .admin-shell .admin-save .save-state:not(.applied)::before {
+    display: none;
+  }
+}
+
+.admin-shell .admin-page:is(:has(> .members-head), :has(> .codes-head)) {
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  background: transparent;
+}
+.admin-content .admin-page :is(.members-head, .codes-head) {
+  min-height: 40px;
+  margin-bottom: 14px;
+}
+.admin-content :is(.members-head, .codes-head) h2 {
+  font-size: clamp(17px, 1.7vw, 23px);
+}
+.admin-content .members:not(:empty),
+.admin-content .code-card {
+  border: var(--edge);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: clamp(14px, 1.5vw, 22px);
+}
+.admin-content .admin-page .source-segments button[aria-pressed='true'],
+.admin-content .admin-page .period-picker button[aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--accent);
+  box-shadow: none;
+}
+.admin-shell .admin-page .limit-row.overall {
+  background: var(--weak);
+  border-color: var(--line);
+}
+.admin-content .admin-page .limit-row:not(.overall) {
+  padding-block: 14px;
+}
+.admin-content .admin-page .categories .category-tools {
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: var(--edge);
+}
+.admin-content .admin-page .site-fields.words {
+  margin-top: 20px;
+}
+@media (max-width: 720px) {
+  .admin-content .config-head {
+    margin-bottom: 8px;
+  }
+  .admin-content .admin-page .review-toolbar {
+    margin-bottom: 6px;
+  }
+  .admin-content .admin-page .source-header {
+    gap: 5px;
+    margin-bottom: 6px;
+  }
+  .admin-content .admin-page .source-header .period-picker {
+    padding: 0;
+    background: none;
+  }
+  .admin-content .admin-page .source-header .period-picker button {
+    min-height: 38px;
+    font-size: 13px;
+  }
+  .admin-content .admin-page .overview button {
+    background: var(--surface);
+    border-color: var(--line);
+  }
+  .admin-content .admin-page .overview button[aria-pressed='true'] {
+    background: var(--tint);
+  }
+  .admin-content .admin-page .overview strong {
+    font-size: 16px;
+  }
+  .admin-content .members-head .member-search {
+    width: 100%;
+  }
+  .admin-content .config-page .catalog-info button {
+    font-size: 13px;
+  }
+}
+
+/* 短屏上折叠非关键行距，让焦点和行尾操作不被固定导航盖住。 */
+.admin-shell .admin-page :is(.review-entry, .member-row, .code-card, .ordered-item, .limit-row) {
+  scroll-margin-block: 16px 90px;
+}
+.admin-shell:has(.admin-save) .admin-page :is(.review-entry, .ordered-item, .limit-row) {
+  scroll-margin-bottom: 175px;
+}
+@media (max-width: 720px) {
+  .admin-content .source-list .admin-entry.source-row {
+    padding-inline: 8px;
+    border-radius: 8px;
+  }
+  .admin-content .source-row .summary {
+    row-gap: 2px;
+  }
+  .admin-content .source-row .runtime {
+    min-height: 38px;
+  }
+  .admin-shell .admin-dialog[open] {
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+}
+
+/* 行内元素对齐，背景始终留出内边距；不在悬停时改变行宽。 */
+.admin-shell
+  .admin-content
+  .admin-page
+  :is(.ordered-item, .category-labels, .notice-row, .moderation-row:not(.review-entry)) {
+  padding-inline: 12px;
+}
+.admin-shell .admin-content .admin-page .notice-row:last-of-type {
+  padding-bottom: 12px;
+}
+@media (max-width: 720px) {
+  .admin-shell
+    .admin-content
+    .admin-page
+    :is(.ordered-item, .notice-row, .moderation-row, .limit-row:not(.overall)) {
+    padding-inline: 10px;
+    margin-inline: -6px;
+  }
+}

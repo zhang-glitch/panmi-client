@@ -1,24 +1,36 @@
-.balance-card {
+.account,
+.account-content {
+  --row-inset: 16px;
+  --panel-inset: 12px;
+  --row-round: 11px;
+}
+.account-dashboard {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: clamp(16px, 3vw, 48px);
-  padding: 26px 30px;
+  grid-template-columns: clamp(226px, 22vw, 264px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.account-side,
+.balance-card {
+  background: var(--surface);
   border: var(--edge);
-  border-radius: 20px;
-  background: linear-gradient(110deg, var(--surface) 12%, var(--tint) 100%);
+  border-radius: var(--radius);
   box-shadow: var(--soft);
 }
-.account-identity,
-.balance-info,
-.earn-actions,
-.account-tabs {
+.account-side {
+  padding-bottom: 14px;
+}
+.account-identity {
+  position: relative;
   display: flex;
+  flex-direction: column;
   align-items: center;
   gap: 12px;
-  min-width: 0;
+  padding: 64px 20px 22px;
 }
 .account-identity > div {
+  position: relative;
+  max-width: 100%;
   min-width: 0;
 }
 .account-identity strong {
@@ -28,39 +40,94 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.account-identity small {
-  color: var(--muted);
-  font-size: 13px;
-}
 .account-identity img,
 .account-placeholder {
-  width: 52px;
-  height: 52px;
+  position: relative;
+  width: 72px;
+  height: 72px;
   object-fit: cover;
   flex: none;
   border-radius: 50%;
+  box-shadow:
+    0 0 0 4px var(--surface),
+    0 6px 18px #193a6626;
 }
 .account-placeholder {
   display: grid;
   place-items: center;
-  background: var(--tint);
+  background: linear-gradient(135deg, var(--surface), var(--tint));
   color: var(--accent);
 }
+.account-tabs {
+  display: flex;
+  flex-direction: column;
+  margin: 0 14px;
+  padding-top: 14px;
+  border-top: var(--edge);
+  gap: 5px;
+}
+.account-tabs .account-tab {
+  position: relative;
+  justify-content: flex-start;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  color: var(--secondary);
+  font-size: 15px;
+  font-weight: 500;
+}
+.account-tab .tab-chevron {
+  margin-left: auto;
+  transform: rotate(-90deg);
+  opacity: 0;
+}
+.account-tab[aria-pressed='true'] .tab-chevron {
+  opacity: 1;
+}
+.account-side .account-tab[aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--accent);
+  font-weight: 700;
+}
+.tab-short {
+  display: none;
+}
+.account-work {
+  min-width: 0;
+}
+.balance-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 24px clamp(20px, 2vw, 30px);
+  background:
+    radial-gradient(ellipse 46% 160% at 0% 0%, light-dark(#baf4ed99, #1f766355), transparent),
+    linear-gradient(110deg, var(--tint), var(--surface) 72%);
+}
+.balance-info,
+.earn-actions {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
 .balance-info {
-  gap: 10px;
+  gap: 12px;
 }
 .balance-art {
-  width: 78px;
+  width: clamp(70px, 7vw, 96px);
 }
 .account .balance-info .link {
-  font-size: 13px;
+  font-size: 14px;
   gap: 5px;
   color: var(--secondary);
   min-height: 30px;
 }
 .balance-value {
   display: block;
-  font-size: 28px;
+  font-size: 32px;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
@@ -69,6 +136,7 @@
   gap: 10px;
   flex-wrap: wrap;
 }
+
 .earn-actions .signed {
   display: inline-flex;
   align-items: center;
@@ -81,23 +149,36 @@
   color: light-dark(#008275, #58d9c7);
 }
 .earn-actions button {
-  min-height: 42px;
-  padding: 0 16px;
+  min-height: 44px;
+  padding: 0 15px;
   font-size: 14px;
-  border-radius: 12px;
+  font-weight: 600;
+  gap: 6px;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 10px;
 }
-.earn-actions .quiet {
+.earn-actions .quiet,
+.earn-actions .reward .link {
   background: var(--surface);
   color: var(--accent);
+  border: 1px solid var(--line);
 }
 .earn-actions .reward .link {
-  padding: 0 6px;
-  gap: 4px;
+  padding-inline: 14px;
+  font-weight: 600;
+}
+@media (hover: hover) {
+  .earn-actions :is(.quiet, .reward .link):enabled:hover {
+    text-decoration: none;
+    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  }
 }
 .account .link {
   font-size: 14px;
 }
-.account > [role='status']:not(.success-feedback),
+.account-wallet > [role='status']:not(.success-feedback),
 .account [role='alert'] {
   margin-top: 12px;
   color: var(--secondary);
@@ -131,38 +212,12 @@
   color: var(--muted);
   font-size: 14px;
 }
-.resume,
 .login-account {
   margin-top: 16px;
 }
 
-.account-tabs {
-  gap: 6px;
-  margin-top: 18px;
-  padding: 5px;
-  background: var(--surface);
-  border: var(--edge);
-  border-radius: 16px;
-}
-.account-tabs .chip {
-  min-height: 44px;
-  flex: 1;
-  gap: 8px;
-  padding: 0 6px;
-}
-.account-tabs .chip[aria-pressed='true'] {
-  background: var(--tint);
-  color: var(--accent);
-  font-weight: 600;
-  box-shadow: none;
-  text-shadow: none;
-}
-.tab-short {
-  display: none;
-}
 .account-content {
   padding-top: 20px;
-  min-height: 260px;
   display: flow-root;
 }
 .account-content > :first-child {
@@ -171,14 +226,30 @@
 .account-content .record-footer:empty {
   display: none;
 }
-.account-content :is(.grid, .account-row) + .record-footer:not(:empty) {
+.account-content :is(.grid, .record-list) + .record-footer:not(:empty) {
   margin-top: 16px;
 }
 .account-content .record-footer:has(.empty-state, .brand-loading) {
   display: grid;
   place-items: center;
-  min-height: 216px;
-  padding: 12px;
+  min-height: 184px;
+  padding: 14px;
+}
+.account .record-footer .empty-state {
+  padding: 10px;
+}
+.account .record-footer .empty-state .link {
+  gap: 5px;
+  padding: 0 14px;
+  background: var(--tint);
+  border-radius: 10px;
+  font-weight: 600;
+}
+@media (hover: hover) and (pointer: fine) {
+  .account .record-footer .empty-state .link:hover {
+    background: color-mix(in srgb, var(--accent) 12%, var(--tint));
+    text-decoration: none;
+  }
 }
 .account .record-footer .link {
   min-height: 40px;
@@ -204,15 +275,22 @@
 .unlocked-search:focus-within {
   border-color: var(--accent);
 }
-.account-row,
-.account-settings > :not(dialog),
-.account-settings summary {
+.record-list:has(> .account-row) {
+  padding: var(--panel-inset);
+  background: var(--surface);
+  border: var(--edge);
+  border-radius: var(--radius);
+  box-shadow: var(--soft);
+}
+.account-row {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  padding: 16px 0;
-  border-bottom: var(--edge);
+  gap: 14px;
+  padding: 16px var(--row-inset);
+  border-radius: var(--row-round);
+  transition: background-color 0.16s;
 }
 .account-row > div {
   margin-right: auto;
@@ -264,62 +342,166 @@
 .unlocked-row:has(.open-resource:active) {
   background: var(--weak);
 }
-.account-settings .profile-note {
-  font-size: 14px;
-  color: var(--muted);
+.account-row + .account-row {
+  margin-top: 5px;
+}
+.account-row + .account-row::before {
+  content: '';
+  position: absolute;
+  inset: -3px var(--row-inset) auto;
+  border-top: var(--edge);
+  pointer-events: none;
+}
+.account-row .record-icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 12px;
+  background: var(--tint);
+  color: var(--accent);
+}
+.account-row.transaction .record-icon {
+  background: var(--weak);
+  color: var(--secondary);
+}
+.account-row .amount {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.account-row .amount b {
+  font-size: 18px;
 }
 .account-row .credit {
-  color: var(--accent);
+  color: light-dark(#087263, #68dcc6);
 }
-.account-settings > :is(button, a, details),
-.account-content .account-row {
-  transition: background-color 160ms;
+.account-row strong {
+  font-size: 15px;
 }
-.account-content .account-row,
+.account-row small {
+  font-size: 13px;
+}
+.account-row .open-resource {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .record-list .account-row:not([inert]):hover {
+    background-color: var(--hover-surface);
+  }
+}
+.record-list .account-row:has(:focus-visible) {
+  background-color: var(--hover-surface);
+}
 .account-settings {
-  padding-inline: 22px;
+  --inset: var(--row-inset);
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(290px, 1fr);
+  gap: clamp(22px, 3vw, 42px);
+  padding: 28px clamp(24px, 3vw, 36px);
+  border: var(--edge);
+  border-radius: var(--radius);
+  box-shadow: var(--soft);
   background: var(--surface);
 }
-.account-content .account-row:first-of-type {
-  border-radius: var(--radius) var(--radius) 0 0;
+.account-settings h2 {
+  font-size: 17px;
+  margin: 0 0 12px;
+  font-weight: 650;
 }
-.account-content .account-row:last-of-type {
-  border-bottom: 0;
-  border-bottom-left-radius: var(--radius);
-  border-bottom-right-radius: var(--radius);
+.settings-links {
+  margin-inline: calc(0px - var(--inset)) 0;
+  min-width: 0;
 }
-.account-settings {
-  border-radius: var(--radius);
+.settings-links h2 {
+  margin-left: var(--inset);
 }
-.account-settings > button:last-of-type {
-  color: var(--error);
-  border: 0;
-}
-.account-settings > a:hover,
-.account-settings summary:hover {
-  color: var(--accent);
-}
-.account-settings > :not(dialog) {
+.settings-links > :is(button, a),
+.settings-links > details > summary {
   width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  min-height: 50px;
+  padding: 10px var(--inset);
+  border-radius: 11px;
+  font-size: 15px;
+  color: var(--ink);
   text-align: left;
-}
-.account-settings details {
-  display: block;
-  padding: 0;
-}
-.account-settings summary {
-  border: 0;
   cursor: pointer;
+  transition:
+    background-color 0.16s,
+    color 0.16s;
 }
-.account-settings details[open] summary svg {
-  transform: rotate(180deg);
+.settings-links > details > summary::-webkit-details-marker {
+  display: none;
 }
-.account-settings details p {
-  padding-bottom: 16px;
+:is(.settings-links > button, .settings-links > a, .settings-links > details > summary)
+  > svg:first-child {
+  color: var(--secondary);
+}
+:is(.settings-links > button, .settings-links > a, .settings-links > details > summary)
+  > svg:last-child {
+  margin-left: auto;
   color: var(--muted);
 }
+.settings-links .forward {
+  transform: rotate(-90deg);
+}
+.settings-links > details[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.settings-links > details p {
+  padding: 4px var(--inset) 14px calc(var(--inset) + 31px);
+  overflow-wrap: anywhere;
+}
+.settings-account {
+  border-left: var(--edge);
+  padding-left: clamp(22px, 3vw, 42px);
+}
+.settings-account p,
+.settings-links > details p {
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--secondary);
+}
+.settings-account .sign-out {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 18px;
+  margin-top: 22px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--error) 27%, transparent);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--error);
+}
+.settings-account [role='alert'] {
+  color: var(--error);
+  margin-top: 8px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .account-tabs .account-tab:hover,
+  .settings-links > :is(button, a):hover,
+  .settings-links > details > summary:hover {
+    background: var(--hover-surface);
+    color: var(--accent);
+  }
+  .settings-account .sign-out:enabled:hover {
+    background: color-mix(in srgb, var(--error) 8%, transparent);
+  }
+}
 .account .record-footer:not(:empty) {
-  padding: 34px 12px;
+  border: var(--edge);
+  box-shadow: var(--soft);
+  padding: 12px;
   text-align: center;
   border-radius: 18px;
   background: var(--surface);
@@ -329,71 +511,186 @@
   margin-inline: 4px;
 }
 
-@media (max-width: 980px) {
-  .balance-card {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 14px;
-    padding: 18px 22px;
+@media (min-width: 981px) {
+  .account .account-content {
+    padding-top: 24px;
+    display: grid;
+    align-content: start;
+    grid-template-columns: 1fr minmax(260px, 46%);
   }
-  .earn-actions {
-    grid-column: 1/-1;
+  .account .account-content > * {
+    grid-column: 1 / -1;
+    min-width: 0;
   }
-  .earn-actions .reward {
-    margin-left: auto;
+  .account .account-heading {
+    align-self: center;
+    margin-bottom: 16px;
+    font-size: 23px;
+    line-height: 44px;
+  }
+  .account .account-heading:has(+ .unlocked-search) {
+    grid-column: 1;
+  }
+  .account .account-content > .unlocked-search {
+    grid-column: 2;
+    grid-row: 1;
+    height: 44px;
+    border-radius: 12px;
+  }
+  .account .account-content > .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .account-settings {
+    grid-template-columns: minmax(0, 1.2fr) minmax(222px, 1fr);
+    padding: 26px 28px;
+    gap: 24px;
+  }
+  .settings-account {
+    padding-left: 24px;
   }
 }
-@media (max-width: 720px) {
-  .balance-card {
-    padding: 12px 14px;
-    gap: 10px;
-    border-radius: 16px;
+@media (min-width: 981px) and (max-width: 1080px) {
+  .earn-actions button,
+  .earn-actions .reward .link {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 980px) {
+  .account-dashboard {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .account-side,
+  .account-work {
+    display: contents;
   }
   .account-identity {
-    gap: 10px;
+    grid-row: 1;
+    flex-direction: row;
+    gap: 14px;
+    padding: 18px 22px;
+    background: linear-gradient(108deg, var(--surface), var(--tint));
+    border: var(--edge);
+    border-radius: var(--radius) var(--radius) 0 0;
+    border-bottom: none;
   }
-  .account-identity strong {
-    font-size: 17px;
+  .account-identity > div {
+    max-width: 48%;
   }
   .account-identity img,
   .account-placeholder {
-    width: 44px;
-    height: 44px;
+    width: 48px;
+    height: 48px;
+    box-shadow:
+      0 0 0 3px var(--surface),
+      0 3px 12px #193a661a;
+  }
+  .account-wallet {
+    grid-row: 2;
+  }
+  .account-heading,
+  .account-tab .tab-chevron {
+    display: none;
+  }
+  .account-tabs {
+    flex-direction: row;
+    margin: 14px 0 0;
+    padding: 5px;
+    border: var(--edge);
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow: var(--soft);
+  }
+  .account-tabs .account-tab {
+    justify-content: center;
+    gap: 6px;
+    padding-inline: 8px;
+    flex: 1;
+    min-width: 0;
+    font-size: 14px;
+  }
+  .balance-card {
+    border-radius: 0 0 var(--radius) var(--radius);
+    background: var(--surface);
+    padding: 14px 20px;
   }
   .balance-art {
-    width: 54px;
+    width: 58px;
   }
   .balance-info {
-    max-width: 38vw;
+    gap: 8px;
+  }
+  .balance-info > div {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
   }
   .balance-value {
-    font-size: 23px;
-    text-align: right;
+    font-size: 25px;
   }
   .earn-actions {
+    gap: 8px;
+  }
+  .earn-actions button,
+  .earn-actions .reward .link {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 720px) {
+  .account-identity {
+    padding: 14px 18px;
+  }
+  .account-identity strong {
+    font-size: 18px;
+  }
+  .balance-card {
+    padding: 10px 14px 14px;
+    gap: 8px;
+  }
+  .balance-info {
+    width: 100%;
+    justify-content: space-between;
+    flex-direction: row-reverse;
+    padding-inline: 3px;
+  }
+  .balance-art {
+    width: 56px;
+  }
+  .earn-actions {
+    width: 100%;
     gap: 6px;
     flex-wrap: nowrap;
   }
   .earn-actions button,
   .earn-actions .reward .link {
     font-size: 13px;
-    padding: 0 6px;
-    min-height: 42px;
+    padding: 0 10px;
+    min-height: 44px;
     gap: 3px;
   }
-  .earn-actions > button {
+  .earn-actions > button,
+  .earn-actions .reward {
     flex: 1 1 auto;
+  }
+  .earn-actions .reward .link {
+    width: 100%;
+  }
+  .earn-actions:has(.signed) :is(.quiet, .reward) {
+    flex: 1 0 0;
+  }
+  .earn-actions .signed {
+    margin-right: 4px;
   }
   .account-tabs {
     margin-top: 12px;
     gap: 2px;
-    padding: 4px;
   }
-  .account-tabs .chip {
+  .account-tabs .account-tab {
     flex-direction: column;
-    min-width: 0;
     gap: 3px;
     min-height: 54px;
-    padding: 0;
+    padding: 4px;
     font-size: 13px;
   }
   .tab-short {
@@ -408,28 +705,63 @@
   .unlocked-search {
     margin-bottom: 10px;
   }
-  .account-content .account-row,
-  .account-settings {
-    padding-inline: 14px;
+  .account,
+  .account-content {
+    --row-inset: 12px;
+    --panel-inset: 8px;
   }
+  .account-row .record-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+  .account-row .amount b {
+    font-size: 16px;
+  }
+  .account-row small {
+    font-size: 12px;
+  }
+
+  .earn-actions button.quiet svg {
+    display: none;
+  }
+  .account-settings {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding: 20px;
+  }
+  .settings-links {
+    margin-inline: calc(0px - var(--inset));
+  }
+  .settings-account {
+    border: 0;
+    border-top: var(--edge);
+    padding: 18px 0 0;
+  }
+  .account-settings h2 {
+    font-size: 16px;
+    margin-bottom: 8px;
+  }
+  .settings-account .sign-out {
+    width: 100%;
+    margin-top: 14px;
+  }
+
   .account-row {
     gap: 10px;
     font-size: 14px;
   }
   .account-row button {
-    min-height: 42px;
-  }
-  .account-row .quiet {
-    padding: 0 12px;
+    min-height: 44px;
   }
   .unlocked-row {
-    gap: 4px;
+    gap: 8px;
   }
   .unlocked-row small {
     font-size: 12px;
   }
   .unlocked-row time {
-    margin-left: auto;
+    margin-left: 0;
   }
   .unlocked-row strong {
     font-size: 15px;
@@ -441,23 +773,47 @@
   .open-resource span {
     display: none;
   }
-  .earn-actions > button {
+  .earn-actions > .primary {
     white-space: normal;
     overflow-wrap: anywhere;
   }
 }
-@media (max-width: 440px) {
-  .balance-art {
+@media (max-width: 560px) {
+  .account-row.unlocked-row .record-icon,
+  .account-row.submission .record-icon {
     display: none;
   }
+  .unlocked-row small {
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+  .unlocked-row small > span {
+    max-width: 100%;
+  }
+}
+@media (max-width: 440px) {
   .earn-actions .reward svg {
     display: none;
   }
 }
 @media (max-width: 359px) {
+  .earn-actions .signed {
+    font-size: 12px;
+    margin-right: 0;
+  }
+  .earn-actions:has(.primary) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .earn-actions .primary {
+    grid-column: 1/-1;
+  }
+  .earn-actions .reward {
+    margin: 0;
+  }
   .earn-actions button,
   .earn-actions .reward .link {
-    padding: 0 4px;
+    padding: 0 8px;
     font-size: 12px;
   }
 }

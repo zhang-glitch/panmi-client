@@ -79,17 +79,11 @@ dialog[open]::backdrop {
 @media (hover: hover) and (pointer: fine) {
   :is(
     .topbar nav button:not([aria-current]),
-    .account-tabs .chip[aria-pressed='false'],
     .period-picker button[aria-pressed='false'],
-    .admin-heading button,
-    .board-actions button.quiet:not(.danger)
+    .admin-heading button
   ):hover {
     background-color: var(--hover-surface);
     color: var(--accent);
-  }
-  .account-row:has(.open-resource):hover,
-  .account-settings > :is(button, a, details):hover {
-    background-color: var(--hover-surface);
   }
 }
 @media (prefers-reduced-motion: reduce) {

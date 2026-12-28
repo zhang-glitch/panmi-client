@@ -262,3 +262,85 @@ test('统计周期联动趋势、每日明细和关键词，历史记录可跨�
   }
   expect(calls).toContain('GET /config/public')
 })
+
+test('管理员在工具管理直接发布，刷新列表后仅显示一个发布状态', async ({ page, calls }) => {
+  await prepare(page)
+  let published = false
+  const writes: string[] = []
+  await page.route('**/api/admin/tools', (r) =>
+    r.fulfill({
+      json: {
+        pendingCount: 0,
+        items: published
+          ? [
+              {
+                ...reviewItem,
+                approved: online,
+                candidate: undefined,
+                status: 'approved',
+                visible: true,
+              },
+            ]
+          : [],
+      },
+    }),
+  )
+  await page.route('**/api/tools', (r) => {
+    writes.push(r.request().method())
+    published = true
+    return r.fulfill({
+      json: { ...reviewItem, status: 'approved', visible: true, approved: online, candidate: undefined },
+    })
+  })
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.goto('/admin/review')
+  await page.getByRole('button', { name: '发布工具' }).click()
+  const dialog = page.getByRole('dialog', { name: '发布工具' })
+  await dialog.getByLabel('工具名称').fill(online.name)
+  await choose(page, '分类', 'design')
+  await dialog.getByLabel('工具网址').fill(online.url)
+  await dialog.getByLabel('简介').fill(online.description)
+  await dialog.getByRole('button', { name: '直接发布' }).click()
+  await expect(page.locator('.review-state')).toHaveText('已发布')
+  await expect(page.getByText('工具已发布')).toBeVisible()
+  expect(calls).toContain('GET /config/public')
+  expect(writes).toEqual(['POST'])
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
+
+test('从个人中心直接发布后返回缓存的工具库即可查看', async ({ page, calls }) => {
+  await prepare(page)
+  const tool = { ...online, id: 'published', category: 'design' }
+  const submission = {
+    id: tool.id,
+    status: 'approved',
+    visible: true,
+    approved: tool,
+    createdAt: '2026-12-15T04:00:00Z',
+    revision: 0,
+  }
+  let published = false
+  await page.route('**/api/tools*', (r) => {
+    if (r.request().method() === 'POST') {
+      published = true
+      return r.fulfill({ json: submission })
+    }
+    return published ? r.fulfill({ json: { items: [tool] } }) : r.fallback()
+  })
+  await page.route('**/api/tools/mine*', (r) => r.fulfill({ json: { items: [submission] } }))
+  await page.goto('/tools')
+  await expect(page.getByRole('link', { name: '样例工具' })).toBeVisible()
+  const nav = page.getByRole('navigation')
+  await nav.getByText('个人中心', { exact: true }).click()
+  await page.getByRole('button', { name: '发布工具', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: '发布工具' })
+  await dialog.getByLabel('工具名称').fill(tool.name)
+  await choose(page, '分类', 'design')
+  await dialog.getByLabel('工具网址').fill(tool.url)
+  await dialog.getByLabel('简介').fill(tool.description)
+  await dialog.getByRole('button', { name: '直接发布' }).click()
+  await expect(page.locator('.submission .status')).toHaveText('已发布')
+  await nav.getByText('工具库', { exact: true }).click()
+  await expect(page.getByRole('link', { name: tool.name })).toBeVisible()
+  expect(calls).toContain('GET /config/public')
+})

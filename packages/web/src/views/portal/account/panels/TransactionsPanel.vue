@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { watch } from 'vue'
+import AppIcon from '@/components/AppIcon.vue'
 import { getTransactions } from '@/api/points'
 import { useSessionStore } from '@/stores/session'
 import { useRecords } from '@/modules/records/useRecords'
@@ -8,6 +9,7 @@ const { rows, loading, error, cursor, next, refilter } = useRecords(
   getTransactions,
   useSessionStore().accountCache.transactions,
 )
+const icons = { signin: 'calendar', tool: 'tools', unlock: 'file', redeem: 'codes', adjust: 'admin' }
 const labels = {
   signin: '每日签到',
   tool: '工具采纳',
@@ -25,18 +27,26 @@ const props = defineProps<{ revision?: number }>()
 watch(() => props.revision, refilter)
 </script>
 <template>
-  <article class="account-row" v-for="entry in rows" :key="entry.id">
-    <div>
-      {{ labels[entry.kind] }}
-      <small v-if="entry.note">{{ entry.note }}</small>
-      <small>
-        <time :datetime="entry.createdAt">{{ clock.format(new Date(entry.createdAt)) }}</time>
-      </small>
-    </div>
-    <b :class="{ credit: entry.delta > 0 }">{{ entry.delta > 0 ? '+' : '' }}{{ entry.delta }}</b>
-    <span>余额 {{ entry.balance }}</span>
-  </article>
+  <div v-if="rows.length" class="record-list">
+    <article class="account-row transaction" v-for="entry in rows" :key="entry.id">
+      <span class="record-icon" aria-hidden="true">
+        <AppIcon :name="icons[entry.kind]" :size="20" />
+      </span>
+      <div>
+        <strong>{{ labels[entry.kind] }}</strong>
+        <small v-if="entry.note">{{ entry.note }}</small>
+        <small>
+          <time :datetime="entry.createdAt">{{ clock.format(new Date(entry.createdAt)) }}</time>
+        </small>
+      </div>
+      <span class="amount">
+        <b :class="{ credit: entry.delta > 0 }">{{ entry.delta > 0 ? '+' : '' }}{{ entry.delta }}</b>
+        <small>余额 {{ entry.balance }}</small>
+      </span>
+    </article>
+  </div>
   <RecordFooter
+    icon="points"
     title="暂无积分流水"
     :loading
     :error

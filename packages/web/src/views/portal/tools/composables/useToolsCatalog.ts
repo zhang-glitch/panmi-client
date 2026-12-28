@@ -102,6 +102,11 @@ export function useToolsCatalog() {
     (current, previous, cleanup) => {
       controller = new AbortController()
       const initial = !previous?.length
+      // 筛选请求只返回匹配数。公开版本变化时单独更新分类计数，普通输入和翻页不额外请求。
+      if (!initial && current[6] !== previous[6] && !preview.value) {
+        counts.value = undefined
+        void refreshCounts(controller.signal)
+      }
       const switched = !initial && (current[2] !== previous[2] || current[3] !== previous[3])
       const typing = !initial && !switched && current[1] !== previous[1]
       if (current[4] !== previous?.[4]) rows.value = []
@@ -117,6 +122,11 @@ export function useToolsCatalog() {
     },
     { immediate: true },
   )
+  async function refreshCounts(signal: AbortSignal) {
+    // 计数不可用时不影响当前列表，也不让迟到的响应覆盖下一次查询。
+    const page = await getTools('', '', [], '', signal, 'latest', 3).catch(() => undefined)
+    if (!signal.aborted) counts.value = page?.groups
+  }
   function load() {
     if (!loading.value) return fetchPage()
   }

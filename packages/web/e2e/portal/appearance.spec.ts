@@ -147,3 +147,36 @@ test('首页公告可关闭、跨刷新记忆，另一标签页发布新公告�
   await expect(bar).toContainText(notice.title)
   expect(calls.filter((c) => c.startsWith('PUT'))).toEqual([])
 })
+
+test('门户列表与菜单悬停后两端留白且不挤动内容', async ({ page, calls, viewport }) => {
+  await page.route('**/api/me', (r) =>
+    r.fulfill({ json: { id: 'reader', nickname: '读者', role: 'user' } }),
+  )
+  await page.emulateMedia({ colorScheme: viewport!.width < 980 ? 'dark' : 'light' })
+  const check = async (selector: string, min: number) => {
+    const el = page.locator(selector).first()
+    await expect(el).toBeVisible()
+    await el.scrollIntoViewIfNeeded()
+    const before = await el.boundingBox()
+    await el.hover()
+    const padding = await el.evaluate((node) => {
+      const css = getComputedStyle(node)
+      return Math.min(parseFloat(css.paddingInlineStart), parseFloat(css.paddingInlineEnd))
+    })
+    expect(padding, selector).toBeGreaterThanOrEqual(min)
+    expect(await el.boundingBox(), selector).toEqual(before)
+  }
+  await page.goto('/')
+  await page.getByRole('combobox', { name: '搜索资料' }).fill('教程')
+  await check('.suggest-item', 12)
+  await page.goto('/search?keyword=教程')
+  await check('.result', 12)
+  await page.goto('/tools')
+  await check('.category-list button', 10)
+  await check('.tool-card', 12)
+  await page.goto('/faq')
+  await check('.faq-page .categories button', 6)
+  await page.getByRole('button', { name: '消息', exact: true }).click()
+  await check('.inbox details', 12)
+  expect(calls).toContain('GET /messages')
+})

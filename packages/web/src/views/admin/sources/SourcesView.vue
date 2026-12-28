@@ -42,34 +42,37 @@ function closeCatalog() {
     <template #actions>
       <div v-if="state.current.value" class="catalog-info">
         <small>
-          <span class="catalog-label">上游目录</span>
-          <button
-            v-if="preview?.currentVersion"
-            class="link"
-            aria-label="复制版本号"
-            :title="
-              copiedVersion === preview.currentVersion
-                ? '已复制'
-                : '复制版本号 ' + preview.currentVersion
-            "
-            @click="copyVersion(preview.currentVersion)"
-          >
-            {{ preview.currentVersion.slice(0, 8) }}
-            <AppIcon :name="copiedVersion === preview.currentVersion ? 'check' : 'copy'" :size="16" />
-          </button>
+          <details v-if="preview?.currentVersion" class="catalog-version">
+            <summary>目录版本</summary>
+            <button
+              class="link"
+              aria-label="复制版本号"
+              :title="
+                copiedVersion === preview.currentVersion
+                  ? '已复制'
+                  : '复制版本号 ' + preview.currentVersion
+              "
+              @click="copyVersion(preview.currentVersion)"
+            >
+              {{ preview.currentVersion.slice(0, 8) }}
+              <AppIcon :name="copiedVersion === preview.currentVersion ? 'check' : 'copy'" :size="16" />
+            </button>
+          </details>
           <span v-else>待同步</span>
-          <ActionButton class="link" :busy="checking" :disabled="busy || blocked" @click="check(true)">
+          <ActionButton
+            class="link"
+            :busy="checking"
+            :disabled="busy || blocked"
+            :title="blocked ? '请先保存或撤销修改' : undefined"
+            @click="check(true)"
+          >
             检查更新
           </ActionButton>
         </small>
       </div>
     </template>
     <template #intro>
-      <div
-        v-if="blocked || manualVersion || error || (busy && !preview && !checking)"
-        class="catalog-notice"
-      >
-        <span v-if="blocked" class="blocked-note">检查目录更新前请先保存或撤销当前修改</span>
+      <div v-if="manualVersion || error || (busy && !preview && !checking)" class="catalog-notice">
         <p
           v-if="manualVersion && manualVersion === preview?.currentVersion"
           role="status"
@@ -172,12 +175,37 @@ function closeCatalog() {
   .period button {
     flex: 1;
   }
-  .catalog-label {
-    display: none;
-  }
 }
-.blocked-note {
-  display: block;
-  margin-top: 4px;
+.catalog-version {
+  position: relative;
+}
+.catalog-version summary {
+  list-style: none;
+  cursor: pointer;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  color: var(--secondary);
+  font-size: 13px;
+}
+.catalog-version summary::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  margin: -4px 5px 0 7px;
+}
+.catalog-version[open] button.link {
+  position: absolute;
+  top: 100%;
+  z-index: 6;
+  right: 0;
+  border: var(--edge);
+  background: var(--surface);
+  padding: 6px 12px;
+  border-radius: 10px;
+  box-shadow: var(--soft);
 }
 </style>

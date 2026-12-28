@@ -94,6 +94,22 @@ test('消息与主题一次切换，键盘循环后还焦，工具筛选和个�
   await expect(page.getByLabel('搜索工具')).toHaveValue('样例')
   await expect(button('设计')).toHaveAttribute('aria-pressed', 'true')
   await expect(button('# 设计')).toHaveAttribute('aria-pressed', 'true')
+  await page.route('**/api/resources/unlocked*', (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            id: 'tutorial',
+            title: '设计教程',
+            available: true,
+            type: 'pan',
+            source: '学习资料',
+            unlockedAt: '2026-12-27T04:00:00Z',
+          },
+        ],
+      },
+    }),
+  )
   await nav.getByText('个人中心').click()
   const keyword = page.getByLabel('搜索已解锁资源')
   await keyword.fill('教程')

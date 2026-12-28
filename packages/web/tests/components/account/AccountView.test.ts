@@ -71,7 +71,7 @@ test('游客登录、余额失败恢复、设置反馈、退出重试和身份�
   await flushPromises()
   expect(view.get('.balance-value').text()).toBe('0')
   expect(view.get('.account-settings a').attributes('href')).toBe(config.site.feedbackTarget)
-  const logout = view.get('.account-settings > button:last-of-type')
+  const logout = view.get('.account-settings .sign-out')
   expect(view.get('.account-identity').text()).toContain(user.nickname)
   session.user = { ...user, avatar: 'data:image/jpeg;base64,AA==' }
   await logout.trigger('click')
@@ -159,6 +159,10 @@ test('切换到已解锁默认页，搜索防抖，清除空结果，隐藏资�
   await vi.advanceTimersByTimeAsync(250)
   expect(request(2).path).toBe('/api/resources/unlocked?keyword=a%2Bb')
   expect(router.currentRoute.value.query.keyword).toBe('a+b')
+  expect(view.get('input[type=search]').element).toBe(input.element)
+  await input.setValue('')
+  expect(view.get('input[type=search]').element).toBe(input.element)
+  await input.setValue('a+b')
   reply({ items: [{ ...row, available: true, type: 'a', source: '示例', title: '图' }] })
   await view.get('.record-footer button').trigger('click')
   await vi.advanceTimersByTimeAsync(250)
@@ -169,14 +173,14 @@ test('切换到已解锁默认页，搜索防抖，清除空结果，隐藏资�
 })
 
 test.each(['settings', 'submissions'])(
-  '从资源进入可返回原页，在 %s 新投稿后读取最新列表',
+  '从资源进入不额外显示返回按钮，在 %s 新投稿后读取最新列表',
   async (tab) => {
     history.replaceState({ back: '/resource/a' }, '')
     try {
-      const { view, router, reply } = await start(tab)
-      const back = vi.spyOn(router, 'back').mockImplementation(() => {})
-      await view.get('.resume').trigger('click')
-      expect(back).toHaveBeenCalledOnce()
+      const { view, router, reply, session } = await start(tab)
+      const direct = tab === 'settings'
+      if (direct) session.user = { ...user, role: 'admin' }
+      expect(view.text()).not.toContain('返回查看详情')
       await view.get('.reward button').trigger('click')
       await view
         .get('[aria-labelledby=submission-title] .buttonrow button[type=button]')
@@ -188,10 +192,11 @@ test.each(['settings', 'submissions'])(
       await form.get('input[type=url]').setValue('https://example.test')
       await choose(form, 'pic')
       await form.get('textarea').setValue('绘画工具')
-      reply({ id: 'item' })
+      reply({ id: 'item', status: direct ? 'approved' : 'pending', visible: direct })
       reply({ items: [] })
       await view.get('[aria-labelledby=submission-title] form').trigger('submit')
       await flushPromises()
+      expect(session.catalogRevision).toBe(direct ? 1 : 0)
       expect(router.currentRoute.value.query.tab).toBe('submissions')
       expect(view.text()).toContain('还没有提交工具')
     } finally {
@@ -203,11 +208,21 @@ test.each(['settings', 'submissions'])(
 test('收藏空态提供工具库入口，站点配置未加载时保留默认免责声明', async () => {
   const { view, site, router } = await start('favorites')
   expect(view.get('.record-footer a').attributes('href')).toBe('/tools')
+  site.config = { ...config, tools: { ...config.tools, categories: [] } }
+  await view.vm.$nextTick()
+  expect(view.find('.earn-actions .reward').exists()).toBe(false)
   site.config = undefined
   await router.replace('/account?tab=settings')
   await flushPromises()
   expect(view.get('.account-settings details').text()).toContain('本站不存储文件')
   expect(view.find('.account-settings a').exists()).toBe(false)
+  expect(view.find('.earn-actions .reward').exists()).toBe(false)
+})
+
+test('没有解锁记录时只给出搜索入口，不显示空列表筛选框', async () => {
+  const { view } = await start('unlocked')
+  expect(view.find('.unlocked-search').exists()).toBe(false)
+  expect(view.get('.record-footer a').attributes('href')).toBe('/')
 })
 
 test('已解锁页恢复上一次搜索关键词并在请求中编码', async () => {
@@ -309,4 +324,23 @@ test('保留未提交的兑换码时，签到失败和到账回执仍显示在�
   expect(request(4)).toMatchObject({ method: 'GET', path: '/api/points/balance' })
   await view.get('.earn-actions .quiet').trigger('click')
   expect(dialog.get('input').element.value).toBe('DRAFT')
+})
+
+test.each([
+  ['ArrowRight', 'ArrowLeft'],
+  ['ArrowDown', 'ArrowUp'],
+])('个人中心方向键 %s 和 %s 在首尾切换，管理账号显示发布入口', async (next, previous) => {
+  const { session, view, router, reply } = await start()
+  session.user = { ...user, role: 'admin' }
+  await flushPromises()
+  expect(view.get('.earn-actions .reward').text()).toBe('发布工具')
+  const tabs = view.findAll('.account-tab')
+  reply({ items: [] })
+  await tabs[4].trigger('keydown', { key: next })
+  await flushPromises()
+  expect(router.currentRoute.value.query.tab).toBe('unlocked')
+  await tabs[0].trigger('keydown', { key: previous })
+  await flushPromises()
+  expect(router.currentRoute.value.query.tab).toBe('settings')
+  expect(view.get('.account-tab[aria-pressed=true]').attributes('aria-label')).toBe('设置')
 })

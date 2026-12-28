@@ -102,7 +102,6 @@ async function restore() {
         :disabled="busy || !!state.conflict.value"
         @click="restore"
       >
-        <AppIcon name="historyRank" :size="16" />
         全部恢复默认
       </button>
     </template>
@@ -124,9 +123,7 @@ async function restore() {
             <label for="key-failures">动态密钥输错上限</label>
             <ConfigHelp topic="limits" term="动态密钥输错上限" />
           </div>
-          <p id="key-failures-info">
-            每个 IP 单独计数，首次输错 60 秒后清零。达到上限后，该 IP 需等清零再试。
-          </p>
+          <p id="key-failures-info">每个 IP 单独计数，首次输错 60 秒后清零。</p>
         </div>
         <div class="failure-field">
           <label class="failure-input" :class="{ changed: failureChanged }">
@@ -151,6 +148,7 @@ async function restore() {
         </div>
         <button
           v-if="failureChanged"
+          class="row-action"
           :disabled="!!conflict"
           aria-label="恢复默认 · 动态密钥输错上限"
           @click="value.dynamicKeyFailuresPerIp = failureDefault"
@@ -276,15 +274,15 @@ async function restore() {
 .failure-input input {
   width: 100%;
   min-width: 0;
-  height: 40px;
+  height: var(--control-height);
   appearance: textfield;
   font: inherit;
   font-size: 16px;
   font-weight: 600;
   background: var(--surface);
   color: var(--ink);
-  border: var(--edge);
-  border-radius: 10px;
+  border: 1px solid var(--field-border);
+  border-radius: var(--control-radius);
   padding: 0 48px 0 12px;
 }
 .failure-input input::-webkit-inner-spin-button {
@@ -308,6 +306,7 @@ async function restore() {
   border-color: var(--error);
 }
 .failure-rule > button {
+  --row-padding: 5px;
   justify-self: center;
   display: inline-flex;
   align-items: center;
@@ -375,8 +374,8 @@ async function restore() {
 .finder {
   gap: 8px;
   color: var(--muted);
-  border: var(--edge);
-  border-radius: 10px;
+  border: 1px solid var(--field-border);
+  border-radius: var(--control-radius);
   padding: 0 12px;
   width: min(300px, 40%);
 }
@@ -390,7 +389,7 @@ async function restore() {
   outline: none;
   font: inherit;
   color: var(--ink);
-  height: 39px;
+  height: calc(var(--control-height) - 2px);
   min-width: 0;
   flex: 1;
 }

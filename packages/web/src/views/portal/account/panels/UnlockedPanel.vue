@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import BrandLoading from '@/components/BrandLoading.vue'
-import { watch } from 'vue'
+import { computed, watch } from 'vue'
 import AppInput from '@/components/AppInput.vue'
 import { useRouter } from 'vue-router'
 import { useSiteStore } from '@/stores/site'
@@ -12,11 +12,13 @@ import RecordFooter from '../components/RecordFooter.vue'
 const site = useSiteStore()
 const router = useRouter()
 const { replacing, rows, loading, error, cursor, next, keyword } = useUnlocked()
+// 有解锁记录或带关键词进入时才展示。开始筛选后即使清空输入或请求失败，也保留焦点。
+const showSearch = computed<boolean>((visible) => visible || !!keyword.value || rows.value.length > 0)
 const emit = defineEmits<{ keyword: [value: string] }>()
 watch(keyword, (value) => emit('keyword', value), { immediate: true, flush: 'sync' })
 </script>
 <template>
-  <label class="unlocked-search">
+  <label v-if="showSearch" class="unlocked-search">
     <AppIcon name="search" />
     <AppInput
       embedded
@@ -29,9 +31,10 @@ watch(keyword, (value) => emit('keyword', value), { immediate: true, flush: 'syn
       aria-label="搜索已解锁资源"
     />
   </label>
-  <div class="refresh-region" :aria-busy="replacing">
+  <div v-if="rows.length" class="refresh-region record-list" :aria-busy="replacing">
     <BrandLoading class="refresh-progress" v-if="replacing" />
     <article :inert="replacing" v-for="item in rows" :key="item.id" class="account-row unlocked-row">
+      <span class="record-icon" aria-hidden="true"><AppIcon name="file" :size="20" /></span>
       <div>
         <strong>{{ item.title }}</strong>
         <small>
@@ -52,6 +55,7 @@ watch(keyword, (value) => emit('keyword', value), { immediate: true, flush: 'syn
     </article>
   </div>
   <RecordFooter
+    :icon="keyword ? 'search' : 'file'"
     :title="keyword ? '暂无匹配的已解锁资源' : '还没有解锁过资源'"
     v-if="!replacing"
     :loading
@@ -61,6 +65,9 @@ watch(keyword, (value) => emit('keyword', value), { immediate: true, flush: 'syn
     @next="next"
   >
     <button class="link" v-if="keyword" @click="keyword = ''">清空筛选</button>
-    <RouterLink class="link" v-else to="/">去搜索</RouterLink>
+    <RouterLink class="link" v-else to="/">
+      去搜索
+      <AppIcon name="arrow" :size="16" />
+    </RouterLink>
   </RecordFooter>
 </template>

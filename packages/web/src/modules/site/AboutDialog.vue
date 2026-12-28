@@ -11,7 +11,7 @@ function open() {
 }
 </script>
 <template>
-  <button @click="open">关于我们</button>
+  <button @click="open"><slot>关于我们</slot></button>
   <dialog ref="about" @close="visible = false">
     <div class="dialoghead">
       <h2>关于盘觅</h2>

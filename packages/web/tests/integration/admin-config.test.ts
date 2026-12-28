@@ -302,7 +302,7 @@ test('分类调整与榜单分别提交，保留未保存分类和二期字段',
 
 test('切换管理栏目保留未添加的频道与分类，清空频道标识仍可重新输入', async () => {
   const { view, go, click, fill, writes } = await adminPage('sources')
-  await click('＋ 新增频道')
+  await click('新增频道')
   const channel = '[aria-label="频道标识"]'
   const category = '[aria-label="分类标识"]'
   await fill(channel, 'first')
@@ -320,7 +320,7 @@ test('切换管理栏目保留未添加的频道与分类，清空频道标识�
 
 test('保存搜索行为后，尚未添加的频道仍提示有草稿且离开需确认', async () => {
   const { view, go, click, fill, router, confirm, writes } = await adminPage('sources')
-  await click('＋ 新增频道')
+  await click('新增频道')
   await fill('[aria-label="频道标识"]', 'unpublished')
   await go('search')
   await fill('input[type=number]', '3200')

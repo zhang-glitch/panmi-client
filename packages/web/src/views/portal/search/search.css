@@ -364,7 +364,7 @@
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0 12px;
   margin-inline: -10px;
-  padding: 15px 14px;
+  padding: 16px;
   isolation: isolate;
   scroll-margin-block: 160px 90px;
 }
@@ -794,7 +794,7 @@
   .result {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    padding: 14px 10px;
+    padding: 14px 12px;
     gap: 0 8px;
   }
   .result .meta {

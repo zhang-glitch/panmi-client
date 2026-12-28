@@ -8,7 +8,34 @@ import { reviewItem, online, candidate } from '../fixtures/moderation'
 import { useSiteStore } from '@/stores/site'
 import { config } from '../fixtures/portal'
 import SuccessFeedback from '@/components/SuccessFeedback.vue'
+import SubmissionDialog from '@/modules/tools/SubmissionDialog.vue'
 setupWeb()
+
+test('管理列表可直接发布并按实际回执刷新，旧服务返回待审时不误报成功', async () => {
+  const { view, click } = await adminPage('review')
+  const site = useSiteStore()
+  site.config = undefined
+  site.failed = true
+  await flushPromises()
+  await click('重试加载分类')
+  site.config = config
+  await flushPromises()
+  await click('发布工具')
+  expect(view.getComponent(SubmissionDialog).text()).toContain('直接发布')
+  view.getComponent(SubmissionDialog).vm.$emit('close')
+  await flushPromises()
+  expect(view.findComponent(SubmissionDialog).exists()).toBe(false)
+  for (const visible of [true, false]) {
+    await click('发布工具')
+    view
+      .getComponent(SubmissionDialog)
+      .vm.$emit('saved', { ...reviewItem, status: visible ? 'approved' : 'pending', visible })
+    await flushPromises()
+    expect(view.text()).toContain(visible ? '工具已发布' : '已提交，待审核')
+    expect(view.findComponent(SubmissionDialog).exists()).toBe(false)
+  }
+  view.unmount()
+})
 async function menu(view: Awaited<ReturnType<typeof adminPage>>['view'], label: string) {
   const item = view.findAll('[role=menuitem]').find((x) => x.text() === label)!
   await item.trigger('click')
@@ -103,6 +130,7 @@ test('只有已发布版本时恢复展示，删除携带 If-Match，版本冲�
       : response({}),
   )
   expect(buttons('通过')).toHaveLength(0)
+  expect(view.get('.review-state').text()).toBe('已隐藏')
   await click('恢复展示')
   await view.get('dialog form').trigger('submit')
   await flushPromises()
@@ -202,11 +230,12 @@ test('历史非网页地址只允许复制，待审稿和已发布稿各自显�
   )
   const writeText = vi.fn().mockResolvedValue(undefined)
   vi.stubGlobal('navigator', { clipboard: { writeText } })
+  expect(view.findAll('.review-state').map((item) => item.text())).toEqual(['待审原版已隐藏', '已发布'])
   expect(view.get('.address').find('a').exists()).toBe(false)
   await view.get('[aria-label=复制工具网址]').trigger('click')
   await flushPromises()
   expect(writeText).toHaveBeenCalledWith('legacy:address')
   expect(view.find('[aria-label=网址已复制]').exists()).toBe(true)
-  expect(view.get('.moderation-actions .quiet').text()).toBe('隐藏')
+  expect(view.get('.moderation-actions .visibility-action').text()).toBe('隐藏')
   expect(view.text()).toContain('恢复展示')
 })

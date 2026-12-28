@@ -185,14 +185,16 @@ label {
   color: var(--muted);
 }
 details {
-  margin: 6px max(6px, var(--gutter) - 10px);
-  padding: 0 10px;
+  margin: 6px max(6px, var(--gutter) - 14px);
+  padding: 0 14px;
   border-radius: 12px;
   transition: background-color 0.18s;
   scroll-margin-top: 60px;
 }
-details:hover {
-  background: var(--bg);
+@media (hover: hover) and (pointer: fine) {
+  details:not([open]):has(summary:hover) {
+    background: var(--hover-surface);
+  }
 }
 details[open] {
   background: color-mix(in srgb, var(--tint) 60%, var(--surface));

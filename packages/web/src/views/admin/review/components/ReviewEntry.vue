@@ -15,7 +15,7 @@ const { copy, copied, manual } = useCopy()
 const comparing = computed(() => !!(props.entry.candidate && props.entry.approved))
 const pending = computed(() => props.entry.status === 'pending' && !!props.entry.candidate)
 const visibility = computed(() => (props.entry.visible ? 'hide' : 'show'))
-const labels = { pending: '待审', approved: '已通过', rejected: '已拒绝' }
+const labels = { pending: '待审', rejected: '已拒绝' }
 const item = computed(() => props.entry.candidate ?? props.entry.approved)
 const category = computed(
   () =>
@@ -24,34 +24,23 @@ const category = computed(
 )
 </script>
 <template>
-  <article class="admin-entry moderation-row">
+  <article class="admin-entry moderation-row review-entry" :class="{ awaiting: pending }">
     <div class="record-info">
       <div class="record-title">
         <h3>{{ item?.name || '稿件内容不可用' }}</h3>
-        <span
-          class="record-status"
-          :class="{
-            pending: entry.status === 'pending',
-            done: entry.status === 'approved',
-            denied: entry.status === 'rejected',
-          }"
-        >
-          {{ labels[entry.status] }}
-        </span>
-        <span v-if="entry.approved" class="publication">
-          {{ comparing ? '已发布版' : '' }}{{ entry.visible ? '展示中' : '已隐藏' }}
-        </span>
+        <span v-if="category" class="review-kind">{{ category }}</span>
       </div>
       <p v-if="item?.description" class="record-description">{{ item.description }}</p>
       <div v-if="item?.url" class="address">
         <a
+          :title="item.url"
           v-if="/^https?:\/\//i.test(item.url)"
           :href="item.url"
           target="_blank"
           rel="noopener noreferrer nofollow"
           :aria-label="'在新标签页打开 ' + item.url"
         >
-          {{ item.url }}
+          <span>{{ item.url }}</span>
           <AppIcon name="jump" :size="14" />
         </a>
         <span v-else>{{ item.url }}</span>
@@ -64,30 +53,42 @@ const category = computed(
         </button>
       </div>
       <small v-if="manual" role="status">复制失败，请选中网址手动复制</small>
-      <div class="record-meta">
-        <span v-if="category">{{ category }}</span>
-        <span>
-          <AppIcon name="user" :size="14" />
-          {{ entry.submitterName }}
-        </span>
-        <time :datetime="entry.createdAt">{{ formatDateTime(entry.createdAt) }}</time>
-      </div>
       <p class="record-note" v-if="entry.reason">拒绝原因 · {{ entry.reason }}</p>
       <p class="record-note" v-if="entry.hiddenReason">隐藏原因 · {{ entry.hiddenReason }}</p>
     </div>
+    <div class="record-meta">
+      <span>
+        <AppIcon name="user" :size="14" />
+        {{ entry.submitterName }}
+      </span>
+      <time :datetime="entry.createdAt">{{ formatDateTime(entry.createdAt) }}</time>
+    </div>
+    <div class="review-state">
+      <span
+        class="record-status"
+        :class="{
+          pending: entry.status === 'pending',
+          done: entry.status === 'approved' && entry.visible,
+          denied: entry.status === 'rejected',
+        }"
+      >
+        {{ entry.status === 'approved' ? (entry.visible ? '已发布' : '已隐藏') : labels[entry.status] }}
+      </span>
+      <span v-if="comparing" class="publication">原版{{ entry.visible ? '展示中' : '已隐藏' }}</span>
+    </div>
     <div class="moderation-actions">
-      <button v-if="item" class="edit-action" @click="$emit('choose', 'edit')">
-        <AppIcon name="edit" :size="16" />
+      <button v-if="item" class="edit-action row-action" @click="$emit('choose', 'edit')">
         {{ comparing ? '编辑已发布版' : '编辑' }}
       </button>
       <template v-if="pending">
-        <button class="reject-action" @click="$emit('choose', 'reject')">拒绝</button>
-        <button class="primary" @click="$emit('choose', 'approve')">
-          <AppIcon name="check" :size="16" />
-          通过
-        </button>
+        <button class="reject-action row-action" @click="$emit('choose', 'reject')">拒绝</button>
+        <button class="row-action" @click="$emit('choose', 'approve')">通过</button>
       </template>
-      <button v-else-if="entry.approved" class="quiet" @click="$emit('choose', visibility)">
+      <button
+        v-else-if="entry.approved"
+        class="row-action visibility-action"
+        @click="$emit('choose', visibility)"
+      >
         {{ entry.visible ? '隐藏' : '恢复展示' }}
       </button>
       <ElDropdown
@@ -178,21 +179,162 @@ const category = computed(
 .compare[open] summary svg {
   transform: rotate(180deg);
 }
-.moderation-actions .reject-action {
-  color: var(--error);
-  background: color-mix(in srgb, var(--error) 8%, var(--surface));
-  padding: 0 14px;
+.admin-sheet .admin-entry.review-entry {
+  grid-template-columns: var(--review-grid);
+  grid-template-areas: 'tool author status actions';
+  padding: 13px 16px;
+  gap: 10px 16px;
 }
-@media (max-width: 460px) {
-  .moderation-actions .edit-action {
-    padding-inline: 0;
-    font-size: 13px;
+.review-entry:first-child {
+  border-top: none;
+}
+.review-entry .record-info {
+  grid-area: tool;
+}
+.review-entry .record-title h3 {
+  font-size: 16px;
+}
+.review-kind {
+  font-size: 12px;
+  color: var(--secondary);
+  background: var(--weak);
+  padding: 2px 7px;
+  border-radius: 5px;
+}
+.review-entry .record-description {
+  margin-top: 3px;
+  font-size: 13px;
+}
+.review-entry .record-meta {
+  grid-area: author;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  margin: 0;
+  min-width: 0;
+}
+.record-meta span {
+  color: var(--ink);
+  font-weight: 500;
+}
+.record-meta time {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.review-state {
+  grid-area: status;
+  display: flex;
+  gap: 5px;
+  align-items: flex-start;
+  flex-direction: column;
+}
+.review-entry .moderation-actions {
+  grid-area: actions;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.address a {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+.address a span {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.address a svg {
+  flex: none;
+}
+@media (max-width: 1000px) {
+  .admin-sheet .admin-entry.review-entry {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'tool status' 'author actions';
+    padding: 16px 10px;
+    gap: 8px 12px;
   }
-  .moderation-actions .edit-action svg {
-    display: none;
+  .review-state {
+    align-self: start;
+    align-items: flex-end;
+    max-width: 112px;
   }
-  .moderation-actions .reject-action {
+  .review-entry .record-meta {
+    flex-direction: row;
+    align-items: center;
+    gap: 5px 12px;
+  }
+}
+@media (max-width: 720px) {
+  .admin-sheet .admin-entry.review-entry {
+    grid-template-areas: 'tool status';
+    padding: 14px 2px;
+    row-gap: 6px;
+  }
+  .review-entry .moderation-actions {
+    gap: 4px;
+    padding-top: 4px;
+  }
+  .review-entry .moderation-actions button {
+    min-height: 44px;
+  }
+  .review-entry .moderation-actions .edit-action {
+    padding-inline: 2px;
+  }
+  .review-entry .moderation-actions .more-actions {
+    width: 44px;
+  }
+  .review-entry .moderation-actions .primary {
     padding-inline: 10px;
+  }
+  .review-entry .record-title {
+    gap: 5px;
+  }
+  .review-entry .record-info {
+    display: contents;
+  }
+  .record-title {
+    grid-area: tool;
+    align-self: start;
+  }
+  .record-description,
+  .address,
+  .record-note,
+  .record-info small {
+    grid-column: 1/-1;
+  }
+  .review-entry:not(.awaiting) .moderation-actions .edit-action {
+    margin-right: 0;
+    padding-inline: 10px;
+  }
+  .address a span {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .review-entry .record-description {
+    margin-top: 0;
+  }
+  .review-entry .address .copy-url {
+    width: 44px;
+    min-height: 44px;
+  }
+  .review-entry .record-note {
+    margin: 0;
+  }
+  .review-entry .review-state {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 3px;
+    justify-content: flex-end;
+    align-items: center;
+  }
+  .review-entry .review-state .publication {
+    font-size: 11px;
+  }
+
+  .review-entry .record-meta,
+  .review-entry .moderation-actions {
+    grid-area: auto / 1 / auto / -1;
   }
 }
 </style>

@@ -37,8 +37,8 @@ const runtime = computed(() => {
     if (live.circuit === 'half_open') return '恢复探测'
     return statusText[live.lastStatus]
   }
-  if (!previous.value) return '待保存'
-  if (!previous.value.enabled) return '未运行'
+  if (!previous.value) return '新增'
+  if (!previous.value.enabled) return ''
   if (missing.value) return '已跳过'
   return health.runtime ? '未加载' : '状态未知'
 })
@@ -47,7 +47,11 @@ const disabledReason = computed(() =>
 )
 </script>
 <template>
-  <article ref="rowElement" class="admin-entry" :class="{ expanded: open }">
+  <article
+    ref="rowElement"
+    class="admin-entry source-row"
+    :class="{ expanded: open, modified: previous && previous.enabled !== row.enabled }"
+  >
     <div class="summary">
       <div class="identity">
         <div class="title">
@@ -55,45 +59,40 @@ const disabledReason = computed(() =>
             <strong>{{ row.name }}</strong>
             <AppIcon name="down" :size="15" />
           </button>
-          <span v-if="row.name !== row.id" class="id">{{ row.id }}</span>
+          <span v-if="open && row.name !== row.id" class="id">{{ row.id }}</span>
         </div>
         <small>{{ introduction(group, row.id) }}</small>
       </div>
-      <div class="metrics">
+      <div v-if="!stats.attempts" class="no-stats">
+        {{ health.refreshed ? '无样本' : '暂无数据' }}
+        <small v-if="stats.live?.lastAt">最近 {{ stats.live.lastDurationMs }} ms</small>
+      </div>
+      <div v-else class="metrics">
         <div class="metric">
           <span>可用度</span>
-          <div v-if="stats.attempts" class="rate availability" :style="{ '--p': stats.available }">
+          <div class="rate availability" :style="{ '--p': stats.available }">
             <strong>{{ stats.available }}</strong>
           </div>
-          <strong v-else class="blank">—</strong>
-          <small>
-            {{
-              stats.attempts
-                ? stats.successes + ' / ' + stats.attempts + ' 次'
-                : health.refreshed
-                  ? '无样本'
-                  : '暂无数据'
-            }}
-          </small>
+          <small>{{ stats.successes }} / {{ stats.attempts }} 次</small>
         </div>
         <div class="metric">
           <span>有结果率</span>
-          <div v-if="stats.attempts" class="rate hit" :style="{ '--p': stats.hit }">
+          <div class="rate hit" :style="{ '--p': stats.hit }">
             <strong>{{ stats.hit }}</strong>
           </div>
-          <strong v-else class="blank">—</strong>
-          <small v-if="stats.attempts">空 {{ stats.empty }} 次</small>
+          <small>空 {{ stats.empty }} 次</small>
         </div>
         <div class="metric latency">
           <span>超时 / 失败</span>
           <strong :class="{ bad: stats.timeouts + stats.failures }">
-            {{ stats.attempts ? stats.timeouts + ' / ' + stats.failures : '—' }}
+            {{ stats.timeouts + ' / ' + stats.failures }}
           </strong>
           <small v-if="stats.live?.lastAt">最近 {{ stats.live.lastDurationMs }} ms</small>
         </div>
       </div>
       <div class="runtime">
         <span
+          v-if="runtime"
           :class="{
             bad: stats.cooling || stats.live?.consecutiveFailures,
             good: stats.live?.lastStatus === 'ok',
@@ -109,10 +108,20 @@ const disabledReason = computed(() =>
       <div class="controls">
         <label class="switch">
           <AppSwitch :aria-label="row.id" :disabled="missing && !row.enabled" v-model="row.enabled" />
-          {{ missing ? (row.enabled ? '已跳过' : '不可用') : row.enabled ? '已启用' : '已停用' }}
+          <span v-if="missing">{{ row.enabled ? '已跳过' : '不可用' }}</span>
         </label>
-        <span v-if="previous && previous.enabled !== row.enabled" class="pending">待保存</span>
-        <button class="danger" v-if="group === 'channels' && custom(row)" @click="remove(row)">
+        <span
+          v-if="previous && previous.enabled !== row.enabled"
+          class="pending"
+          role="img"
+          :aria-label="row.enabled ? '将启用，尚未保存' : '将停用，尚未保存'"
+          :title="row.enabled ? '保存后启用' : '保存后停用'"
+        />
+        <button
+          class="row-action danger"
+          v-if="group === 'channels' && custom(row)"
+          @click="remove(row)"
+        >
           删除
         </button>
       </div>
@@ -135,12 +144,25 @@ const disabledReason = computed(() =>
 </template>
 <style scoped>
 .admin-entry {
-  padding: 8px var(--row-inset);
+  padding: 7px var(--row-inset);
   font-variant-numeric: tabular-nums;
 }
 @media (hover: hover) {
   .admin-entry:hover {
     background: color-mix(in srgb, var(--accent) 3%, var(--surface));
+  }
+}
+.no-stats {
+  grid-column: 2 / 5;
+  color: var(--muted);
+  text-align: center;
+  font-size: 13px;
+}
+@container (max-width:776px) {
+  .summary .no-stats {
+    grid-area: metrics;
+    text-align: left;
+    font-size: 12px;
   }
 }
 .summary {
@@ -203,7 +225,7 @@ const disabledReason = computed(() =>
   color: var(--muted);
 }
 .metric strong {
-  font-size: 17px;
+  font-size: 16px;
   display: block;
   line-height: 23px;
 }
@@ -222,17 +244,14 @@ const disabledReason = computed(() =>
 .rate::after {
   content: '';
   display: block;
-  width: min(76px, 82%);
-  height: 4px;
+  width: min(62px, 78%);
+  height: 3px;
   margin: 5px auto 0;
   border-radius: 4px;
   background: linear-gradient(to right, var(--fill) var(--p), var(--line) var(--p));
 }
-.metric > strong.blank {
-  color: var(--muted);
-}
 .metric.latency small {
-  margin-top: 14px;
+  margin-top: 13px;
 }
 @container (min-width: 777px) {
   .title {
@@ -293,12 +312,38 @@ const disabledReason = computed(() =>
   background: currentColor;
 }
 .runtime button,
-.controls button,
-.pending {
+.controls button {
   font-size: 12px;
 }
+/* 标注具体改动，不加文字行，切换前后开关位置保持不变。 */
+.source-row.modified {
+  box-shadow: inset 3px 0 var(--accent);
+  background: color-mix(in srgb, var(--tint) 40%, var(--surface));
+}
+.controls .switch {
+  position: relative;
+}
+.controls {
+  position: relative;
+}
 .pending {
-  color: var(--accent);
+  position: absolute;
+  top: 14px;
+  right: calc(50% - 32px);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+@container (max-width:776px) {
+  .controls .pending {
+    right: auto;
+    left: -8px;
+    top: 19px;
+  }
+  .source-row.modified {
+    box-shadow: none;
+  }
 }
 .controls {
   display: flex;
@@ -308,6 +353,7 @@ const disabledReason = computed(() =>
 }
 .controls .switch {
   gap: 6px;
+  min-height: 34px;
   cursor: pointer;
 }
 .controls .danger {
@@ -318,12 +364,18 @@ const disabledReason = computed(() =>
 }
 @container (max-width:776px) {
   .admin-entry {
-    padding-block: 6px;
+    padding-block: 8px;
   }
   .summary {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: 'name controls' 'metrics metrics' 'status status';
     gap: 4px 8px;
+  }
+  .summary:has(.no-stats):not(:has(.no-stats small)) {
+    grid-template-areas: 'name controls' 'status status';
+  }
+  .summary .no-stats:not(:has(small)) {
+    display: none;
   }
   .identity {
     grid-area: name;
@@ -369,6 +421,9 @@ const disabledReason = computed(() =>
     gap: 10px;
     flex-wrap: wrap;
   }
+  .runtime .inspect:only-child {
+    margin-left: auto;
+  }
   .controls {
     grid-area: controls;
     align-self: start;
@@ -376,6 +431,8 @@ const disabledReason = computed(() =>
   .controls .switch {
     gap: 0;
     flex-direction: column;
+    min-height: 44px;
+    justify-content: center;
     font-size: 12px;
   }
   .metric small,

@@ -56,56 +56,60 @@ onBeforeRouteLeave(canLeave)
 defineExpose({ canLeave })
 </script>
 <template>
-  <div class="admin-row admin-heading">
-    <h1>管理专区</h1>
-    <button @click="audit = true">
-      <AppIcon name="historyRank" :size="16" />
-      改动记录
-    </button>
-  </div>
-  <div class="admin-nav">
-    <nav class="admin-tabs" id="admin-links" aria-label="管理栏目">
-      <template v-for="[path, label, icon] in tabs" :key="path">
-        <RouterLink
-          :to="'/admin/' + path"
-          :class="{
-            selected:
-              (path === 'tools' && ['/admin/rankings', '/admin/review'].includes(route.path)) ||
-              (path === 'stats' && route.path === '/admin/reports'),
-          }"
-        >
-          <AppIcon :name="icon" :size="17" />
-          {{ label }}
-          <i v-if="pending(path)" class="dirty-dot" role="img" aria-label="有未保存修改" />
-        </RouterLink>
-      </template>
-    </nav>
-  </div>
-  <header
-    v-if="route.path === '/admin/review' || route.path === '/admin/reports'"
-    class="admin-row moderation-heading"
-  >
-    <div class="guided-heading">
-      <h2>{{ route.path === '/admin/review' ? '工具管理' : '举报处理' }}</h2>
-      <ConfigHelp :topic="route.path === '/admin/review' ? 'review' : 'reports'" />
+  <aside class="admin-directory">
+    <div class="admin-row admin-heading">
+      <h1>管理专区</h1>
+      <button @click="audit = true">
+        <AppIcon name="historyRank" :size="16" />
+        改动记录
+      </button>
     </div>
-    <RouterLink
-      class="admin-back"
-      :to="route.path === '/admin/review' ? '/admin/tools' : '/admin/stats'"
+    <div class="admin-nav">
+      <nav class="admin-tabs" id="admin-links" aria-label="管理栏目">
+        <template v-for="[path, label, icon] in tabs" :key="path">
+          <RouterLink
+            :to="'/admin/' + path"
+            :class="{
+              selected:
+                (path === 'tools' && ['/admin/rankings', '/admin/review'].includes(route.path)) ||
+                (path === 'stats' && route.path === '/admin/reports'),
+            }"
+          >
+            <AppIcon :name="icon" :size="17" />
+            {{ label }}
+            <i v-if="pending(path)" class="dirty-dot" role="img" aria-label="有未保存修改" />
+          </RouterLink>
+        </template>
+      </nav>
+    </div>
+  </aside>
+  <div class="admin-content">
+    <header
+      v-if="route.path === '/admin/review' || route.path === '/admin/reports'"
+      class="admin-row moderation-heading"
     >
-      <AppIcon name="back" :size="16" />
-      {{ route.path === '/admin/review' ? '返回工具库配置' : '返回数据统计' }}
-    </RouterLink>
-  </header>
-  <section
-    class="admin-page"
-    :class="{
-      'admin-sheet': ['/admin/users', '/admin/review', '/admin/reports', '/admin/codes'].includes(
-        route.path,
-      ),
-    }"
-  >
-    <RouterView />
-  </section>
+      <div class="guided-heading">
+        <h2>{{ route.path === '/admin/review' ? '工具管理' : '举报处理' }}</h2>
+        <ConfigHelp :topic="route.path === '/admin/review' ? 'review' : 'reports'" />
+      </div>
+      <RouterLink
+        class="admin-back"
+        :to="route.path === '/admin/review' ? '/admin/tools' : '/admin/stats'"
+      >
+        <AppIcon name="back" :size="16" />
+        {{ route.path === '/admin/review' ? '返回工具库配置' : '返回数据统计' }}
+      </RouterLink>
+    </header>
+    <section
+      class="admin-page"
+      :class="{
+        'admin-sheet': ['/admin/users', '/admin/review', '/admin/reports', '/admin/codes'].includes(
+          route.path,
+        ),
+      }"
+    >
+      <RouterView />
+    </section>
+  </div>
   <AuditDialog v-if="audit" @close="audit = false" />
 </template>

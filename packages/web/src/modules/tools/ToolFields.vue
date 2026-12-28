@@ -108,7 +108,7 @@ function finishTag(e: KeyboardEvent) {
           :autosize="{ minRows: 3, maxRows: 5 }"
           :placeholder="
             draft.category === 'other'
-              ? '请说明工具用途，方便审核时归类'
+              ? '请说明工具用途和适用场景'
               : '说明用途和使用条件，例如「在线压缩图片，无需注册」'
           "
           v-model.trim="draft.description"

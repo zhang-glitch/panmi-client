@@ -248,7 +248,7 @@ async function submit() {
           <RouterLink v-if="otherDrafts.length" class="other-drafts" :to="'/admin/' + otherDrafts[0]">
             另有 {{ otherDrafts.length }} 处草稿 →
           </RouterLink>
-          <small v-else-if="current.data.version">v{{ current.data.version }}</small>
+          <small v-else-if="current.data.version && !dirty">v{{ current.data.version }}</small>
           <ActionButton
             :busy="refreshing"
             v-if="!dirty && recheckRequired"

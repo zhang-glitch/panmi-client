@@ -79,7 +79,7 @@ test('来源功能、按类型合并、跨版本和时段、异常筛选及日�
   await choose(view, 'issues', '来源排序')
   await click('下架频道')
   expect(panel().text()).toContain('上游已移除')
-  await click('＋ 新增频道')
+  await click('新增频道')
   await fill('[aria-label=频道标识]', 'BooksRealm')
   await panel().get('.pending-entry').trigger('submit')
   await click('BooksRealm')
@@ -221,6 +221,9 @@ test('历史加载异常可重试，离线仍可查阅配置，缺少时间范�
     if (c.path === '/admin/search-sources' && failed) return response({ message: '读取失败' }, 503)
   })
   expect(view.text()).toContain('数据未更新')
+  await click('统计说明')
+  expect(view.get('dialog').text()).not.toContain('运行版本 v')
+  await click('关闭')
   failed = false
   await click('重试')
   await click('主频道')
@@ -252,7 +255,7 @@ test('下架项可停不可启，过滤与批量修改范围一致，自定义�
   await flushPromises()
   await choose(view, '参与搜索', '来源状态')
   await click('清除筛选')
-  await click('＋ 新增频道')
+  await click('新增频道')
   await fill('[aria-label="频道标识"]', 'MAIN')
   expect(view.text()).toContain('标识已存在')
   await fill('[aria-label="频道标识"]', 'Study')
@@ -337,7 +340,7 @@ test('长频道列表分页，新增后定位末页且筛选可收起分页', as
   await click('下一页')
   expect(view.get('.source-pages').text()).toContain('2 / 2')
   await click('上一页')
-  await click('＋ 新增频道')
+  await click('新增频道')
   await fill('[aria-label=频道标识]', 'last')
   await view.get('form').trigger('submit')
   await flushPromises()
@@ -360,22 +363,38 @@ test('复制版本号失败时可手动复制，重试成功后收起提示', as
   expect(view.text()).not.toContain('请手动复制版本号')
 })
 
-test('待添加频道可跨分区定位、撤销和恢复，重新输入后不能恢复旧草稿', async () => {
+test('待添加频道可跨分区定位，取消添加后不保存', async () => {
   const { view, click, fill, writes } = await adminPage('sources')
-  await click('＋ 新增频道')
+  await click('新增频道')
   await fill('[aria-label=频道标识]', 'next')
   await view.get('.source-segments button:nth-child(2)').trigger('click')
   await view.get('.save-state .link').trigger('click')
   expect(view.get('[data-panel=channels]').attributes('style') || '').not.toContain('display: none')
   await click('取消添加')
-  await click('＋ 新增频道')
+  expect(view.find('.channel-entry').exists()).toBe(false)
+  expect(view.find('.admin-save').exists()).toBe(false)
+  expect(writes()).toHaveLength(0)
+})
+
+test('待添加频道可撤销和恢复，重新输入后不能恢复旧草稿', async () => {
+  // 撤销和恢复会重建来源面板。此处只需一个已有频道，跨分区和长列表另有用例。
+  const { view, click, fill, writes } = await adminPage('sources', (call) => {
+    if (call.path === '/admin/config/search_config')
+      return response({
+        ...searchConfig,
+        channels: searchConfig.channels.slice(0, 1),
+        plugins: [],
+        panTypes: [],
+      })
+  })
+  await click('新增频道')
   await fill('[aria-label=频道标识]', 'extra')
   await click('撤销修改')
   expect(view.find('.admin-save').exists()).toBe(false)
   await click('恢复草稿')
   expect(view.get<HTMLInputElement>('[aria-label=频道标识]').element.value).toBe('extra')
   await click('撤销修改')
-  if (!view.find('.pending-entry').exists()) await click('＋ 新增频道')
+  if (!view.find('.pending-entry').exists()) await click('新增频道')
   await fill('[aria-label=频道标识]', 'last')
   expect(view.find('.restore-draft').exists()).toBe(false)
   expect(writes()).toHaveLength(0)
@@ -423,4 +442,14 @@ test('有待同步目录但不能回退时只展示同步操作', async () => {
   const actions = view.get('dialog .dialog-actions')
   expect(actions.text()).toBe('确认同步')
   expect(actions.findAll('button')).toHaveLength(1)
+})
+
+test('运行快照比所选时间段更晚时仍能查看最近耗时和版本', async () => {
+  const { view, click } = await adminPage('sources', (c) => {
+    if (c.path === '/admin/search-sources') return response({ ...sourceStatus, history: [] })
+  })
+  const channels = view.get('[data-panel=channels]')
+  expect(channels.get('.no-stats').text()).toContain('最近 348 ms')
+  await click('统计说明')
+  expect(view.get('dialog').text()).toContain('运行版本 v1')
 })

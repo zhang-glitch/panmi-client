@@ -60,7 +60,7 @@ function clear() {
         @clear="clear"
         type="text"
       />
-      <button class="primary">查询</button>
+      <button class="quiet">查询</button>
     </form>
   </div>
   <SuccessFeedback v-model="notice" />
@@ -94,7 +94,7 @@ function clear() {
         <small>积分</small>
       </strong>
       <div class="member-actions">
-        <button class="adjust" @click="open(row, '调整积分')">调整积分</button>
+        <button class="adjust row-action" @click="open(row, '调整积分')">调整积分</button>
         <ElDropdown
           v-if="canChangeRole(row) || row.role === 'user'"
           trigger="click"
@@ -156,7 +156,9 @@ function clear() {
               required
               v-model.number="delta"
               :aria-invalid="exceedsBalance || (delta === 0 && !!reason) || undefined"
-              :aria-describedby="exceedsBalance ? 'balance-limit' : delta === 0 && reason ? 'zero-change' : undefined"
+              :aria-describedby="
+                exceedsBalance ? 'balance-limit' : delta === 0 && reason ? 'zero-change' : undefined
+              "
             />
             <span v-if="delta === 0 && reason" id="zero-change" role="alert" class="input-problem">
               调整积分不能为 0
@@ -194,7 +196,10 @@ function clear() {
             :disabled="
               !reason ||
               (action === '调整积分' &&
-                (!delta || !Number.isSafeInteger(delta) || !Number.isSafeInteger(balance) || balance < 0))
+                (!delta ||
+                  !Number.isSafeInteger(delta) ||
+                  !Number.isSafeInteger(balance) ||
+                  balance < 0))
             "
           >
             确认{{ action }}
@@ -248,7 +253,7 @@ function clear() {
   min-width: 0;
   flex: 1;
 }
-.member-search .primary {
+.member-search .quiet {
   flex: none;
 }
 .member-row {
@@ -361,17 +366,6 @@ function clear() {
     margin-right: 46px;
   }
 }
-.member-actions .adjust,
-.member-actions .more-actions {
-  min-height: 40px;
-  border-radius: 10px;
-}
-.member-actions .adjust {
-  padding-inline: 12px;
-  background: var(--weak);
-  font-size: 13px;
-  font-weight: 500;
-}
 .member-actions .more-actions {
   width: 40px;
   color: var(--secondary);
@@ -417,9 +411,6 @@ function clear() {
   }
   .members .person .member-id {
     min-height: 34px;
-  }
-  .member-actions .adjust {
-    background: var(--tint);
   }
   .member-row {
     padding: 10px;

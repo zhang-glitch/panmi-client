@@ -98,7 +98,8 @@ test('投稿编辑优先回填候选，重审带版本号，删除需确认并�
     path: '/api/tools/a%2Fb',
     body: { name: '新版', revision: 4 },
   })
-  expect(view.text()).toContain('展示中')
+  expect(view.text()).toContain('已发布')
+  expect(view.text()).not.toContain('展示中')
   mockConfirm().mockReturnValueOnce(false).mockReturnValue(true)
   const button = view.findAll('button').find((item) => item.text() === '删除')!
   await button.trigger('click')
@@ -113,6 +114,16 @@ test('投稿编辑优先回填候选，重审带版本号，删除需确认并�
   expect(request(4).method).toBe('DELETE')
   expect(new Headers(fetchMock.mock.calls[4][1]?.headers).get('If-Match')).toBe('"4"')
   expect(view.text()).toContain('还没有提交工具')
+})
+test('待审核投稿不重复强调未展示', async () => {
+  const { reply } = mockHttp()
+  reply({
+    items: [{ ...entry, status: 'pending', visible: false, candidate: tool, approved: undefined }],
+  })
+  const view = mount(SubmissionsPanel, { global })
+  await flushPromises()
+  expect(view.text()).toContain('待审核')
+  expect(view.text()).not.toContain('未展示')
 })
 test('未展示投稿的已停用分类显示原代码', async () => {
   const { reply } = mockHttp()

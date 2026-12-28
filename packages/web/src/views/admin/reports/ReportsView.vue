@@ -23,7 +23,7 @@ const { replacing, rows, cursor, error, loading, next } = list
     <article v-for="row in rows" :inert="replacing" :key="row.id" class="admin-entry moderation-row">
       <ReportSummary :report="row" />
       <div class="moderation-actions" v-if="row.status === 'pending'">
-        <button class="primary" @click="selected = row">处理</button>
+        <button class="row-action" @click="selected = row">处理</button>
       </div>
     </article>
   </div>

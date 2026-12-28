@@ -9,14 +9,14 @@ import { useSessionStore } from '@/stores/session'
 import ToolFields from './ToolFields.vue'
 import { useSubmission } from './useSubmission'
 const props = defineProps<{ entry?: Submission }>()
-const emit = defineEmits<{ close: []; saved: [] }>()
+const emit = defineEmits<{ close: []; saved: [result: Submission] }>()
 const site = useSiteStore()
 const session = useSessionStore()
 const modal = ref<HTMLDialogElement>()
 const fields = useTemplateRef<InstanceType<typeof ToolFields>>('fields')
 const { model, busy, error, urlError, leave, submit, latest, acceptVersion } = useSubmission(
   props.entry,
-  () => emit('saved'),
+  (result) => emit('saved', result),
   () => fields.value?.focusInvalid(),
 )
 const comparison = computed(() =>
@@ -39,7 +39,9 @@ async function cancel() {
   >
     <form novalidate @submit.prevent="submit">
       <div class="dialoghead">
-        <h2 id="submission-title">{{ entry ? '编辑投稿' : '提交工具' }}</h2>
+        <h2 id="submission-title">
+          {{ entry ? '编辑投稿' : session.isAdmin ? '发布工具' : '提交工具' }}
+        </h2>
         <button type="button" class="plain" aria-label="关闭" :disabled="busy" @click="cancel">
           <AppIcon name="close" :size="20" />
         </button>
@@ -83,7 +85,15 @@ async function cancel() {
             :busy="busy"
             :disabled="!!latest || !!urlError"
           >
-            {{ entry ? (session.isAdmin ? '保存修改' : '提交重审') : '提交审核' }}
+            {{
+              entry
+                ? session.isAdmin
+                  ? '保存修改'
+                  : '提交重审'
+                : session.isAdmin
+                  ? '直接发布'
+                  : '提交审核'
+            }}
           </ActionButton>
         </div>
       </footer>

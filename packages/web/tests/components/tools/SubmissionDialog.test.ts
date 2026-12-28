@@ -192,5 +192,7 @@ test('其他分类提示说明用途，采纳积分取自当前站点', async ()
     useSessionStore().user = { id: 'admin', nickname: '管理员', role }
     await flushPromises()
     expect(view.text()).not.toContain('首次采纳')
+    expect(view.text()).toContain('直接发布')
+    expect(view.text()).not.toContain('提交审核')
   }
 })

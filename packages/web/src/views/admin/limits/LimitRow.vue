@@ -72,8 +72,13 @@ function reset() {
       <small class="capped" v-else-if="cap && current[key] > cap[key]">实际最多 {{ cap[key] }}</small>
     </label>
     <div class="status">
-      <button v-if="item" :disabled="locked" @click="reset" :aria-label="'恢复默认 · ' + row.name">
-        <AppIcon name="historyRank" :size="15" />
+      <button
+        class="row-action"
+        v-if="item"
+        :disabled="locked"
+        @click="reset"
+        :aria-label="'恢复默认 · ' + row.name"
+      >
         恢复默认
       </button>
     </div>
@@ -203,11 +208,11 @@ p {
   appearance: textfield;
   width: 100%;
   min-width: 0;
-  height: 40px;
-  border: var(--edge);
+  height: var(--control-height);
+  border: 1px solid var(--field-border);
   background: var(--surface);
   color: var(--ink);
-  border-radius: 10px;
+  border-radius: var(--control-radius);
   font-family: inherit;
   font-size: 16px;
   font-weight: 600;
@@ -244,9 +249,8 @@ input::-webkit-outer-spin-button {
     text-align: center;
   }
 }
-.status button {
-  gap: 4px;
-  font-size: 13px;
+.status {
+  --row-padding: 5px;
 }
 @media (max-width: 900px) {
   .limit-row {

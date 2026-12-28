@@ -369,7 +369,7 @@ test('兑换码创建失败时保留同一码值，重试只生成一份回执',
     if (keys.length === 1) return r.fulfill({ status: 503, json: { message: '创建失败' } })
     return r.fulfill({ json: { ...gift, code: r.request().postDataJSON().code } })
   })
-  await btn('＋ 创建兑换码').click()
+  await btn('创建兑换码').click()
   const code = dialog.getByRole('textbox', { name: '码值' })
   const initial = await code.inputValue()
   await code.fill('错误！')

@@ -95,8 +95,8 @@ const { rows: loaded, loading, replacing, error: listError, cursor, next } = lis
           {{ row.fullName }}
           <small>{{ row.usage }}</small>
         </div>
-        <button class="quiet" @click="edit(row)">改用途</button>
-        <button class="link" @click="toggle(row)">{{ row.hidden ? '恢复' : '屏蔽' }}</button>
+        <button class="row-action" @click="edit(row)">改用途</button>
+        <button class="row-action" @click="toggle(row)">{{ row.hidden ? '恢复' : '屏蔽' }}</button>
       </div>
       <PageStatus :loading :error="listError" :cursor :empty="!rows.length" @next="next" />
     </template>
