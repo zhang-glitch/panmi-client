@@ -181,6 +181,41 @@ test('积分规则修改与保存，键盘遮挡时只滚动当前表单，失�
   view.unmount()
 })
 
+test('分类表单没有悬浮保存栏时也要避开底部导航和软键盘', async () => {
+  const viewport = Object.assign(new EventTarget(), { height: 568, offsetTop: 0 })
+  vi.stubGlobal('visualViewport', viewport)
+  vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+    cb(0)
+    return 1
+  })
+  const scroll = vi.fn()
+  vi.stubGlobal('scrollBy', scroll)
+  const { view, click, fill } = await adminPage('tools')
+  const nav = document.createElement('nav')
+  nav.id = 'bottom'
+  vi.spyOn(nav, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 501, 320, 67))
+  const root = view.get('.config-page').element.getRootNode()
+  document.body.append(nav, root)
+  try {
+    await click('新增分类')
+    await fill('[aria-label=分类标识]', 'dev')
+    expect(view.find('.admin-save').exists()).toBe(false)
+    const input = view.get<HTMLInputElement>('[aria-label=分类名称]').element
+    const bounds = vi.spyOn(input, 'getBoundingClientRect')
+    bounds.mockReturnValue(new DOMRect(20, 475, 240, 30))
+    input.focus()
+    expect(scroll).toHaveBeenLastCalledWith(0, 88)
+    bounds.mockReturnValue(new DOMRect(20, 387, 240, 30))
+    viewport.height = 282
+    viewport.offsetTop = 21
+    viewport.dispatchEvent(new Event('resize'))
+    expect(scroll).toHaveBeenLastCalledWith(0, 198)
+  } finally {
+    nav.remove()
+    view.unmount()
+  }
+})
+
 test('只添加分类时无需重复操作栏，输入法和取消确认保护待添加内容', async () => {
   const { view, fill, click, confirm } = await adminPage('tools')
   await click('新增分类')

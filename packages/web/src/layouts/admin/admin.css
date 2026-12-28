@@ -1000,7 +1000,8 @@ body:has(.admin-dialog[open]) {
 }
 
 .admin-shell .admin-dialog .dialog-actions > button,
-.admin-shell .pending-entry button {
+.admin-shell .admin-sheet .pending-entry > button,
+.admin-shell .admin-sheet .category-tools button:is(.primary, .quiet) {
   min-height: var(--control-height);
 }
 .admin-shell .admin-sheet .pending-entry {

@@ -1,5 +1,18 @@
 import { test, expect } from '../fixtures/portal'
 
+test('工具库连续切换主题时保持原来的滚动位置', async ({ page, calls }) => {
+  await page.goto('/tools')
+  const opener = page.getByRole('button', { name: /主题切换/ })
+  await expect(opener).toBeVisible()
+  for (const label of ['亮色', '暗色', '跟随系统']) {
+    await opener.click()
+    await page.getByRole('button', { name: label, exact: true }).click()
+    await expect(page.locator('#panel')).toHaveCount(0)
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  }
+  expect(calls).toContain('GET /config/public')
+})
+
 test('导航断点、主题持久化和系统主题响应', async ({ page, viewport, calls }, info) => {
   const width = viewport!.width
   await page.goto('/')
@@ -14,7 +27,10 @@ test('导航断点、主题持久化和系统主题响应', async ({ page, viewp
     ['system', '跟随系统'],
   ]) {
     await page.getByRole('button', { name: /主题切换/ }).click()
+    // 回页头之前排队的 scroll 事件不应关闭刚打开的面板。
+    await page.evaluate(() => window.dispatchEvent(new Event('scroll')))
     const panel = await page.locator('#panel').boundingBox()
+    if (width <= 980) await expect(page.locator('#panel button').first()).toHaveCSS('min-height', '44px')
     const icons = await page
       .locator('#panel button svg:first-child')
       .evaluateAll((list) => list.map((icon) => icon.getBoundingClientRect().x))

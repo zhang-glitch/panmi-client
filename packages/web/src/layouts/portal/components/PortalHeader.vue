@@ -38,9 +38,11 @@ watch(panel, (key, _, cleanup) => {
     if (target instanceof Node && !popup.value?.contains(target) && !opener.contains(target))
       panel.value = ''
   }
-  // 消息列表内部可独立滚动，页面滚动才收起浮层。
+  // 移动端回到页头后，旧滚动事件可能在打开面板后才派发。只响应打开后的页面位移。
+  const openedAt = window.scrollY
   function scroll(event: Event) {
-    if (event.target === document || event.target === event.currentTarget) panel.value = ''
+    if (event.target !== document && event.target !== event.currentTarget) return
+    if (window.scrollY !== openedAt) panel.value = ''
   }
   function escape(event: KeyboardEvent) {
     if (event.key === 'Escape' && !event.defaultPrevented) dismiss()

@@ -571,6 +571,32 @@ test('积分规则直接展示三项，错误定位后可撤销', async ({ page,
   expect(writes).toHaveLength(0)
   expect(calls).toContain('GET /config/public')
 })
+test('短屏暗色新增分类时，导航和键盘都不能挡住输入框', async ({ page, calls }) => {
+  await prepare(page)
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 568 })
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.goto('/admin/tools')
+  await page.getByRole('button', { name: '新增分类' }).click()
+  await page.getByLabel('分类标识', { exact: true }).fill('!err')
+  const name = page.getByLabel('分类名称', { exact: true })
+  await name.fill('工具')
+  await expect(page.locator('.admin-save')).toHaveCount(0)
+  if (page.viewportSize()!.width <= 720) {
+    await expect(page.getByRole('button', { name: '添加到草稿' })).toHaveCSS('min-height', '44px')
+  }
+  const bottom = async () => name.evaluate((input) => input.getBoundingClientRect().bottom)
+  const nav = await page.locator('#bottom').boundingBox()
+  await expect.poll(bottom).toBeLessThanOrEqual(nav?.y ?? 568)
+  await page.evaluate(() => {
+    const viewport = window.visualViewport!
+    Object.defineProperties(viewport, { height: { value: 282 }, offsetTop: { value: 21 } })
+    viewport.dispatchEvent(new Event('resize'))
+  })
+  await expect.poll(bottom).toBeLessThanOrEqual(303)
+  await expect(name).toBeFocused()
+  expect(calls).toContain('GET /config/public')
+})
+
 test('工具分类按需编辑、取消、创建及排序，投稿设置应用后保留待添加输入', async ({ page, calls }) => {
   const writes = await prepare(page)
   await page.goto('/admin/tools')

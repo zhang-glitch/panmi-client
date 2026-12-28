@@ -94,12 +94,10 @@ async function locate() {
   await nextTick()
   return reveal(form.value?.querySelector<HTMLElement>('[aria-invalid="true"]:not(dialog *, form *)'))
 }
-// 固定保存栏和软键盘不会减少布局视口的高度，键盘聚焦时核对实际可见范围。
+// 新增分类等场景没有悬浮保存栏，仍需避开移动端导航和软键盘。
 function revealField() {
   const field = document.activeElement
   if (
-    !floating.value ||
-    !bar.value ||
     !(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) ||
     field.readOnly ||
     field.type === 'checkbox' ||
@@ -109,8 +107,9 @@ function revealField() {
   )
     return
   const viewport = window.visualViewport
+  const overlay = (floating.value && bar.value) || document.getElementById('bottom')
   const bottom = Math.min(
-    bar.value.getBoundingClientRect().top,
+    overlay?.getBoundingClientRect().top || window.innerHeight,
     viewport ? viewport.height + viewport.offsetTop : window.innerHeight,
   )
   const rect = field.getBoundingClientRect()

@@ -112,15 +112,11 @@ nav button[aria-current] {
   max-height: min(480px, 100dvh - 148px);
   scrollbar-width: thin;
 }
-.theme-toggle {
-  anchor-name: --theme-toggle;
-}
+/* 与消息面板共用页头边距。固定菜单绑定页面锚点会触发额外滚动并关闭菜单。 */
 #panel.theme-panel {
   width: 156px;
   padding: 6px;
   border-radius: 14px;
-  position-anchor: --theme-toggle;
-  right: clamp(12px, anchor(center) - 78px, 100% - 168px);
 }
 #panel > button {
   border-radius: 9px;
@@ -163,6 +159,11 @@ nav button[aria-current] {
 }
 :root .topbar nav button:after {
   display: none;
+}
+@media (max-width: 980px), (pointer: coarse) {
+  #panel.theme-panel > button {
+    min-height: 44px;
+  }
 }
 @media (max-width: 980px) {
   #panel {
