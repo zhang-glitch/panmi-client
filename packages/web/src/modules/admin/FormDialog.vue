@@ -3,10 +3,12 @@ import AppIcon from '@/components/AppIcon.vue'
 import { useConfirm } from '@/components/useConfirm'
 import { routerKey } from 'vue-router'
 import { inject, onBeforeUnmount, onMounted, ref } from 'vue'
-const props = defineProps<{ title: string; dirty?: boolean; busy?: boolean }>()
+import { useFormError } from './useFormError'
+const props = defineProps<{ title: string; dirty?: boolean; busy?: boolean; error?: string }>()
 const emit = defineEmits<{ close: [] }>()
 const modal = ref<HTMLDialogElement>()
 const ask = useConfirm()
+useFormError(() => props.error, modal)
 function unload(event: BeforeUnloadEvent) {
   if (props.dirty || props.busy) event.preventDefault()
 }

@@ -244,17 +244,18 @@ nav button[aria-current] {
   outline: none;
 }
 
-/* 中间宽度为浮栏预留右边距，避免覆盖列表操作。 */
-@media (min-width: 768px) and (max-width: 1279px) {
-  #main.with-codes,
+/* 优先使用原有留白，右侧不足时才收窄内容。工具库的最大宽度比其他页面多 180px。 */
+@media (min-width: 1100px) and (min-height: 620px) {
+  :where(body:not(.landing)) #main.with-codes,
   #main.with-codes + .footer {
-    padding-right: 60px;
+    padding-right: clamp(0px, 1460px - 100%, 148px);
   }
-}
-@media (min-width: 1280px) and (max-width: 1359px) {
-  #main.with-codes,
-  #main.with-codes + .footer {
-    padding-right: 32px;
+  .landing #main.with-codes .explore {
+    width: min(1040px, calc(100% - 184px - 4vw));
+    margin-right: max(184px, 50% - 520px);
+  }
+  #main.with-codes:has(.library) {
+    padding-right: clamp(0px, 1650px - 100%, 156px);
   }
 }
 
@@ -279,5 +280,80 @@ nav button[aria-current] {
 @media (min-width: 981px) and (max-width: 1099px) {
   .topbar .logo span {
     display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #panel {
+    animation: panel-in 0.18s ease-out;
+    transform-origin: top right;
+  }
+  @keyframes panel-in {
+    from {
+      opacity: 0;
+      transform: translateY(-5px) scale(0.985);
+    }
+  }
+  :is(.topbar .logo, .signature a) .mark {
+    transition: transform 0.38s var(--ease-out);
+    overflow: visible;
+  }
+  .lens-handle,
+  .lens-spark {
+    transform-origin: 29px 25px;
+    transition:
+      transform 0.46s var(--ease-out),
+      opacity 0.2s;
+  }
+  .lens-spark {
+    color: light-dark(#0e9c9c, #6ce8e0);
+    transform: scale(0.45) rotate(-70deg);
+  }
+  @keyframes chime {
+    20% {
+      transform: rotate(-18deg);
+    }
+    45% {
+      transform: rotate(13deg);
+    }
+    68% {
+      transform: rotate(-7deg);
+    }
+    85% {
+      transform: rotate(3deg);
+    }
+  }
+  #msgBtn svg {
+    transform-origin: 50% 18%;
+  }
+  .theme-toggle svg,
+  .topbar nav button svg {
+    transition: transform 0.32s var(--ease-out);
+  }
+  .topbar .logo:active .mark {
+    scale: 0.94;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    :is(.topbar .logo, .signature a):is(:hover, :focus-visible) {
+      .mark {
+        transform: translateY(-2px) rotate(-8deg) scale(1.08);
+      }
+      .lens-handle {
+        transform: rotate(32deg);
+      }
+      .lens-spark {
+        opacity: 1;
+        transform: scale(1) rotate(8deg);
+      }
+    }
+    #msgBtn:hover svg {
+      animation: chime 540ms ease-out;
+    }
+    .theme-toggle:hover svg {
+      transform: rotate(36deg) scale(1.12);
+    }
+    .topbar nav button:hover svg {
+      transform: translateY(-2px) scale(1.08);
+    }
   }
 }

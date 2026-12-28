@@ -67,10 +67,20 @@ defineProps<{ data: SiteFields; guidance?: boolean; issues: ReturnType<typeof si
   <section v-else>
     <div class="site-fields">
       <GuidedField topic="site" label="首次使用提示" v-slot="{ id }">
-        <AppInput :id v-model.trim="data.firstVisitTip" maxlength="200" />
+        <AppTextarea
+          :id
+          v-model.trim="data.firstVisitTip"
+          :autosize="{ minRows: 2, maxRows: 5 }"
+          maxlength="200"
+        />
       </GuidedField>
       <GuidedField topic="site" label="积分不足引导" v-slot="{ id }">
-        <AppInput :id v-model.trim="data.insufficientPointsText" maxlength="500" />
+        <AppTextarea
+          :id
+          v-model.trim="data.insufficientPointsText"
+          :autosize="{ minRows: 2, maxRows: 5 }"
+          maxlength="500"
+        />
       </GuidedField>
       <GuidedField topic="site" label="意见反馈 · 留空隐藏" term="反馈入口" v-slot="{ id }">
         <AppInput

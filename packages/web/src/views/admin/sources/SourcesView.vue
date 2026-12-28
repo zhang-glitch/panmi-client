@@ -47,12 +47,15 @@ function closeCatalog() {
             v-if="preview?.currentVersion"
             class="link"
             aria-label="复制版本号"
-            :title="preview.currentVersion"
+            :title="
+              copiedVersion === preview.currentVersion
+                ? '已复制'
+                : '复制版本号 ' + preview.currentVersion
+            "
             @click="copyVersion(preview.currentVersion)"
           >
             {{ preview.currentVersion.slice(0, 8) }}
             <AppIcon :name="copiedVersion === preview.currentVersion ? 'check' : 'copy'" :size="16" />
-            <span class="version-label">复制版本号</span>
           </button>
           <span v-else>待同步</span>
           <ActionButton class="link" :busy="checking" :disabled="busy || blocked" @click="check(true)">
@@ -80,7 +83,6 @@ function closeCatalog() {
         v-if="dialog && preview"
         :preview
         :busy="state.busy.value"
-        :error="state.error.value"
         v-model="reason"
         @close="closeCatalog"
         @action="sync"
@@ -97,19 +99,17 @@ function closeCatalog() {
             {{ count(active) }} / {{ value[active].length }}
             已启用
           </small>
-          <div v-else class="period" role="group" aria-label="统计时间范围">
+          <div v-else class="period period-picker" role="group" aria-label="统计时间范围">
             <button
               v-for="n in [1, 7, 30]"
               :key="n"
               :aria-pressed="health.period === n"
-              @click="health.period = n"
+              :disabled="health.busy && health.period === n"
+              :title="health.period === n ? '重新加载当前时段' : undefined"
+              @click="health.period === n ? health.refresh() : (health.period = n)"
             >
               {{ n === 1 ? '今天' : '近 ' + n + ' 天' }}
             </button>
-            <ActionButton class="link" :busy="health.busy" @click="health.refresh()">
-              <AppIcon name="retry" :size="15" />
-              刷新数据
-            </ActionButton>
           </div>
         </div>
         <p v-if="!preview" class="hint">上游目录暂不可用，当前展示已保存的来源，暂不能判断下架状态。</p>
@@ -128,29 +128,6 @@ function closeCatalog() {
   </ConfigPanel>
 </template>
 <style scoped>
-.period {
-  display: flex;
-  gap: 3px;
-  align-items: center;
-  font-size: 13px;
-}
-.period button {
-  padding: 0 9px;
-  border-radius: 9px;
-}
-.period button[aria-pressed='true'] {
-  background: var(--tint);
-  font-weight: 650;
-}
-.period button[aria-pressed='false'] {
-  color: var(--muted);
-}
-.period .link {
-  margin-left: 5px;
-  display: inline-flex;
-  gap: 5px;
-  align-items: center;
-}
 .source-header small {
   color: var(--muted);
   font-size: 13px;
@@ -192,14 +169,10 @@ function closeCatalog() {
   .period {
     width: 100%;
   }
-  .period .link {
-    margin-left: auto;
-  }
   .period button {
-    padding: 0 6px;
+    flex: 1;
   }
-  .catalog-label,
-  .version-label {
+  .catalog-label {
     display: none;
   }
 }

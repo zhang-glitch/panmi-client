@@ -18,7 +18,7 @@ export function useUnlocked() {
   // 替换当前历史项，复看返回仍保留筛选，同时避免为每次按键增加一条浏览历史。
   watch(keyword, (value, _, cleanup) => {
     const timer = setTimeout(() => {
-      router.replace({ path: '/points', query: { tab: 'unlocked', keyword: value || undefined } })
+      router.replace({ path: '/account', query: { tab: 'unlocked', keyword: value || undefined } })
       appliedKeyword = value
       records.refilter()
     }, 250)

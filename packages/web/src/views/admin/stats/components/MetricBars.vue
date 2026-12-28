@@ -22,7 +22,7 @@ function turn(delta: number) {
     <p v-if="!rows.length">暂无数据</p>
     <div v-for="row in visible" :key="row.name" class="metric">
       <div class="admin-row">
-        <span>{{ row.name }}</span>
+        <span :title="row.name">{{ row.name }}</span>
         <strong>{{ row.value }}</strong>
       </div>
       <div class="track" aria-hidden="true"><div :style="{ width: row.percent + '%' }" /></div>
@@ -41,11 +41,21 @@ function turn(delta: number) {
   justify-content: space-between;
 }
 .metric {
-  margin-top: 18px;
+  margin-top: 13px;
   font-variant-numeric: tabular-nums;
 }
+.metric span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.metric .admin-row {
+  flex-wrap: nowrap;
+}
 .track {
-  height: 8px;
+  height: 5px;
   border-radius: 8px;
   background: var(--weak);
   margin: 7px 0;

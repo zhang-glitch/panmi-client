@@ -18,7 +18,8 @@ test('二维码获取失败后重试，关闭弹窗同步会话状态', async ()
     global: {
       stubs: {
         ElDialog: {
-          template: '<section><slot/><button class="close" @click="$emit(\'close\')"/></section>',
+          template:
+            '<section><slot/><button class="close" @click="$emit(\'close\'); $emit(\'closed\')"/></section>',
         },
       },
     },

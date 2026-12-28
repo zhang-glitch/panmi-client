@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ElButton, ElUpload, type UploadFile } from 'element-plus'
+import { ElUpload, type UploadFile } from 'element-plus'
 import { ref } from 'vue'
 defineProps<{ accept: string; disabled?: boolean }>()
 const emit = defineEmits<{ select: [file: File] }>()
@@ -20,6 +20,6 @@ function picked(file: UploadFile) {
     :show-file-list="false"
     :on-change="picked"
   >
-    <ElButton :disabled native-type="button"><slot /></ElButton>
+    <slot />
   </ElUpload>
 </template>

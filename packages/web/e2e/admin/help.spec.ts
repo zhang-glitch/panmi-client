@@ -64,10 +64,7 @@ test('管理栏目说明、字段对齐与键盘操作', async ({ page, calls },
     if (!checkedHover) {
       const before = await button.evaluate((el) => getComputedStyle(el).backgroundColor)
       await button.hover()
-      expect(
-        await button.evaluate((el) => getComputedStyle(el).backgroundColor),
-        name,
-      ).toBe(before)
+      expect(await button.evaluate((el) => getComputedStyle(el).backgroundColor), name).toBe(before)
       checkedHover = true
     }
     await button.click()
@@ -169,7 +166,7 @@ test('管理栏目说明、字段对齐与键盘操作', async ({ page, calls },
       const original = await points.inputValue()
       await points.fill('27')
       await capture('issue')
-      await checkHelp('总次数与每人次数', '总次数与每人次数')
+      await checkHelp('领取次数', '领取次数')
       await expect(points).toHaveValue('27')
       await points.fill(original)
       await page.keyboard.press('Escape')

@@ -37,4 +37,6 @@ export interface Statistics {
   keywords: { word: string; count: number }[]
   sources: { name: string; attempts: number; successes: number; empty: number }[]
 }
-export const getStats = (signal: AbortSignal) => request<Statistics>('/admin/stats', { signal })
+export type StatsRange = '7' | '30' | '90' | 'all'
+export const getStats = (signal: AbortSignal, range: StatsRange = '7') =>
+  request<Statistics>('/admin/stats' + (range === '7' ? '' : '?range=' + range), { signal })

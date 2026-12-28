@@ -1,20 +1,16 @@
 // @vitest-environment jsdom
 import { test, expect, vi } from 'vitest'
-import { mount, flushPromises } from '@vue/test-utils'
-import { nextTick } from 'vue'
+import { mount } from '@vue/test-utils'
 import QrRail from '@/layouts/portal/components/QrRail.vue'
-import QrSheet from '@/layouts/portal/components/QrSheet.vue'
-import { useQrLayout } from '@/layouts/portal/composables/useQrLayout'
-import { setupWeb, stubDialogs, mountLogic } from '../../setup'
+import { setupWeb } from '../../setup'
 import { useSiteStore } from '@/stores/site'
 import { config } from '../../fixtures/portal'
 import { qrRows, publicCodes } from '../../fixtures/site'
 import { mockHttp, pendingResponse } from '../../mocks/http'
 setupWeb()
 const codes = publicCodes(qrRows(20))
-test('仅最新配置生效，零项隐藏，767 和 768 两侧互斥，顺序来自公开配置', async () => {
+test('仅最新配置生效，零项隐藏，顺序来自公开配置', async () => {
   const site = useSiteStore()
-  const { state } = mountLogic(() => useQrLayout(site))
   const { fetchMock, reply } = mockHttp()
   const first = pendingResponse(),
     second = pendingResponse()
@@ -23,7 +19,7 @@ test('仅最新配置生效，零项隐藏，767 和 768 两侧互斥，顺序�
     oldError = site.load()
   reply({ ...config, site: { ...config.site, qrCodes: [] } })
   await site.load()
-  expect(state.desktop.value || state.mobile.value).toBe(false)
+  expect(site.codes).toHaveLength(0)
   reply({ ...config, site: { ...config.site, qrCodes: codes.slice().reverse() } })
   await site.load()
   first.reply(config)
@@ -31,72 +27,70 @@ test('仅最新配置生效，零项隐藏，767 和 768 两侧互斥，顺序�
   await Promise.all([old, oldError])
   expect(site.codes[0].id).toBe('q0')
   expect(site.failed).toBe(false)
-  for (const width of [767, 768]) {
-    vi.stubGlobal('innerWidth', width)
-    window.dispatchEvent(new Event('resize'))
-    expect(state.mobile.value).toBe(width === 767)
-    expect(state.desktop.value).toBe(width === 768)
-  }
-  vi.unstubAllGlobals()
 })
-test('浮栏悬停延时、固定与移出，更多列表可返回，Esc 还焦及外部关闭', async () => {
-  vi.useFakeTimers()
-  const view = mount(QrRail, { props: { codes }, attachTo: document.body })
-  const buttons = view.findAll('.qr-trigger')
-  expect(buttons).toHaveLength(3)
-  await buttons[0].trigger('mouseenter')
-  await vi.advanceTimersByTimeAsync(159)
-  expect(view.find('img').exists()).toBe(false)
-  await vi.advanceTimersByTimeAsync(1)
-  expect(view.get('img').attributes('alt')).toBe('盘觅公众号')
-  await view.trigger('mouseleave')
-  await view.trigger('mouseenter')
-  await view.get('.qr-popup').trigger('mouseenter')
-  await vi.advanceTimersByTimeAsync(250)
-  expect(view.find('img').exists()).toBe(true)
-  await view.trigger('mouseleave')
-  await vi.advanceTimersByTimeAsync(221)
-  expect(view.find('img').exists()).toBe(false)
-  await buttons[0].trigger('click')
-  await buttons[1].trigger('mouseenter')
-  await view.trigger('mouseleave')
-  await vi.advanceTimersByTimeAsync(400)
-  expect(view.get('img').attributes('alt')).toBe('盘觅公众号')
-  await buttons[0].trigger('click')
-  expect(view.find('img').exists()).toBe(false)
-  await buttons[2].trigger('click')
-  expect(view.findAll('.qr-choice')).toHaveLength(18)
-  await view.findAll('.qr-choice')[17].trigger('click')
-  expect(view.findAll('img')).toHaveLength(1)
-  expect(view.get('img').attributes('alt')).toBe('入口 20')
-  await view.get('.link').trigger('click')
-  expect(view.findAll('.qr-choice')).toHaveLength(18)
-  await view.get('.qr-choice').trigger('pointerdown')
-  await view.get('.qr-choice').trigger('keydown', { key: 'Enter' })
-  await view.get('.qr-choice').trigger('keydown', { key: 'Escape' })
-  expect(document.activeElement).toBe(buttons[2].element)
-  await buttons[1].trigger('click')
-  document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
-  await nextTick()
-  expect(view.find('.qr-popup').exists()).toBe(false)
+test('超过两项连续滚动，按需加载并保留已看图片，更新配置时重置', async () => {
+  let intersect!: (entries: { target: Element; intersectionRatio: number }[]) => void
+  const disconnect = vi.fn()
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(cb: typeof intersect) {
+        intersect = cb
+      }
+      observe() {}
+      disconnect = disconnect
+    },
+  )
+  const view = mount(QrRail, { props: { codes } })
+  const list = view.get('.codes')
+  expect(view.find('button').exists()).toBe(false)
+  expect(list.attributes('tabindex')).toBe('0')
+  expect(view.findAll('figure')).toHaveLength(20)
+  expect(view.findAll('img')).toHaveLength(2)
+  await view.vm.$nextTick()
+  const children = list.element.querySelectorAll('figure')
+  intersect([
+    { target: children[0], intersectionRatio: 0 },
+    { target: children[2], intersectionRatio: 1 },
+    { target: children[19], intersectionRatio: 1 },
+  ])
+  await view.vm.$nextTick()
+  expect(list.classes()).toContain('before')
+  expect(list.classes()).not.toContain('after')
+  expect(view.findAll('img').map((el) => el.attributes('alt'))).toEqual([
+    '盘觅公众号',
+    '盘觅小程序',
+    '盘觅社区',
+    '入口 20',
+  ])
+  const el = list.element
+  Object.defineProperties(el, { clientWidth: { value: 300 }, scrollWidth: { value: 600 } })
+  const wheel = (deltaY: number, deltaMode = 0, ctrlKey = false) =>
+    el.dispatchEvent(new WheelEvent('wheel', { deltaY, deltaMode, ctrlKey, cancelable: true }))
+  expect(wheel(-1)).toBe(true)
+  expect(wheel(1, 0, true)).toBe(true)
+  expect(wheel(50)).toBe(false)
+  expect(el.scrollLeft).toBe(50)
+  wheel(-1, 1)
+  expect(el.scrollLeft).toBe(34)
+  wheel(1, 2)
+  expect(wheel(1)).toBe(true)
   await view.setProps({ codes: codes.slice(0, 2) })
-  expect(view.findAll('.qr-trigger')).toHaveLength(2)
+  expect(el.scrollLeft).toBe(0)
+  expect(list.attributes('tabindex')).toBeUndefined()
+  expect(disconnect).toHaveBeenCalledTimes(1)
 })
-test('窄屏切换仅加载一张，失败重试，重配后重置选择，关闭卸载图片', async () => {
-  stubDialogs()
-  const view = mount(QrSheet, { props: { codes } })
-  await view.get('button').trigger('click')
-  await view.findAll('.chip')[19].trigger('click')
-  expect(view.get('img').attributes('alt')).toBe('入口 20')
+test('不超过两项直接展示，图片可单独重试', async () => {
+  const view = mount(QrRail, { props: { codes: codes.slice(0, 2) } })
+  expect(view.find('button').exists()).toBe(false)
   await view.get('img').trigger('error')
+  expect(view.get('img').attributes('alt')).toBe('盘觅小程序')
   await view.get('.retry-note button').trigger('click')
-  expect(view.find('img').exists()).toBe(true)
-  await view.get('img').trigger('error')
+  expect(view.get('img').attributes('alt')).toBe('盘觅公众号')
   await view.setProps({ codes: codes.slice(0, 1) })
-  await flushPromises()
-  expect(view.findAll('.chip')).toHaveLength(0)
-  expect(view.get('img').attributes('src')).toBe(codes[0].imageUrl)
-  await view.get('[aria-label=关闭]').trigger('click')
-  await view.get('dialog').trigger('close')
-  expect(view.find('img').exists()).toBe(false)
+  expect(view.findAll('img')).toHaveLength(1)
+  expect(view.find('button').exists()).toBe(false)
+  await view.get('img').trigger('error')
+  await view.setProps({ codes: [{ ...codes[0], imageUrl: '/new.png' }] })
+  expect(view.get('img').attributes('src')).toBe('/new.png')
 })

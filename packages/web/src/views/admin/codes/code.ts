@@ -13,6 +13,6 @@ export const expiry = (date: string) => date + 'T16:00:00.000Z'
 export function status(code: Code) {
   if (code.disabled) return '已停用'
   if (Date.parse(code.expiresAt) <= Date.now()) return '已过期'
-  if (code.used >= code.maxUses) return '已用尽'
+  if (code.maxUses > 0 && code.used >= code.maxUses) return '已用尽'
   return '可领取'
 }

@@ -79,3 +79,40 @@
     width: 36px;
   }
 }
+
+.suggest-item:hover {
+  background: var(--weak);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bar > svg,
+  .suggest-item svg {
+    transition:
+      transform 280ms var(--ease-out),
+      color 180ms;
+  }
+  .bar:focus-within > svg {
+    transform: rotate(-12deg) scale(1.1);
+    color: light-dark(#128585, #6ce8e0);
+  }
+  .go {
+    position: relative;
+    overflow: hidden;
+  }
+  .go::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(110deg, transparent 25%, #ffffff47, transparent 75%);
+    transform: translateX(-110%);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .go:hover::after {
+      transform: translateX(110%);
+      transition: transform 0.52s var(--ease-out);
+    }
+    .suggest-item:hover svg {
+      transform: translateX(2px) rotate(-9deg);
+    }
+  }
+}

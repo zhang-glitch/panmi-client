@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from '@/components/AppIcon.vue'
 import AppInput from '@/components/AppInput.vue'
 import AppTextarea from '@/components/AppTextarea.vue'
 import AppSelect from '@/components/AppSelect.vue'
@@ -11,15 +12,9 @@ const errors = computed(() => (submitted.value ? issues.value : undefined))
 const nameLabel = useTemplateRef<HTMLLabelElement>('nameLabel')
 const id = useId()
 const site = useSiteStore()
-// 属性作为可检索标签随版本一同审核，不推断未知工具的费用和注册条件。
 const suggestions = computed(() =>
   site.config?.tools.suggestedTags?.filter((t) => !attributes.flat().includes(t)),
 )
-function pick(options: string[], value: string) {
-  const rest = tags.value.filter((item) => !options.includes(item))
-  if (!tags.value.includes(value)) rest.push(value)
-  draft.tags = rest.join('，')
-}
 const urlInput = useTemplateRef<InstanceType<typeof AppInput>>('urlInput')
 async function focusInvalid() {
   await nextTick()
@@ -108,6 +103,7 @@ function finishTag(e: KeyboardEvent) {
           :aria-errormessage="errors?.description ? id + '-description' : undefined"
           maxlength="160"
           aria-describedby="description-count"
+          :autosize="{ minRows: 3, maxRows: 5 }"
           :placeholder="
             draft.category === 'other'
               ? '请说明工具用途，方便审核时归类'
@@ -140,20 +136,6 @@ function finishTag(e: KeyboardEvent) {
       <p class="field-error input-problem" :id="id + '-tags'" role="alert" v-if="errors?.tags">
         {{ errors.tags }}
       </p>
-      <div class="attributes">
-        <div v-for="(options, i) in attributes" :key="i">
-          <span>{{ i ? '账号' : '费用' }}</span>
-          <button
-            type="button"
-            v-for="item in options"
-            :key="item"
-            :aria-pressed="tags.includes(item)"
-            @click="pick(options, item)"
-          >
-            {{ item }}
-          </button>
-        </div>
-      </div>
       <div class="suggestions" v-if="suggestions?.length">
         <button
           type="button"
@@ -163,40 +145,15 @@ function finishTag(e: KeyboardEvent) {
           :aria-pressed="tags.includes(t)"
           @click="toggle(t)"
         >
-          # {{ t }}
+          <AppIcon v-if="tags.includes(t)" name="check" :size="13" />
+          <span v-else aria-hidden="true">#</span>
+          {{ t }}
         </button>
       </div>
     </div>
   </div>
 </template>
 <style scoped>
-.attributes {
-  display: grid;
-  gap: 6px;
-  margin: 10px 0;
-  color: var(--secondary);
-  font-size: 13px;
-}
-.attributes div {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.attributes button {
-  background: var(--weak);
-  border-radius: 10px;
-  min-height: 34px;
-  padding: 0 10px;
-}
-.attributes button[aria-pressed='true'] {
-  color: var(--accent);
-  background: var(--tint);
-  box-shadow: inset 0 0 0 1px var(--accent);
-}
-.attributes button:hover {
-  color: var(--accent);
-}
 .tool-fields {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
@@ -212,11 +169,14 @@ function finishTag(e: KeyboardEvent) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   margin: 0;
+  row-gap: 6px;
 }
 .field-label {
   display: flex;
   align-items: center;
   color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
 }
 .field-label small {
   color: var(--muted);
@@ -237,13 +197,30 @@ function finishTag(e: KeyboardEvent) {
   white-space: normal;
   overflow-wrap: anywhere;
   min-height: 30px;
-  padding-inline: 10px;
-  border-radius: 16px;
+  padding-inline: 9px;
+  gap: 3px;
+  border-radius: 9px;
   font-size: 13px;
+  box-shadow: none;
+}
+.suggestions button span {
+  width: 13px;
+}
+.suggestions button[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--tint);
+  font-weight: 600;
+  text-shadow: none;
 }
 .suggestions button[aria-pressed='false'] {
   color: var(--secondary);
   background: var(--weak);
+}
+@media (hover: hover) {
+  .suggestions button.chip:hover {
+    color: var(--accent);
+    background: var(--tint);
+  }
 }
 @media (max-width: 480px) {
   .tool-fields {

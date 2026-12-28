@@ -27,15 +27,15 @@ const groups = computed(() => [
   {
     name: 'qr',
     title: '二维码入口',
-    icon: 'other',
+    icon: 'qrCode',
     dirty: changed((v) => v.qrCodes),
-    meta: (value.value?.qrCodes.length ?? 0) + ' 个',
+    meta: (value.value?.qrCodes.length ?? 0) + ' / 20 个',
   },
   { name: 'notices', title: '公告管理', icon: 'announce', meta: noticeCount.value, independent: true },
 ])
 </script>
 <template>
-  <ConfigPanel title="站点内容" :groups :state :invalid>
+  <ConfigPanel title="站点内容" :groups :state :invalid :inline-issue="invalid !== issues?.qrCodes">
     <template #information><SiteInformation v-if="value && issues" :data="value" :issues /></template>
     <template #guidance>
       <SiteInformation v-if="value && issues" :data="value" :issues guidance />
@@ -44,3 +44,55 @@ const groups = computed(() => [
     <template #notices><NoticeManager @count="noticeCount = $event" /></template>
   </ConfigPanel>
 </template>
+<style>
+.config-panels .site-list .site-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: var(--edge);
+}
+.config-panels .site-list .site-toolbar:last-child {
+  border: 0;
+  padding-bottom: 0;
+}
+.config-panels .site-toolbar .primary {
+  gap: 6px;
+  flex: none;
+  font-size: 14px;
+  min-height: 36px;
+  border-radius: 9px;
+  padding-inline: 13px;
+  font-weight: 500;
+}
+.config-panels .admin-sheet .site-list button.site-action {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--secondary);
+  border-radius: 10px;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+.config-panels .admin-sheet .site-list button.site-action:is(:hover, :focus-visible) {
+  background: var(--tint);
+  color: var(--accent);
+}
+.config-panels .admin-sheet .site-list button.site-action.remove:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--error) 9%, transparent);
+  color: var(--error);
+}
+@media (max-width: 720px) {
+  .config-panels .admin-sheet .site-list button.site-action {
+    width: 40px;
+    height: 40px;
+  }
+  .config-panels .site-toolbar .primary {
+    min-height: 40px;
+    padding-inline: 10px;
+  }
+}
+</style>

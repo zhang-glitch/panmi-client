@@ -40,7 +40,7 @@ watch(keyword, (value) => emit('keyword', value), { immediate: true, flush: 'syn
         </small>
       </div>
       <button
-        class="quiet open-resource"
+        class="open-resource"
         aria-label="查看详情"
         v-if="item.available"
         @click="router.push('/resource/' + encodeURIComponent(item.id))"
@@ -52,7 +52,7 @@ watch(keyword, (value) => emit('keyword', value), { immediate: true, flush: 'syn
     </article>
   </div>
   <RecordFooter
-    title="暂无匹配的已解锁资源"
+    :title="keyword ? '暂无匹配的已解锁资源' : '还没有解锁过资源'"
     v-if="!replacing"
     :loading
     :error

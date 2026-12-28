@@ -139,9 +139,7 @@ function saved() {
       <FavoritesPanel v-if="active && tab === 'favorites'">
         <button class="quiet" @click="select('all')">发现工具</button>
       </FavoritesPanel>
-      <SubmissionsPanel v-else-if="active" :revision>
-        <button class="quiet" :disabled="categories.length === 1" @click="submit">推荐新工具</button>
-      </SubmissionsPanel>
+      <SubmissionsPanel v-else-if="active" :revision embedded />
     </div>
     <div v-else class="discovery">
       <CategoryNav :items="navigation" :selected="category" @choose="chooseCategory" />
@@ -171,7 +169,7 @@ function saved() {
                 {{ total != null ? '共 ' + total + ' 个工具' : '已显示 ' + rows.length + ' 个' }}
               </template>
             </span>
-            <button v-if="filtered" class="link" @click="clear">清空筛选</button>
+            <button v-if="filtered && !noMatches" class="link" @click="clear">清空筛选</button>
             <AppSelect
               v-model="sort"
               aria-label="工具排序"
@@ -202,6 +200,7 @@ function saved() {
                 <h2>{{ section.label }}</h2>
                 <span>{{ section.count }}</span>
                 <button
+                  v-if="section.count != null && section.count > section.items.length"
                   class="link"
                   :aria-label="'查看全部' + section.label"
                   @click="chooseCategory(section.code)"
@@ -216,12 +215,13 @@ function saved() {
                   :key="tool.id"
                   :tool
                   :busy="pending.has(tool.id)"
+                  :grouped="!!section.code"
                   :selected-tags="selectedTags"
                   @tag="filterFromCard"
                   @favorite="favorite(tool.id, !tool.isFavorite)"
                 >
                   <ElDropdown
-                    v-if="session.isAdmin || (session.user && session.user.id === tool.submittedBy)"
+                    v-if="session.isAdmin"
                     trigger="click"
                     :persistent="false"
                     placement="bottom-end"
@@ -230,11 +230,12 @@ function saved() {
                   >
                     <button
                       class="menu-trigger"
+                      title="管理工具"
                       :disabled="!!fetching"
                       :aria-busy="fetching === tool.id"
                       :aria-label="'管理工具 ' + tool.name"
                     >
-                      <AppIcon name="more" :size="21" />
+                      <AppIcon name="more" :size="20" />
                     </button>
                     <template #dropdown>
                       <ElDropdownMenu>
@@ -242,21 +243,28 @@ function saved() {
                           <AppIcon name="edit" :size="16" />
                           编辑工具
                         </ElDropdownItem>
-                        <ElDropdownItem v-if="session.isAdmin" @click="manage(tool.id, 'hide')">
+                        <ElDropdownItem @click="manage(tool.id, 'hide')">
                           <AppIcon name="eyeOff" :size="16" />
                           隐藏工具
                         </ElDropdownItem>
-                        <ElDropdownItem
-                          v-if="session.isAdmin"
-                          divided
-                          @click="manage(tool.id, 'delete')"
-                        >
+                        <ElDropdownItem divided @click="manage(tool.id, 'delete')">
                           <AppIcon name="trash" :size="16" class="danger-text" />
                           <span class="danger-text">删除工具</span>
                         </ElDropdownItem>
                       </ElDropdownMenu>
                     </template>
                   </ElDropdown>
+                  <button
+                    v-else-if="session.user && session.user.id === tool.submittedBy"
+                    class="tool-menu menu-trigger"
+                    title="编辑工具"
+                    :aria-label="'编辑工具 ' + tool.name"
+                    :disabled="!!fetching"
+                    :aria-busy="fetching === tool.id"
+                    @click="manage(tool.id, 'edit')"
+                  >
+                    <AppIcon name="edit" :size="17" />
+                  </button>
                 </ToolCard>
               </div>
             </section>
@@ -286,7 +294,6 @@ function saved() {
                   {{ keyword && (category || hasTags) ? '清空搜索和筛选' : '查看全部工具' }}
                 </button>
               </template>
-              <button v-if="categories.length > 1" class="link" @click="submit">推荐新工具</button>
             </EmptyState>
           </div>
         </div>
@@ -496,21 +503,30 @@ function saved() {
 .tool-menu {
   position: relative;
   z-index: 1;
-  margin-left: -8px;
+  flex: none;
+  margin-right: -8px;
 }
 .menu-trigger {
-  color: var(--secondary);
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
+  color: var(--muted);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
 }
-.menu-trigger:hover {
-  background: var(--tint);
+.tool-menu .menu-trigger svg {
+  stroke-width: 3.4;
+}
+.menu-trigger:is(:hover, [aria-expanded='true']) {
+  background: var(--weak);
   color: var(--accent);
 }
 .menu-trigger[aria-busy='true'] {
-  background: var(--tint);
   cursor: progress;
+}
+@media (pointer: coarse), (max-width: 720px) {
+  .menu-trigger {
+    width: 40px;
+    height: 40px;
+  }
 }
 :global(.tool-options.el-popper),
 :global(.tool-options .el-dropdown-menu) {

@@ -25,7 +25,7 @@ watch(
   gap: 8px;
   position: fixed;
   z-index: 2020;
-  top: calc(18px + env(safe-area-inset-top));
+  top: calc(86px + env(safe-area-inset-top));
   left: 50%;
   transform: translateX(-50%);
   width: max-content;
@@ -38,6 +38,13 @@ watch(
   border-radius: 14px;
   font-size: 14px;
   pointer-events: none;
+}
+@media (max-width: 980px) {
+  .success-feedback {
+    top: calc(64px + env(safe-area-inset-top));
+    padding: 8px 12px;
+    font-size: 13px;
+  }
 }
 .success-feedback svg {
   color: var(--teal);

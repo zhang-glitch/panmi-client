@@ -21,7 +21,7 @@ export function useQuestions() {
           '在工具库搜索名称、简介或标签，按分类筛选，也可以点卡片上的标签找同类工具。点「详情」能复制链接或访问网站。登录后点爱心，就能在工具库的「我的收藏」里找到它。工具暂时隐藏时，收藏也会暂时隐藏，恢复展示后会重新出现。',
         links: [
           { label: '去工具库', to: '/tools' },
-          { label: '查看我的收藏', to: '/points?tab=favorites' },
+          { label: '查看我的收藏', to: '/account?tab=favorites' },
         ],
       },
       {
@@ -35,7 +35,7 @@ export function useQuestions() {
         title: '在哪里查看投稿结果？被拒绝后怎么办？',
         answer:
           '打开工具库的「我的投稿」，查看审核状态和原因。点「编辑」修改后提交重审，已公开的旧版本会在审核期间继续展示。审核结果也会发到站内消息。',
-        links: [{ label: '查看投稿进度', to: '/points?tab=submissions' }],
+        links: [{ label: '查看投稿进度', to: '/account?tab=submissions' }],
       },
     ]
     if (site.hasBoards)
@@ -102,19 +102,19 @@ export function useQuestions() {
             title: '每天什么时候可以再次签到？',
             answer:
               '签到按北京时间计算，每天一次，零点后可以重新签到。登录后打开个人中心，按钮显示「今日已签到」就说明今天已经完成。',
-            links: [{ label: '前往个人中心', to: '/points' }],
+            links: [{ label: '前往个人中心', to: '/account' }],
           },
           {
             title: '在哪里输入兑换码？为什么提示无法领取？',
             answer:
               '登录后在个人中心点「输入兑换码」。请核对码值和有效期，已用尽或达到个人领取次数上限的兑换码无法继续领取。领取成功后可在积分流水中查看到账记录。',
-            links: [{ label: '查看积分流水', to: '/points?tab=transactions' }],
+            links: [{ label: '查看积分流水', to: '/account?tab=transactions' }],
           },
           {
             title: '解锁后找不到资料，还能再打开吗？',
             answer:
               '确认登录的是原账号，在个人中心的「已解锁资源」里按标题搜索。标为「已不可用」的资料目前无法重新获取链接。原分享被取消后，盘觅也无法恢复原文件。',
-            links: [{ label: '查找解锁记录', to: '/points?tab=unlocked' }],
+            links: [{ label: '查找解锁记录', to: '/account?tab=unlocked' }],
           },
         ],
       },

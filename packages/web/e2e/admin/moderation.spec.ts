@@ -20,7 +20,7 @@ async function prepare(page: Page) {
 }
 async function capture(page: Page, info: TestInfo, name: string) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-  if (![375, 1440].includes(page.viewportSize()!.width)) return
+  if (![320, 375, 1440].includes(page.viewportSize()!.width)) return
   await page.evaluate(() => window.scrollTo(0, 0))
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme })
@@ -215,4 +215,50 @@ test('管理员按配置和日期核对来源超时与补搜效果', async ({ pa
   await choose(page, '配置版本', '3')
   await expect(panel).toContainText('尚无补搜记录')
   expect(calls.some((c) => c.startsWith('POST /search'))).toBe(false)
+})
+
+test('统计周期联动趋势、每日明细和关键词，历史记录可跨越九十天', async ({ page, calls }, info) => {
+  await prepare(page)
+  await page.route('**/api/admin/stats*', (r) => {
+    const range = new URL(r.request().url()).searchParams.get('range')
+    const n = range === 'all' ? 105 : Number(range || 7)
+    const days = Array.from({ length: n }, (_, i) => ({
+      date: new Date(Date.UTC(2026, 11, 17 - n + i)).toISOString().slice(0, 10),
+      searches: stats.days[i % 7].searches,
+      unlocks: stats.days[i % 7].unlocks,
+    }))
+    return r.fulfill({
+      json: {
+        ...stats,
+        days,
+        quality,
+        keywords: [...stats.keywords, { word: '教程与模板'.repeat(10), count: n }],
+      },
+    })
+  })
+  await page.goto('/admin/stats')
+  await expect(page.locator('.plot')).toBeVisible()
+  await capture(page, info, 'overview')
+  await page.emulateMedia({ colorScheme: 'light' })
+  for (const [name, n] of [
+    ['近 30 天', 30],
+    ['近 90 天', 90],
+    ['全部历史', 105],
+  ] as const) {
+    await page.getByRole('button', { name, exact: true }).click()
+    await expect(page.locator('.metric strong').last()).toHaveText(String(n))
+    await expect(page.locator('tbody tr')).toHaveCount(0)
+    await page.getByText(/每日明细/).click()
+    await expect(page.locator('tbody tr')).toHaveCount(Math.min(n, 90))
+    if (n > 90) {
+      const details = page.locator('details')
+      await details.getByRole('button', { name: '下一页' }).click()
+      await expect(details.locator('tbody tr')).toHaveCount(n - 90)
+      await details.getByRole('button', { name: '上一页' }).click()
+    }
+    await page.locator('.plot').hover()
+    await expect(page.locator('.marker')).toContainText('搜索')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
+  expect(calls).toContain('GET /config/public')
 })

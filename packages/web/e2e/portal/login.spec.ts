@@ -34,7 +34,7 @@ test('已有原生弹窗时身份确认仍可操作，成功后返回原弹窗',
         : { json: { id: 'reader', nickname: '读者', role: 'user' } },
     ),
   )
-  await page.goto('/points?tab=settings')
+  await page.goto('/account?tab=settings')
   await page.getByRole('button', { name: '如何赚积分' }).click()
   const guide = page.locator('dialog:modal:not(.session-paused)')
   await expect(guide).toBeVisible()
@@ -104,7 +104,7 @@ test('过期时保留码位，点击刷新恢复扫码', async ({ page, calls })
 })
 
 test('游客保留站内页签，过期后仅恢复当前目标，不接受外部跳转', async ({ page, calls }) => {
-  await page.goto('/points?tab=favorites&redirect=https://example.org')
+  await page.goto('/account?tab=favorites&redirect=https://example.org')
   await expect(page.locator('.login-account')).toBeVisible()
   await expect(page.locator('.balance-value, .account-tabs, [role=dialog]')).toHaveCount(0)
   expect(calls).not.toContain('POST /auth/qrcode')
@@ -121,12 +121,12 @@ test('游客保留站内页签，过期后仅恢复当前目标，不接受外�
   await expect(page.getByRole('dialog', { name: '微信扫码登录' })).toBeVisible()
   await expect(page.locator('.balance-value, .account-tabs')).toHaveCount(0)
   await expect(page.getByText('暂无积分流水')).toBeVisible()
-  await expect(page).toHaveURL(/points\?tab=transactions$/)
+  await expect(page).toHaveURL(/account\?tab=transactions$/)
   expect(calls.some((v) => v.endsWith('/unlock') || v.endsWith('/redeem'))).toBe(false)
 })
 
 test('动态密钥登录支持切换、错误重试和粘贴，保留当前栏目', async ({ page, calls }) => {
-  await page.goto('/points?tab=favorites')
+  await page.goto('/account?tab=favorites')
   await page.locator('.login-account').click()
   if (page.viewportSize()!.width > 720) {
     await expect(page.locator('.login-code img')).toBeVisible()
@@ -148,7 +148,7 @@ test('动态密钥登录支持切换、错误重试和粘贴，保留当前栏�
   await expect(page.getByRole('link', { name: '图像编辑' })).toBeVisible()
   expect(calls.filter((c) => c === 'POST /auth/dynamic-key')).toHaveLength(2)
   expect(calls).not.toContain('POST /auth/status')
-  await expect(page).toHaveURL(/points\?tab=favorites$/)
+  await expect(page).toHaveURL(/account\?tab=favorites$/)
 })
 
 test('密钥提交期间不重复发送，响应中断后核对当前身份', async ({ page, calls }) => {
@@ -173,7 +173,7 @@ test('密钥提交期间不重复发送，响应中断后核对当前身份', as
 })
 
 test('密钥兑换后身份限流可取消等待，手动恢复只查询身份', async ({ page, calls }) => {
-  await page.goto('/points?tab=favorites')
+  await page.goto('/account?tab=favorites')
   await page.locator('.login-account').click()
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('button', { name: '动态密钥', exact: true }).click()

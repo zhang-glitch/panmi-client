@@ -150,17 +150,24 @@ test('管理员从门户进入，跨页保存仅提交本页，键盘与序号�
   expect(writes[1].body.value.search.windowMs).toBe(3500)
   expect(calls).toContain('GET /config/public')
 })
-test('管理员查看和复制码值，编辑兑换码除码值外的配置', async ({ page, calls }, info) => {
+test('管理员一键复制码值，编辑兑换码除码值外的配置', async ({ page, calls }, info) => {
   const writes = await prepare(page)
   if (page.viewportSize()!.width === 981)
     await page.addInitScript(() => localStorage.setItem('panmi-theme', 'dark'))
   await page.goto('/admin/codes')
-  await page.getByRole('button', { name: '查看码值' }).click()
-  await expect(page.locator('dialog output')).toHaveText('G1K23ZX7JQS389YBUH2F9A')
-  await page.screenshot({ path: info.outputPath('code-view.png'), animations: 'disabled' })
-  await page.getByRole('button', { name: '复制兑换码' }).click()
-  await expect(page.getByText('已复制')).toBeVisible()
-  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: '查看码值' })).toHaveCount(0)
+  const copy = page.locator('.copy-code')
+  await expect(copy).toHaveAccessibleName('复制码值')
+  await expect(copy).toHaveText('')
+  const positions = await page
+    .locator('.code-facts dd')
+    .evaluateAll((cells) => cells.map((cell) => cell.getBoundingClientRect().top))
+  expect(Math.abs(positions[2] - positions[3])).toBeLessThan(2)
+  await page.screenshot({ path: info.outputPath('code-row.png'), animations: 'disabled' })
+  await copy.click()
+  await expect(copy).toHaveAccessibleName('已复制')
+  await expect(page.locator('dialog[open]')).toHaveCount(0)
+  await page.screenshot({ path: info.outputPath('code-copied.png'), animations: 'disabled' })
   await expect(page.getByText('G1K23ZX7JQS389YBUH2F9A')).toHaveCount(0)
   await page.getByRole('button', { name: '编辑', exact: true }).click()
   const input = page.getByRole('spinbutton', { name: '每次领取积分' })
@@ -184,7 +191,8 @@ test('管理员查看和复制码值，编辑兑换码除码值外的配置', as
     expiresAt: '2099-02-01T16:00:00.000Z',
   })
   expect(calls).toContain('GET /config/public')
-  await page.screenshot({ path: info.outputPath('code-row.png'), animations: 'disabled' })
+  await expect(copy).toHaveAccessibleName('复制码值')
+  await expect(page.locator('.code-card')).not.toContainText('G1K23ZX7JQS389YBUH2F9A')
 })
 
 test('草稿模板试查、未发布退出确认和创建兑换码', async ({ page, calls }, info) => {
@@ -194,6 +202,7 @@ test('草稿模板试查、未发布退出确认和创建兑换码', async ({ pa
   await choose(page, '默认模板', 'forest')
   await page.getByRole('button', { name: '试查预览' }).click()
   await expect(page.locator('dialog canvas')).toHaveAttribute('height', '1800')
+  await page.screenshot({ path: info.outputPath('board-preview.png'), animations: 'disabled' })
   expect(writes[0].body.board.template).toBe('forest')
   await page.getByText('应用到草稿').click()
   await expect(page.getByText('有未保存修改')).toBeVisible()
@@ -217,7 +226,7 @@ test('草稿模板试查、未发布退出确认和创建兑换码', async ({ pa
   await page.getByText('确认创建').click()
   await expect(points).toBeFocused()
   await expect(date).toHaveAttribute('aria-invalid', 'true')
-  await expect(page.locator('dialog .input-problem')).toHaveText([/请输入 1 至/, '请选择日期'])
+  await expect(page.locator('dialog .input-problem')).toHaveText(['数值不能小于 1', '请选择日期'])
   await points.fill('2')
   await expect(code).toHaveValue(current)
   await page.screenshot({ path: info.outputPath('date-error.png'), animations: 'disabled' })
@@ -230,6 +239,13 @@ test('草稿模板试查、未发布退出确认和创建兑换码', async ({ pa
       await expect(arrow).toHaveCSS('height', '40px')
     }
   }
+  const cal = await page.locator('.app-calendar:visible').boundingBox()
+  const actions = await page.locator('dialog .dialog-actions').boundingBox()
+  expect(cal!.y).toBeGreaterThanOrEqual(0)
+  expect(cal!.y + cal!.height).toBeLessThanOrEqual(actions!.y)
+  expect(await page.locator('dialog[open]').evaluate((d) => d.scrollHeight <= d.clientHeight + 1)).toBe(
+    true,
+  )
   await page.screenshot({ path: info.outputPath('date.png'), animations: 'disabled' })
   await date.fill('2099-02-01')
   await date.press('Enter')
@@ -251,6 +267,20 @@ test('来源管理整合主搜可用度、异常筛选和单源测试', async ({
   const panel = page.locator('[data-panel="channels"]')
   await expect(panel.getByText('90%', { exact: true })).toBeVisible()
   await expect(panel.getByText('70%', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '刷新数据' })).toHaveCount(0)
+  expect(
+    await panel
+      .locator('.rate strong')
+      .evaluateAll(
+        (nodes) =>
+          nodes.length > 0 &&
+          nodes.every(
+            (node) =>
+              node.scrollWidth <= node.clientWidth && parseFloat(getComputedStyle(node).fontSize) >= 16,
+          ),
+      ),
+  ).toBe(true)
+
   await page.screenshot({ path: info.outputPath('sources.png'), animations: 'disabled' })
   await panel
     .locator('.overview')
@@ -535,7 +565,7 @@ test('工具分类按需编辑、取消、创建及排序，投稿设置应用�
   await page.goto('/admin/tools')
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   await button('编辑 游戏').click()
-  const name = page.getByLabel('名称 game')
+  const name = page.getByLabel('分类名称（game）')
   await expect(name).toBeFocused()
   await name.fill('示例')
   await name.press('Escape')
@@ -558,7 +588,7 @@ test('工具分类按需编辑、取消、创建及排序，投稿设置应用�
   await button('添加到草稿').click()
   await button('移动 art').press('Home')
   await button('编辑 美术').click()
-  await page.getByLabel('名称 art').fill('艺术')
+  await page.getByLabel('分类名称（art）').fill('艺术')
   await button('完成编辑').click()
   await button('保存并生效').click()
   await expect(page.locator('.admin-save')).toHaveCount(0)

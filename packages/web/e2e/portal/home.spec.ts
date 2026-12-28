@@ -37,7 +37,12 @@ test('首页探索、问答、赞助原图与搜索示例', async ({ page, calls
   )
   await page.goto('/')
   const footer = page.getByRole('contentinfo')
-  await expect(footer.getByRole('link', { name: 'GitHub 榜单' })).toHaveAttribute('href', '/github')
+  if (width <= 980) {
+    await expect(footer.locator('.directory')).toBeHidden()
+    await expect(page.locator('#bottom')).toContainText('GitHub')
+  } else {
+    await expect(footer.getByRole('link', { name: 'GitHub 榜单' })).toHaveAttribute('href', '/github')
+  }
   await expect(page.locator('.words button')).toHaveCount(9)
   await page.evaluate(() => document.fonts.ready)
   const capture = async (name: string) => {
@@ -129,4 +134,52 @@ test('无榜单时仍可显示收款码并关闭弹窗', async ({ page, calls, v
   await expect(questions).toHaveCount(0)
   await expect(page).toHaveURL(/\/tools$/)
   expect(calls.filter((x) => x.startsWith('POST'))).toEqual([])
+})
+
+test('搜索技巧支持 Esc 还焦，减少动效时不移动弹窗', async ({ page, calls }) => {
+  await page.goto('/')
+  const trigger = page.locator('.shortcuts .start')
+  const tips = page.getByRole('dialog', { name: '搜索技巧' })
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    await page.emulateMedia({ reducedMotion })
+    await trigger.click()
+    await expect(tips).toBeVisible()
+    await expect(tips).toHaveCSS(
+      'animation-name',
+      reducedMotion === 'reduce' ? 'panmi-fade' : 'panmi-pop',
+    )
+    await page.keyboard.press('Escape')
+    await expect(tips).toHaveCount(0)
+    await expect(trigger).toBeFocused()
+  }
+  expect(calls).not.toContain('GET /search')
+})
+
+test('首页星轨可重复触发，悬停和减少动态效果均不改变布局', async ({ page, viewport, calls }) => {
+  await page.goto('/')
+  const brand = page.getByRole('heading', { name: 'PanMi', exact: true })
+  await expect(brand).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  await expect(page.locator('.orbit-title')).toHaveCSS('transform', 'none')
+  const field = page.locator('.space .bar')
+  const before = await field.boundingBox()
+  for (let i = 0; i < 2; i++) {
+    await brand.hover()
+    await expect(brand).toHaveClass(/flying/)
+    await page.mouse.move(0, 0)
+    await expect(brand).not.toHaveClass(/flying/)
+  }
+  expect(await field.boundingBox()).toEqual(before)
+  const logo = page.locator('.topbar .logo')
+  await logo.hover()
+  await expect(logo.locator('.lens-spark')).toHaveCSS('opacity', '1')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await brand.hover()
+  await expect(brand).not.toHaveClass(/flying/)
+  await expect(brand.locator('.flight')).toHaveCSS('opacity', '0')
+  await logo.hover()
+  await expect(logo.locator('.mark')).toHaveCSS('transform', 'none')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    viewport!.width,
+  )
 })

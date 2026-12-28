@@ -1,15 +1,12 @@
 import { requestId } from '@/utils/requestId'
 import type { QrEntry } from '@/api/admin/site'
-export const types = { official_account: '公众号', mini_program: '小程序', other: '其他' }
 export function newCode(rows: QrEntry[]): QrEntry {
   return {
     id: requestId(),
     // 存量配置可能保留不连续的序号，新增入口始终追加在末尾。
     order: Math.max(0, ...rows.map((row) => row.order)) + 1,
-    type: 'official_account',
     enabled: true,
     name: '',
-    shortName: '',
     description: '',
     imageKey: '',
   }
@@ -30,7 +27,7 @@ export async function previewFile(file: File) {
   }
   if ([image.naturalWidth, image.naturalHeight].some((n) => n < 256 || n > 2048)) {
     URL.revokeObjectURL(url)
-    throw Error('宽高均须在 256 到 2048 像素之间')
+    throw Error(`宽高须为 256–2048 像素。当前 ${image.naturalWidth} × ${image.naturalHeight}`)
   }
   return url
 }

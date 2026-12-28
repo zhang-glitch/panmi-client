@@ -4,10 +4,12 @@ type FieldRef = { input?: HTMLInputElement; textarea?: HTMLTextAreaElement }
 type Hint = string | ((input: Field) => string)
 function message(input: Field, hint?: Hint) {
   const state = input.validity
-  if (state.valid) return ''
+  const blank =
+    input.required && input.value !== '' && !input.value.trim() && !!input.closest('.admin-shell')
+  if (state.valid && !blank) return ''
   if (typeof hint === 'function') return hint(input)
   if (state.badInput) return '请输入有效数字'
-  if (state.valueMissing) {
+  if (state.valueMissing || blank) {
     const label = input.labels?.[0]
     const caption =
       label?.querySelector('.required-label')?.textContent ||
@@ -21,10 +23,13 @@ function message(input: Field, hint?: Hint) {
   if (state.patternMismatch) return hint || '请按要求填写，不能只输入空格'
   if (input instanceof HTMLInputElement) {
     if (state.rangeOverflow || state.rangeUnderflow) {
+      if (state.rangeUnderflow && input.max === String(Number.MAX_SAFE_INTEGER))
+        return '数值不能小于 ' + input.min
       if (input.min && input.max) return '请输入 ' + input.min + ' 至 ' + input.max + ' 之间的数值'
       return state.rangeUnderflow ? '数值不能小于 ' + input.min : '数值不能大于 ' + input.max
     }
-    if (state.stepMismatch) return '请输入符合步长要求的数值'
+    if (state.stepMismatch)
+      return input.step && input.step !== '1' ? '请输入符合步长要求的数值' : '请输入整数'
     if (input.type === 'url') return '请填写完整网址，例如 https://example.com'
     if (input.type === 'email') return '请填写有效的邮箱地址'
   }
@@ -47,9 +52,21 @@ export function useFieldValidation(field: Ref<FieldRef | undefined>, hint?: Hint
     }
   }
   function onBlur() {
-    // 自行校验的表单由业务层统一展示错误。空白必填项等到提交再提示。
-    if (input?.form?.noValidate || (input?.form && input.validity.valueMissing && !problem.value)) return
+    // 由业务层自行校验的表单跳过。后台禁用提交时，离开已编辑的字段也要说明原因。
+    if (
+      input?.form?.noValidate ||
+      (input?.form &&
+        input.validity.valueMissing &&
+        !problem.value &&
+        !(touched && input.closest('.admin-shell')))
+    )
+      return
     update()
+  }
+  let touched = false
+  function edited() {
+    touched = true
+    clear()
   }
   function clear() {
     if (problem.value) update()
@@ -68,6 +85,7 @@ export function useFieldValidation(field: Ref<FieldRef | undefined>, hint?: Hint
     }
   }
   function resetError() {
+    touched = false
     if (!input || !problem.value) return
     problem.value = ''
     input.removeAttribute('aria-invalid')
@@ -78,13 +96,13 @@ export function useFieldValidation(field: Ref<FieldRef | undefined>, hint?: Hint
     input?.addEventListener('invalid', invalid)
     input?.closest('dialog')?.addEventListener('close', resetError)
     input?.addEventListener('blur', onBlur)
-    input?.addEventListener('input', clear)
+    input?.addEventListener('input', edited)
   })
   onBeforeUnmount(() => {
     input?.removeEventListener('invalid', invalid)
     input?.closest('dialog')?.removeEventListener('close', resetError)
     input?.removeEventListener('blur', onBlur)
-    input?.removeEventListener('input', clear)
+    input?.removeEventListener('input', edited)
   })
   return { problem, errorId, clear }
 }

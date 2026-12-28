@@ -17,7 +17,11 @@ const code = ref('')
 const error = ref('')
 const field = ref<HTMLInputElement>()
 const controller = new AbortController()
-onScopeDispose(() => controller.abort())
+function stop() {
+  controller.abort()
+}
+defineExpose({ stop })
+onScopeDispose(stop)
 function input(event: Event) {
   const el = event.target as HTMLInputElement
   const value = el.value.replace(/[\s-]/g, '').toUpperCase()

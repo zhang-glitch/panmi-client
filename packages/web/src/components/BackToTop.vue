@@ -96,16 +96,13 @@ body:has(dialog[open], #panel, .app-confirm) .back-top {
     right: 31px;
   }
 }
-@media (min-width: 768px) and (max-height: 370px) {
-  .with-codes .results .back-top {
-    right: 102px;
-  }
-}
 @media (max-width: 1150px) {
   body:has(.admin-shell) .back-top {
     right: auto;
     left: max(10px, env(safe-area-inset-left));
   }
+  /* 窄屏左侧是排序手柄，展开二维码列表时避免悬浮按钮挡住拖动。 */
+  body:has([data-panel='qr'] .el-collapse-item__header[aria-expanded='true']) .back-top,
   body:has(input:focus, textarea:focus) .back-top {
     display: none;
   }

@@ -17,10 +17,11 @@
 - 关键词搜索，支持网盘类型多选、时间范围、排序；20 条游标续页，区分加载中 / 部分结果 / 空 / 失败 / 终点
 - 首页热词榜、输入联想（只查元数据）、一次性首次提示
 - Web 首搜可接收一次补搜提示。用户选择「查看更新」后从新列表第一页开始，切换失败仍可继续浏览原列表。小程序保持原有搜索流程。
-- 管理专区「数据统计」按配置版本和日期显示实际聚合次数、返回完整度、延迟、各来源健康度与补搜效果，兼容未提供质量统计的旧服务。
+- 管理专区「数据统计」支持近 7 天、30 天、90 天和全部已保存历史。趋势、关键词与搜索质量共用所选周期，按配置版本和日期显示实际聚合次数、返回完整度、延迟、各来源健康度与补搜效果，兼容未提供质量统计的旧服务。
 - 脱敏的搜索结果列表（不含真实链接与提取码），三类身份均可搜索
 - 独立详情页支持公开摘要、登录后一键解锁、零余额免费复看，以及[打开网盘、扫码与复制口令](#解锁后的网盘分享)
 - 资源失效举报：仅已解锁者可报，四类原因，每人每资源限一次
+- 新建兑换码的领取次数为所有账号共用的总次数，留空时总次数不限，同一账号可重复领取。编辑时码值固定，旧码仅修改积分或过期时间会保留原个人限额。统计周期与兑换码编辑需要配套的服务端版本。
 - 个人中心：余额、流水、签到、兑换码、已解锁资源、工具收藏、我的投稿、设置与退出
 - 工具库：按分类 / 标签 / 关键词浏览，登录后收藏与取消，投稿与编辑重审
 - GitHub 榜单支持按主题浏览新秀、活跃、总 Star 与 Fork 排行，趋势榜按周期和语言切换。提供列表、个人海报模板、PNG、复制文案和来源链接。管理员可维护榜单、排序、用途与屏蔽状态。
@@ -43,7 +44,7 @@
 
 ## 目录结构
 
-从[门户路由表](packages/web/src/router/portal.ts)按网址找页面。例如 `/points?tab=favorites` 先匹配 [AccountView.vue](packages/web/src/views/portal/account/AccountView.vue)，再由 `tab` 选中收藏面板。
+从[门户路由表](packages/web/src/router/portal.ts)按网址找页面。例如 `/account?tab=favorites` 先匹配 [AccountView.vue](packages/web/src/views/portal/account/AccountView.vue)，再由 `tab` 选中收藏面板。旧链接 `/points` 会保留查询参数和锚点并跳转至 `/account`。
 
 ```text
 packages/
@@ -93,9 +94,9 @@ packages/
 | 搜索分页 | 从[结果页](packages/web/src/views/portal/search/SearchView.vue)进入[列表状态](packages/web/src/views/portal/search/composables/useSearchResults.ts)，请求参数在[搜索接口](packages/web/src/api/search.ts) | [分页集成测试](packages/web/tests/integration/search-pagination.test.ts) |
 | 管理配置 | 从[管理路由](packages/web/src/router/admin.ts)找页面，[配置字段](packages/web/src/modules/admin/config/fields.ts)界定可提交范围，[草稿与冲突](packages/web/src/modules/admin/config/useDrafts.ts)管理版本，[配置接口](packages/web/src/api/admin/config.ts)读取响应头 | [跨页保存](packages/web/tests/integration/admin-config.test.ts)、[排序](packages/web/tests/components/admin/OrderedList.test.ts)、[管理端浏览器流程](packages/web/e2e/admin/config.spec.ts) |
 | 工具审核 | [审核列表](packages/web/src/views/admin/review/ReviewView.vue)组合版本对比和操作弹窗。[审核操作](packages/web/src/views/admin/review/composables/useDecision.ts)与投稿共用[工具字段](packages/web/src/modules/tools/ToolFields.vue)和[表单校验](packages/web/src/modules/tools/useToolDraft.ts) | [版本对比](packages/web/tests/components/admin/Comparison.test.ts)、[审核与冲突](packages/web/tests/integration/admin-review.test.ts) |
-| 数据统计与举报 | [统计汇总](packages/web/src/views/admin/stats/stats.ts)计算七日合计和来源成功率。[举报处理](packages/web/src/views/admin/reports/composables/useResolution.ts)管理单次核验、处理与刷新 | [汇总规则](packages/web/tests/unit/views/admin/stats.test.ts)、[举报与核验](packages/web/tests/integration/admin-reports.test.ts)、[浏览器流程](packages/web/e2e/admin/moderation.spec.ts) |
+| 数据统计与举报 | [统计汇总](packages/web/src/views/admin/stats/stats.ts)按所选周期计算合计和来源成功率。[举报处理](packages/web/src/views/admin/reports/composables/useResolution.ts)管理单次核验、处理与刷新 | [汇总规则](packages/web/tests/unit/views/admin/stats.test.ts)、[举报与核验](packages/web/tests/integration/admin-reports.test.ts)、[浏览器流程](packages/web/e2e/admin/moderation.spec.ts) |
 | 站点配置 | [站点页面](packages/web/src/views/admin/site/SiteView.vue)使用共用草稿，组合站点信息、二维码和独立公告。[图片编辑](packages/web/src/views/admin/site/composables/useQrEditor.ts)与[公告编辑](packages/web/src/views/admin/site/composables/useNoticeEditor.ts)分别调用[站点管理接口](packages/web/src/api/admin/site.ts) | [配置与公告](packages/web/tests/integration/admin-site.test.ts)、[图片](packages/web/tests/integration/admin-qr.test.ts)、[浏览器流程](packages/web/e2e/admin/site.spec.ts) |
-| 运营二维码 | [门户布局](packages/web/src/layouts/portal/PortalLayout.vue)按宽度选择[右侧浮栏](packages/web/src/layouts/portal/components/QrRail.vue)或[底部面板](packages/web/src/layouts/portal/components/QrSheet.vue)，共用[单图预览](packages/web/src/modules/site/QrPreview.vue) | [交互与断点](packages/web/tests/components/site/Channels.test.ts)、[浏览器流程](packages/web/e2e/portal/channels.spec.ts) |
+| 运营二维码 | [门户布局](packages/web/src/layouts/portal/PortalLayout.vue)用同一个[二维码列表](packages/web/src/layouts/portal/components/QrRail.vue)适配右侧浮栏和页脚，复用[单图预览](packages/web/src/modules/site/QrPreview.vue) | [交互与断点](packages/web/tests/components/site/Channels.test.ts)、[浏览器流程](packages/web/e2e/portal/channels.spec.ts) |
 
 ### 新代码放在哪里
 
@@ -222,7 +223,7 @@ npm run build:mini      # 构建小程序，使用微信开发者工具导入 pa
 | `/` | 首页发现与搜索入口 |
 | `/search?keyword=…` | 结果列表（筛选状态随导航保留） |
 | `/resource/:id` | 独立详情页（可直接访问与刷新，返回不重置列表） |
-| `/points?tab=…` | 个人中心（账户、积分、流水、已解锁、收藏、投稿、设置） |
+| `/account?tab=…` | 个人中心（账户、积分、流水、已解锁、收藏、投稿、设置） |
 | `/tools` | 工具库 |
 | `/github` | GitHub 榜单，按公开配置显示 |
 
@@ -233,13 +234,13 @@ npm run build:mini      # 构建小程序，使用微信开发者工具导入 pa
 | `/admin/sources`、`/admin/search` | 频道、插件、网盘排序与目录同步，搜索窗口、缓存和黑白名单 |
 | `/admin/rules` | 签到、工具采纳奖励和解锁消耗 |
 | `/admin/tools`、`/admin/rankings` | 工具分类、投稿规则、榜单模板、试查与仓库内容维护 |
-| `/admin/users`、`/admin/codes` | 查询用户、调分与状态调整，创建、停用兑换码和查询领取记录 |
+| `/admin/users`、`/admin/codes` | 查询用户、调分与状态调整，创建、复制、编辑、停用兑换码和查询领取记录 |
 | `/admin/review` | 从工具库进入。按状态、可见性和关键词筛选，比较候选与已发布版本，编辑、审核、隐藏、恢复或删除 |
 | `/admin/stats` | 近七天搜索与解锁、每日明细、热门关键词和来源成功率 |
 | `/admin/reports` | 从统计页进入。筛选举报、按需核验链接、填写理由后隐藏或删除资源、忽略举报 |
 | `/admin/site` | 站点信息、默认主题、提示、种子热词、反馈目标、二维码及公告管理 |
 
-站点配置使用单独的版本。上传二维码后先预览草稿，保存站点配置才公开。未启用任何入口时门户不显示扫码按钮。宽度达到 768px 时右侧浮栏显示前两项和其余入口的列表，较窄的页面从页脚打开扫码面板。反馈目标留空时隐藏，支持邮箱或不带登录信息的 HTTPS 链接。
+站点配置使用单独的版本。上传二维码后先预览草稿，保存站点配置才公开。未启用入口时隐藏二维码。视口宽度至少 1100px 且高度至少 620px 时在右侧直接展示二维码，其他尺寸在页脚展示。超过两项时可手动翻页，每页两张。反馈目标留空时隐藏，支持邮箱或不带登录信息的 HTTPS 链接。
 
 公告可以保存为草稿、发布、更新、下线和恢复。发布操作独立于站点配置。公告编辑和状态切换需要携带 revision，版本冲突后先刷新核对。公开公告从页脚「关于我们」查看。
 

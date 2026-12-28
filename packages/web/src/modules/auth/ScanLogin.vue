@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import BrandLoading from '@/components/BrandLoading.vue'
 import { useLoginScene } from './useLoginScene'
-const { qr, error, retry, paused, confirming, confirmAgain, imageFailed } = useLoginScene()
+const { qr, error, retry, paused, confirming, confirmAgain, imageFailed, stopPolling } = useLoginScene()
+defineExpose({ stop: stopPolling })
 </script>
 <template>
   <div class="login-code" role="status">

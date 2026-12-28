@@ -43,8 +43,7 @@ ol {
   display: block;
   margin-top: 2px;
 }
-.content-card:focus-within,
-.content-card:hover {
+.content-card:focus-within {
   border-color: var(--blue);
 }
 .content-card a {
@@ -53,6 +52,22 @@ ol {
   align-items: center;
   font-weight: 600;
   gap: 12px;
+}
+li.content-card {
+  padding: 0;
+}
+.content-card a {
+  padding: 16px 18px;
+  border-radius: inherit;
+}
+.content-card:nth-child(-n + 3) strong {
+  color: var(--accent);
+  background: var(--tint);
+  border-radius: 8px;
+}
+.content-card div:last-child {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
 }
 strong {
   text-align: center;
@@ -77,10 +92,8 @@ small {
   font-weight: 400;
 }
 @media (max-width: 500px) {
-  .content-card {
-    padding: 14px 12px;
-  }
   .content-card a {
+    padding: 14px 12px;
     grid-template-columns: 1.5em 32px minmax(0, 1fr);
     gap: 8px;
     font-size: 14px;

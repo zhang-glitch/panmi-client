@@ -9,7 +9,7 @@ import AuditDialog from './AuditDialog.vue'
 import { useSessionStore } from '@/stores/session'
 import type { Section } from '@/api/admin/config'
 // 顺序按「搜索配置与效果 → 内容与激励 → 账号与系统」分组：
-// 桌面从左到右依次浏览，移动端 3 列每行正好是一组。
+// 手机分两行，极窄屏改用三列，全部入口始终可见。
 const tabs = [
   ['sources', '来源', 'layers'],
   ['search', '搜索行为', 'search'],
@@ -58,7 +58,6 @@ defineExpose({ canLeave })
 <template>
   <div class="admin-row admin-heading">
     <h1>管理专区</h1>
-    <span class="badge">管理员</span>
     <button @click="audit = true">
       <AppIcon name="historyRank" :size="16" />
       改动记录
@@ -99,6 +98,7 @@ defineExpose({ canLeave })
     </RouterLink>
   </header>
   <section
+    class="admin-page"
     :class="{
       'admin-sheet': ['/admin/users', '/admin/review', '/admin/reports', '/admin/codes'].includes(
         route.path,

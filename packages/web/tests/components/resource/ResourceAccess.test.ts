@@ -21,7 +21,7 @@ test('登录和查看积分不触发解锁，说明展示本次消耗，点击�
   mockHttp().reply({ balance: 4, signedToday: true })
   await gate.setProps({ signedIn: true })
   await flushPromises()
-  await gate.get('.resource-actions .quiet').trigger('click')
+  await gate.get('.balance-link').trigger('click')
   expect(gate.emitted('points')).toHaveLength(1)
   expect(gate.emitted('unlock')).toBeUndefined()
   expect(gate.get('#unlock-terms').text()).toContain('当前 4 积分')

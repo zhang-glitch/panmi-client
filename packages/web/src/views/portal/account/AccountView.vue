@@ -56,7 +56,7 @@ const fromResource = history.state?.back?.startsWith('/resource/')
 function select(tab: string) {
   if (active.value.key === tab) return
   router.replace({
-    path: '/points',
+    path: '/account',
     query: { tab, keyword: tab === 'unlocked' ? unlockedKeyword.value || undefined : undefined },
   })
 }

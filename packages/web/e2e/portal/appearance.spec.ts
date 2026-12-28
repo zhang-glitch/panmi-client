@@ -76,9 +76,7 @@ test('首页热词超过十二个时全部直接展示，长热词换行且无�
   const items = Array.from({ length: 20 }, (_, i) =>
     i === 19 ? '长热词'.repeat(16) : '示例热词' + (i + 1),
   )
-  await page.route('**/api/search/hot-keywords*', (r) =>
-    r.fulfill({ json: { items } }),
-  )
+  await page.route('**/api/search/hot-keywords*', (r) => r.fulfill({ json: { items } }))
   await page.goto('/')
   const words = page.locator('.words button')
   await expect(words).toHaveText(items)
@@ -120,6 +118,10 @@ test('首页公告可关闭、跨刷新记忆，另一标签页发布新公告�
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await bar.locator('.preview').click()
   await expect(page.getByRole('dialog')).toContainText('完整公告正文')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect(bar.locator('.preview')).toBeFocused()
+  await bar.locator('.preview').click()
   await page.getByRole('button', { name: '知道了' }).click()
   await expect(bar).toHaveCount(0)
   await page.getByRole('navigation').getByText('工具库').click()

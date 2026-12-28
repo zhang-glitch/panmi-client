@@ -12,6 +12,7 @@ withDefaults(defineProps<{ rows?: number }>(), { rows: 3 })
     ref="field"
     v-bind="$attrs"
     type="textarea"
+    word-limit-position="outside"
     class="app-textarea"
     :rows="rows"
     resize="vertical"

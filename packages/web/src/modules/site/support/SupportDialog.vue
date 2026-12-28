@@ -29,7 +29,7 @@ function select(method: (typeof methods)[number]) {
         :aria-pressed="selected.name === method.name"
         @click="select(method)"
       >
-        <AppIcon :name="method.name === 'wechat' ? 'official_account' : 'scan'" :size="18" />
+        <AppIcon :name="method.name === 'wechat' ? 'wechat' : 'scan'" :size="18" />
         {{ method.label }}
       </button>
     </div>

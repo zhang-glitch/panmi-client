@@ -1,116 +1,169 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import type { PublicQrEntry } from '@panmi/shared'
-import AppIcon from '@/components/AppIcon.vue'
 import QrPreview from '@/modules/site/QrPreview.vue'
-import { useQrRail } from '../composables/useQrRail'
+
 const props = defineProps<{ codes: PublicQrEntry[] }>()
-const { host, active, selected, stop, close, hover, leave, toggle, select } = useQrRail()
-watch(() => props.codes, close)
-const triggers = computed(() => {
-  const items = props.codes.slice(0, 2).map((row) => ({ label: row.shortName, icon: String(row.type) }))
-  if (props.codes.length > 2) items.push({ label: '更多', icon: 'more' })
-  return items
+const list = ref<HTMLElement>()
+const scrollable = computed(() => props.codes.length > 2)
+const groups = computed(() =>
+  scrollable.value ? [props.codes.slice(0, 2), props.codes.slice(2)] : [props.codes],
+)
+const loaded = reactive(new Set<string>())
+const atStart = ref(true)
+const atEnd = ref(false)
+const observe = typeof IntersectionObserver !== 'undefined'
+
+// 每个入口先占好位置，进入滚动区再请求图片。滚回时保留已加载的图片和重试状态。
+onMounted(() => {
+  const root = list.value!
+  watch(
+    groups,
+    (_, __, cleanup) => {
+      root.scrollTop = root.scrollLeft = 0
+      loaded.clear()
+      atStart.value = true
+      atEnd.value = false
+      if (!scrollable.value || !observe) return
+      const figures = root.querySelectorAll('figure')
+      const observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            const el = entry.target as HTMLElement
+            if (entry.intersectionRatio >= 0.01) loaded.add(el.dataset.id!)
+            if (el === figures[0]) atStart.value = entry.intersectionRatio >= 0.99
+            if (el === figures[figures.length - 1]) atEnd.value = entry.intersectionRatio >= 0.99
+          }
+        },
+        { root, threshold: [0, 0.01, 0.99] },
+      )
+      for (const child of figures) observer.observe(child)
+      cleanup(() => observer.disconnect())
+    },
+    { flush: 'post', immediate: true },
+  )
 })
-const current = computed(() => props.codes[selected.value])
+
+// 窄屏页脚横向排列。普通鼠标也能浏览，抵达两端后继续滚动页面。
+function wheel(event: WheelEvent) {
+  const el = event.currentTarget as HTMLElement
+  const max = el.scrollWidth - el.clientWidth
+  if (!max || event.ctrlKey || event.shiftKey || event.deltaX || !event.deltaY) return
+  if (event.deltaY < 0 ? el.scrollLeft <= 0 : el.scrollLeft >= max - 1) return
+  event.preventDefault()
+  el.scrollLeft +=
+    event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? el.clientWidth : 1)
+}
 </script>
 <template>
-  <aside ref="host" class="qr-rail" aria-label="扫码关注" @mouseenter="stop()" @mouseleave="leave">
-    <button
-      v-for="(item, i) in triggers"
-      :key="i"
-      class="qr-trigger"
-      :aria-expanded="active === i"
-      @mouseenter="hover(i)"
-      @click="toggle(i)"
+  <aside class="qr-rail" aria-label="扫码关注">
+    <div
+      ref="list"
+      class="codes"
+      :class="{ scrollable, before: !atStart, after: !atEnd }"
+      :tabindex="scrollable ? 0 : undefined"
+      :role="scrollable ? 'group' : undefined"
+      :aria-label="scrollable ? '二维码列表，可滚动查看更多' : undefined"
+      @wheel="wheel"
     >
-      <AppIcon :name="item.icon" :size="20" />
-      {{ item.label }}
-    </button>
-    <div class="qr-popup" v-if="active >= 0" @mouseenter="stop()">
-      <template v-if="current">
-        <button v-if="active === 2" class="link" @click="select(-1)">返回列表</button>
-        <QrPreview :name="current.name" :description="current.description" :src="current.imageUrl" />
-      </template>
-      <template v-else>
-        <h3>更多二维码</h3>
-        <button
-          class="qr-choice"
-          v-for="(row, i) in codes.slice(2)"
-          :key="row.id"
-          @click="select(i + 2)"
-        >
-          {{ row.name }}
-        </button>
-      </template>
+      <div v-for="(group, index) in groups" :key="index" class="stack">
+        <QrPreview
+          v-for="code in group"
+          :key="code.id"
+          :data-id="code.id"
+          :src="code.imageUrl"
+          :name="code.name"
+          :description="code.description"
+          :deferred="observe && index > 0 && !loaded.has(code.id)"
+          compact
+        />
+      </div>
     </div>
   </aside>
 </template>
 <style scoped>
-.qr-rail,
-.qr-popup {
-  position: fixed;
-  top: 50%;
-  transform: translateY(-50%);
-  padding: 5px;
-  background: var(--surface);
-  box-shadow: var(--soft);
-  border: var(--edge);
-  border-radius: 22px;
-  z-index: 7;
-}
 .qr-rail {
-  right: 20px;
-}
-.qr-trigger {
-  width: 54px;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  min-height: 64px;
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 6px;
-  font-size: 12px;
-  border-radius: 17px;
+  --qr-size: 120px;
+  width: min(100%, 354px);
+  padding-bottom: 20px;
+  margin: 0 auto;
   color: var(--secondary);
 }
-.qr-trigger[aria-expanded='true'] {
-  background: var(--tint);
-  color: var(--accent);
+.codes {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
 }
-.qr-popup {
-  position: absolute;
-  right: calc(100% + 10px);
-  width: 224px;
-  padding: 18px;
-  max-height: calc(100dvh - 170px);
-  overflow: auto;
-  overscroll-behavior: contain;
-  text-align: center;
+.stack {
+  display: contents;
 }
-.qr-popup .link {
-  display: block;
-  margin-bottom: 10px;
+.stack > figure {
+  flex: 0 0 50%;
+  padding: 0 8px;
 }
-.qr-choice {
-  width: 100%;
-  min-height: 44px;
-  border-radius: 12px;
-  text-align: left;
-  padding: 8px;
-  white-space: normal;
-  overflow-wrap: anywhere;
+.stack + .stack > figure:first-child,
+.stack > figure + figure {
+  border-left: var(--edge);
 }
-@media (max-width: 1279px) {
+.codes.scrollable {
+  --axis: to right;
+  --from: black;
+  --to: black;
+  justify-content: flex-start;
+  overflow: auto hidden;
+  scrollbar-width: none;
+  mask-image: linear-gradient(var(--axis), var(--from), black 10px, black calc(100% - 10px), var(--to));
+}
+.scrollable.before {
+  --from: transparent;
+}
+.scrollable.after {
+  --to: transparent;
+}
+.scrollable::-webkit-scrollbar {
+  display: none;
+}
+.qr-rail:has(.codes:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 14px;
+}
+@media (min-width: 1100px) and (min-height: 620px) {
   .qr-rail {
-    right: 6px;
-    padding: 3px;
+    --qr-size: clamp(100px, 16.5dvh, 120px);
+    position: fixed;
+    z-index: 7;
+    right: clamp(12px, 2vw - 12px, 32px);
+    top: 50%;
+    transform: translateY(-50%);
+    width: 150px;
+    padding: 2px 14px;
+    background: var(--surface);
+    border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+    border-radius: 16px;
+    box-shadow:
+      0 6px 24px #1239640d,
+      0 1px 4px #12396409;
   }
-  .qr-trigger {
-    width: 46px;
-    min-height: 56px;
-    font-size: 11px;
+  .codes,
+  .stack {
+    display: block;
+  }
+  .stack > figure {
+    padding: 7px 0 10px;
+  }
+  .stack + .stack > figure:first-child,
+  .stack > figure + figure {
+    border-left: 0;
+    border-top: var(--edge);
+  }
+  .codes.scrollable {
+    --axis: to bottom;
+    overflow: hidden auto;
+  }
+  /* 前两项按实际内容撑开可视区，后续入口只扩展可滚动范围。 */
+  .stack + .stack {
+    height: 0;
   }
 }
 </style>

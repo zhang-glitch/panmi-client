@@ -95,7 +95,7 @@ async function restore() {
 }
 </script>
 <template>
-  <ConfigPanel title="接口限流" :state :invalid @locate="locate">
+  <ConfigPanel title="接口限流" :state :invalid inline-issue @locate="locate">
     <template #actions>
       <button
         v-if="value && (failureChanged || Object.keys(value.overrides).length)"
@@ -128,22 +128,27 @@ async function restore() {
             每个 IP 单独计数，首次输错 60 秒后清零。达到上限后，该 IP 需等清零再试。
           </p>
         </div>
-        <label class="failure-input" :class="{ changed: failureChanged }">
-          <input
-            id="key-failures"
-            :readonly="!!conflict"
-            type="number"
-            min="1"
-            max="10000"
-            required
-            inputmode="numeric"
-            aria-label="动态密钥输错上限"
-            aria-describedby="key-failures-info"
-            :aria-invalid="failureInvalid"
-            v-model.number="value.dynamicKeyFailuresPerIp"
-          />
-          <span>次/分</span>
-        </label>
+        <div class="failure-field">
+          <label class="failure-input" :class="{ changed: failureChanged }">
+            <input
+              id="key-failures"
+              :readonly="!!conflict"
+              type="number"
+              min="1"
+              max="10000"
+              required
+              inputmode="numeric"
+              aria-label="动态密钥输错上限"
+              :aria-describedby="failureInvalid ? 'key-failures-error' : 'key-failures-info'"
+              :aria-invalid="failureInvalid"
+              v-model.number="value.dynamicKeyFailuresPerIp"
+            />
+            <span>次/分</span>
+          </label>
+          <span v-if="failureInvalid" id="key-failures-error" class="input-problem">
+            限 1–10000 的整数
+          </span>
+        </div>
         <button
           v-if="failureChanged"
           :disabled="!!conflict"
@@ -151,9 +156,8 @@ async function restore() {
           @click="value.dynamicKeyFailuresPerIp = failureDefault"
         >
           <AppIcon name="historyRank" :size="15" />
-          恢复 {{ failureDefault }} 次
+          恢复默认
         </button>
-        <small v-else>默认 {{ failureDefault }} 次</small>
       </div>
       <div
         ref="toolbar"
@@ -249,7 +253,6 @@ async function restore() {
   font-weight: 600;
 }
 .failure-text p,
-.failure-rule small,
 .failure-input span {
   font-size: 12px;
   color: var(--muted);
@@ -257,6 +260,13 @@ async function restore() {
 .failure-text p {
   margin: 5px 0 0;
   line-height: 1.6;
+}
+.failure-field {
+  min-width: 0;
+}
+.failure-rule:has(.input-problem) > button {
+  align-self: start;
+  min-height: 40px;
 }
 .failure-input {
   display: flex;
@@ -297,11 +307,8 @@ async function restore() {
 .failure-input input[aria-invalid='true'] {
   border-color: var(--error);
 }
-.failure-rule > small,
 .failure-rule > button {
   justify-self: center;
-}
-.failure-rule > button {
   display: inline-flex;
   align-items: center;
   gap: 4px;

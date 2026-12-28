@@ -19,6 +19,7 @@ const { channel, duplicate, preview, health, add, count } = props.catalog
 const { query, filter, rows, drives, filtered, batch, targetsFor, order, info, issues, sampled } =
   useSourceGroup(toRef(props, 'value'), props.group, props.catalog)
 const opened = ref(query.value)
+const batchActions = computed(() => [true, false].filter((enabled) => targetsFor(enabled).length))
 const metrics = computed(() => [
   { key: '参与搜索', icon: 'layers', n: count(props.group) },
   { key: '有调用', icon: 'trend', n: sampled.value },
@@ -34,6 +35,7 @@ function clearFilters() {
   query.value = ''
 }
 const adding = ref(!!channel.value)
+const channelField = ref<InstanceType<typeof AppInput>>()
 const page = ref(1)
 const listStart = ref<HTMLElement>()
 const pageSize = 16
@@ -47,6 +49,13 @@ watch(
   [query, filter, order, adding],
   () => {
     listStart.value?.scrollIntoView?.({ block: 'nearest' })
+  },
+  { flush: 'post' },
+)
+watch(
+  adding,
+  (open) => {
+    if (open) channelField.value?.focus()
   },
   { flush: 'post' },
 )
@@ -88,7 +97,10 @@ function addChannel() {
       </button>
     </div>
     <div class="monitor">
-      <span v-if="health.error" role="alert">{{ health.error }} · 数据未更新</span>
+      <span v-if="health.error" role="alert">
+        {{ health.error }} · 数据未更新
+        <button class="link" :disabled="health.busy" @click="health.refresh()">重试</button>
+      </span>
       <span v-else-if="health.runtime" :class="{ warn: health.runtime.version !== health.version }">
         运行版本 v{{ health.runtime.version
         }}{{ health.runtime.version !== health.version ? ' · 与已保存配置不一致' : '' }}
@@ -136,33 +148,39 @@ function addChannel() {
   </div>
   <form
     v-if="group === 'channels' && (adding || channel)"
-    class="admin-row pending-entry"
+    class="pending-entry channel-entry"
+    @keydown.esc.prevent="cancelAdd"
     @submit.prevent="addChannel"
   >
-    <AppInput
-      required
-      pattern="[A-Za-z0-9_]{1,64}"
-      validation-hint="请使用英文、数字或下划线"
-      maxlength="64"
-      placeholder="频道标识，不带 @"
-      aria-label="频道标识"
-      v-model.trim="channel"
-    />
-    <button class="quiet" :disabled="!channel || duplicate">添加到草稿</button>
-    <button type="button" class="link" @click="cancelAdd">取消添加</button>
-    <span v-if="duplicate">标识已存在</span>
+    <label>
+      <span class="required-label">频道标识</span>
+      <AppInput
+        ref="channelField"
+        :aria-invalid="duplicate || undefined"
+        :aria-describedby="duplicate ? 'channel-duplicate' : undefined"
+        required
+        pattern="[A-Za-z0-9_]{1,64}"
+        validation-hint="请使用英文、数字或下划线"
+        maxlength="64"
+        placeholder="直接填写标识，无需 @"
+        aria-label="频道标识"
+        v-model.trim="channel"
+      />
+      <span class="input-problem" role="alert" id="channel-duplicate" v-if="duplicate">标识已存在</span>
+    </label>
+    <button type="button" class="quiet" @click="cancelAdd">取消添加</button>
+    <button class="primary" :disabled="!channel || duplicate">添加到草稿</button>
   </form>
   <div class="admin-row source-summary">
     <div class="summary-count">
       <span role="status">匹配 {{ rows.length }} 项</span>
       <button v-if="filtered" class="link" @click="clearFilters">清除筛选</button>
     </div>
-    <div class="admin-row bulk">
+    <div v-if="batchActions.length" class="admin-row bulk">
       <button
-        v-for="enabled in [true, false]"
+        v-for="enabled in batchActions"
         :key="String(enabled)"
         :class="{ danger: !enabled }"
-        :disabled="!targetsFor(enabled).length"
         @click="batch(enabled)"
       >
         {{ enabled ? '批量启用' : '批量停用' }}
@@ -529,12 +547,6 @@ function addChannel() {
 .bulk span {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-}
-.bulk button:disabled {
-  opacity: 1;
-  cursor: not-allowed;
-  background: var(--weak);
-  color: var(--muted);
 }
 button.danger:not(:disabled) {
   color: var(--error);

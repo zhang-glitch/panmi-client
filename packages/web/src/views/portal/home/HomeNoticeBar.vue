@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { closeSiteDialog } from '@/modules/site/closeSiteDialog'
 import { ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import type { HomeNotice } from '@/api/messages'
@@ -7,6 +8,13 @@ import { formatDateTime } from '@/utils/format'
 defineProps<{ notice: HomeNotice }>()
 const emit = defineEmits<{ dismiss: [] }>()
 const dialog = ref<HTMLDialogElement>()
+// Esc 返回公告入口，明确点「知道了」才一并收起横幅。
+let acknowledge = false
+function close(dismiss: boolean) {
+  if (!dialog.value?.open || dialog.value.classList.contains('closing')) return
+  acknowledge = dismiss
+  void closeSiteDialog(dialog.value)
+}
 </script>
 <template>
   <aside class="notice-bar" aria-label="最新公告" aria-live="polite">
@@ -20,20 +28,26 @@ const dialog = ref<HTMLDialogElement>()
       <AppIcon name="close" :size="15" />
     </button>
   </aside>
-  <dialog ref="dialog" aria-labelledby="notice-title" @close="emit('dismiss')">
+  <dialog
+    ref="dialog"
+    class="site-dialog"
+    aria-labelledby="notice-title"
+    @cancel.prevent="close(false)"
+    @close="acknowledge && emit('dismiss')"
+  >
     <div class="dialoghead">
       <span>
         <AppIcon name="announce" :size="17" />
         系统公告
       </span>
-      <button class="plain" aria-label="关闭公告详情" @click="dialog?.close()">
+      <button class="plain" aria-label="关闭公告详情" @click="close(false)">
         <AppIcon name="close" :size="17" />
       </button>
     </div>
     <h2 id="notice-title">{{ notice.title }}</h2>
     <time :datetime="notice.publishedAt">{{ formatDateTime(notice.publishedAt) }}</time>
     <p>{{ notice.body }}</p>
-    <button class="primary" @click="dialog?.close()">知道了</button>
+    <button class="primary" @click="close(true)">知道了</button>
   </dialog>
 </template>
 <style scoped>

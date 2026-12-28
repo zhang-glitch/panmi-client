@@ -44,7 +44,7 @@ export function useToolDraft(source?: ToolInput) {
     category: draft.category ? '' : '请选择分类',
     description: draft.description.trim() ? '' : '请填写工具简介',
     tags: attributes.some((group) => group.filter((item) => tags.value.includes(item)).length > 1)
-      ? '费用和账号条件各选一项，请移除冲突标签'
+      ? '标签中有互相冲突的使用条件，请只保留一项'
       : '',
   }))
   function validate() {

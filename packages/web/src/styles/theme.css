@@ -13,6 +13,8 @@
   --tint: #e3edff;
   --soft: 0 4px 18px #1447770a;
   --radius: 16px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --hover-surface: color-mix(in srgb, var(--tint) 48%, transparent);
   --title: 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
   color-scheme: light;
   --stars: #fff;

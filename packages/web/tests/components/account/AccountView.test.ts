@@ -22,12 +22,12 @@ async function start(tab = 'settings', guest = false, keyword?: string) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/points', component: AccountView },
+      { path: '/account', component: AccountView },
       { path: '/', component: AccountView },
       { path: '/tools', component: AccountView },
     ],
   })
-  await router.push({ path: '/points', query: { tab, keyword } })
+  await router.push({ path: '/account', query: { tab, keyword } })
   const http = mockHttp()
   if (!guest) {
     session.user = user
@@ -93,7 +93,7 @@ test('签到显示服务端配置，更新余额与消息，今日已签不可�
   const { reply, view, request, session } = await start()
   await view.get('.balance-card .link').trigger('click')
   expect(view.get('dialog').element.open).toBe(true)
-  await view.get('dialog .primary').trigger('click')
+  await view.get('dialog .plain').trigger('click')
   expect(view.get('dialog').element.open).toBe(false)
   const sign = view.get('.earn-actions .primary')
   expect(sign.text()).toContain('+2')
@@ -102,7 +102,8 @@ test('签到显示服务端配置，更新余额与消息，今日已签不可�
   await sign.trigger('click')
   await flushPromises()
   expect(request(1).path).toBe('/api/points/signin')
-  expect(view.get('.earn-actions .primary').attributes('disabled')).toBeDefined()
+  expect(view.find('.earn-actions .primary').exists()).toBe(false)
+  expect(view.get('.signed').text()).toContain('今日已签到')
   expect(session.inboxRevision).toBe(1)
   expect(view.get('.balance-value').text()).toBe('2')
 })
@@ -202,7 +203,7 @@ test('收藏空态提供工具库入口，站点配置未加载时保留默认�
   const { view, site, router } = await start('favorites')
   expect(view.get('.record-footer a').attributes('href')).toBe('/tools')
   site.config = undefined
-  await router.replace('/points?tab=settings')
+  await router.replace('/account?tab=settings')
   await flushPromises()
   expect(view.get('.account-settings details').text()).toContain('本站不存储文件')
   expect(view.find('.account-settings a').exists()).toBe(false)

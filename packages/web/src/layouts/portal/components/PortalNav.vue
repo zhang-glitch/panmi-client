@@ -23,7 +23,7 @@ const links = computed(() => [
   { url: '/', icon: 'search', label: '搜索' },
   { url: '/tools', icon: 'tools', label: '工具库' },
   ...(site.hasBoards ? [{ url: '/github', icon: 'github', label: 'GitHub 榜' }] : []),
-  { url: '/points', icon: 'user', label: '个人中心' },
+  { url: '/account', icon: 'user', label: '个人中心' },
   ...(session.isAdmin ? [{ url: session.lastAdmin, icon: 'admin', label: '管理' }] : []),
 ])
 const active = computed(() =>

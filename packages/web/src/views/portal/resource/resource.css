@@ -383,3 +383,13 @@ body:has(.resource-retry[role='status']) .session-retry {
     padding-inline: 3px;
   }
 }
+
+.balance-link {
+  font-weight: 600;
+  text-decoration: underline dotted;
+  text-underline-offset: 4px;
+  min-height: 36px;
+}
+.gate .primary {
+  min-width: 154px;
+}

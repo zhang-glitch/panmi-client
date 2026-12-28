@@ -77,9 +77,11 @@ test.each([
   ['text', {}, '', '请填写此项'],
   ['text', { pattern: '[a-z]+' }, '3', '请按要求填写'],
   ['text', { pattern: '[a-z]+', validationHint: '只允许小写' }, 'A', '只允许小写'],
+  ['number', { min: '1', max: String(Number.MAX_SAFE_INTEGER) }, '0', '数值不能小于 1'],
   ['number', { min: '3' }, '2', '数值不能小于 3'],
   ['number', { max: '3' }, '4', '数值不能大于 3'],
   ['number', { step: '2' }, '3', '步长'],
+  ['number', {}, '2.3', '整数'],
   ['email', {}, 'a', '邮箱地址'],
   ['url', {}, 'a', '完整网址'],
 ])('原生 %s 约束 %j 错误由控件展示', async (type, attrs, value, hint) => {
@@ -190,9 +192,26 @@ test('必填项首次失焦不催填，提交时按字段名提示，关闭弹�
   const input = view.get('input')
   await input.trigger('blur')
   expect(view.find('[role=alert]').exists()).toBe(false)
+  await view.get('dialog').trigger('close')
   await input.trigger('invalid')
   expect(view.get('[role=alert]').text()).toBe('请输入公告标题')
   await view.get('dialog').trigger('close')
   expect(view.find('[role=alert]').exists()).toBe(false)
   expect(input.attributes('aria-invalid')).toBeUndefined()
+})
+
+test('后台已编辑的必填项在清空或只填空格后失焦提示，改正后清除', async () => {
+  const view = mount({
+    components: { AppInput },
+    template: '<div class="admin-shell"><form><label>分类名称<AppInput required /></label></form></div>',
+  })
+  const input = view.get('input')
+  for (const blank of ['   ', '']) {
+    if (blank) input.element.value = blank
+    else await input.setValue(blank)
+    await input.trigger('blur')
+    expect(view.get('[role=alert]').text()).toBe('请输入分类名称')
+    await input.setValue('阅读')
+    expect(view.find('[role=alert]').exists()).toBe(false)
+  }
 })

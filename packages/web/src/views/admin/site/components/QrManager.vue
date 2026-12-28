@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from '@/components/AppIcon.vue'
 import AppSwitch from '@/components/AppSwitch.vue'
 import { useConfirm } from '@/components/useConfirm'
 import { shallowRef } from 'vue'
@@ -7,7 +8,7 @@ import OrderedList from '@/modules/admin/OrderedList.vue'
 import FormDialog from '@/modules/admin/FormDialog.vue'
 import QrPreview from '@/modules/site/QrPreview.vue'
 import QrEditor from './QrEditor.vue'
-import { newCode, types } from '../qr'
+import { newCode } from '../qr'
 const rows = defineModel<QrEntry[]>({ required: true })
 const preview = shallowRef<QrEntry>()
 const editing = shallowRef<QrEntry>()
@@ -26,39 +27,64 @@ async function remove(id: string) {
 const ask = useConfirm()
 </script>
 <template>
-  <section>
-    <div class="admin-row qr-toolbar">
+  <section class="site-list">
+    <div class="site-toolbar">
       <p class="hint" tabindex="-1" :aria-invalid="rows.length > 20">
-        最多 20 个入口，拖动手柄或选择序号调整顺序；停用后不在门户展示。
+        {{ rows.length > 1 ? '拖动或选序号排序' : '启用后在门户展示' }}
       </p>
-      <button class="quiet qr-add" :disabled="rows.length >= 20" @click="editing = newCode(rows)">
-        ＋ 新增二维码
+      <button class="primary qr-add" :disabled="rows.length >= 20" @click="editing = newCode(rows)">
+        <AppIcon name="plus" :size="16" />
+        新增二维码
       </button>
     </div>
-    <OrderedList class="qr-list" :items="rows" :identify="(row) => row.id" @change="rows = $event">
+    <OrderedList
+      v-if="rows.length"
+      class="qr-list"
+      :class="{ single: rows.length === 1 }"
+      :items="rows"
+      :identify="(row) => row.id"
+      @change="rows = $event"
+    >
       <template #default="{ row }">
         <div class="grow qr-row" :class="{ 'is-off': !row.enabled }">
-          <div class="qr-thumb">
+          <button
+            class="qr-thumb"
+            title="点击预览"
+            :disabled="!row.imageKey"
+            :aria-label="'预览 ' + row.name"
+            @click="preview = row"
+          >
             <img v-if="row.imageKey" :src="qrUrl(row.imageKey)" :alt="row.name" loading="lazy" />
             <span v-else>二维码</span>
-          </div>
+          </button>
           <div class="record-info qr-info">
-            <div class="qr-title">
-              <strong>{{ row.name }}</strong>
-              <span class="qr-tag">{{ types[row.type] }}</span>
-              <span class="record-status" :class="{ done: row.enabled }">
-                {{ row.enabled ? '已启用' : '已停用' }}
-              </span>
-            </div>
-            <small>{{ row.shortName }}<template v-if="row.description"> · {{ row.description }}</template></small>
+            <strong>{{ row.name }}</strong>
+            <small v-if="row.description">{{ row.description }}</small>
           </div>
-          <div class="record-actions qr-actions">
+          <div class="qr-actions">
             <label class="switch">
               <AppSwitch v-model="row.enabled" :aria-label="'启用 ' + row.name" />
             </label>
-            <button class="quiet" @click="preview = row">预览</button>
-            <button class="quiet" @click="editing = row">编辑</button>
-            <button class="quiet danger" @click="remove(row.id)">删除</button>
+            <button
+              type="button"
+              class="site-action"
+              title="编辑二维码"
+              :aria-label="'编辑二维码 ' + row.name"
+              @click="editing = row"
+            >
+              <AppIcon name="edit" :size="17" />
+              <span class="visually-hidden">编辑</span>
+            </button>
+            <button
+              type="button"
+              class="site-action remove"
+              title="删除二维码"
+              :aria-label="'删除二维码 ' + row.name"
+              @click="remove(row.id)"
+            >
+              <AppIcon name="trash" :size="17" />
+              <span class="visually-hidden">删除</span>
+            </button>
           </div>
         </div>
       </template>
@@ -74,21 +100,38 @@ const ask = useConfirm()
   </section>
 </template>
 <style scoped>
-.qr-toolbar {
-  margin-bottom: 12px;
-}
-.qr-add.quiet {
-  background: var(--button);
-  color: white;
-  min-height: 38px;
-  padding-inline: 15px;
-}
 .qr-list :deep(.ordered-item) {
-  border: var(--edge);
-  border-radius: 12px;
-  background: var(--weak);
-  margin-bottom: 10px;
-  padding: 12px 14px;
+  border-top: 0;
+  padding: 16px 0;
+  gap: 12px;
+}
+.qr-list :deep(.ordered-item + .ordered-item) {
+  border-top: var(--edge);
+}
+.qr-list :deep(.ordered-item:last-child) {
+  padding-bottom: 0;
+}
+.qr-list.single :deep(.ordered-item > :is(.handle, .app-select)) {
+  display: none;
+}
+.qr-list :deep(.ordered-item .handle) {
+  color: var(--muted);
+}
+.qr-list :deep(.ordered-item .handle:hover) {
+  color: var(--accent);
+}
+.qr-list :deep(.ordered-item > .app-select) {
+  width: 52px;
+}
+.qr-list :deep(.ordered-item > .app-select .el-select__wrapper) {
+  min-height: 36px;
+  border-radius: 9px;
+  box-shadow: none;
+  background: var(--bg);
+  padding: 0 6px;
+}
+.qr-list :deep(.ordered-item > .app-select .el-select__wrapper.is-focused) {
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 .qr-list :deep(.ordered-item.dragging) {
   background: var(--tint);
@@ -106,8 +149,9 @@ const ask = useConfirm()
   flex: none;
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: 60px;
+  height: 60px;
+  padding: 4px;
   border-radius: 10px;
   background: var(--surface);
   border: var(--edge);
@@ -115,56 +159,105 @@ const ask = useConfirm()
   color: var(--muted);
   font-size: 11px;
 }
+.qr-thumb:enabled {
+  cursor: zoom-in;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .qr-thumb:enabled {
+    transition: transform 0.18s;
+  }
+  .qr-thumb:enabled:hover {
+    transform: scale(1.07);
+  }
+}
 .qr-thumb img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  min-height: 0;
+  min-width: 0;
 }
 .qr-info {
   flex: 1 1 140px;
+  overflow-wrap: anywhere;
 }
-.qr-title {
-  display: flex;
-  align-items: center;
-  gap: 6px 8px;
-  flex-wrap: wrap;
-}
-.qr-title strong {
+.qr-info strong {
   font-size: 15px;
   color: var(--ink);
 }
-.qr-tag {
-  font-size: 12px;
-  color: var(--accent);
-  background: var(--tint);
-  border-radius: 6px;
-  padding: 2px 7px;
-}
 .qr-info small {
-  color: var(--muted);
-  display: block;
-  margin-top: 4px;
+  font-size: 14px;
+  color: var(--secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .qr-actions {
-  gap: 8px;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 4px;
 }
-.qr-actions button {
-  min-height: 36px;
-  padding-inline: 12px;
+.qr-actions .switch {
+  margin: 0 16px 0 0;
 }
-.is-off .qr-thumb,
-.is-off .qr-title strong {
+.is-off .qr-thumb {
   opacity: 0.65;
 }
 @media (max-width: 720px) {
+  .qr-list:not(.single) :deep(.ordered-item) {
+    display: grid;
+    grid-template-columns: 26px 52px minmax(0, 1fr);
+    gap: 10px 4px;
+  }
+  .qr-list.single :deep(.ordered-item) {
+    display: grid;
+    grid-template-columns: 60px minmax(0, 1fr);
+    gap: 10px 12px;
+  }
   .qr-row {
-    flex-wrap: wrap;
+    display: contents;
+  }
+  .qr-thumb {
+    grid-row: 1;
+    grid-column: 1/3;
+    justify-self: center;
+  }
+  .qr-info {
+    grid-row: 1;
+    grid-column: 3;
+    padding-left: 8px;
+  }
+  .qr-list.single .qr-thumb {
+    grid-column: 1;
+  }
+  .qr-list.single .qr-info {
+    grid-column: 2;
+    padding-left: 0;
+  }
+  .qr-list:not(.single) :deep(.handle) {
+    grid-area: 2/1;
+  }
+  .qr-list:not(.single) :deep(.app-select) {
+    grid-area: 2/2;
   }
   .qr-actions {
-    flex-basis: 100%;
+    grid-row: 2;
+    grid-column: 3;
     justify-content: flex-end;
-    padding-top: 8px;
-    border-top: var(--edge);
+  }
+  .single .qr-actions {
+    grid-column: 1/-1;
+  }
+  .qr-actions .switch {
+    margin: 0 8px 0 0;
+  }
+  .qr-actions > button {
+    flex: none;
+  }
+  .single .qr-actions .switch {
+    margin-right: auto;
   }
 }
 </style>

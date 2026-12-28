@@ -54,7 +54,15 @@ defineExpose({
         value-format="YYYY-MM-DD"
         placeholder="请选择日期"
         :append-to="host"
-        popper-class="app-picker"
+        placement="top-start"
+        :fallback-placements="['top-end', 'bottom-start']"
+        :popper-options="{
+          strategy: 'fixed',
+          modifiers: [
+            { name: 'preventOverflow', options: { padding: 8, altAxis: true, tether: false } },
+          ],
+        }"
+        popper-class="app-picker app-calendar"
       />
     </ElConfigProvider>
   </span>

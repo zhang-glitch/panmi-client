@@ -78,7 +78,7 @@ fieldset:disabled :is(.app-select, .app-date, .app-switch, .app-input, .app-text
   background: var(--tint);
 }
 .app-picker .el-date-picker {
-  max-width: 94vw;
+  max-width: calc(100vw - 20px);
 }
 .app-picker .el-date-picker .el-picker-panel__content {
   width: auto;
@@ -96,7 +96,6 @@ fieldset:disabled :is(.app-select, .app-date, .app-switch, .app-input, .app-text
 .app-confirm .el-message-box__btns {
   padding-top: 20px;
 }
-.app-file-picker .el-button,
 .app-confirm .el-button {
   --el-button-hover-bg-color: var(--el-button-bg-color);
   --el-button-hover-text-color: var(--el-button-text-color);
@@ -122,10 +121,65 @@ fieldset:disabled :is(.app-select, .app-date, .app-switch, .app-input, .app-text
   margin: 0;
   color: var(--secondary);
 }
-.app-picker .el-date-table td.disabled .el-date-table-cell {
-  background: var(--weak);
+.app-picker.app-calendar.el-popper {
+  border-radius: 16px;
+  box-shadow: 0 8px 28px #1025501f;
+  padding: 0;
+}
+.app-calendar .el-date-picker {
+  width: 336px;
+  border-radius: inherit;
+}
+.app-calendar .el-date-picker__header {
+  margin: 10px 12px 4px;
+}
+.app-calendar .el-date-table {
+  font-size: 14px;
+}
+.app-calendar .el-date-table td {
+  font-size: 14px;
+  padding-block: 2px;
+}
+.app-calendar .el-date-table td .el-date-table-cell,
+.app-calendar .el-date-table td .el-date-table-cell__text {
+  width: 32px;
+  height: 32px;
+  line-height: 32px;
+  margin: auto;
+  padding: 0;
+  border-radius: 10px;
+}
+.app-calendar .el-date-table td.disabled .el-date-table-cell {
+  background: transparent;
   color: var(--muted);
-  opacity: 0.65;
+  opacity: 0.42;
+}
+.app-calendar .el-date-table td.available:not(.current):hover .el-date-table-cell__text {
+  background: var(--tint);
+}
+.app-date .el-input__inner {
+  font-weight: 400;
+}
+@media (max-height: 490px) {
+  .app-calendar .el-date-picker__header {
+    margin-block: 4px;
+  }
+  .app-calendar .el-date-table tr td {
+    padding: 0;
+    height: 30px;
+  }
+  .app-calendar .el-date-table td .el-date-table-cell,
+  .app-calendar .el-date-table td .el-date-table-cell__text {
+    height: 28px;
+    line-height: 28px;
+  }
+  .app-calendar .el-popper__arrow {
+    display: none;
+  }
+  .app-picker.app-calendar.el-popper {
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+  }
 }
 
 dialog form .buttonrow {
@@ -168,6 +222,14 @@ dialog:not(.admin-dialog) label > :is(.app-input, .app-textarea) {
   padding: 10px 13px;
   line-height: 1.6;
   border-radius: 12px;
+}
+.app-textarea .el-input__count.is-outside {
+  position: static;
+  display: block;
+  padding-top: 5px;
+  text-align: right;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 /* 投稿和兑换共用弹窗骨架，正文单独滚动。 */
 dialog.entry-dialog {
@@ -295,14 +357,6 @@ dialog.entry-dialog {
 .app-radio-group .el-radio__input.is-checked .el-radio__inner {
   background: var(--button);
   border-color: var(--button);
-}
-.app-file-picker {
-  margin: 14px 0 6px;
-}
-.app-file-picker .el-button {
-  min-height: 40px;
-  background: var(--tint);
-  color: var(--accent);
 }
 /* iOS 聚焦小字号输入框会放大页面。限定输入元素，不改变控件外侧文案。 */
 @media (max-width: 720px), (pointer: coarse) {

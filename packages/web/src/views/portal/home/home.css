@@ -69,34 +69,6 @@
   /* 起点只跟视口高度变化，热词增减时让列表自然向下延伸。 */
   margin: clamp(76px, 50svh - 22rem, 180px) auto 54px;
 }
-.space h1 {
-  position: relative;
-  display: inline-block;
-  font:
-    800 clamp(80px, 8vw, 126px)/1.1 'Segoe UI',
-    sans-serif;
-  letter-spacing: -0.045em;
-  color: #204477;
-}
-.space h1 span {
-  color: transparent;
-  background: linear-gradient(120deg, #1f5296 5%, #2686b4 54%, #24afa8);
-  background-clip: text;
-}
-.space h1 i {
-  position: absolute;
-  font-size: 0.41em;
-  right: -0.91em;
-  top: -0.02em;
-  font-weight: 400;
-  color: #26b9b1;
-}
-[data-theme='dark'] .space h1 {
-  color: #edfaff;
-}
-[data-theme='dark'] .space h1 span {
-  background-image: linear-gradient(112deg, #93bbff, #baf8ff 62%, #63e5de);
-}
 .orbit-title p {
   font-size: 18px;
   color: var(--secondary);
@@ -110,6 +82,9 @@
   padding: 9px 9px 9px 28px;
   border-color: #ffffff85;
   box-shadow: 0 20px 66px #24569c29;
+  transition:
+    box-shadow 220ms var(--ease-out),
+    border-color 160ms;
 }
 [data-theme='dark'] .space .bar {
   background: #132745;
@@ -117,7 +92,10 @@
   box-shadow: 0 0 70px #2580ce59;
 }
 .landing .space .bar:has(input:focus) {
-  border-color: var(--accent);
+  border-color: transparent;
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent),
+    0 18px 52px #174c9b30;
 }
 .space .go {
   border-radius: 40px;
@@ -158,8 +136,13 @@
   border: 1px solid #ffffff60;
   border-radius: 40px;
   font-size: 14px;
-  white-space: normal;
-  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.space .words button span {
+  max-width: min(12em, 52vw);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 #firstTip span,
 .orbit-title p {
@@ -183,9 +166,6 @@
   .space {
     width: 88%;
     margin-bottom: 36px;
-  }
-  .space h1 {
-    font-size: clamp(60px, 20vw, 76px);
   }
   .space .orbit-title p {
     font-size: 15px;
@@ -216,5 +196,53 @@
   }
   .landing .bar .app-input.is-embedded {
     font-size: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .orbit-title {
+    animation: orbit-arrive 0.45s ease-out;
+  }
+  @keyframes orbit-arrive {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .space .words button {
+    transition:
+      transform 0.24s ease-out,
+      scale 0.16s var(--ease-out),
+      background-color 0.18s,
+      box-shadow 0.18s;
+  }
+  .space .words button:hover {
+    background: var(--surface);
+    box-shadow: 0 5px 16px #1844801a;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .space .words button:hover {
+      transform: translateY(-2px);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hot-heading svg,
+  .notice-bar .preview svg:last-child {
+    transition: transform 0.26s var(--ease-out);
+  }
+  .space .words button:active {
+    scale: 0.97;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .space .hot:has(.words button:hover) .hot-heading svg {
+      transform: rotate(-10deg) scale(1.13);
+    }
+    .notice-bar .preview:hover svg:last-child {
+      transform: translateX(3px) rotate(-90deg);
+    }
   }
 }

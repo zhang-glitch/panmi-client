@@ -11,20 +11,26 @@ const props = defineProps<{
 const emit = defineEmits<{ choose: [code: string] }>()
 const list = useTemplateRef<HTMLDivElement>('list')
 const expanded = ref(false)
+const overflow = ref(false)
 let observer: ResizeObserver
 function measure() {
   if (window.innerWidth > 980) expanded.value = false
-  revealChoice(list.value!)
+  // 按整行可用宽度判断，避免按钮出现后占宽导致反复切换。
+  const rail = list.value!
+  overflow.value = rail.scrollWidth > rail.parentElement!.clientWidth
+  revealChoice(rail)
 }
 onDeactivated(() => {
   expanded.value = false
 })
 onMounted(() => {
   observer = new ResizeObserver(measure)
-  observer.observe(list.value!)
+  // 展开按钮会改变列表宽度，监听外层可用空间，避免自身触发重复测量。
+  observer.observe(list.value!.parentElement!)
   measure()
 })
 onBeforeUnmount(() => observer.disconnect())
+watch(overflow, () => list.value && revealChoice(list.value), { flush: 'post' })
 watch([() => props.items, () => props.selected, expanded], measure, { flush: 'post' })
 function choose(code: string) {
   expanded.value = false
@@ -49,7 +55,7 @@ function choose(code: string) {
       </button>
     </div>
     <button
-      v-if="items.length > 1"
+      v-if="items.length > 1 && (overflow || expanded)"
       class="expand"
       aria-label="展开分类"
       aria-haspopup="dialog"

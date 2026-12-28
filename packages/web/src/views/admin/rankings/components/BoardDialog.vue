@@ -10,13 +10,19 @@ import { useAction } from '@/modules/admin/useAction'
 import FormDialog from '@/modules/admin/FormDialog.vue'
 import RankingPoster from '@/modules/github/RankingPoster.vue'
 import { templates, type Template } from '@/modules/github/ranking'
-import { suggestions, validate } from '../boards'
-const props = defineProps<{ board: Board; others: Board[] }>()
+import { nameProblem, linkProblem, suggestions } from '../boards'
+const props = defineProps<{ board: Board; others: Board[]; creating: boolean }>()
 const emit = defineEmits<{ close: []; apply: [item: Board] }>()
 const draft = ref({ ...props.board })
 const { run, busy, error } = useAction()
 const result = ref<Ranking>()
-const invalid = computed(() => validate(draft.value, props.others))
+const nameTouched = ref(false)
+const linkTouched = ref(false)
+const nameError = computed(() => nameProblem(draft.value, props.others))
+const linkError = computed(() => linkProblem(draft.value, props.others))
+const invalid = computed(() => nameError.value || linkError.value)
+const showNameError = computed(() => !!nameError.value && (nameTouched.value || !!draft.value.name))
+const showLinkError = computed(() => !!linkError.value && (linkTouched.value || !!draft.value.url))
 const dirty = computed(() => JSON.stringify(draft.value) !== JSON.stringify(props.board))
 // 变更查询须重试查。名称与默认模板只影响画布，不读取或写入门户个人偏好。
 watch(
@@ -41,7 +47,14 @@ function preview() {
 }
 </script>
 <template>
-  <FormDialog title="编辑榜单" :dirty :busy @close="emit('close')">
+  <FormDialog
+    :error
+    v-slot="{ close }"
+    :title="creating ? '新增榜单' : '编辑榜单'"
+    :dirty
+    :busy
+    @close="emit('close')"
+  >
     <fieldset :disabled="busy">
       <template v-if="draft.source !== 'trending'">
         <details>
@@ -55,31 +68,66 @@ function preview() {
             {{ preset.name }}
           </button>
         </details>
-        <GuidedField topic="rankings" label="GitHub 仓库搜索链接" term="搜索与趋势" v-slot="{ id }">
-          <AppInput :id type="url" v-model.trim="draft.url" maxlength="1024" />
+        <GuidedField
+          topic="rankings"
+          label="GitHub 仓库搜索链接"
+          required
+          term="搜索与趋势"
+          v-slot="{ id }"
+        >
+          <AppInput
+            :id
+            type="url"
+            aria-required="true"
+            placeholder="粘贴 GitHub 仓库搜索链接"
+            v-model.trim="draft.url"
+            maxlength="1024"
+            :aria-invalid="showLinkError || undefined"
+            :aria-describedby="showLinkError ? 'board-link-error' : undefined"
+            @blur="linkTouched = true"
+          />
+          <span id="board-link-error" v-if="showLinkError" class="input-problem" role="alert">
+            {{ linkError }}
+          </span>
         </GuidedField>
         <small>搜索条件将公开，请勿输入令牌或其他敏感信息。</small>
       </template>
       <label>
-        榜单名称
-        <AppInput maxlength="20" v-model.trim="draft.name" />
+        <span class="required-label">榜单名称</span>
+        <AppInput
+          maxlength="20"
+          aria-required="true"
+          v-model.trim="draft.name"
+          :aria-invalid="showNameError || undefined"
+          :aria-describedby="showNameError ? 'board-name-error' : undefined"
+          @blur="nameTouched = true"
+        />
+        <span id="board-name-error" v-if="showNameError" class="input-problem" role="alert">
+          {{ nameError }}
+        </span>
       </label>
       <GuidedField topic="rankings" label="默认模板" term="显示与模板" v-slot="{ id }">
         <AppSelect :id v-model="draft.template" aria-label="默认模板" :options="templates" />
       </GuidedField>
-      <p v-if="invalid || error" role="alert">{{ invalid || error }}</p>
-      <div class="admin-row">
-        <button class="quiet" :disabled="!!invalid" @click="preview">试查预览</button>
+      <button class="quiet try-board" :disabled="!!invalid" @click="preview">试查预览</button>
+      <RankingPoster
+        v-if="busy || (sheet && !sheet.partial && sheet.items.length)"
+        :data="busy ? undefined : sheet"
+      />
+      <template v-else-if="sheet">
+        <p v-if="sheet.partial">上游结果不完整</p>
+        <p v-else-if="!sheet.items.length">暂无匹配仓库</p>
+      </template>
+      <div class="dialog-actions">
+        <button class="quiet" @click="close">取消</button>
         <button class="primary" :disabled="!!invalid" @click="emit('apply', draft)">应用到草稿</button>
       </div>
     </fieldset>
-    <RankingPoster
-      v-if="busy || (sheet && !sheet.partial && sheet.items.length)"
-      :data="busy ? undefined : sheet"
-    />
-    <template v-else-if="sheet">
-      <p v-if="sheet.partial">上游结果不完整</p>
-      <p v-else-if="!sheet.items.length">暂无匹配仓库</p>
-    </template>
   </FormDialog>
 </template>
+<style scoped>
+.try-board {
+  justify-self: start;
+  margin-block: 2px 4px;
+}
+</style>

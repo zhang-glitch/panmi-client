@@ -136,8 +136,6 @@ onDeactivated(() => {
   gap: 14px;
   padding: 22px 20px;
   background: var(--glass);
-  border: 1px solid var(--rim);
-  box-shadow: 0 10px 36px #153c6e0d;
   border-radius: 20px;
   color: var(--ink);
   transition:
@@ -169,7 +167,7 @@ onDeactivated(() => {
   border-radius: 16px;
   box-shadow:
     inset 0 1px 2px #ffffff73,
-    0 6px 14px color-mix(in srgb, var(--to) 21%, transparent);
+    0 3px 9px color-mix(in srgb, var(--to) 13%, transparent);
 }
 .shortcuts span {
   flex: 1;
@@ -191,12 +189,16 @@ onDeactivated(() => {
 @media (hover: hover) {
   .shortcuts > *:hover {
     background: var(--surface);
-    transform: translateY(-3px);
+    @media (prefers-reduced-motion: no-preference) {
+      transform: translateY(-3px);
+    }
     box-shadow: 0 14px 30px #14336a14;
   }
   .shortcuts > *:hover > svg {
     color: var(--accent);
-    transform: translateX(3px);
+    @media (prefers-reduced-motion: no-preference) {
+      transform: translateX(3px);
+    }
   }
 }
 .faq {
@@ -341,7 +343,9 @@ onDeactivated(() => {
 }
 .shortcuts > *:active,
 .example:active {
-  transform: scale(0.985);
+  @media (prefers-reduced-motion: no-preference) {
+    transform: scale(0.985);
+  }
   background: var(--tint);
 }
 @media (max-width: 1100px) {
@@ -424,6 +428,48 @@ onDeactivated(() => {
   }
   .faq {
     padding-inline: 15px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .shortcuts i,
+  .example svg,
+  .all-questions svg,
+  .planet,
+  .planet svg {
+    transition: transform 0.38s var(--ease-out);
+  }
+  .all-questions {
+    transition:
+      color 0.18s,
+      background-color 0.18s;
+  }
+  .example {
+    animation: panmi-fade 180ms ease-out;
+  }
+  .topics button:active,
+  .all-questions:active {
+    scale: 0.97;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .start:is(:hover, :focus-visible) i {
+      transform: rotate(-9deg) scale(1.05);
+    }
+    .kit:is(:hover, :focus-visible) i {
+      transform: rotate(7deg) scale(1.05);
+    }
+    .projects:is(:hover, :focus-visible) i {
+      transform: translateY(-2px) scale(1.06);
+    }
+    .all-questions:hover svg,
+    .example:hover svg {
+      transform: translateX(3px);
+    }
+    .intro:hover .planet {
+      transform: translateY(-5px) rotate(-6deg);
+    }
+    .intro:hover .planet svg {
+      transform: rotate(72deg) scale(1.16);
+    }
   }
 }
 </style>

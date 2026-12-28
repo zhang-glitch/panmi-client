@@ -238,7 +238,7 @@ test('直接访问详情，游客重试和登录后不自动扣分，可查看�
   const session = useSessionStore(pinia)
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: ['/', '/points', '/resource/file'].map((path) => ({ path, component: ResourceView })),
+    routes: ['/', '/account', '/resource/file'].map((path) => ({ path, component: ResourceView })),
   })
   await router.push('/resource/file')
   reply({ message: '稍后再试' }, 503)
@@ -263,15 +263,15 @@ test('直接访问详情，游客重试和登录后不自动扣分，可查看�
   expect(view.get('.resource-actions .primary').text()).toBe('立即解锁')
   expect(fetchMock.mock.calls.every(([, opts]) => !opts?.method)).toBe(true)
   const push = vi.spyOn(router, 'push')
-  await view.get('.resource-actions .quiet').trigger('click')
-  expect(push).toHaveBeenCalledWith('/points')
+  await view.get('.balance-link').trigger('click')
+  expect(push).toHaveBeenCalledWith('/account')
   expect(view.get('.return').text()).toBe('返回首页')
   await view.get('.return').trigger('click')
   expect(push).toHaveBeenLastCalledWith('/')
 })
 
 test('从已解锁页复看后返回上一条历史记录，不重写原筛选', async () => {
-  history.replaceState({ back: '/points?tab=unlocked&keyword=a' }, '')
+  history.replaceState({ back: '/account?tab=unlocked&keyword=a' }, '')
   try {
     const router = createRouter({
       history: createMemoryHistory(),

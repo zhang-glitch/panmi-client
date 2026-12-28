@@ -409,7 +409,9 @@
   }
   .result:hover .actions {
     color: var(--accent);
-    transform: translateX(3px);
+    @media (prefers-reduced-motion: no-preference) {
+      transform: translateX(3px);
+    }
   }
   .result:is(:hover, :focus-within) svg.actions {
     background: var(--tint);

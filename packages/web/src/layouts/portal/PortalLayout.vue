@@ -5,14 +5,11 @@ import AppIcon from '@/components/AppIcon.vue'
 import { useSiteStore } from '@/stores/site'
 import PortalHeader from './components/PortalHeader.vue'
 import QrRail from './components/QrRail.vue'
-import QrSheet from './components/QrSheet.vue'
-import { useQrLayout } from './composables/useQrLayout'
 import PortalFooter from './components/PortalFooter.vue'
 import PortalNav from './components/PortalNav.vue'
 
 const route = useRoute()
 const site = useSiteStore()
-const { desktop, mobile } = useQrLayout(site)
 watchEffect(() => {
   document.body.classList.toggle('landing', route.name === 'home')
   document.title =
@@ -24,7 +21,7 @@ onUnmounted(() => document.body.classList.remove('landing'))
 
 <template>
   <PortalHeader />
-  <main id="main" :class="{ 'with-codes': desktop }">
+  <main id="main" :class="{ 'with-codes': site.codes.length > 0 }">
     <!-- 缓存只属于门户，切出门户布局时一并销毁。 -->
     <RouterView v-slot="{ Component, route }">
       <KeepAlive include="HomeView,SearchView,ToolsView,GithubView">
@@ -39,8 +36,9 @@ onUnmounted(() => document.body.classList.remove('landing'))
       </button>
     </div>
   </main>
-  <PortalFooter><QrSheet v-if="mobile" :key="route.fullPath" :codes="site.codes" /></PortalFooter>
-  <QrRail v-if="desktop" :key="route.fullPath" :codes="site.codes" />
+  <PortalFooter>
+    <QrRail v-if="site.codes.length" :codes="site.codes" />
+  </PortalFooter>
   <PortalNav mobile />
 </template>
 

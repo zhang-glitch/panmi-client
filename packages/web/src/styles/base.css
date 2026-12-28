@@ -54,7 +54,10 @@ button {
   transition:
     color 0.16s,
     background-color 0.16s,
-    box-shadow 0.16s;
+    box-shadow 0.16s,
+    filter 0.16s,
+    translate 0.16s,
+    scale 155ms var(--ease-out);
 }
 button:where(.plain, .steps button):where(:enabled):hover,
 .link,
@@ -146,12 +149,6 @@ option {
 @media (max-width: 980px) {
   body {
     padding-bottom: calc(66px + env(safe-area-inset-bottom));
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  * {
-    animation: none !important;
-    transition: none !important;
   }
 }
 body:not(.landing) {

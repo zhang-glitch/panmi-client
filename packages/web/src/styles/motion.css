@@ -1,0 +1,122 @@
+/* 先改变颜色和透明度。只移动小元素，保留筛选吸顶层和浮层的定位基准。 */
+@keyframes panmi-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes panmi-pop {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+@keyframes panmi-check {
+  from {
+    opacity: 0;
+    scale: 0.76;
+  }
+  65% {
+    scale: 1.09;
+  }
+}
+:where(.success-feedback, .undo-favorite, dialog[open], #suggest:not([hidden]), #diskMenu:not(dialog)) {
+  animation: panmi-pop 220ms var(--ease-out);
+}
+dialog[open]::backdrop {
+  animation: panmi-fade 165ms ease-out;
+}
+:where(.questions, .account-settings, .notice-body, .rank-info, .moderation-row, .overview)
+  details[open]
+  > :not(summary),
+.notice-body[open] > p,
+:where(.rank-output, .account-content, .catalog-main)
+  > :is(ol, .account-settings, .grid, .sections, .refresh-region),
+:where(.admin-page)
+  > :is(.stats, .config-page, .members-head, .codes-list, .review-toolbar, .report-filter),
+:where(.copy-code.copied, .signed) {
+  animation: panmi-fade 155ms ease-out;
+}
+:where(.signed, .copy-code.copied, #bottom [aria-current]) > svg {
+  animation: panmi-check 250ms var(--ease-out);
+}
+.site-dialog.closing {
+  pointer-events: none;
+}
+@keyframes panmi-dismiss {
+  to {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .site-dialog.closing,
+  .site-dialog.closing::backdrop {
+    animation: panmi-dismiss 130ms ease-in forwards;
+  }
+  :where(.primary, .quiet, .go, .plain, .chip, .copy-code, .admin-tabs a, #bottom button) {
+    transition:
+      color 150ms,
+      background-color 150ms,
+      box-shadow 150ms,
+      translate 160ms var(--ease-out),
+      filter 150ms,
+      scale 155ms var(--ease-out);
+  }
+  :is(button:enabled, a):is(
+      .primary,
+      .quiet,
+      .go,
+      .topbar nav button,
+      .plain,
+      .chip,
+      .copy-code,
+      .admin-tabs a,
+      #bottom button
+    ):active {
+    scale: 0.97;
+    transition-duration: 80ms;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(
+    .topbar nav button:not([aria-current]),
+    .account-tabs .chip[aria-pressed='false'],
+    .period-picker button[aria-pressed='false'],
+    .admin-heading button,
+    .board-actions button.quiet:not(.danger)
+  ):hover {
+    background-color: var(--hover-surface);
+    color: var(--accent);
+  }
+  .account-row:has(.open-resource):hover,
+  .account-settings > :is(button, a, details):hover {
+    background-color: var(--hover-surface);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  :is(
+    dialog[open],
+    #panel,
+    .success-feedback,
+    .undo-favorite,
+    .questions details[open] p,
+    .notice-body[open] p
+  ) {
+    animation: panmi-fade 140ms ease-out !important;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .admin-tabs a svg {
+    transition: transform 0.3s var(--ease-out);
+  }
+  .admin-tabs a:hover svg {
+    transform: translateY(-2px) scale(1.08);
+  }
+}

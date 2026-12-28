@@ -6,10 +6,11 @@ import { previewFile } from '../qr'
 export function useQrEditor(source: QrEntry, done: (row: QrEntry) => void) {
   const draft = reactive({ ...source })
   const pending = shallowRef<{ file: File; url: string; key: string }>()
+  const checking = shallowRef(false)
   const { busy, error, run } = useAction()
   const dirty = computed(() => !!pending.value || JSON.stringify(draft) !== JSON.stringify(source))
   const src = computed(() => pending.value?.url || (draft.imageKey && qrUrl(draft.imageKey)))
-  const valid = computed(() => !!(draft.name && draft.shortName && src.value))
+  const valid = computed(() => !!(draft.name && src.value))
   function clear() {
     if (pending.value) URL.revokeObjectURL(pending.value.url)
     pending.value = undefined
@@ -17,14 +18,19 @@ export function useQrEditor(source: QrEntry, done: (row: QrEntry) => void) {
   }
   onScopeDispose(clear)
   async function select(file: File) {
-    clear()
     await run(async (signal) => {
+      checking.value = true
       try {
         const url = await previewFile(file)
         if (signal.aborted) URL.revokeObjectURL(url)
-        else pending.value = { file, url, key: requestId() }
+        else {
+          clear()
+          pending.value = { file, url, key: requestId() }
+        }
       } catch (e) {
-        error.value = (e as Error).message
+        error.value = (e as Error).message + (src.value ? '，已保留原图' : '')
+      } finally {
+        checking.value = false
       }
     })
   }
@@ -38,5 +44,5 @@ export function useQrEditor(source: QrEntry, done: (row: QrEntry) => void) {
       if (!signal.aborted) done(item)
     })
   }
-  return { draft, pending, src, busy, dirty, error, valid, clear, select, submit }
+  return { draft, pending, src, busy, checking, dirty, error, valid, clear, select, submit }
 }

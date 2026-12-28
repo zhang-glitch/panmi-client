@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { choose } from '../fields'
 import { test, expect, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { adminPage, response } from '../mocks/admin'
@@ -75,13 +74,17 @@ test('取消及替换失败保留原图，同图重试使用原键，保存站�
   expect(view.text()).toContain('请选择 PNG')
   await choose(png)
   expect(view.get('dialog img').attributes('src')).toBe('blob:test')
-  await click('取消选图')
+  await choose(new File(['invalid'], 'wrong.pdf'))
+  expect(view.get('dialog img').attributes('src')).toBe('blob:test')
+  expect(view.get('dialog .el-message--error').text()).toContain('已保留原图')
+  expect(view.find('dialog form [role=alert]').exists()).toBe(false)
+  await click('恢复原图')
   expect(view.get('dialog img').attributes('src')).toContain('code0.png')
   await choose(png)
   const mock = vi.mocked(fetch)
   mock.mockResolvedValueOnce(response({ message: '格式不符' }, 422))
   await submit()
-  expect(view.get('dialog [role=alert]').text()).toBe('格式不符')
+  expect(view.get('dialog .el-message--error').text()).toBe('格式不符')
   const [url, first] = mock.mock.calls.at(-1)!
   expect(url).toBe('/api/admin/qr-images')
   expect((first!.body as FormData).get('file')).toEqual(png)
@@ -92,7 +95,7 @@ test('取消及替换失败保留原图，同图重试使用原键，保存站�
   expect(key).toBeTruthy()
   expect(new Headers(mock.mock.calls.at(-1)![1]!.headers).get('Idempotency-Key')).toBe(key)
   expect(revoke).toHaveBeenCalledTimes(2)
-  await click('预览')
+  await view.get('.qr-thumb').trigger('click')
   expect(view.get('dialog img').attributes('src')).toContain('new.png')
   await click('关闭')
   await click('编辑')
@@ -107,26 +110,34 @@ test('取消及替换失败保留原图，同图重试使用原键，保存站�
     name: '改名',
   })
 })
-test('新增需填写名称短名以及选图，关闭可取消，新条目追加并生成独立标识', async () => {
+test('新增只需名称和选图，关闭可取消，新条目追加并生成独立标识', async () => {
   const { click, view, fill, choose, submit, writes } = await open()
-  await click('＋ 新增二维码')
+  await click('新增二维码')
   await click('关闭')
-  await click('＋ 新增二维码')
+  await click('新增二维码')
   await submit()
   expect(view.get('dialog .primary').attributes('disabled')).toBeDefined()
-  await fill('dialog input[maxlength="20"]', '新入口')
-  await fill('dialog .app-select', 'mini_program')
-  await fill('dialog input[maxlength="50"]', '新说明')
-  await fill('dialog input[maxlength="4"]', '入口')
+  await choose(new File(['fake'], 'fake.svg'))
+  expect(view.get('dialog .el-message--error').text()).toContain('请选择 PNG')
+  expect(view.find('dialog form [role=alert]').exists()).toBe(false)
+  expect(view.find('dialog img').exists()).toBe(false)
   await choose(png)
+  expect(view.get('dialog img').attributes('alt')).toBe('二维码预览')
+  expect(view.find('dialog .app-select').exists()).toBe(false)
+  expect(view.find('dialog input[maxlength="4"]').exists()).toBe(false)
+  await fill('dialog input[maxlength="20"]', '盘觅🚀交流群')
+  expect(view.get('dialog .primary').attributes('disabled')).toBeUndefined()
+  await fill('dialog input[maxlength="50"]', '新说明')
+  expect(view.get('dialog img').attributes('alt')).toBe('盘觅🚀交流群')
+  expect(view.get('.upload-row .caption').text()).toBe('新说明')
   vi.mocked(fetch).mockResolvedValueOnce(response({ imageKey: 'new.png' }))
   await submit()
   expect(view.findAll('.ordered-item')).toHaveLength(4)
   await click('保存并生效')
-  expect(writes()[0].body.value.qrCodes[3]).toMatchObject({
+  expect(writes()[0].body.value.qrCodes[3]).toEqual({
     id: expect.any(String),
     order: 4,
-    type: 'mini_program',
+    name: '盘觅🚀交流群',
     description: '新说明',
     enabled: true,
     imageKey: 'new.png',
@@ -155,7 +166,7 @@ test.each(['decode', 'upload'])('离开管理页后丢弃迟到的 %s 结果，�
   session.user = actor
   await flushPromises()
   await go('site')
-  await click('预览')
+  await view.get('.qr-thumb').trigger('click')
   expect(view.get('dialog img').attributes('src')).toContain('code0.png')
 })
 
@@ -168,7 +179,7 @@ test('删除二维码确认时重新排序仍移除原来选中的入口，无�
       })
   })
   expect(view.findAll('.qr-thumb')[1].text()).toBe('二维码')
-  const remove = view.get('.record-actions .danger').trigger('click')
+  const remove = view.get('button[aria-label^="删除二维码 "]').trigger('click')
   await view.get('.handle').trigger('keydown.down')
   await remove
   await flushPromises()

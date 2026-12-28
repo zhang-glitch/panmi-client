@@ -10,7 +10,8 @@
   color: var(--ink);
 }
 .admin-shell h1 {
-  font-size: 32px;
+  font-size: 27px;
+  letter-spacing: 0.02em;
 }
 .admin-shell h2 {
   font-size: 20px;
@@ -22,6 +23,27 @@
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
+}
+.period-picker {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background: var(--weak);
+  border-radius: 11px;
+}
+.period-picker button {
+  min-height: 34px;
+  padding-inline: 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--secondary);
+}
+.period-picker button[aria-pressed='true'] {
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--surface);
+  box-shadow: 0 1px 4px #102f5e12;
 }
 .guided-heading {
   display: inline-flex;
@@ -58,16 +80,9 @@
   }
 }
 .admin-heading {
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
-.admin-heading .badge {
-  margin-right: auto;
-  padding: 5px 12px;
-  border-radius: 20px;
-  background: var(--tint);
-  color: var(--accent);
-  font-size: 13px;
-}
+
 .admin-sheet,
 .admin-save {
   border: var(--edge);
@@ -183,7 +198,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 14px;
+  border-radius: 10px;
   min-height: 40px;
   padding: 0 15px;
 }
@@ -200,6 +215,11 @@
 .ordered-item small {
   display: block;
   margin-top: 4px;
+}
+.admin-shell .hint {
+  font-size: 13px;
+  line-height: 1.65;
+  text-wrap: pretty;
 }
 .admin-shell .hint,
 .admin-shell .page-status {
@@ -347,9 +367,6 @@ body:has(.admin-dialog[open]) {
     font-size: 12px;
     padding: 0 6px;
   }
-  .admin-heading .badge {
-    display: none;
-  }
   #bottom button {
     font-size: 11px;
     min-width: 0;
@@ -470,8 +487,105 @@ body:has(.admin-dialog[open]) {
 .admin-shell .admin-heading button {
   min-height: 40px;
 }
-.admin-shell .pending-entry .link {
-  min-height: 36px;
+.admin-shell .pending-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
+  align-items: start;
+  gap: 12px;
+  padding: 16px;
+  background: var(--bg);
+  border-radius: 12px;
+  margin-block: 10px 16px;
+  scroll-margin-block: 170px;
+}
+.admin-shell .pending-entry.channel-entry {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+.admin-shell .pending-entry label {
+  margin: 0;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 20px;
+}
+.admin-shell .pending-entry button {
+  min-height: 42px;
+  margin-top: 26px;
+  border-radius: 10px;
+}
+.admin-shell :is(label, .guided-field) > .input-problem {
+  margin: 0;
+}
+@media (max-width: 760px) {
+  .admin-shell form.pending-entry,
+  .admin-shell form.pending-entry.channel-entry {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    gap: 12px 8px;
+    padding: 12px;
+  }
+  .admin-shell .pending-entry label {
+    grid-column: 1/-1;
+  }
+  .admin-shell .pending-entry button {
+    margin: 0;
+    padding-inline: 6px;
+  }
+}
+.admin-shell .admin-dialog:has(.dialog-actions) {
+  padding-bottom: 0;
+}
+.admin-shell .admin-dialog:has(.dialog-actions) .dialog-actions {
+  bottom: 0;
+  padding-block: 14px calc(16px + env(safe-area-inset-bottom));
+}
+.admin-shell .admin-dialog fieldset :is(input, textarea, button, [tabindex]) {
+  scroll-margin-block: 6px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .admin-shell .admin-dialog .dialog-actions > button:enabled:active {
+    transform: translateY(1px);
+  }
+}
+.admin-shell .admin-save:has(.save-issue) .save-state,
+.admin-shell .admin-save:has(.save-issue) .grow > small {
+  display: none;
+}
+.admin-shell .save-issue {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.admin-shell .save-issue.compact {
+  justify-content: flex-start;
+}
+.admin-shell .save-issue.compact .link {
+  font-weight: 600;
+  color: var(--error);
+  background: color-mix(in srgb, var(--error) 7%, transparent);
+  padding-inline: 10px;
+  border-radius: 9px;
+}
+.admin-shell .save-issue .link {
+  margin: 0;
+  white-space: nowrap;
+  flex: none;
+}
+@media (max-width: 640px) {
+  .admin-shell .admin-save:has(.save-issue:not(.compact)) {
+    display: grid;
+    grid-template-columns: 1fr 1.3fr;
+    gap: 4px 8px;
+    padding-block: 6px 10px;
+  }
+  .admin-save:has(.save-issue:not(.compact)) .grow {
+    grid-column: 1/-1;
+  }
+  .admin-shell .save-issue {
+    justify-content: space-between;
+  }
 }
 .admin-shell .admin-dialog {
   padding: 0 22px 18px;
@@ -495,7 +609,7 @@ body:has(.admin-dialog[open]) {
 .admin-dialog > .admin-row:first-child .plain {
   margin-right: -8px;
 }
-.admin-dialog form > fieldset > .dialog-actions {
+.admin-dialog .dialog-actions {
   position: sticky;
   bottom: -18px;
   z-index: 2;
@@ -506,11 +620,99 @@ body:has(.admin-dialog[open]) {
   gap: 10px;
   padding: 12px 0 18px;
 }
-.admin-dialog form > fieldset > .dialog-actions .primary {
+.admin-dialog .dialog-actions .primary {
   min-width: 126px;
 }
 .admin-shell .admin-dialog label {
-  margin: 4px 0;
+  margin: 0;
+}
+.admin-shell .admin-dialog fieldset {
+  gap: 16px;
+}
+.admin-shell .admin-dialog .admin-grid {
+  margin: 0;
+  gap: 16px;
+}
+.admin-shell .admin-dialog p {
+  margin-block: 4px;
+}
+.admin-shell .admin-dialog .hint {
+  padding: 0;
+  line-height: 1.6;
+}
+.admin-shell .admin-dialog {
+  scrollbar-width: thin;
+}
+.admin-shell .admin-dialog .dialog-actions {
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+.admin-shell .admin-dialog .dialog-actions > button {
+  min-height: 40px;
+  padding-inline: 16px;
+  border-radius: 10px;
+}
+.admin-shell .admin-dialog .dialog-actions .quiet:first-child {
+  color: var(--secondary);
+  background: var(--weak);
+}
+.admin-shell .admin-dialog > .admin-row:first-child + :is(form, fieldset) {
+  margin-top: 18px;
+}
+.admin-shell .admin-dialog form .guided-heading,
+.admin-shell .admin-dialog :is(.required-label, .guided-heading label) {
+  min-height: 22px;
+}
+.admin-shell
+  .admin-dialog
+  :is(.app-input, .app-date, .app-select)
+  :is(.el-input__wrapper, .el-select__wrapper),
+.admin-shell
+  :is(.app-input, .app-textarea, .app-select)
+  :is(.el-input__wrapper, .el-textarea__inner, .el-select__wrapper) {
+  border-radius: 10px;
+}
+.admin-shell .admin-dialog .switch {
+  flex-direction: row;
+}
+.admin-shell :is(.record-actions, .moderation-actions, .code-actions) button:is(.quiet, .danger) {
+  min-height: 36px;
+  border-radius: 9px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.admin-shell .admin-sheet button.danger:enabled {
+  background: color-mix(in srgb, var(--error) 8%, var(--surface));
+}
+.admin-shell :is(.catalog-info, .config-actions) button.link,
+.admin-shell .admin-heading button {
+  border-radius: 9px;
+  padding-inline: 8px;
+}
+@media (hover: hover) {
+  .admin-shell :is(.catalog-info, .config-actions) button.link:enabled:hover,
+  .admin-shell .admin-heading button:hover,
+  .admin-shell .admin-entry:hover {
+    background: color-mix(in srgb, var(--tint) 42%, transparent);
+  }
+}
+@media (max-width: 520px) {
+  .admin-shell .admin-dialog .dialog-actions {
+    gap: 6px;
+  }
+  .admin-shell .admin-dialog .dialog-actions > button {
+    padding-inline: 10px;
+    min-width: 0;
+  }
+  .admin-shell .admin-dialog .dialog-actions .primary {
+    min-width: 0;
+  }
+  .admin-shell :is(.record-actions, .moderation-actions, .code-actions) button:is(.quiet, .danger) {
+    min-height: 40px;
+    padding-inline: 9px;
+  }
 }
 .admin-shell .admin-dialog button {
   white-space: normal;
@@ -519,9 +721,6 @@ body:has(.admin-dialog[open]) {
   .admin-shell {
     margin-top: 6px;
   }
-  .admin-heading .badge {
-    display: none;
-  }
   .admin-shell .admin-heading {
     margin-bottom: 8px;
   }
@@ -529,11 +728,11 @@ body:has(.admin-dialog[open]) {
     font-size: 21px;
   }
   .admin-tabs {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 2px;
+    padding: 4px;
   }
   .admin-tabs a {
-    font-size: clamp(12px, 3.45vw, 14px);
+    font-size: clamp(12px, 1.8vw, 14px);
   }
   .admin-tabs a svg {
     display: none;
@@ -544,12 +743,39 @@ body:has(.admin-dialog[open]) {
   .admin-shell .admin-dialog {
     padding: 0 15px calc(14px + env(safe-area-inset-bottom));
   }
-  .admin-shell .admin-dialog form > fieldset > .dialog-actions {
+  .admin-shell .admin-dialog .dialog-actions {
     bottom: calc(-14px - env(safe-area-inset-bottom));
     padding-bottom: calc(14px + env(safe-area-inset-bottom));
   }
 }
 
+@media (min-width: 360px) and (max-width: 720px) {
+  .admin-tabs {
+    grid-template-columns: repeat(20, minmax(0, 1fr));
+  }
+  .admin-tabs a {
+    grid-column: span 4;
+    font-size: clamp(12px, 3.52vw, 14px);
+    letter-spacing: -0.015em;
+  }
+  .admin-tabs a:nth-child(n + 6) {
+    grid-column: span 5;
+  }
+}
+@media (max-width: 359.98px) {
+  .admin-tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .admin-tabs a {
+    font-size: 13px;
+  }
+}
+@media (max-width: 720px) {
+  .admin-tabs .dirty-dot {
+    width: 6px;
+    height: 6px;
+  }
+}
 @media (max-width: 720px), (pointer: coarse) {
   .admin-sheet button:not(.el-button, .el-picker-panel button, .el-select button) {
     min-height: 40px;
@@ -729,4 +955,46 @@ body:has(.admin-dialog[open]) {
   align-items: center;
   justify-content: center;
   min-height: 140px;
+}
+
+.admin-page :is(.moderation-row, .ordered-item, .member-row, .limit-row, .code-card, .source-row) {
+  transition: background-color 155ms ease-out;
+}
+@media (hover: hover) and (pointer: fine) {
+  .admin-page :is(.ordered-item:not(.dragging, .destination), .code-card):hover {
+    background-color: color-mix(in srgb, var(--tint) 22%, var(--surface));
+  }
+}
+.admin-shell .guided-field small,
+.admin-shell .setting small {
+  font-weight: 400;
+  line-height: 1.6;
+}
+.admin-shell .admin-grid:has(.setting) + h3 {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--weak);
+}
+
+/* 提交错误独立于表单排版，长消息在小屏自动换行。 */
+.admin-shell .admin-error-message.el-message {
+  margin: 0;
+  max-width: min(480px, calc(100% - 24px));
+  padding: 13px 40px 13px 16px;
+  background: color-mix(in srgb, var(--error) 5%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--error) 20%, var(--surface));
+  border-radius: 12px;
+  box-shadow: 0 6px 24px #09183224;
+  --el-message-text-color: var(--error);
+}
+.admin-shell .admin-error-message.el-message .el-message__content {
+  color: var(--error);
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.admin-shell .admin-error-message .el-message__closeBtn {
+  color: var(--secondary);
 }

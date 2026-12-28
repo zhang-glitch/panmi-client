@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ElCollapse, ElCollapseItem } from 'element-plus'
 import AppIcon from '@/components/AppIcon.vue'
+import { useFormError } from '../useFormError'
 import ConfigHelp from '../ConfigHelp.vue'
 import { useSessionStore } from '@/stores/session'
 import { read, write } from '@/utils/storage'
@@ -24,6 +25,7 @@ const props = defineProps<{
   title: string
   groups?: Group[]
   invalid?: string
+  inlineIssue?: boolean
 }>()
 const {
   page,
@@ -43,6 +45,14 @@ const {
 } = props.state
 const emit = defineEmits<{ reveal: [field: HTMLElement]; locate: [] }>()
 const form = ref<HTMLElement>()
+// 首次加载失败保留重试入口，已有配置的保存和同步失败只弹一次消息。
+useFormError(() => current.value && error.value, form)
+watch(
+  () => props.invalid,
+  (invalid) => {
+    if (invalid) error.value = ''
+  },
+)
 const key = 'panmi-admin-panels:' + useSessionStore().user?.id + ':' + page
 const names = computed(() => props.groups?.map((g) => g.name) ?? [])
 function initial(): string[] {
@@ -190,7 +200,7 @@ async function submit() {
         @resolve="resolveConflict"
       />
       <div
-        v-if="floating || otherDrafts.length || recheckRequired || error || invalid"
+        v-if="floating || otherDrafts.length || recheckRequired || invalid"
         ref="bar"
         :class="floating ? 'admin-save' : 'config-status'"
       >
@@ -230,9 +240,9 @@ async function submit() {
           >
             重新确认
           </ActionButton>
-          <p v-if="error || invalid" role="alert">
-            {{ invalid || error }}
-            <button v-if="invalid" type="button" class="link" @click="locate">定位问题</button>
+          <p v-if="invalid" role="alert" class="save-issue" :class="{ compact: inlineIssue }">
+            <span :class="{ 'visually-hidden': inlineIssue }">{{ invalid }}</span>
+            <button type="button" class="link" @click="locate">定位问题</button>
           </p>
         </div>
         <button v-if="dirty" :disabled="busy" @click="reset">撤销修改</button>

@@ -10,6 +10,7 @@ import { useSiteStore } from '@/stores/site'
 import { read, write } from '@/utils/storage'
 import { sky } from './orbit'
 import HomeExplore from './HomeExplore.vue'
+import HomeWordmark from './HomeWordmark.vue'
 
 const site = useSiteStore()
 const router = useRouter()
@@ -38,8 +39,7 @@ function navigate(keyword: string) {
   </div>
   <div class="space">
     <div class="orbit-title">
-      <!-- prettier-ignore -->
-      <h1><span>Pan</span>Mi<i>✦</i></h1>
+      <HomeWordmark />
       <p>{{ site.config?.site.slogan || '搜索云端，发现好资料' }}</p>
     </div>
     <SearchBox keyword="" @search="navigate" />
@@ -51,8 +51,8 @@ function navigate(keyword: string) {
         </h2>
       </div>
       <div class="words">
-        <button v-for="word in words" :key="word" @click="navigate(word)">
-          {{ word }}
+        <button v-for="word in words" :key="word" :title="word" @click="navigate(word)">
+          <span>{{ word }}</span>
         </button>
       </div>
     </section>

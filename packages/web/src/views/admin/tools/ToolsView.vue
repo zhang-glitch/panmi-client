@@ -124,7 +124,7 @@ const ask = useConfirm()
             aria-label="工具库简介"
             maxlength="60"
             show-word-limit
-            placeholder="显示在工具库标题旁，留空隐藏"
+            placeholder="留空时隐藏简介"
           />
         </label>
         <div class="admin-row category-tools">
@@ -151,27 +151,37 @@ const ask = useConfirm()
           </div>
         </div>
         <form v-if="adding" class="pending-entry" @keydown.esc.prevent="cancelAdd" @submit.prevent="add">
-          <AppInput
-            ref="entry"
-            aria-label="分类标识"
-            class="grow"
-            required
-            maxlength="32"
-            pattern="[a-z0-9_\-]+"
-            validation-hint="请使用小写英文、数字、下划线或连字符"
-            placeholder="分类标识（小写英文、数字、_ 或 -）"
-            v-model.trim="code"
-          />
-          <AppInput
-            aria-label="分类名称"
-            required
-            maxlength="32"
-            placeholder="分类名称"
-            v-model.trim="label"
-          />
-          <button class="quiet" :disabled="!code || !label || duplicate">添加到草稿</button>
-          <small role="alert" v-if="code && duplicate">分类标识已存在</small>
-          <button type="button" class="link" @click="cancelAdd">取消</button>
+          <label>
+            <span class="required-label">分类标识</span>
+            <AppInput
+              ref="entry"
+              :aria-invalid="duplicate || undefined"
+              :aria-describedby="duplicate ? 'category-duplicate' : undefined"
+              aria-label="分类标识"
+              class="grow"
+              required
+              maxlength="32"
+              pattern="[a-z0-9_\-]+"
+              validation-hint="仅可用小写英文、数字、_ 和 -"
+              placeholder="例如 design"
+              v-model.trim="code"
+            />
+            <span id="category-duplicate" class="input-problem" role="alert" v-if="duplicate">
+              分类标识已存在
+            </span>
+          </label>
+          <label>
+            <span class="required-label">分类名称</span>
+            <AppInput
+              aria-label="分类名称"
+              required
+              maxlength="32"
+              placeholder="例如 设计素材"
+              v-model.trim="label"
+            />
+          </label>
+          <button type="button" class="quiet" @click="cancelAdd">取消</button>
+          <button class="primary" :disabled="!code || !label || duplicate">添加到草稿</button>
         </form>
 
         <div class="category-labels" aria-hidden="true">
@@ -188,16 +198,17 @@ const ask = useConfirm()
         >
           <template #default="{ row }">
             <div class="category-info">
-              <AppInput
-                v-if="editing === row.code"
-                class="rename"
-                :aria-label="'名称 ' + row.code"
-                required
-                pattern=".*\S.*"
-                maxlength="32"
-                v-model.trim="row.label"
-                @keydown.enter.esc="handleRename($event, row)"
-              />
+              <div v-if="editing === row.code">
+                <AppInput
+                  class="rename"
+                  :aria-label="'分类名称（' + row.code + '）'"
+                  required
+                  pattern=".*\S.*"
+                  maxlength="32"
+                  v-model.trim="row.label"
+                  @keydown.enter.esc="handleRename($event, row)"
+                />
+              </div>
               <strong v-else :class="{ muted: !row.enabled }">{{ row.label }}</strong>
               <code>{{ row.code }}</code>
             </div>
@@ -279,22 +290,6 @@ const ask = useConfirm()
   }
 }
 
-.pending-entry {
-  display: grid;
-  align-items: start;
-  grid-template-columns: 1.4fr 1fr auto auto;
-  gap: 10px;
-  background: var(--bg);
-  padding: 14px;
-  margin-bottom: 16px;
-  border-radius: 12px;
-}
-.pending-entry small {
-  grid-column: 1/-1;
-}
-.pending-entry button {
-  min-height: 42px;
-}
 .category-labels,
 .categories :deep(.ordered-item) {
   display: grid;
@@ -396,12 +391,6 @@ const ask = useConfirm()
   .category-tools .primary {
     padding: 0 8px;
     font-size: 13px;
-  }
-  .pending-entry {
-    grid-template-columns: 1fr auto;
-  }
-  .pending-entry :deep(.app-input) {
-    grid-column: 1/-1;
   }
   .categories :deep(.ordered-item:has(.rename)) {
     grid-template-columns: 28px 42px 1fr 76px;

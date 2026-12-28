@@ -12,8 +12,9 @@ const props = defineProps<{ publicOnly?: boolean; unread?: number }>()
 const emit = defineEmits<{ refresh: []; navigate: [] }>()
 // 页头切换身份时卸载面板，关于弹窗始终只读公开公告。
 const personal = !props.publicOnly && !!useSessionStore().user
-const { notes, snapshot, cursor, busy, markingAll, error, reports, load, mark, expand } = useInbox(personal, () =>
-  emit('refresh'),
+const { notes, snapshot, cursor, busy, markingAll, error, reports, load, mark, expand } = useInbox(
+  personal,
+  () => emit('refresh'),
 )
 const categories = { notice: '系统公告', redeem: '积分兑换', tool: '工具投稿', report: '举报反馈' }
 const onlyUnread = ref(false)
@@ -50,7 +51,14 @@ function toggle(event: Event, note: Note) {
           仅看未读
           <AppSwitch v-model="onlyUnread" size="small" aria-label="仅看未读" />
         </label>
-        <button v-if="snapshot" class="link" :disabled="unread === 0 || busy || markingAll" @click="mark()">全部已读</button>
+        <button
+          v-if="snapshot"
+          class="link"
+          :disabled="unread === 0 || busy || markingAll"
+          @click="mark()"
+        >
+          全部已读
+        </button>
       </template>
     </div>
     <details
@@ -62,7 +70,7 @@ function toggle(event: Event, note: Note) {
       <summary>
         <span v-if="personal || note.createdAt || note.publishedAt" class="note-meta">
           <span v-if="personal && !note.read" class="unread-dot" aria-label="未读"></span>
-          <span v-if="personal">{{ categories[note.type || 'notice'] }}</span>
+          <span v-if="personal" class="category">{{ categories[note.type || 'notice'] }}</span>
           <time v-if="note.createdAt || note.publishedAt" :datetime="note.createdAt || note.publishedAt">
             {{ formatDateTime(note.createdAt || note.publishedAt!) }}
           </time>
@@ -70,31 +78,33 @@ function toggle(event: Event, note: Note) {
         <span class="note-title">{{ note.title }}</span>
         <AppIcon name="down" :size="15" />
       </summary>
-      <p>{{ note.body }}</p>
-      <RouterLink
-        v-if="note.type === 'tool'"
-        class="link"
-        to="/points?tab=submissions"
-        @click="emit('navigate')"
-      >
-        查看我的投稿
-      </RouterLink>
-      <RouterLink
-        v-else-if="note.type === 'redeem'"
-        class="link"
-        to="/points?tab=transactions"
-        @click="emit('navigate')"
-      >
-        查看积分流水
-      </RouterLink>
-      <RouterLink
-        v-else-if="reports.has(note.id)"
-        class="link"
-        :to="{ name: 'resource', params: { id: note.targetId } }"
-        @click="emit('navigate')"
-      >
-        查看资源
-      </RouterLink>
+      <div class="note-content">
+        <p>{{ note.body }}</p>
+        <RouterLink
+          v-if="note.type === 'tool'"
+          class="link"
+          to="/account?tab=submissions"
+          @click="emit('navigate')"
+        >
+          查看我的投稿
+        </RouterLink>
+        <RouterLink
+          v-else-if="note.type === 'redeem'"
+          class="link"
+          to="/account?tab=transactions"
+          @click="emit('navigate')"
+        >
+          查看积分流水
+        </RouterLink>
+        <RouterLink
+          v-else-if="reports.has(note.id)"
+          class="link"
+          :to="{ name: 'resource', params: { id: note.targetId } }"
+          @click="emit('navigate')"
+        >
+          查看资源
+        </RouterLink>
+      </div>
     </details>
     <p v-if="error" role="alert">{{ error }}</p>
     <div v-if="busy" class="waiting"><BrandLoading /></div>
@@ -175,11 +185,50 @@ label {
   color: var(--muted);
 }
 details {
-  margin: 0 var(--gutter);
+  margin: 6px max(6px, var(--gutter) - 10px);
+  padding: 0 10px;
+  border-radius: 12px;
+  transition: background-color 0.18s;
   scroll-margin-top: 60px;
 }
-details + details {
-  border-top: 1px solid var(--line);
+details:hover {
+  background: var(--bg);
+}
+details[open] {
+  background: color-mix(in srgb, var(--tint) 60%, var(--surface));
+}
+.category {
+  color: var(--accent);
+  font-weight: 600;
+}
+.note-meta time {
+  margin-left: auto;
+}
+.note-content {
+  padding: 12px;
+  border-radius: 9px;
+  background: var(--surface);
+}
+.note-content a {
+  font-size: 13px;
+  font-weight: 600;
+}
+.note-content a::after {
+  content: ' →';
+}
+summary svg {
+  transition: transform 0.18s;
+}
+@media (prefers-reduced-motion: no-preference) {
+  details[open] .note-content {
+    animation: reveal-note 0.18s ease-out;
+  }
+  @keyframes reveal-note {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
 }
 summary {
   display: grid;
@@ -187,7 +236,7 @@ summary {
   align-items: center;
   gap: 4px 12px;
   list-style: none;
-  padding: 14px 0;
+  padding: 10px 0;
   cursor: pointer;
   color: var(--muted);
 }
@@ -198,10 +247,7 @@ summary::-webkit-details-marker {
   font-size: 12px;
   line-height: 18px;
 }
-.note-meta span + time::before {
-  content: '·';
-  margin-right: 8px;
-}
+
 .unread-dot {
   width: 7px;
   height: 7px;
@@ -236,17 +282,18 @@ details[open] summary {
   padding-bottom: 6px;
 }
 details[open] {
-  padding-bottom: 16px;
+  padding-bottom: 10px;
 }
 details p {
   white-space: pre-wrap;
   text-wrap: pretty;
   margin: 0;
-  color: var(--secondary);
+  color: var(--ink);
   line-height: 1.75;
 }
-details a {
-  display: inline-block;
+details a.link {
+  display: inline-flex;
+  align-items: center;
   margin-top: 8px;
 }
 .empty,

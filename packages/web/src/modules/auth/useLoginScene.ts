@@ -20,7 +20,7 @@ export function useLoginScene() {
     error.value = '二维码加载失败，请重新获取'
   }
 
-  watch(
+  const stopPolling = watch(
     attempt,
     async (_, __, cleanup) => {
       const controller = new AbortController()
@@ -101,5 +101,14 @@ export function useLoginScene() {
     { immediate: true },
   )
 
-  return { qr, error, paused, confirming, confirmAgain, imageFailed, retry: () => attempt.value++ }
+  return {
+    qr,
+    error,
+    paused,
+    confirming,
+    confirmAgain,
+    imageFailed,
+    stopPolling,
+    retry: () => attempt.value++,
+  }
 }

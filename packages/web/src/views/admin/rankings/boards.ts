@@ -49,8 +49,11 @@ export function queryOf(link: string) {
     return
   return q
 }
-export function validate(board: Board, others: Board[]) {
-  if (!board.name || others.some((x) => x.name === board.name)) return '请填写不重复的榜单名称'
+export function nameProblem(board: Board, others: Board[]) {
+  if (!board.name) return '请填写榜单名称'
+  return others.some((x) => x.name === board.name) ? '榜单名称已存在' : ''
+}
+export function linkProblem(board: Board, others: Board[]) {
   if (board.source === 'trending') return ''
   const q = queryOf(board.url!)
   if (!q) return '请使用 GitHub 仓库搜索链接，时间和排序由系统设置'

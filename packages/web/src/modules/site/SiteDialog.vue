@@ -1,10 +1,15 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { closeSiteDialog } from './closeSiteDialog'
 import AppIcon from '@/components/AppIcon.vue'
 defineProps<{ title: string }>()
 defineEmits<{ close: [] }>()
 const dialog = ref<HTMLDialogElement>()
 onMounted(() => dialog.value!.showModal())
+
+function close() {
+  return closeSiteDialog(dialog.value)
+}
 </script>
 
 <template>
@@ -13,12 +18,13 @@ onMounted(() => dialog.value!.showModal())
     class="site-dialog"
     :aria-label="title"
     @close="$emit('close')"
-    @click.self="dialog!.close()"
+    @cancel.prevent="close"
+    @click.self="close"
   >
     <div class="site-content">
       <div class="dialoghead">
         <h2>{{ title }}</h2>
-        <button class="plain" type="button" aria-label="关闭" @click="dialog!.close()">
+        <button class="plain" type="button" aria-label="关闭" @click="close">
           <AppIcon name="close" />
         </button>
       </div>

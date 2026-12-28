@@ -19,7 +19,7 @@ const session = useSessionStore()
 const theme = useThemeStore()
 const route = useRoute()
 const router = useRouter()
-const vFocus = { mounted: (el: HTMLElement) => el.focus() }
+const vFocus = { mounted: (el: HTMLElement) => el.focus({ preventScroll: true }) }
 const modes = { light: '亮色', dark: '暗色', system: '跟随系统' }
 const popup = ref<HTMLElement>()
 const panel = ref('')
@@ -38,13 +38,36 @@ watch(panel, (key, _, cleanup) => {
     if (target instanceof Node && !popup.value?.contains(target) && !opener.contains(target))
       panel.value = ''
   }
+  // 消息列表内部可独立滚动，页面滚动才收起浮层。
+  function scroll(event: Event) {
+    if (event.target === document || event.target === event.currentTarget) panel.value = ''
+  }
+  function escape(event: KeyboardEvent) {
+    if (event.key === 'Escape' && !event.defaultPrevented) dismiss()
+  }
+  document.addEventListener('keydown', escape)
+  window.addEventListener('scroll', scroll, { passive: true })
   document.addEventListener('pointerdown', outside)
   document.addEventListener('focusin', outside)
   cleanup(() => {
+    document.removeEventListener('keydown', escape)
+    window.removeEventListener('scroll', scroll)
     document.removeEventListener('pointerdown', outside)
     document.removeEventListener('focusin', outside)
   })
 })
+// 退出时立即释放点击区域，新面板可以直接打开。
+function leavePanel(panel: Element, done: () => void) {
+  panel.setAttribute('inert', '')
+  if (!panel.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return done()
+  panel
+    .animate([{ opacity: 0, transform: 'translateY(-4px)' }], {
+      duration: 130,
+      easing: 'ease-in',
+      fill: 'forwards',
+    })
+    .finished.then(done, done)
+}
 function cycle(event: KeyboardEvent) {
   const items = Array.from(
     popup.value!.querySelectorAll<HTMLElement>(
@@ -102,14 +125,14 @@ watch([() => route.fullPath, () => session.user?.id], () => (panel.value = ''))
       </div>
     </div>
   </header>
-  <template v-if="panel">
+  <Transition :css="false" @leave="leavePanel">
     <div
+      v-if="panel"
       id="panel"
       ref="popup"
-      :key="panel"
       @keydown.tab="cycle"
       :class="panel === '主题' ? 'theme-panel' : 'message-panel'"
-      @keydown.esc="dismiss"
+      @keydown.esc.stop="dismiss"
       tabindex="-1"
       v-focus
     >
@@ -132,5 +155,5 @@ watch([() => route.fullPath, () => session.user?.id], () => (panel.value = ''))
       </template>
       <InboxPanel v-else :unread="unread" @navigate="panel = ''" @refresh="refresh" />
     </div>
-  </template>
+  </Transition>
 </template>

@@ -18,7 +18,7 @@ const { item, preview, link, busy, changed, insufficient, error, refresh, unlock
   useResourceAccess(() => props.id)
 
 const previous = history.state?.back
-const fromAccount = previous?.startsWith('/points')
+const fromAccount = previous?.startsWith('/account')
 const fromSearch = previous?.startsWith('/search')
 // 文案与实际去向保持一致：站内进入时回到来路，直接打开链接时回首页。
 const backLabel = fromAccount ? '返回已解锁资源' : fromSearch ? '返回搜索' : '返回首页'
@@ -109,7 +109,7 @@ function back() {
           :insufficient
           :busy="busy"
           @login="session.login = true"
-          @points="router.push('/points')"
+          @points="router.push('/account')"
           @unlock="unlock"
         />
         <div v-else-if="reconciling" class="access resource-retry">

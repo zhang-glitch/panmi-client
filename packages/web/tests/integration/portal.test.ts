@@ -188,7 +188,7 @@ test('精选内容和全部问答一致，按分类和正文筛选，问答随�
 })
 test('页脚指向全部问答，阅读后能直达个人记录和工具库', async () => {
   const { view } = await openPortal()
-  for (const to of ['/points?tab=unlocked', '/tools', '/points?tab=submissions']) {
+  for (const to of ['/account?tab=unlocked', '/tools', '/account?tab=submissions']) {
     await navigateByClick(() => view.get('.foot-links a[href="/faq"]').trigger('click'))
     await navigateByClick(() => view.get('.topic a[href="' + to + '"]').trigger('click'))
     expect(router.currentRoute.value.fullPath).toBe(to)
@@ -289,7 +289,9 @@ test('移动导航直达工具、榜单和个人中心', async () => {
   expect(view.get('.content-card').text()).toContain('demo/repo')
   await navigateByClick(() => view.get('.chip:last-child').trigger('click'))
   expect(view.get('.chip:last-child').attributes('aria-pressed')).toBe('true')
-  await router.push('/points')
+  await router.push('/points?tab=transactions')
+  expect(router.currentRoute.value.fullPath).toBe('/account?tab=transactions')
+  await router.push('/account')
   await flushPromises()
   expect(view.get('.balance-value').text()).toContain('0')
   await navigateByClick(() => view.get('.logo').trigger('click'))
@@ -382,8 +384,8 @@ test('审核、到账和举报消息跳转指定页面并收起面板，审核�
   await flushPromises()
   expect(view.get('#bottom').text()).toContain('GitHub 榜')
   for (const [type, path] of [
-    ['tool', '/points?tab=submissions'],
-    ['redeem', '/points?tab=transactions'],
+    ['tool', '/account?tab=submissions'],
+    ['redeem', '/account?tab=transactions'],
     ['report', '/resource/file'],
   ]) {
     fetchMock.mockResolvedValueOnce(
@@ -413,7 +415,7 @@ test('工具库投稿离开保护，成功后就地切换到我的投稿', async
   const form = view.get('.library form')
   await form.get('input').setValue('画笔')
   mockConfirm().mockReturnValue(false)
-  await router.push('/points')
+  await router.push('/account')
   expect(router.currentRoute.value.path).toBe('/tools')
   await form.get('input[type=url]').setValue('https://example.test/pencil')
   await form.get('textarea').setValue('绘图')
@@ -444,15 +446,20 @@ test('工具库投稿离开保护，成功后就地切换到我的投稿', async
 
 test('运行时切换入口只保留一处，移除最后一项清空面板', async () => {
   const { view, pinia } = await openPortal()
-  expect(view.findAll('.qr-trigger')).toHaveLength(1)
+  const image = view.get('.qr-rail img').element
+  await router.push('/?query=next')
+  await flushPromises()
+  expect(view.get('.qr-rail img').element).toBe(image)
+  await router.push('/tools')
+  await flushPromises()
+  expect(view.get('.qr-rail img').element).toBe(image)
   vi.stubGlobal('innerWidth', 767)
   window.dispatchEvent(new Event('resize'))
   await flushPromises()
-  expect(view.find('.qr-rail').exists()).toBe(false)
-  expect(view.find('.qr-sheet').exists()).toBe(true)
+  expect(view.findAll('.qr-rail img')).toHaveLength(1)
   useSiteStore(pinia).config = { ...config, site: { ...config.site, qrCodes: [] } }
   await flushPromises()
-  expect(view.find('.qr-sheet').exists()).toBe(false)
+  expect(view.find('.qr-rail').exists()).toBe(false)
 })
 
 test('首次打开后台限流时保持待确认，倒计时结束自动显示管理员配置', async () => {
@@ -670,11 +677,11 @@ test('个人中心切换栏目及从详情返回，复用同账号记录和余�
   const requests = (path: string) =>
     fetchMock.mock.calls.filter(([url]) => String(url).includes(path)).length
   for (const target of [
-    '/points',
-    '/points?tab=transactions',
+    '/account',
+    '/account?tab=transactions',
     '/resource/file',
-    '/points',
-    '/points?tab=transactions',
+    '/account',
+    '/account?tab=transactions',
   ]) {
     await router.push(target)
     await flushPromises()
@@ -695,7 +702,7 @@ test('从主导航重回 GitHub 榜沿用视图和筛选，不因其他路由参
   await router.push('/github?board=new&view=list')
   await flushPromises()
   const card = view.get('.content-card').element
-  await router.push('/points?tab=settings')
+  await router.push('/account?tab=settings')
   await flushPromises()
   await navigateByClick(() => view.findAll('#bottom button')[2].trigger('click'))
   expect(router.currentRoute.value.fullPath).toBe('/github?board=new&view=list')
@@ -703,4 +710,24 @@ test('从主导航重回 GitHub 榜沿用视图和筛选，不因其他路由参
   expect(fetchMock.mock.calls.filter(([url]) => String(url).includes('/github/rankings/'))).toHaveLength(
     1,
   )
+})
+
+test('窗口滚动关闭消息，面板滚动仍可继续读', async () => {
+  const { view } = await openPortal()
+  await view.get('#msgBtn').trigger('click')
+  await flushPromises()
+  await view.get('#panel').trigger('scroll')
+  // 挂载容器未接入文档树，另用 body 验证冒泡的元素滚动不会关闭浮层。
+  document.body.dispatchEvent(new Event('scroll', { bubbles: true }))
+  await flushPromises()
+  expect(view.find('#panel').exists()).toBe(true)
+  window.dispatchEvent(new Event('scroll'))
+  await flushPromises()
+  expect(view.find('#panel').exists()).toBe(false)
+  await view.get('#msgBtn').trigger('click')
+  await flushPromises()
+  expect(view.find('#panel').exists()).toBe(true)
+  document.dispatchEvent(new Event('scroll', { bubbles: true }))
+  await flushPromises()
+  expect(view.find('#panel').exists()).toBe(false)
 })

@@ -59,6 +59,7 @@ function update(name: string, value: string) {
           <AppInput
             v-else
             type="number"
+            :aria-label="title"
             min="1"
             :max="key === 'page' ? 1000 : 100"
             :model-value="plugin.options?.[key]"
@@ -97,6 +98,7 @@ details > :deep(button.config-help) {
 }
 .fields {
   display: grid;
+  align-items: start;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px 12px;
   margin: 4px 0;

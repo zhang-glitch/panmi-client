@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useId } from 'vue'
 import type { Limit, LimitRoute } from '@/api/admin/config'
 import AppIcon from '@/components/AppIcon.vue'
 import ConfigHelp from '@/modules/admin/ConfigHelp.vue'
@@ -13,6 +13,10 @@ const props = defineProps<{
 const cap = computed(() => (props.recovery ? { ...props.total!, guest: 60 } : props.total))
 const emit = defineEmits<{ edit: [id: string, item?: Limit] }>()
 const current = computed(() => props.item ?? props.row)
+function invalid(value: number) {
+  return !Number.isInteger(value) || value < 1 || value > 10000
+}
+const errorId = useId()
 const subjects = { guest: '游客 IP', user: '普通用户 ID' }
 const parts = computed(() => props.row.id.split('#')[0].split(' '))
 function edit(key: keyof Limit, event: Event) {
@@ -56,20 +60,22 @@ function reset() {
           inputmode="numeric"
           :aria-label="row.name + ' · ' + label"
           :value="Number.isFinite(current[key]) ? current[key] : ''"
-          :aria-invalid="!Number.isInteger(current[key]) || current[key] < 1 || current[key] > 10000"
+          :aria-invalid="invalid(current[key])"
+          :aria-describedby="invalid(current[key]) ? errorId + key : undefined"
           @input="edit(key, $event)"
         />
         <span>次/分</span>
       </span>
-      <small v-if="current[key] !== row[key]">默认 {{ row[key] }}</small>
-      <small class="capped" v-if="cap && current[key] > cap[key]">实际最多 {{ cap[key] }}</small>
+      <small class="input-problem" :id="errorId + key" v-if="invalid(current[key])">
+        限 1–10000 的整数
+      </small>
+      <small class="capped" v-else-if="cap && current[key] > cap[key]">实际最多 {{ cap[key] }}</small>
     </label>
     <div class="status">
       <button v-if="item" :disabled="locked" @click="reset" :aria-label="'恢复默认 · ' + row.name">
         <AppIcon name="historyRank" :size="15" />
         恢复默认
       </button>
-      <span v-else>默认</span>
     </div>
   </div>
 </template>
@@ -267,6 +273,8 @@ input::-webkit-outer-spin-button {
   }
   strong {
     display: inline-block;
+  }
+  .limit-row:has(.status button) .description > div > strong {
     max-width: calc(100% - 78px);
   }
   .status {
@@ -280,7 +288,7 @@ input::-webkit-outer-spin-button {
   .status button {
     margin-block: -8px;
   }
-  .overall .guided-heading {
+  .overall:has(.status button) .guided-heading {
     max-width: calc(100% - 78px);
     flex-wrap: wrap;
   }

@@ -69,6 +69,17 @@
   gap: 10px;
   flex-wrap: wrap;
 }
+.earn-actions .signed {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--secondary);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.signed svg {
+  color: light-dark(#008275, #58d9c7);
+}
 .earn-actions button {
   min-height: 42px;
   padding: 0 16px;
@@ -235,8 +246,23 @@
   white-space: nowrap;
   color: var(--muted);
 }
-.open-resource svg {
-  display: none;
+/* 整行共用一个点击目标。按钮上不做变换，避免改变伪元素的定位范围。 */
+.unlocked-row {
+  position: relative;
+  transition: background-color 150ms;
+}
+.open-resource {
+  color: var(--accent);
+  font-size: 14px;
+  gap: 2px;
+}
+.open-resource::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.unlocked-row:has(.open-resource:active) {
+  background: var(--weak);
 }
 .account-settings .profile-note {
   font-size: 14px;
@@ -244,6 +270,10 @@
 }
 .account-row .credit {
   color: var(--accent);
+}
+.account-settings > :is(button, a, details),
+.account-content .account-row {
+  transition: background-color 160ms;
 }
 .account-content .account-row,
 .account-settings {
@@ -393,7 +423,6 @@
     padding: 0 12px;
   }
   .unlocked-row {
-    position: relative;
     gap: 4px;
   }
   .unlocked-row small {
@@ -405,25 +434,12 @@
   .unlocked-row strong {
     font-size: 15px;
   }
-  .account .unlocked-row .open-resource {
+  .open-resource {
     width: 24px;
-    padding: 0;
-    background: transparent;
     color: var(--muted);
-  }
-  .open-resource::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-  }
-  .open-resource svg {
-    display: block;
   }
   .open-resource span {
     display: none;
-  }
-  .unlocked-row:has(.open-resource:active) {
-    background: var(--weak);
   }
   .earn-actions > button {
     white-space: normal;

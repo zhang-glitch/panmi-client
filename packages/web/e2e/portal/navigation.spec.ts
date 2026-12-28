@@ -51,8 +51,8 @@ test('已读业务通知分别跳到本人投稿、积分流水和可用资源',
   await selectScan(page)
   await expect(page.getByRole('button', { name: '登录', exact: true })).toHaveCount(0)
   for (const [title, action, path] of [
-    ['投稿审核', '查看我的投稿', '/points?tab=submissions'],
-    ['兑换到账', '查看积分流水', '/points?tab=transactions'],
+    ['投稿审核', '查看我的投稿', '/account?tab=submissions'],
+    ['兑换到账', '查看积分流水', '/account?tab=transactions'],
     ['举报结案', '查看资源', '/resource/alpha'],
   ]) {
     await page.getByRole('button', { name: '消息' }).click()
@@ -137,4 +137,48 @@ test('首页收到新公告时同步未读红点，不用打开消息面板', as
   await expect(page.getByRole('complementary', { name: '最新公告' })).toContainText('新公告')
   await expect(page.locator('#msgBtn i')).toHaveCount(1)
   expect(calls.some((key) => key.endsWith('/read'))).toBe(false)
+})
+
+test('热词保留完整搜索，消息内部滚动不收起，页面滚动关闭，兼容旧个人中心链接', async ({
+  page,
+  calls,
+}, info) => {
+  const word = '搜索教程与设计资源'.repeat(5)
+  await page.route('**/api/search/hot-keywords', (r) =>
+    r.fulfill({ json: { items: ['摄影', '前端开发', word, '视频制作', '模板'] } }),
+  )
+  await page.route('**/api/me', (r) =>
+    r.fulfill({ json: { id: 'reader', nickname: '读者', role: 'user' } }),
+  )
+  await page.route('**/api/messages', (r) =>
+    r.fulfill({
+      json: {
+        items: Array.from({ length: 10 }, (_, i) => ({
+          id: String(i),
+          type: i % 2 ? 'notice' : 'redeem',
+          title: i % 2 ? '本周站点更新' : '兑换成功',
+          body: i % 2 ? '更新了工具分类。' : '获得 5 积分',
+          read: true,
+          createdAt: '2026-12-15T04:00:00Z',
+        })),
+      },
+    }),
+  )
+  await page.goto('/')
+  const keyword = page.getByTitle(word)
+  await expect(keyword).toBeVisible()
+  expect(await keyword.locator('span').evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
+  await page.getByRole('button', { name: '消息' }).click()
+  await page.locator('#panel summary').first().click()
+  await expect(page.locator('#panel details[open] .note-content')).toBeVisible()
+  await page.screenshot({ path: info.outputPath('inbox.png'), animations: 'disabled' })
+  await page.locator('#panel').evaluate((el) => (el.scrollTop = 40))
+  await expect(page.locator('#panel')).toBeVisible()
+  await page.evaluate(() => window.scrollBy(0, 100))
+  await expect(page.locator('#panel')).toHaveCount(0)
+  await keyword.click()
+  await expect.poll(() => new URL(page.url()).searchParams.get('keyword')).toBe(word)
+  await page.goto('/points?tab=transactions')
+  await expect(page).toHaveURL('/account?tab=transactions')
+  expect(calls).toContain('GET /config/public')
 })

@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import AppInput from '@/components/AppInput.vue'
 import ActionButton from '@/components/ActionButton.vue'
+import { useFormError } from '@/modules/admin/useFormError'
 import { useAction } from '@/modules/admin/useAction'
 import { probeSource, type Probe, type SourceType } from '@/api/admin/sources'
 import { rate } from '../../stats/quality'
@@ -17,6 +18,8 @@ const selected = ref('')
 const keyword = ref('')
 const result = ref<Probe>()
 const { busy, error, run } = useAction()
+const panel = ref<HTMLElement>()
+useFormError(() => error.value, panel)
 const live = computed(() => props.stats.live)
 const trend = computed(() =>
   props.days.map((date) => {
@@ -61,7 +64,7 @@ function test() {
 }
 </script>
 <template>
-  <section class="diagnosis">
+  <section class="diagnosis" ref="panel">
     <div>
       <h4>
         主搜记录
@@ -117,18 +120,19 @@ function test() {
       </h4>
       <p v-if="disabledReason">{{ disabledReason }}</p>
       <form v-else @submit.prevent="test">
-        <AppInput
-          v-model.trim="keyword"
-          aria-label="试搜关键词"
-          placeholder="输入关键词，如 教程"
-          maxlength="50"
-          required
-          :disabled="busy"
-        />
+        <div>
+          <AppInput
+            v-model.trim="keyword"
+            aria-label="试搜关键词"
+            placeholder="试搜关键词"
+            maxlength="50"
+            required
+            :disabled="busy"
+          />
+        </div>
         <ActionButton class="primary" :busy :disabled="!keyword">开始试搜</ActionButton>
       </form>
-      <p v-if="error" role="alert">{{ error }}</p>
-      <div v-else-if="result" role="status">
+      <div v-if="result" role="status">
         <strong>
           {{ statusText[result.status] }} · {{ result.count }} 条候选 · {{ result.durationMs }} ms
         </strong>
@@ -182,6 +186,8 @@ form {
   margin: 8px 0;
 }
 form .primary {
+  align-self: start;
+  min-height: 42px;
   padding: 0 12px;
   white-space: nowrap;
 }

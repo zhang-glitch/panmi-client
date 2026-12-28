@@ -22,7 +22,19 @@ const { balance, failure, attempt, needsPoints } = useUnlockBalance(props)
     <p id="unlock-terms">
       <template v-if="cost === 0">本次解锁不扣积分，可在个人中心复看。</template>
       <template v-else>
-        <span v-if="balance !== undefined && !insufficient">当前 {{ balance }} 积分，</span>
+        <span v-if="balance !== undefined && !insufficient">
+          <button
+            v-if="!needsPoints"
+            type="button"
+            class="link balance-link"
+            aria-label="查看积分"
+            @click="emit('points')"
+          >
+            当前 {{ balance }} 积分
+          </button>
+          <template v-else>当前 {{ balance }} 积分</template>
+          ，
+        </span>
         <span>本次解锁需 {{ cost }} 积分，</span>
         <span>解锁后可免费复看。</span>
       </template>
@@ -50,7 +62,6 @@ const { balance, failure, attempt, needsPoints } = useUnlockBalance(props)
         >
           {{ cost ? '立即解锁' : '免费解锁' }}
         </ActionButton>
-        <button v-if="cost" class="quiet" @click="emit('points')">查看积分</button>
       </template>
     </div>
   </div>

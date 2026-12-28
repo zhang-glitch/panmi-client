@@ -23,8 +23,6 @@ export const config: Config = {
     insufficientPointsText: '',
     qrCodes: [
       {
-        shortName: '测试',
-        type: 'other',
         description: '测试说明',
         order: 1,
         id: 'q',

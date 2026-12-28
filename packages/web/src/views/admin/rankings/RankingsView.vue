@@ -70,17 +70,23 @@ const ask = useConfirm()
             </div>
             <label class="switch">
               <AppSwitch v-model="row.enabled" :aria-label="'显示榜单 ' + row.name" />
-              显示
             </label>
             <div class="board-actions">
-              <button :aria-invalid="issue?.id === row.id" @click="editing = row">编辑</button>
+              <button class="quiet" :aria-invalid="issue?.id === row.id" @click="editing = row">
+                编辑
+              </button>
               <button
+                class="quiet"
                 :disabled="!current!.data.githubBoards?.some((b) => b.id === row.id)"
                 @click="content = row.id"
               >
                 内容维护
               </button>
-              <button class="remove" v-if="row.source !== 'trending'" @click="remove(row.id)">
+              <button
+                class="remove quiet danger"
+                v-if="row.source !== 'trending'"
+                @click="remove(row.id)"
+              >
                 删除
               </button>
             </div>
@@ -89,6 +95,7 @@ const ask = useConfirm()
         <BoardDialog
           v-if="editing"
           :board="editing"
+          :creating="!boards.includes(editing)"
           :others="boards.filter((b) => b.id !== editing!.id)"
           @close="editing = undefined"
           @apply="apply"
@@ -115,12 +122,16 @@ const ask = useConfirm()
   color: var(--muted);
 }
 .board-actions {
-  display: grid;
-  grid-template-columns: 52px 76px 52px;
+  display: flex;
+  gap: 8px;
   align-items: center;
 }
-.board-actions button {
-  min-height: 40px;
+.boards .board-actions button {
+  min-height: 36px;
+  padding-inline: 11px;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 9px;
 }
 .board-actions .remove:enabled {
   color: var(--error);
@@ -152,10 +163,20 @@ const ask = useConfirm()
     grid-area: 2/3/3/-1;
     display: flex;
     justify-content: flex-end;
-    gap: 14px;
+    gap: 5px;
   }
-  .board-actions button {
-    font-size: 13px;
+  .boards .board-actions button {
+    min-height: 40px;
+    padding-inline: 7px;
+  }
+}
+@media (max-width: 355px) {
+  .board-actions {
+    gap: 3px;
+  }
+  .boards .board-actions button {
+    padding-inline: 4px;
+    font-size: 12px;
   }
 }
 </style>

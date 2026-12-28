@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { test, expect } from 'vitest'
+import { test, expect, vi } from 'vitest'
 import { setupWeb } from '../setup'
 import { adminPage, response } from '../mocks/admin'
 setupWeb()
@@ -89,11 +89,12 @@ test('游客低额度需确认，扫码独立额度可见，保存失败后仍�
   await click('保存并生效')
   expect(writes()).toHaveLength(0)
   await click('保存并生效')
-  expect(view.text()).toContain('保存失败')
+  expect(view.get('.el-message--error').text()).toBe('保存失败')
   const input = '[aria-label="搜索资源 · 游客 IP"]'
   await fill(input, '0')
   await click('登录')
-  expect(view.text()).not.toContain('保存失败')
+  await vi.waitFor(() => expect(view.find('.el-message--error').exists()).toBe(false))
+  expect(view.get('.admin-save [role=alert]').text()).toContain('搜索资源')
   await click('定位问题')
   await fill(input, '20')
   await click('保存并生效')
@@ -127,7 +128,7 @@ test('单 IP 动态密钥失败限额独立编辑、校验、撤销、保存和�
   await click('撤销修改')
   expect(read()).toBe('8')
   await fill(selector, '6')
-  await click('恢复 8 次')
+  await click('恢复默认')
   expect(buttons('保存并生效')).toHaveLength(0)
   await fill(selector, '4')
   await click('保存并生效')

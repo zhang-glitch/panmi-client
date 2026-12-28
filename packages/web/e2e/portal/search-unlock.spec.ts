@@ -415,7 +415,8 @@ test('搜索续页、单击解锁、举报及返回列表', async ({ page, calls
     await expect(report).toHaveCSS('color', 'rgb(255, 255, 255)')
     await report.hover()
     await expect(report).toHaveCSS('background-color', background)
-    await expect(report).toHaveCSS('box-shadow', /inset/)
+    await expect(report).toHaveCSS('filter', 'brightness(0.95)')
+    await expect(report).not.toHaveCSS('box-shadow', /inset/)
     await expect(report).toHaveCSS('color', 'rgb(255, 255, 255)')
     await page.mouse.move(0, 0)
   }

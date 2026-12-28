@@ -3,6 +3,7 @@ import { test, expect } from '../fixtures/portal'
 import { fixture, capture } from '../fixtures/site'
 test('上传与排序写入站点草稿，单独发布公告，保存后门户读取新配置', async ({ page, calls }, info) => {
   const { state, png, admin } = await fixture(page, 3)
+  state.notes[0] = { ...state.notes[0], body: state.notes[0].body.repeat(6) }
   await admin()
   await page.goto('/admin/site')
   const button = (name: string) => page.getByRole('button', { name, exact: true }).click()
@@ -25,7 +26,26 @@ test('上传与排序写入站点草稿，单独发布公告，保存后门户�
   await page
     .getByText('二维码入口', { exact: true })
     .evaluate((el) => el.closest('[data-panel]')!.scrollIntoView({ block: 'start' }))
+  const firstRow = page.locator('.qr-list .ordered-item').first()
+  const bounds = await firstRow.evaluate((row) => {
+    const box = (selector: string) => row.querySelector(selector)!.getBoundingClientRect()
+    return [
+      row.getBoundingClientRect().left,
+      box('.handle').right,
+      box('.app-select').right,
+      box('.app-switch').left,
+      box('.app-switch').right,
+      box('.site-action').left,
+      box('.remove').right,
+      row.getBoundingClientRect().right,
+    ]
+  })
+  expect(bounds).toEqual([...bounds].sort((a, b) => a - b))
   await capture(page, info, 'site-qr')
+  await page.locator('.qr-thumb').first().click()
+  await expect(page.getByRole('dialog', { name: '二维码预览' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.getByLabel(/意见反馈/).fill('help@example.test')
   await page.getByRole('button', { name: '移动 q2' }).press('Home')
   const toggle = page.getByRole('switch', { name: '启用 盘觅小程序' })
@@ -34,20 +54,67 @@ test('上传与排序写入站点草稿，单独发布公告，保存后门户�
   await expect(toggle).not.toBeChecked()
   await page.getByRole('button', { name: /新增二维码/ }).click()
   const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('button', { name: '上传二维码图片' })).toBeVisible()
   await dialog.getByLabel('名称', { exact: true }).fill('新入口')
-  await dialog.getByRole('textbox', { name: '短名' }).fill('新码')
+  await expect(dialog.getByRole('textbox')).toHaveCount(2)
+  await dialog.getByRole('textbox', { name: /说明/ }).fill('扫码加入交流群')
   await dialog
     .locator('input[type=file]')
     .setInputFiles({ name: 'sample.png', mimeType: 'image/png', buffer: png })
   await expect(dialog.locator('img')).toBeVisible()
+  const replace = dialog.getByRole('button', { name: '替换二维码图片' })
+  const tiny = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 128
+    return canvas.toDataURL().split(',')[1]
+  })
+  const previous = await dialog.locator('img').getAttribute('src')
+  // 等入场动画完成再取基准，避免把尚未结束的位移误判为错误提示挤动表单。
+  await dialog.evaluate(async (node) => {
+    await Promise.all(node.getAnimations().map((animation) => animation.finished))
+  })
+  const fieldBefore = await dialog.getByLabel('名称', { exact: true }).boundingBox()
+  await dialog.locator('input[type=file]').setInputFiles({
+    name: 'small.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(tiny, 'base64'),
+  })
+  const message = dialog.locator('.el-message--error')
+  await expect(message).toContainText('128 × 128')
+  await expect(message).toContainText('已保留原图')
+  await expect(dialog.locator('form [role=alert]')).toHaveCount(0)
+  expect(await dialog.locator('img').getAttribute('src')).toBe(previous)
+  expect(await dialog.getByLabel('名称', { exact: true }).boundingBox()).toEqual(fieldBefore)
+  await message.locator('.el-message__closeBtn').click()
+  await expect(message).toHaveCount(0)
+  await dialog.getByRole('button', { name: '关闭', exact: true }).press('Tab')
+  await expect(replace).toBeFocused()
+  await expect(dialog.locator('.replace')).toHaveCSS('opacity', '1')
+  await replace.press('Tab')
+  await replace.hover()
+  await expect(dialog.locator('.replace')).toHaveCSS('opacity', '1')
+  const pick = page.waitForEvent('filechooser')
+  await replace.click()
+  await (await pick).setFiles({ name: 'replacement.png', mimeType: 'image/png', buffer: png })
+  await expect(dialog.locator('img')).toBeVisible()
+  await dialog.screenshot({ path: info.outputPath('qr-editor.png'), animations: 'disabled' })
   expect(state.uploads).toBe(0)
   await dialog.getByText('应用到草稿').click()
   await expect(page.getByText('新入口', { exact: true })).toBeVisible()
   expect(state.uploads).toBe(1)
   await section('notices').click()
+  await page.locator('[data-panel="qr"]').evaluate((el) => el.scrollIntoView({ block: 'start' }))
+  if (page.viewportSize()!.width <= 720) await expect(page.locator('.back-top')).toBeHidden()
+  await page.screenshot({ path: info.outputPath('site-managers.png'), animations: 'disabled' })
+  const firstNotice = page.locator('.notice-body').first()
+  await firstNotice.locator('summary').click()
+  await expect(firstNotice.locator('p')).toBeVisible()
+  await firstNotice.locator('summary').click()
+  await expect(firstNotice.locator('p')).toBeHidden()
   await page.getByText('新增公告', { exact: true }).click()
   await dialog.getByLabel('公告标题').fill('本周更新')
   await dialog.getByLabel('公告正文').fill('新入口上线')
+  await dialog.screenshot({ path: info.outputPath('notice-editor.png'), animations: 'disabled' })
   await expect(dialog.getByText('保存草稿')).toBeVisible()
   await dialog.getByRole('button', { name: '预览' }).click()
   await expect(dialog.locator('article')).toContainText('新入口上线')
@@ -83,22 +150,14 @@ test('上传与排序写入站点草稿，单独发布公告，保存后门户�
     'href',
     'mailto:help@example.test',
   )
-  // 门户必须按公共配置展示新顺序，停用项不能泄漏，新增图片能从“更多”或窄屏面板打开。
-  if (page.viewportSize()!.width >= 768) {
-    await expect(page.locator('.qr-trigger')).toHaveText(['社区', '公众号', '更多'])
-    await page.locator('.qr-trigger').last().click()
-    await expect(page.locator('.qr-choice')).toHaveText(['新入口'])
-    await page.locator('.qr-choice').click()
-  } else {
-    await page.getByRole('button', { name: '扫码关注' }).click()
-    await expect(dialog.locator('.chip')).toHaveText(['社区', '公众号', '新码'])
-    await dialog.getByText('新码', { exact: true }).click()
-  }
+  // 停用项不可见，新入口按保存顺序滚动到可视区后加载。
+  const codes = page.locator('.qr-rail')
+  await expect(codes.locator('h3')).toHaveText(['盘觅社区', '盘觅公众号', '新入口'])
+  await codes.locator('figure').last().scrollIntoViewIfNeeded()
   await expect(page.getByRole('img', { name: '新入口' })).toHaveAttribute(
     'src',
     '/api/qr-images/uploaded.png',
   )
-  await page.keyboard.press('Escape')
   await page.getByText('关于我们', { exact: true }).click()
   await dialog.getByText('本周更新').click()
   await expect(dialog).toContainText('新入口上线')

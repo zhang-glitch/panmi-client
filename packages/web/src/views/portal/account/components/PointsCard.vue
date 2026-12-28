@@ -56,20 +56,19 @@ watch(revision, () => {
     </div>
     <div class="earn-actions">
       <template v-if="points">
+        <span class="signed" role="status" v-if="points.signedToday">
+          <AppIcon name="check" :size="16" />
+          今日已签到
+        </span>
         <ActionButton
+          v-else
           class="primary"
           :busy="busy && !redeemDialog?.open"
-          :disabled="busy || points.signedToday"
+          :disabled="busy"
           @click="checkIn"
         >
-          <template v-if="points.signedToday">
-            <AppIcon name="check" :size="16" />
-            今日已签到
-          </template>
-          <template v-else>
-            每日签到
-            <template v-if="site.config?.points?.signin">+{{ site.config.points.signin }} 积分</template>
-          </template>
+          每日签到
+          <template v-if="site.config?.points?.signin">+{{ site.config.points.signin }} 积分</template>
         </ActionButton>
         <button class="quiet" :disabled="busy" @click="openRedeem">输入兑换码</button>
       </template>
@@ -99,7 +98,6 @@ watch(revision, () => {
         提交工具首次被采纳，每个工具奖励 {{ site.config.points.toolApproved }} 积分。
       </template>
     </p>
-    <button class="primary" @click="guide?.close()">知道了</button>
   </dialog>
   <dialog
     class="entry-dialog"

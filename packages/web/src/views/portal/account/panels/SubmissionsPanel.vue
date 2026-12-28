@@ -28,7 +28,7 @@ function category(entry: Submission) {
   return site.config?.tools.categories.find((item) => item.code === code)?.label || code
 }
 const labels = { pending: '待审核', approved: '已通过', rejected: '已拒绝' }
-const props = defineProps<{ revision?: number }>()
+const props = defineProps<{ revision?: number; embedded?: boolean }>()
 watch(() => props.revision, refilter)
 </script>
 <template>
@@ -69,7 +69,7 @@ watch(() => props.revision, refilter)
     </ActionButton>
   </article>
   <RecordFooter title="还没有提交工具" :loading :error :cursor :empty="!rows.length" @next="next">
-    <slot><RouterLink class="link" to="/tools">去工具库</RouterLink></slot>
+    <RouterLink v-if="!embedded" class="link" to="/tools">去工具库</RouterLink>
   </RecordFooter>
   <SubmissionDialog v-if="editing" :entry="editing" @saved="saved" @close="editing = undefined" />
 </template>

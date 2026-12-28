@@ -48,7 +48,7 @@ export function useFeaturedQuestions() {
         title: '如何获取积分？重复查看会扣分吗？',
         answer:
           rewards.join('') + '同一账号再次查看已解锁的资料不重复扣分。原分享失效后，链接可能无法打开。',
-        links: [{ label: '查看已解锁资源', to: '/points?tab=unlocked' }],
+        links: [{ label: '查看已解锁资源', to: '/account?tab=unlocked' }],
       },
       inactive: {
         title: '分享链接失效了怎么办？',

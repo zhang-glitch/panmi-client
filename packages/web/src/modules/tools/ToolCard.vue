@@ -11,6 +11,7 @@ import { categoryIcon } from './categoryIcon'
 const props = defineProps<{
   tool: Tool
   busy: boolean
+  grouped?: boolean
   saved?: boolean
   disabled?: boolean
   selectedTags?: string[]
@@ -53,15 +54,16 @@ onDeactivated(() => {
         <h3>
           <a :href="tool.url" :title="tool.name" target="_blank" rel="noopener noreferrer">
             <span class="tool-name">{{ tool.name }}</span>
-            <AppIcon name="jump" :size="14" />
           </a>
         </h3>
         <span class="byline">
           <span>{{ domain }}</span>
+          <AppIcon name="jump" :size="12" />
         </span>
       </div>
       <button
-        class="plain"
+        class="plain favorite"
+        :title="favorite ? '取消收藏' : '收藏工具'"
         :aria-label="favorite ? '取消收藏' : '收藏工具'"
         :aria-pressed="favorite"
         :disabled="busy || disabled"
@@ -70,11 +72,10 @@ onDeactivated(() => {
         <BrandLoading compact icon-only v-if="busy" />
         <AppIcon v-else name="heart" :size="19" />
       </button>
-      <slot />
     </div>
     <p v-if="tool.description">{{ tool.description }}</p>
     <div class="tool-meta">
-      <span v-if="category" class="category">{{ category }}</span>
+      <span v-if="category && !grouped" class="category">{{ category }}</span>
       <span class="tag-list" v-if="tool.tags?.length">
         <template v-for="label in tool.tags.slice(0, 2)" :key="label">
           <button
@@ -98,6 +99,7 @@ onDeactivated(() => {
       >
         详情
       </button>
+      <slot />
     </div>
   </article>
   <ElDialog
@@ -114,7 +116,16 @@ onDeactivated(() => {
         <span class="tool-icon" :data-kind="icon"><AppIcon :name="icon || 'tools'" :size="23" /></span>
         <div>
           <strong>{{ tool.name }}</strong>
-          <div class="address">{{ tool.url }}</div>
+          <button
+            class="address"
+            type="button"
+            :title="copied ? '已复制' : '复制链接'"
+            :aria-label="copied ? '已复制' : '复制链接'"
+            @click="copy(tool.url)"
+          >
+            <span :title="tool.url">{{ copied ? '已复制' : tool.url }}</span>
+            <AppIcon :name="copied ? 'check' : 'copy'" :size="15" />
+          </button>
         </div>
       </div>
       <p>{{ tool.description }}</p>
@@ -151,10 +162,6 @@ onDeactivated(() => {
         >
           <AppIcon name="heart" :size="16" />
           {{ favorite ? '已收藏' : '收藏' }}
-        </button>
-        <button class="quiet" @click="copy(tool.url)">
-          <AppIcon :name="copied ? 'check' : 'copy'" :size="16" />
-          {{ copied ? '已复制' : '复制链接' }}
         </button>
         <a class="primary" :href="tool.url" target="_blank" rel="noopener noreferrer">
           访问工具

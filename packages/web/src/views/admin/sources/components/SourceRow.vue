@@ -62,7 +62,7 @@ const disabledReason = computed(() =>
       <div class="metrics">
         <div class="metric">
           <span>可用度</span>
-          <div v-if="stats.attempts" class="ring availability" :style="{ '--p': stats.available }">
+          <div v-if="stats.attempts" class="rate availability" :style="{ '--p': stats.available }">
             <strong>{{ stats.available }}</strong>
           </div>
           <strong v-else class="blank">—</strong>
@@ -78,7 +78,7 @@ const disabledReason = computed(() =>
         </div>
         <div class="metric">
           <span>有结果率</span>
-          <div v-if="stats.attempts" class="ring hit" :style="{ '--p': stats.hit }">
+          <div v-if="stats.attempts" class="rate hit" :style="{ '--p': stats.hit }">
             <strong>{{ stats.hit }}</strong>
           </div>
           <strong v-else class="blank">—</strong>
@@ -191,61 +191,48 @@ const disabledReason = computed(() =>
   line-height: 1.5;
   margin-top: 0;
 }
-.metric span + small {
-  margin-top: 0;
-  line-height: 22px;
-}
 .metric {
+  min-width: 0;
   text-align: center;
 }
 .metric small {
-  font-size: 12px;
+  display: block;
+  font-size: 13px;
   line-height: 18px;
-  margin-top: 2px;
-}
-.latency small {
-  margin-top: 9px;
+  margin-top: 5px;
+  color: var(--muted);
 }
 .metric strong {
-  font-size: 16px;
+  font-size: 17px;
   display: block;
-  line-height: 22px;
+  line-height: 23px;
 }
 .metric span {
   display: none;
 }
-.metric .ring {
-  position: relative;
-  width: 34px;
-  height: 34px;
-  margin: 0 auto;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  --ring-color: var(--accent);
-  --ring-bg: var(--surface);
-  background: conic-gradient(var(--ring-color) var(--p), var(--line) 0);
+.rate {
+  --fill: var(--accent);
 }
-.metric .ring.hit {
-  --ring-color: #249985;
+.rate.hit {
+  --fill: light-dark(#168975, #48cbb3);
 }
-.metric .ring::before {
+.rate strong {
+  white-space: nowrap;
+}
+.rate::after {
   content: '';
-  position: absolute;
-  inset: 4px;
-  border-radius: 50%;
-  background: var(--ring-bg);
-}
-.metric .ring strong {
-  position: relative;
-  z-index: 1;
-  font-size: 11px;
-  line-height: 1;
-  letter-spacing: -0.2px;
+  display: block;
+  width: min(76px, 82%);
+  height: 4px;
+  margin: 5px auto 0;
+  border-radius: 4px;
+  background: linear-gradient(to right, var(--fill) var(--p), var(--line) var(--p));
 }
 .metric > strong.blank {
-  line-height: 34px;
   color: var(--muted);
+}
+.metric.latency small {
+  margin-top: 14px;
 }
 @container (min-width: 777px) {
   .title {
@@ -330,6 +317,9 @@ const disabledReason = computed(() =>
   margin-top: 10px;
 }
 @container (max-width:776px) {
+  .admin-entry {
+    padding-block: 6px;
+  }
   .summary {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: 'name controls' 'metrics metrics' 'status status';
@@ -353,29 +343,19 @@ const disabledReason = computed(() =>
     align-items: start;
     border-radius: 9px;
     background: var(--weak);
-    --ring-bg: var(--weak);
     padding: 6px 0;
     margin-top: 3px;
   }
   .metric {
     padding-inline: 3px;
   }
-  .metric .ring {
-    width: 30px;
-    height: 30px;
-  }
-  .metric .ring::before {
-    inset: 3px;
-  }
-  .metric > strong.blank {
-    line-height: 30px;
-  }
   .metric + .metric {
     border-left: var(--edge);
     align-self: stretch;
   }
   .metric strong {
-    font-size: 14px;
+    font-size: 16px;
+    margin-top: 2px;
   }
   .metric span {
     display: block;
@@ -404,10 +384,6 @@ const disabledReason = computed(() =>
   }
 }
 @container (max-width:320px) {
-  .metric span,
-  .metric small {
-    font-size: 11px;
-  }
   .runtime {
     gap: 4px;
   }

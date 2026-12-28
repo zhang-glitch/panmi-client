@@ -30,6 +30,7 @@ const tips = {
 </script>
 <template>
   <FormDialog
+    :error
     class="decision-dialog"
     :class="{ wide: entry.approved && entry.candidate && action !== 'edit' }"
     v-slot="{ close: cancelDialog }"
@@ -38,7 +39,7 @@ const tips = {
     :busy
     @close="emit('close')"
   >
-    <div class="decision-meta">
+    <div v-if="action !== 'edit'" class="decision-meta">
       <span>{{ entry.submitterName }} 提交</span>
       <span v-if="entry.revision > 0">版本 {{ entry.revision }}</span>
     </div>
@@ -48,7 +49,9 @@ const tips = {
           <p class="context-note">
             {{
               entry.approved
-                ? '正在编辑已发布版本，保存后直接生效，保留现有候选稿。'
+                ? entry.candidate
+                  ? '保存后立即更新已发布版本，保留现有候选稿。'
+                  : '保存后将立即更新已发布版本。'
                 : '正在编辑候选稿，保存后仍需审核。'
             }}
           </p>
@@ -76,23 +79,24 @@ const tips = {
             "
           />
         </label>
-        <p v-if="error" role="alert">{{ error }}</p>
-        <div class="dialog-actions">
+        <div v-if="!stale" class="dialog-actions">
           <button type="button" class="quiet" @click="cancelDialog">取消</button>
           <ActionButton
             :busy
             class="primary"
             :class="{ destructive: action === 'delete' || action === 'reject' || action === 'hide' }"
-            :disabled="requiresReason && !reason"
+            :disabled="(requiresReason && !reason) || (action === 'edit' && !dirty)"
           >
             确认{{ actions[action] }}
           </ActionButton>
         </div>
       </fieldset>
     </form>
-    <button v-if="stale" class="quiet" @click="emit('reload', '已刷新列表，请核对最新版本后重新操作')">
-      放弃本次输入并刷新列表
-    </button>
+    <div v-if="stale" class="dialog-actions">
+      <button class="primary" @click="emit('reload', '已刷新列表，请核对最新版本后重新操作')">
+        放弃本次输入并刷新列表
+      </button>
+    </div>
   </FormDialog>
 </template>
 
@@ -141,7 +145,10 @@ const tips = {
   margin: 0;
   border: 0;
   padding: 0;
-  gap: 12px;
+  gap: 16px;
+}
+.decision-dialog fieldset:has(.tool-fields) {
+  padding-top: 14px;
 }
 .decision-dialog .context-note {
   margin: 0;
@@ -161,6 +168,12 @@ const tips = {
   color: var(--muted);
   font-size: 13px;
   gap: 8px;
+}
+.decision-dialog fieldset:has(.tool-fields) .context-note {
+  padding: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 13px;
 }
 .decision-dialog .warning {
   color: var(--error);

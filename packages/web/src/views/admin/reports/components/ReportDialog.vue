@@ -26,6 +26,7 @@ async function checkLink() {
 </script>
 <template>
   <FormDialog
+    :error
     v-slot="{ close: cancelDialog }"
     title="处理举报"
     :busy
@@ -55,7 +56,7 @@ async function checkLink() {
           </template>
           <p v-else>资源链接已不可用</p>
         </div>
-        <GuidedField topic="reports" label="处理方式" term="隐藏、删除与忽略" v-slot="{ id }">
+        <GuidedField topic="reports" label="处理方式" required term="隐藏、删除与忽略" v-slot="{ id }">
           <AppSelect
             :id
             v-model="action"
@@ -73,8 +74,7 @@ async function checkLink() {
             required
           />
         </label>
-        <p v-if="error" role="alert">{{ error }}</p>
-        <div class="dialog-actions">
+        <div v-if="!stale" class="dialog-actions">
           <button type="button" class="quiet" @click="cancelDialog">取消</button>
           <ActionButton
             :busy="busy && !inspecting"
@@ -87,9 +87,11 @@ async function checkLink() {
         </div>
       </fieldset>
     </form>
-    <button v-if="stale" class="quiet" @click="emit('reload', '请核对最新举报状态')">
-      放弃本次输入并刷新列表
-    </button>
+    <div v-if="stale" class="dialog-actions">
+      <button class="primary" @click="emit('reload', '请核对最新举报状态')">
+        放弃本次输入并刷新列表
+      </button>
+    </div>
   </FormDialog>
 </template>
 <style scoped>

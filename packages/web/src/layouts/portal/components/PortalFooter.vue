@@ -31,7 +31,7 @@ const year = new Date().getFullYear()
           <RouterLink to="/">资料搜索</RouterLink>
           <RouterLink to="/tools">工具库</RouterLink>
           <RouterLink v-if="site.hasBoards" to="/github">GitHub 榜单</RouterLink>
-          <RouterLink to="/points">个人中心</RouterLink>
+          <RouterLink to="/account">个人中心</RouterLink>
         </div>
         <div class="foot-links">
           <h3>帮助与联系</h3>
@@ -41,17 +41,22 @@ const year = new Date().getFullYear()
             意见反馈
             <AppIcon name="jump" :size="13" />
           </a>
-          <slot />
         </div>
         <div class="support">
           <h3>支持盘觅</h3>
           <p>推荐工具、反馈问题，都是支持。也欢迎请开发者喝杯咖啡。</p>
           <button aria-haspopup="dialog" @click="supportOpen = true">
-            <AppIcon name="heart" :size="17" />
+            <span class="support-heart" aria-hidden="true">
+              <AppIcon name="heart" :size="18" />
+              <AppIcon class="sparkle" name="spark" :size="10" />
+              <AppIcon class="float-heart" name="heart" :size="11" />
+              <AppIcon class="sparkle" name="spark" :size="8" />
+            </span>
             自愿赞助
           </button>
         </div>
       </div>
+      <slot />
       <div class="footnote">
         <span>© {{ year }} PanMi</span>
         <p>{{ site.config?.site.disclaimer || '信息来自公开渠道，本站不存储文件，不保证链接有效性' }}</p>
@@ -140,10 +145,106 @@ const year = new Date().getFullYear()
   font-size: 14px;
   font-weight: 600;
   margin-top: 15px;
+  position: relative;
+  isolation: isolate;
+  transition:
+    color 0.18s,
+    box-shadow 0.24s,
+    translate 0.24s var(--ease-out),
+    scale 0.16s;
 }
-.support button:hover {
-  background: var(--button);
+.support button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(112deg, #275ebe, #6551bf 64%, #974589);
+  opacity: 0;
+  transition: opacity 0.24s;
+}
+.support-heart {
+  position: relative;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.support-heart > svg:first-child {
+  fill: transparent;
+  transition: fill 0.22s;
+}
+.support-heart > svg:not(:first-child) {
+  position: absolute;
+  opacity: 0;
+}
+.sparkle {
+  --x: -17px;
+  --y: -21px;
+  color: #ffe3a9;
+}
+.float-heart {
+  --x: 4px;
+  --y: -30px;
+  fill: #ff799a;
+  color: #ff799a;
+}
+.sparkle:last-child {
+  --x: 17px;
+  --y: -18px;
   color: white;
+}
+.support button:is(:hover, :focus-visible) {
+  color: white;
+  box-shadow: 0 6px 18px #493a9c30;
+}
+.support button:is(:hover, :focus-visible)::before {
+  opacity: 1;
+}
+.support button:is(:hover, :focus-visible) .support-heart > svg:first-child {
+  fill: #ffabc2;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .support button:is(:hover, :focus-visible) {
+    translate: 0 -2px;
+  }
+  .support button:active {
+    scale: 0.96;
+    translate: 0;
+  }
+  .support button:is(:hover, :focus-visible) .support-heart > svg:first-child {
+    animation: beat 0.62s ease-out;
+  }
+  .support button:is(:hover, :focus-visible) .support-heart > svg:not(:first-child) {
+    animation: thanks 0.7s 0.08s ease-out;
+  }
+  .support button:is(:hover, :focus-visible) .support-heart > svg:last-child {
+    animation-delay: 0.18s;
+  }
+}
+@keyframes beat {
+  20% {
+    transform: scale(1.26) rotate(-9deg);
+  }
+  42% {
+    transform: scale(0.97);
+  }
+  62% {
+    transform: scale(1.13) rotate(4deg);
+  }
+}
+@keyframes thanks {
+  0% {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.55);
+  }
+  35%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), var(--y)) scale(1.08) rotate(14deg);
+  }
 }
 .footnote {
   display: flex;
@@ -163,15 +264,28 @@ const year = new Date().getFullYear()
 .footnote p {
   overflow-wrap: anywhere;
 }
+@media (max-width: 980px) {
+  .directory {
+    display: none;
+  }
+  .foot-main {
+    grid-template-columns: 1.4fr 1fr 1.2fr;
+  }
+}
 @media (max-width: 840px) {
   .foot-main {
-    grid-template-columns: 1fr 1fr;
-    gap: 24px 16px;
+    grid-template-columns: 1fr;
+    gap: 18px;
     padding: 26px 0;
   }
-  .signature,
-  .support {
-    grid-column: 1/-1;
+  .foot-links {
+    flex-flow: row wrap;
+    gap: 0 20px;
+    align-items: center;
+  }
+  .foot-links h3 {
+    width: 100%;
+    margin-bottom: 0;
   }
   .signature p {
     margin-top: 3px;
@@ -198,14 +312,9 @@ const year = new Date().getFullYear()
     min-height: 44px;
     padding: 0 14px;
   }
-  .directory a,
   .foot-links > :is(a, button),
   .foot-links > :slotted(button) {
     min-height: 44px;
-  }
-  .directory h3,
-  .foot-links h3 {
-    margin-bottom: 3px;
   }
   .footnote {
     flex-direction: column-reverse;

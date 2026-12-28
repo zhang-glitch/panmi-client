@@ -26,32 +26,43 @@ const {
 const { rows: loaded, loading, replacing, error: listError, cursor, next } = list
 </script>
 <template>
-  <FormDialog title="仓库内容维护" :busy :dirty @close="$emit('close')">
+  <FormDialog :error title="仓库内容维护" :busy :dirty @close="$emit('close')">
     <template v-if="draft">
-      <strong>{{ draft.fullName }}</strong>
-      <p>原文 · {{ draft.description || '接口未返回原文，可打开仓库查看' }}</p>
-      <a
-        v-if="/^[\w-]+\/[\w.-]+$/.test(draft.fullName)"
-        :href="'https://github.com/' + draft.fullName"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        查看仓库
-      </a>
+      <section class="repo-context">
+        <div class="admin-row">
+          <strong>{{ draft.fullName }}</strong>
+          <small>当前选择 · {{ draft.hidden ? '屏蔽' : '展示' }}</small>
+        </div>
+        <p>原文 · {{ draft.description || '暂无原文' }}</p>
+        <a
+          v-if="/^[\w-]+\/[\w.-]+$/.test(draft.fullName)"
+          :href="'https://github.com/' + draft.fullName"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          查看仓库 ↗
+        </a>
+      </section>
       <GuidedField topic="rankings" label="用途短句" term="内容维护" v-slot="{ id }">
-        <AppInput :id maxlength="40" v-model="draft.usage" :disabled="busy" />
+        <AppInput
+          :id
+          maxlength="40"
+          v-model="draft.usage"
+          :disabled="busy"
+          placeholder="留空时使用仓库原文"
+        />
+        <button class="link original" @click="draft.usage = null" :disabled="busy || !draft.usage">
+          使用原文
+        </button>
       </GuidedField>
-      <button @click="draft.usage = null" :disabled="busy">使用原文</button>
-      <p>当前选择 · {{ draft.hidden ? '屏蔽' : '展示' }}</p>
-      <div v-if="latest">
+      <div v-if="latest" class="repo-context">
         <strong>版本冲突</strong>
         <p>最新用途 · {{ latest.usage || '使用原文' }} · {{ latest.hidden ? '屏蔽' : '展示' }}</p>
         <button class="quiet" @click="resolve(false)">载入最新</button>
         <button class="quiet" @click="resolve(true)">保留输入</button>
       </div>
-      <p v-if="error" role="alert">{{ error }}</p>
-      <div class="admin-row">
-        <button :disabled="busy" @click="draft = undefined">取消</button>
+      <div class="dialog-actions">
+        <button class="quiet" :disabled="busy" @click="draft = undefined">取消</button>
         <ActionButton :busy class="primary" :disabled="busy || !!latest" @click="save">
           独立保存
         </ActionButton>
@@ -59,21 +70,23 @@ const { rows: loaded, loading, replacing, error: listError, cursor, next } = lis
     </template>
     <template v-else>
       <form class="admin-row" @submit.prevent="search">
-        <AppInput type="search" placeholder="作者或仓库全名" v-model.trim="query" />
+        <AppInput class="grow" type="search" placeholder="作者或仓库全名" v-model.trim="query" />
         <button class="quiet">查询</button>
       </form>
-      <p>已加载 {{ loaded.length }} 条，仅筛选已加载记录</p>
-      <button
-        v-for="tab in ['全部', '已改用途', '已屏蔽']"
-        :key="tab"
-        class="chip"
-        :aria-pressed="filter === tab"
-        @click="filter = tab"
-      >
-        {{ tab }}
-      </button>
+      <div class="repo-filters">
+        <small>已加载 {{ loaded.length }} 条，仅筛选已加载记录</small>
+        <button
+          v-for="tab in ['全部', '已改用途', '已屏蔽']"
+          :key="tab"
+          class="chip"
+          :aria-pressed="filter === tab"
+          @click="filter = tab"
+        >
+          {{ tab }}
+        </button>
+      </div>
       <div
-        class="admin-row admin-entry"
+        class="admin-row admin-entry repo-entry"
         :inert="replacing"
         v-for="row in rows"
         :key="row.repoId || row.fullName"
@@ -82,10 +95,46 @@ const { rows: loaded, loading, replacing, error: listError, cursor, next } = lis
           {{ row.fullName }}
           <small>{{ row.usage }}</small>
         </div>
-        <button @click="edit(row)">改用途</button>
-        <button @click="toggle(row)">{{ row.hidden ? '恢复' : '屏蔽' }}</button>
+        <button class="quiet" @click="edit(row)">改用途</button>
+        <button class="link" @click="toggle(row)">{{ row.hidden ? '恢复' : '屏蔽' }}</button>
       </div>
       <PageStatus :loading :error="listError" :cursor :empty="!rows.length" @next="next" />
     </template>
   </FormDialog>
 </template>
+<style scoped>
+.repo-context {
+  padding: 14px 16px;
+  background: var(--bg);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.repo-context strong {
+  font-size: 16px;
+}
+.repo-context a {
+  font-size: 13px;
+  color: var(--accent);
+}
+.original {
+  justify-self: end;
+  font-size: 13px;
+}
+.repo-filters small,
+.repo-entry small {
+  display: block;
+  color: var(--muted);
+}
+.repo-filters small {
+  margin-bottom: 8px;
+}
+.repo-entry .grow {
+  overflow-wrap: anywhere;
+}
+.repo-entry {
+  margin-top: 0;
+}
+.repo-entry:last-of-type {
+  margin-bottom: 16px;
+}
+</style>

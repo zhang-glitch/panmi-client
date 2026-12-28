@@ -6,22 +6,18 @@ export function qrRows(count: number): QrEntry[] {
   return Array.from({ length: count }, (_, i) => ({
     id: 'q' + i,
     name: names[i] ?? '入口 ' + (i + 1),
-    shortName: ['公众号', '小程序', '社区'][i] ?? String(i + 1),
     description: '演示二维码 · 仅供预览',
     imageKey: 'code' + i + '.png',
     order: i + 1,
     enabled: true,
-    type: i === 0 ? 'official_account' : i === 1 ? 'mini_program' : 'other',
   }))
 }
 export function publicCodes(rows: QrEntry[]): PublicQrEntry[] {
   return rows
     .filter((row) => row.enabled)
-    .map(({ id, type, name, shortName, description, order, imageKey }) => ({
+    .map(({ id, name, description, order, imageKey }) => ({
       id,
-      type,
       name,
-      shortName,
       description,
       order,
       imageUrl: '/api/qr-images/' + imageKey,

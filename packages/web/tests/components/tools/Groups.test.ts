@@ -35,6 +35,8 @@ test('分组遵循后台顺序，保留空分类入口和历史工具，仅在�
   await vi.advanceTimersByTimeAsync(2)
   expect(http.request(0).path).toBe('/api/tools?preview=6')
   expect(view.findAll('.group-heading h2').map((el) => el.text())).toEqual(['AI 助手', '图像', 'legacy'])
+  expect(view.findAll('.group-heading button')).toHaveLength(2)
+  expect(view.find('.tool-card .category').exists()).toBe(false)
   expect(view.findAll('.category-list small').map((el) => el.text())).toEqual(['12', '3', '8', '0', '1'])
   async function resize(width: number) {
     vi.stubGlobal('innerWidth', width)

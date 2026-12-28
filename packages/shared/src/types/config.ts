@@ -3,8 +3,6 @@ export type Theme = 'light' | 'dark' | 'system'
 export interface PublicQrEntry {
   id: string
   name: string
-  shortName: string
-  type: 'official_account' | 'mini_program' | 'other'
   description: string
   imageUrl: string
   order: number

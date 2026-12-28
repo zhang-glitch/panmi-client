@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from '@/components/AppIcon.vue'
 import SuccessFeedback from '@/components/SuccessFeedback.vue'
 import { shallowRef, ref, watchEffect } from 'vue'
 import { adminNotices, type AdminNotice } from '@/api/admin/site'
@@ -21,123 +22,181 @@ function reload(text: string) {
 function label(row: AdminNotice) {
   return row.published ? '已发布' : row.publishedAt ? '已下线' : '草稿'
 }
+function expandable(row: AdminNotice) {
+  return row.body.length > 42 || row.body.includes('\n')
+}
 </script>
 <template>
-  <section>
-    <div class="admin-row notice-toolbar">
-      <p class="hint">公告独立保存，发布或下线不会提交站点草稿。</p>
-      <button class="quiet notice-add" @click="editing = {}">新增公告</button>
+  <section class="site-list">
+    <div class="site-toolbar">
+      <p class="hint">公告独立保存</p>
+      <button class="primary notice-add" @click="editing = {}">
+        <AppIcon name="plus" :size="16" />
+        新增公告
+      </button>
     </div>
     <SuccessFeedback v-model="notice" />
-    <article v-for="row in rows" :inert="replacing" :key="row.id" class="notice-card">
-      <div class="notice-head">
-        <div class="notice-title">
-          <strong>{{ row.title }}</strong>
-          <span class="record-status" :class="{ done: row.published }">{{ label(row) }}</span>
-        </div>
-        <button class="quiet" @click="editing = { entry: row }">编辑公告</button>
-      </div>
-      <details class="notice-body">
-        <summary>
+    <article v-for="row in rows" :inert="replacing" :key="row.id" class="notice-row">
+      <component :is="expandable(row) ? 'details' : 'div'" class="notice-body">
+        <component :is="expandable(row) ? 'summary' : 'div'" class="notice-summary">
+          <span class="notice-title">
+            <strong>{{ row.title }}</strong>
+            <span class="publication" :class="{ live: row.published }">{{ label(row) }}</span>
+            <time v-if="row.publishedAt" :datetime="row.publishedAt">
+              {{ formatDateTime(row.publishedAt) }}
+            </time>
+          </span>
           <span class="notice-excerpt">{{ row.body }}</span>
-          <span class="notice-toggle notice-open-label">查看正文</span>
-          <span class="notice-toggle notice-close-label">收起正文</span>
-        </summary>
-        <p>{{ row.body }}</p>
-      </details>
-      <p v-if="row.publishedAt" class="notice-meta">首发于 {{ formatDateTime(row.publishedAt) }}</p>
+          <span v-if="expandable(row)" class="notice-toggle" aria-hidden="true">
+            <AppIcon name="down" :size="17" />
+          </span>
+        </component>
+        <p v-if="expandable(row)">{{ row.body }}</p>
+      </component>
+      <button
+        class="site-action"
+        :aria-label="'编辑公告 ' + row.title"
+        title="编辑公告"
+        @click="editing = { entry: row }"
+      >
+        <AppIcon name="edit" :size="17" />
+      </button>
     </article>
     <PageStatus :cursor :error :loading :empty="!rows.length" @next="next" />
     <NoticeEditor v-if="editing" :entry="editing.entry" @close="editing = undefined" @reload="reload" />
   </section>
 </template>
 <style scoped>
-.notice-toolbar {
-  margin-bottom: 12px;
+.notice-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 4px;
+  padding-block: 16px;
 }
-.notice-add.quiet {
-  background: var(--button);
-  color: white;
-  min-height: 38px;
-  padding-inline: 15px;
+.notice-row + .notice-row {
+  border-top: var(--edge);
 }
-.notice-card {
-  border: var(--edge);
-  border-radius: 12px;
-  background: var(--weak);
-  padding: 13px 16px;
-  margin-bottom: 10px;
-}
-.notice-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 14px;
-  flex-wrap: wrap;
-}
-.notice-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  min-width: 0;
-}
-.notice-title strong {
-  font-size: 15px;
-  color: var(--ink);
-  overflow-wrap: anywhere;
-}
-.notice-head button {
-  min-height: 36px;
-  padding-inline: 12px;
+.notice-row:last-of-type {
+  padding-bottom: 0;
 }
 .notice-body {
-  margin-top: 8px;
-  color: var(--secondary);
+  min-width: 0;
 }
-.notice-body summary {
+.notice-body .notice-summary {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
   list-style: none;
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  cursor: pointer;
+  color: var(--secondary);
+  padding: 4px 40px 4px 0;
 }
 .notice-body summary::-webkit-details-marker {
   display: none;
 }
-.notice-excerpt {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  line-height: 1.6;
+.notice-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 14px;
 }
-.notice-toggle {
-  flex: none;
-  color: var(--accent);
-  font-size: 13px;
-}
-.notice-close-label {
-  display: none;
-}
-.notice-body[open] .notice-excerpt,
-.notice-body[open] .notice-open-label {
-  display: none;
-}
-.notice-body[open] .notice-close-label {
-  display: inline;
-}
-.notice-body p {
-  white-space: pre-wrap;
-  line-height: 1.7;
-  margin: 8px 0 0;
+.notice-title strong {
+  font-size: 16px;
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
-.notice-meta {
+.publication {
+  font-size: 13px;
   color: var(--muted);
-  font-size: 12px;
-  margin: 8px 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.publication::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.live {
+  color: light-dark(#087962, #55cfb8);
+}
+.notice-title time {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.notice-toggle {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+.notice-body[open] .notice-toggle svg {
+  transform: rotate(180deg);
+}
+.notice-body[open] strong,
+summary:hover strong,
+summary:hover .notice-toggle {
+  color: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .notice-toggle svg {
+    transition: transform 0.2s;
+  }
+  .notice-title strong {
+    transition: color 0.16s;
+  }
+}
+.notice-excerpt {
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+}
+details .notice-excerpt {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 48em;
+}
+.notice-body[open] .notice-excerpt {
+  display: none;
+}
+.notice-body p {
+  margin: 10px 0 4px;
+  padding-left: 16px;
+  border-left: 3px solid var(--line);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.85;
+  font-size: 15px;
+  max-width: 48em;
+  color: var(--secondary);
+}
+@media (max-width: 640px) {
+  .notice-title {
+    gap: 4px 9px;
+  }
+  .notice-title time {
+    flex-basis: 100%;
+    font-size: 12px;
+  }
+  .notice-body .notice-summary {
+    padding-right: 0;
+  }
+  details .notice-title {
+    padding-right: 36px;
+  }
+  .notice-body p {
+    margin-right: -40px;
+    padding-left: 12px;
+  }
 }
 </style>

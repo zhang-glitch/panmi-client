@@ -12,6 +12,7 @@ const props = defineProps<{ admin?: boolean }>()
 const prefersKey = ref(window.matchMedia?.('(max-width: 720px)').matches ?? false)
 const dynamic = computed(() => !props.admin && prefersKey.value)
 const busy = ref(false)
+const method = ref<InstanceType<typeof ScanLogin | typeof KeyLogin>>()
 </script>
 <template>
   <ElDialog
@@ -23,7 +24,8 @@ const busy = ref(false)
     :show-close="!busy"
     :close-on-click-modal="!busy"
     :close-on-press-escape="!busy"
-    @close="session.login = false"
+    @close="method?.stop()"
+    @closed="session.login = false"
   >
     <div v-if="!admin" class="login-methods" role="group" aria-label="登录方式">
       <button type="button" :disabled="busy" :aria-pressed="!dynamic" @click="prefersKey = false">
@@ -38,8 +40,8 @@ const busy = ref(false)
     <p v-if="session.retryIn" class="login-wait" role="status">
       请求频繁，{{ session.retryIn }} 秒后自动确认登录状态
     </p>
-    <KeyLogin v-if="dynamic" v-model:busy="busy" />
-    <ScanLogin v-else />
+    <KeyLogin ref="method" v-if="dynamic" v-model:busy="busy" />
+    <ScanLogin ref="method" v-else />
   </ElDialog>
 </template>
 <style>

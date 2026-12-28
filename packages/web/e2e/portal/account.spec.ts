@@ -13,7 +13,7 @@ test('余额不足去签到、兑换并返回，单击解锁后从个人中心�
   await expect(page.locator('.balance-value')).toHaveText('0')
   await expect(page.locator('.account')).not.toContainText('用户 ID')
   await expect(page.locator('.account')).not.toContainText('test-reader')
-  await expect(page.getByText('暂无匹配的已解锁资源', { exact: false })).toBeVisible()
+  await expect(page.getByText('还没有解锁过资源', { exact: false })).toBeVisible()
   if ([375, 1440].includes(page.viewportSize()!.width)) {
     await page.screenshot({ path: info.outputPath('account.png') })
   }
@@ -26,7 +26,8 @@ test('余额不足去签到、兑换并返回，单击解锁后从个人中心�
   await page.mouse.move(0, 0)
   const surface = await redeem.evaluate((el) => getComputedStyle(el).backgroundColor)
   await redeem.hover()
-  await expect(redeem).not.toHaveCSS('box-shadow', 'none')
+  await expect(redeem).toHaveCSS('filter', 'brightness(0.95)')
+  await expect(redeem).toHaveCSS('box-shadow', 'none')
   await expect(redeem).toHaveCSS('background-color', surface)
   await redeem.click()
   await expect(redeem).toHaveCSS('outline-style', 'none')

@@ -7,12 +7,27 @@ import { computed, ref, watch } from 'vue'
 import SourceSegments from '@/modules/admin/SourceSegments.vue'
 import type { SearchQuality, SourceKind } from '@/api/admin/stats'
 import { qualitySummary } from '../quality'
-const props = defineProps<{ rows: SearchQuality[] }>()
+const props = defineProps<{ rows: SearchQuality[]; period?: string }>()
 const version = ref(0)
 const date = ref('')
 const versions = computed(() => [...new Set(props.rows.map((r) => r.version))].sort((a, b) => b - a))
 const selected = computed(() => props.rows.filter((r) => !version.value || version.value === r.version))
 const dates = computed(() => [...new Set(selected.value.map((r) => r.date))])
+// 来源搜索、翻页时不重建全部历史日期和版本选项。刷新后清除已移出统计周期的筛选。
+const versionOptions = computed(() => [
+  { value: 0, label: '全部配置版本' },
+  ...versions.value.map((value) => ({ value, label: '配置版本 ' + value })),
+])
+const dateOptions = computed(() => [
+  { value: '', label: props.period || '全部日期' },
+  ...dates.value.map((value) => ({ value, label: value })),
+])
+watch(versions, (items) => {
+  if (version.value && !items.includes(version.value)) version.value = 0
+})
+watch(dates, (items) => {
+  if (date.value && !items.includes(date.value)) date.value = ''
+})
 const summary = computed(() =>
   qualitySummary(selected.value.filter((r) => !date.value || date.value === r.date)),
 )
@@ -85,22 +100,16 @@ function turn(delta: number) {
           aria-label="配置版本"
           v-model="version"
           @change="date = ''"
-          :options="[
-            { value: 0, label: '全部配置版本' },
-            ...versions.map((value) => ({ value, label: '配置版本 ' + value })),
-          ]"
+          :options="versionOptions"
         />
         <AppSelect
           aria-label="统计日期"
           v-model="date"
-          :options="[
-            { value: '', label: '近 7 天' },
-            ...dates.map((value) => ({ value, label: value })),
-          ]"
+          :options="dateOptions"
         />
       </template>
     </div>
-    <p v-if="!rows.length">近 7 天暂无搜索质量记录</p>
+    <p v-if="!rows.length">{{ period }}暂无搜索质量记录</p>
     <template v-else>
       <p>按北京时间统计首次聚合，不计缓存命中、翻页和补搜。完整返回包含空结果。</p>
       <div class="tiles">

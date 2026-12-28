@@ -4,6 +4,7 @@ const paths: Record<string, string> = {
   shield: 'M12 2 3 5v6q0 7 9 11 9-4 9-11V5zM8 12l3 3 5-6',
   code: 'm7 6-6 6 6 6m10-12 6 6-6 6m-3-15-4 18',
   play: 'M5 3v18l15-9z',
+  upload: 'M12 16V3m-5 5 5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5',
   edit: 'M15 5l4 4M4 20l4-1L21 6l-4-4L4 15zM13 20h8',
   trash: 'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
   poster: 'M5 3h14v18H5zM5 16l5-5 4 4 2-2 3 3M14.5 8a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0',
@@ -20,10 +21,9 @@ const paths: Record<string, string> = {
   site: 'M3 4h18v16H3zM3 9h18M9 9v11',
   historyRank: 'M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l3 2',
   github: 'M4 19V9h5v10m0 0V4h6v15m0-8h5v8M2 20h20',
-  official_account:
+  wechat:
     'M18 15a8 7 0 1 0-11 2l-1 4 5-3h1m-3-8h.1M14 10h.1M16 13a4 3 0 1 0 0 6l3 2-1-3a4 3 0 0 0-2-5',
-  mini_program: 'M9 12v3a4 4 0 1 0 4 4V6a4 4 0 1 1 4 4v3',
-  other: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM15 14v2m5-2v4h-5v3m5 0h1',
+  qrCode: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM15 14v2m5-2v4h-5v3m5 0h1',
   more: 'M5 12h.2m6.7 0h.2m6.7 0h.2',
   feedback: 'M4 4h16v13H9l-5 4V4ZM8 9h8m-8 4h5',
   signout: 'M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5',

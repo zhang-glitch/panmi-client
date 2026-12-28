@@ -65,8 +65,6 @@ const fields: Record<string, string> = {
   template: '模板',
   url: '链接',
   source: '来源',
-  type: '类型',
-  shortName: '简称',
   description: '说明',
   imageKey: '图片',
   options: '参数',

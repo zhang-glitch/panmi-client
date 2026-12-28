@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import GuidedField from '@/modules/admin/config/GuidedField.vue'
 import ConfigHelp from '@/modules/admin/ConfigHelp.vue'
 import AppIcon from '@/components/AppIcon.vue'
@@ -35,6 +36,7 @@ const {
   busy,
 } = useMembers()
 const { replacing, rows, loading, cursor, error: listError, next } = list
+const exceedsBalance = computed(() => balance.value > Number.MAX_SAFE_INTEGER)
 function canChangeRole(row: Member) {
   return session.user?.role === 'super_admin' && row.role !== 'super_admin' && row.status === 'active'
 }
@@ -129,6 +131,7 @@ function clear() {
     <button v-if="keyword" class="link" @click="clear">查看全部用户</button>
   </PageStatus>
   <FormDialog
+    :error
     v-slot="{ close: cancelDialog }"
     v-if="member"
     :title="action + ' · ' + member.nickname"
@@ -146,9 +149,28 @@ function clear() {
             required
             v-slot="{ id }"
           >
-            <AppInput :id type="number" :min="-member.balance" required v-model.number="delta" />
+            <AppInput
+              :id
+              type="number"
+              :min="-member.balance"
+              required
+              v-model.number="delta"
+              :aria-invalid="exceedsBalance || (delta === 0 && !!reason) || undefined"
+              :aria-describedby="exceedsBalance ? 'balance-limit' : delta === 0 && reason ? 'zero-change' : undefined"
+            />
+            <span v-if="delta === 0 && reason" id="zero-change" role="alert" class="input-problem">
+              调整积分不能为 0
+            </span>
+            <span v-if="exceedsBalance" id="balance-limit" role="alert" class="input-problem">
+              调整后余额超过上限，请减少积分
+            </span>
           </GuidedField>
-          <p>余额 {{ member.balance }} → {{ balance }}</p>
+          <div class="balance-preview">
+            <span>积分余额</span>
+            <strong :class="{ negative: balance < 0 || exceedsBalance }">
+              {{ member.balance }} → {{ exceedsBalance ? '超出上限' : balance }}
+            </strong>
+          </div>
         </template>
         <template v-if="changingRole">
           <p>用户 ID · {{ member.id }}</p>
@@ -157,15 +179,23 @@ function clear() {
         </template>
         <label>
           <span class="required-label">操作原因</span>
-          <AppTextarea required v-model.trim="reason" :maxlength="changingRole ? 200 : undefined" />
+          <AppTextarea
+            placeholder="请填写本次操作的原因"
+            required
+            v-model.trim="reason"
+            :maxlength="changingRole ? 200 : undefined"
+          />
         </label>
-        <p role="alert" v-if="error">{{ error }}</p>
         <div class="dialog-actions">
           <button type="button" class="quiet" @click="cancelDialog">取消</button>
           <ActionButton
             :busy
             class="primary"
-            :disabled="!reason || (action === '调整积分' && (!delta || balance < 0))"
+            :disabled="
+              !reason ||
+              (action === '调整积分' &&
+                (!delta || !Number.isSafeInteger(delta) || !Number.isSafeInteger(balance) || balance < 0))
+            "
           >
             确认{{ action }}
           </ActionButton>
@@ -176,6 +206,26 @@ function clear() {
 </template>
 
 <style scoped>
+.balance-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--secondary);
+  font-size: 13px;
+}
+.balance-preview strong {
+  color: var(--accent);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.balance-preview .negative {
+  color: var(--error);
+}
 .members-head,
 .member-search,
 .person,
@@ -318,7 +368,8 @@ function clear() {
 }
 .member-actions .adjust {
   padding-inline: 12px;
-  font-size: 14px;
+  background: var(--weak);
+  font-size: 13px;
   font-weight: 500;
 }
 .member-actions .more-actions {

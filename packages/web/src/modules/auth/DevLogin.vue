@@ -37,7 +37,7 @@ async function select(account: string) {
     :show-close="!pending || !!session.retryIn"
     :close-on-click-modal="!pending || !!session.retryIn"
     :close-on-press-escape="!pending || !!session.retryIn"
-    @close="session.login = false"
+    @closed="session.login = false"
   >
     <p v-if="session.user">当前身份 · {{ session.user.nickname }}</p>
     <p v-if="session.retryIn" role="status">请求频繁，{{ session.retryIn }} 秒后自动确认登录状态</p>

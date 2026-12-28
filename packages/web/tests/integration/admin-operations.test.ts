@@ -4,8 +4,8 @@ import SuccessFeedback from '@/components/SuccessFeedback.vue'
 import { test, expect, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { setupWeb } from '../setup'
-import { choose } from '../fields'
 import { adminPage, response } from '../mocks/admin'
+import { pendingResponse } from '../mocks/http'
 import { gift } from '../fixtures/admin'
 setupWeb()
 test('只有超级管理员可授予或撤销正常账号权限，提交前核对 ID 和原因', async () => {
@@ -70,6 +70,11 @@ test('同一原因和金额的调分重试带原键，改金额与身份动作�
   await flushPromises()
   expect(calls.at(-1)?.path).toContain('keyword=')
   await click('调整积分')
+  await fill('textarea', '纠正')
+  expect(view.get('#zero-change').text()).toContain('不能为 0')
+  await fill('dialog input', String(Number.MAX_SAFE_INTEGER))
+  expect(view.get('#balance-limit').text()).toContain('调整后余额超过上限')
+  expect(view.get('dialog .primary').attributes('disabled')).toBeDefined()
   await fill('dialog input', '-5')
   expect(view.text()).toContain('→ -2')
   await fill('textarea', '纠正')
@@ -156,18 +161,16 @@ test('创建码的截止日、明码隔离和重放掩码，停用与领取记�
   expect(view.get<HTMLInputElement>('dialog input').element.value).toBe(initialCode)
   expect(picker.find('.input-problem').exists()).toBe(false)
   await fill('dialog input', 'once-123')
-  await fill('dialog .app-select', 'limited')
   const numbers = view.findAll('dialog input[type=number]')
   await numbers[0].setValue(5)
   await numbers[1].setValue(3)
-  await numbers[2].setValue(2)
   await submit()
   expect(writes()[0].body).toEqual({
     type: 'limited',
     code: 'ONCE-123',
     points: 5,
     maxUses: 3,
-    perUser: 2,
+    perUser: 3,
     expiresAt: new Date(gift.expiresAt).toISOString(),
   })
   expect(view.get('output').text()).toBe('ONCE-123')
@@ -183,9 +186,9 @@ test('创建码的截止日、明码隔离和重放掩码，停用与领取记�
   await fill('dialog input', '')
   await view.getComponent(AppDatePicker).setValue('2099-02-01')
   await submit()
-  expect(writes()[1].body).toMatchObject({ type: 'single', perUser: 1, maxUses: 1 })
+  expect(writes()[1].body).toMatchObject({ type: 'limited', perUser: 0, maxUses: 0 })
   expect(writes()[1].body).not.toHaveProperty('code')
-  expect(view.text()).toContain('可在列表中再次查看')
+  expect(view.text()).toContain('可在列表中再次复制')
   expect(view.find('output').exists()).toBe(false)
   await click('关闭')
   await click('领取记录')
@@ -197,7 +200,7 @@ test('创建码的截止日、明码隔离和重放掩码，停用与领取记�
   expect(writes()).toHaveLength(2)
   vi.mocked(fetch).mockResolvedValueOnce(response({ message: '停用失败' }, 503))
   await click('停用')
-  expect(view.text()).toContain('停用失败')
+  expect(view.get('.el-message--error').text()).toBe('停用失败')
   await click('停用')
   expect(writes().at(-1)?.path).toBe('/admin/redeem-codes/gift/disable')
   view.getComponent(SuccessFeedback).vm.$emit('update:modelValue', '')
@@ -205,7 +208,7 @@ test('创建码的截止日、明码隔离和重放掩码，停用与领取记�
   expect(view.find('.success-feedback').exists()).toBe(false)
 })
 
-test('管理员按需查看并复制，编辑除码值外的全部字段，历史码仍能查记录', async () => {
+test('管理员一键复制，编辑除码值外的全部字段，历史码仍能查记录', async () => {
   const { view, click, writes } = await adminPage('codes', (call) => {
     if (call.path.endsWith('/reveal')) return response({ code: 'GIFT-123' })
     if (call.path.includes('redeem-codes'))
@@ -219,13 +222,17 @@ test('管理员按需查看并复制，编辑除码值外的全部字段，历�
   expect(view.text()).toContain('历史码未保存完整码值')
   expect(writes()).toHaveLength(0)
   vi.mocked(fetch).mockResolvedValueOnce(response({ message: '读取失败' }, 503))
-  await click('查看码值')
-  expect(view.get('dialog').text()).toContain('读取失败')
-  await click('重试')
+  await click('复制码值')
+  expect(view.get('.el-message--error').text()).toBe('读取失败')
+  const writeText = vi
+    .fn()
+    .mockRejectedValueOnce(Error())
+    .mockRejectedValueOnce(Error())
+    .mockResolvedValue(undefined)
+  vi.stubGlobal('navigator', { clipboard: { writeText } })
+  await click('复制码值')
   expect(writes()[0]).toMatchObject({ method: 'POST', path: '/admin/redeem-codes/gift/reveal' })
   expect(view.get('output').text()).toBe('GIFT-123')
-  const writeText = vi.fn().mockRejectedValueOnce(Error()).mockResolvedValue(undefined)
-  vi.stubGlobal('navigator', { clipboard: { writeText } })
   await click('复制兑换码')
   expect(view.text()).toContain('手动复制')
   await click('复制兑换码')
@@ -233,7 +240,7 @@ test('管理员按需查看并复制，编辑除码值外的全部字段，历�
   await click('关闭')
   expect(view.text()).not.toContain('GIFT-123')
   await click('编辑', 1)
-  expect(view.get('dialog').text()).toContain('不会重新启用或补发')
+  expect(view.get('dialog').text()).toContain('重新启用')
   await click('取消')
   await click('编辑')
   expect(view.get('dialog').text()).toContain('码值创建后不可修改')
@@ -268,23 +275,20 @@ test('管理员按需查看并复制，编辑除码值外的全部字段，历�
   expect(view.find('dialog').exists()).toBe(false)
   // 再改为限量多次，验证已领取次数提示与上限字段。
   await click('编辑')
-  await choose(view, 'limited', 0, 'dialog')
   expect(view.get('dialog .used-note').text()).toContain('已领取 1 次')
   const numbers = view.findAll('dialog input[type=number]')
   await numbers[1].setValue(3)
-  await numbers[2].setValue(2)
   await view.get('dialog form').trigger('submit')
   await flushPromises()
-  expect(writes()[2].body).toMatchObject({ type: 'limited', maxUses: 3, perUser: 2 })
+  expect(writes()[2].body).toMatchObject({ type: 'limited', maxUses: 3, perUser: 3 })
   expect(view.find('dialog').exists()).toBe(false)
   // 未领取过的码切到限量多次时不需要次数提示。
   await click('编辑', 1)
-  await choose(view, 'limited', 0, 'dialog')
   expect(view.find('dialog .used-note').exists()).toBe(false)
   await click('取消')
   const rows = view.findAll('.code-card')
   expect(rows[0].text()).toContain('8 积分 / 次')
-  expect(rows[0].text()).toContain('总 3 次 · 每人 2 次')
+  expect(rows[0].text()).toContain('3 次')
   expect(rows[0].text()).toContain('1 / 3')
   expect(rows[1].text()).toContain('5 积分 / 次')
 })
@@ -316,3 +320,75 @@ test('无昵称使用默认头像，复制 ID 失败可手动复制，空搜索�
   expect(calls.at(-1)?.path).not.toContain('keyword')
   expect(view.find('.member-id').exists()).toBe(true)
 })
+
+test('编辑期间有人领完最后一次，保存后显示服务端实际领取数与状态', async () => {
+  const initial = { ...gift, used: 0, disabled: false }
+  const { view, click, fill } = await adminPage('codes', (call) =>
+    call.method === 'PUT'
+      ? response({ ok: true, row: { ...initial, used: 1, points: 7 } })
+      : response({ items: [initial] }),
+  )
+  await click('编辑')
+  await fill('dialog input[type=number]', '7')
+  await view.get('dialog form').trigger('submit')
+  await flushPromises()
+  expect(view.get('.code-card').text()).toContain('1 / 1')
+  expect(view.get('.record-status').text()).toBe('已用尽')
+})
+
+test('列表直接复制，旧码保留个人限额，清空次数后可重复领取并重新启用', async () => {
+  const old = { ...gift, disabled: true, type: 'limited', maxUses: 10, perUser: 2, used: 3 }
+  const { view, click, writes, fill } = await adminPage('codes', (call) =>
+    call.path.endsWith('/reveal') ? response({ code: 'SECRET' }) : response({ items: [old] }),
+  )
+  const writeText = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(Error())
+  vi.stubGlobal('navigator', { clipboard: { writeText } })
+  await click('复制码值')
+  expect(view.find('dialog').exists()).toBe(false)
+  expect(writeText).toHaveBeenCalledWith('SECRET')
+  expect(view.text()).not.toContain('SECRET')
+  await click('已复制')
+  expect(view.text()).toContain('手动复制')
+  await click('关闭')
+  expect(view.text()).not.toContain('SECRET')
+  await click('编辑')
+  expect(view.text()).toContain('原码每人限领 2 次')
+  await fill('dialog input[type=number]', '7')
+  await view.get('dialog form').trigger('submit')
+  await flushPromises()
+  expect(writes().at(-1)?.body).toMatchObject({ points: 7, maxUses: 10, perUser: 2 })
+  await click('编辑')
+  await fill('[aria-label="重新启用"]', true)
+  await view.findAll('dialog input[type=number]')[1].setValue('')
+  await view.get('dialog form').trigger('submit')
+  await flushPromises()
+  expect(writes().at(-1)?.body).toMatchObject({ disabled: false, maxUses: 0, perUser: 0 })
+  expect(view.text()).toContain('不限次数')
+  expect(view.text()).toContain('可领取')
+})
+
+test.each(['复制码值', '编辑', '＋ 创建兑换码'])(
+  '会话失效后忽略兑换码操作的迟到结果 · %s',
+  async (action) => {
+    const wait = pendingResponse()
+    const { view, click, session, writes } = await adminPage('codes', (call) =>
+      call.method === 'GET' ? response({ items: [gift] }) : wait.promise,
+    )
+    const writeText = vi.fn()
+    vi.stubGlobal('navigator', { clipboard: { writeText } })
+    await click(action)
+    if (action !== '复制码值') {
+      await view.getComponent(AppDatePicker).setValue('2099-03-01')
+      await view.get('dialog form').trigger('submit')
+      await flushPromises()
+    }
+    expect(writes()).toHaveLength(1)
+    session.expire(false)
+    await flushPromises()
+    wait.reply({ ...gift, code: 'LATE' })
+    await flushPromises()
+    expect(writeText).not.toHaveBeenCalled()
+    expect(view.find('dialog').exists()).toBe(false)
+    expect(view.text()).not.toContain('LATE')
+  },
+)

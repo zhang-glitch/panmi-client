@@ -1,100 +1,132 @@
 <script setup lang="ts">
-import ActionButton from '@/components/ActionButton.vue'
+import { computed, ref, watch } from 'vue'
 import ConfigHelp from '@/modules/admin/ConfigHelp.vue'
 import BrandLoading from '@/components/BrandLoading.vue'
 import QualityPanel from './components/QualityPanel.vue'
 import MetricBars from './components/MetricBars.vue'
 import { useStats } from './composables/useStats'
-const { data, busy, error, refresh } = useStats()
+import SearchTrend from './components/SearchTrend.vue'
+const periods = { '7': '近 7 天', '30': '近 30 天', '90': '近 90 天', all: '全部历史' }
+const { data, busy, error, refresh, range, select } = useStats()
+const expanded = ref(false)
+const page = ref(1)
+const pageSize = 90
+const pageCount = computed(() => Math.ceil(data.value!.days.length / pageSize))
+const visibleDays = computed(() => {
+  const days = data.value!.days
+  const end = days.length - (page.value - 1) * pageSize
+  return days.slice(Math.max(0, end - pageSize), end).reverse()
+})
+watch(data, (value) => {
+  if (!value) expanded.value = false
+  page.value = 1
+})
+function toggleDays(event: Event) {
+  expanded.value = (event.currentTarget as HTMLDetailsElement).open
+  page.value = 1
+}
 </script>
 <template>
   <div class="stats">
-    <section class="admin-sheet">
+    <section class="admin-sheet overview">
       <div class="admin-row">
         <div class="guided-heading">
-          <h2>近 7 天</h2>
+          <h2>搜索与解锁</h2>
           <ConfigHelp topic="stats" term="搜索次数与解锁次数" />
         </div>
-        <ActionButton :busy="!!data && busy" :disabled="busy" @click="refresh">
-          {{ error ? '重试' : '刷新' }}
-        </ActionButton>
+        <div class="periods period-picker" aria-label="统计周期" role="group">
+          <button
+            v-for="(label, key) in periods"
+            :key="key"
+            :disabled="busy"
+            :aria-pressed="key === range"
+            :title="key === range ? '重新加载当前时段' : undefined"
+            @click="key === range ? refresh() : select(key)"
+          >
+            {{ label }}
+          </button>
+        </div>
         <RouterLink class="quiet" to="/admin/reports">举报处理 →</RouterLink>
       </div>
       <p v-if="busy && !data" role="status"><BrandLoading /></p>
-      <p v-if="error" role="alert">{{ error }}</p>
+      <span v-else-if="busy" class="visually-hidden" role="status">加载中</span>
+      <p v-if="error" class="retry-note" role="alert">
+        {{ error }}
+        <button class="link" :disabled="busy" @click="refresh">重试</button>
+      </p>
       <template v-if="data">
-        <div class="totals">
-          <div>
-            搜索次数
-            <strong>{{ data.searches.toLocaleString('zh-CN') }}</strong>
-          </div>
-          <div>
-            解锁次数
-            <strong>{{ data.unlocks.toLocaleString('zh-CN') }}</strong>
-          </div>
-        </div>
-        <details>
+        <SearchTrend :data />
+        <details @toggle="toggleDays">
           <summary>每日明细（北京时间）</summary>
-          <table>
-            <thead>
-              <tr>
-                <th>日期</th>
-                <th>搜索</th>
-                <th>解锁</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="d in data.days" :key="d.date">
-                <th scope="row">{{ d.date }}</th>
-                <td>{{ d.searches }}</td>
-                <td>{{ d.unlocks }}</td>
-              </tr>
-            </tbody>
-          </table>
+          <template v-if="expanded">
+            <div v-if="pageCount > 1" class="pagination">
+              <button class="quiet" :disabled="page === 1" @click="page--">上一页</button>
+              <span aria-live="polite">{{ page }} / {{ pageCount }} 页</span>
+              <button class="quiet" :disabled="page === pageCount" @click="page++">下一页</button>
+            </div>
+            <div class="daily" :key="page">
+              <table>
+                <thead>
+                  <tr>
+                    <th>日期</th>
+                    <th>搜索</th>
+                    <th>解锁</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="d in visibleDays" :key="d.date">
+                    <th scope="row">{{ d.date }}</th>
+                    <td>{{ d.searches }}</td>
+                    <td>{{ d.unlocks }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </template>
         </details>
       </template>
     </section>
     <template v-if="data">
-      <QualityPanel v-if="data.quality" :rows="data.quality" />
       <MetricBars title="热门关键词" :rows="data.hot" />
-      <MetricBars v-if="!data.quality" title="来源成功率" :rows="data.rates" />
+      <MetricBars v-if="!data.quality?.length" title="来源成功率" :rows="data.rates" />
+      <QualityPanel v-if="data.quality" :rows="data.quality" :period="periods[range]" />
     </template>
   </div>
 </template>
 <style scoped>
-.stats,
-.totals {
+.stats {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  gap: 16px;
   align-items: start;
 }
-.stats > section:first-child {
+.stats:has(.quality) .overview {
+  grid-row: 1;
+}
+.stats:not(:has(.quality)) .overview,
+.overview:only-child {
   grid-column: 1/-1;
 }
-.stats > .quality + section:last-child {
-  grid-column: 1/-1;
+.stats .admin-sheet {
+  padding: 20px 22px;
+  min-width: 0;
 }
-.stats > section:first-child .admin-row {
-  gap: 6px 10px;
+.overview .admin-row {
+  gap: 8px;
 }
-.totals {
-  margin: 12px 0 4px;
+.overview .admin-row .quiet {
+  font-size: 13px;
+  padding-inline: 10px;
+  min-height: 36px;
 }
-.totals div {
-  border-radius: 11px;
-  background: var(--tint);
-  padding: 10px 14px;
-  display: flex;
-  gap: 4px 12px;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
+.daily {
+  max-height: 310px;
+  overflow: auto;
 }
-.totals strong {
-  display: block;
-  font-size: 25px;
-  font-variant-numeric: tabular-nums;
+thead {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
 }
 table {
   width: 100%;
@@ -112,26 +144,26 @@ th:first-child {
 summary {
   cursor: pointer;
 }
-@media (max-width: 760px) {
+@media (max-width: 960px) {
   .stats {
     grid-template-columns: minmax(0, 1fr);
   }
-  .totals {
-    gap: 10px;
-  }
-  .totals div {
-    padding: 8px;
-    flex-direction: column;
-    gap: 0;
-  }
-  .totals strong {
-    font-size: 23px;
-  }
 }
-@media (max-width: 360px) {
-  .stats .admin-row .quiet {
-    font-size: 13px;
-    padding-inline: 8px;
+@media (max-width: 650px) {
+  .stats .admin-sheet {
+    padding: 15px 12px;
+  }
+  .periods {
+    width: 100%;
+    order: 2;
+  }
+  .periods button {
+    flex: 1;
+    padding-inline: 2px;
+    font-size: 12px;
+  }
+  .overview .admin-row .quiet {
+    padding-inline: 6px;
   }
 }
 </style>

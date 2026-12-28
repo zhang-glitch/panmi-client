@@ -34,10 +34,12 @@
 }
 @media (hover: hover) {
   .tool-card:hover {
-    transform: translateY(-2px);
+    @media (prefers-reduced-motion: no-preference) {
+      transform: translateY(-2px);
+    }
     box-shadow:
       0 5px 18px #1026540c,
-      0 0 0 1px var(--line);
+      0 0 0 1px color-mix(in srgb, var(--line) 52%, transparent);
   }
 }
 .tool-heading,
@@ -49,7 +51,11 @@ h3 a {
   align-items: center;
 }
 .tool-heading {
-  gap: 10px;
+  gap: 12px;
+  align-items: flex-start;
+}
+.tool-heading .tool-icon {
+  margin-top: 1px;
 }
 .tool-icon {
   flex: none;
@@ -101,12 +107,8 @@ h3 a {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-h3 a svg {
-  flex: none;
-  color: var(--muted);
-}
 h3 a:hover,
-h3 a:hover svg {
+h3:has(a:hover) + .byline svg {
   color: var(--accent);
 }
 h3 a::after {
@@ -132,24 +134,36 @@ h3 a:focus-visible {
   white-space: nowrap;
   gap: 4px;
 }
-.plain {
+.favorite {
   z-index: 1;
-  display: grid;
-  place-items: center;
-  margin-right: -4px;
+  margin: -5px -8px 0 0;
   color: var(--muted);
 }
-.plain[aria-pressed='true'],
-.plain:enabled:hover {
+.favorite[aria-pressed='true'] {
   color: light-dark(#cf3b61, #ff89a6);
-  background: color-mix(in srgb, currentColor 9%, transparent);
 }
-.plain[aria-pressed='true']:enabled:hover {
-  background: color-mix(in srgb, currentColor 16%, transparent);
-}
-.plain[aria-pressed='true'] svg {
+.favorite[aria-pressed='true'] svg {
   fill: currentColor;
-  animation: tool-heart 0.24s ease-out;
+}
+@media (hover: hover) and (pointer: fine) {
+  .favorite:enabled:hover {
+    color: light-dark(#cf3b61, #ff89a6);
+    background: transparent;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .favorite svg {
+    transition: transform 160ms var(--ease-out);
+  }
+  .favorite:enabled:hover svg {
+    transform: scale(1.12);
+  }
+  .favorite:enabled:active svg {
+    transform: scale(0.88);
+  }
+  .favorite[aria-pressed='true'] svg {
+    animation: tool-heart 220ms var(--ease-out);
+  }
 }
 @keyframes tool-heart {
   50% {
@@ -170,8 +184,8 @@ h3 a:focus-visible {
 .tool-meta {
   margin-top: auto;
   gap: 8px;
-  border-top: 1px solid color-mix(in srgb, var(--secondary) 12%, transparent);
-  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--secondary) 10%, transparent);
+  padding-top: 6px;
   min-height: 36px;
 }
 .tag-list {
@@ -218,12 +232,22 @@ h3 a:focus-visible {
   justify-content: center;
   gap: 6px;
   margin-left: auto;
-  margin-right: -6px;
+  color: var(--accent);
+  font-weight: 500;
   font-size: 13px;
   border-radius: 10px;
   min-width: 40px;
   min-height: 36px;
   padding-inline: 8px;
+}
+.more:last-child {
+  margin-right: -6px;
+}
+.more:not(:last-child) {
+  margin-right: -4px;
+}
+.more:hover {
+  background: var(--weak);
 }
 .tool-detail {
   display: grid;
@@ -265,17 +289,28 @@ h3 a:focus-visible {
 .detail-heading {
   display: flex;
   gap: 12px;
-  align-items: center;
+  align-items: start;
 }
 .detail-heading > div {
   min-width: 0;
 }
 .address {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 32px;
+  text-align: left;
+  color: var(--accent);
   font-size: 13px;
-  color: var(--secondary);
-  max-height: 68px;
-  overflow: auto;
-  user-select: all;
+}
+.address span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.address svg {
+  flex: none;
 }
 .tool-detail p {
   line-height: 1.75;
@@ -283,7 +318,7 @@ h3 a:focus-visible {
 }
 .detail-actions {
   display: grid;
-  grid-template-columns: auto 1fr 1fr;
+  grid-template-columns: minmax(96px, 1fr) 1.6fr;
   gap: 8px;
   padding-top: 4px;
   position: sticky;
@@ -311,17 +346,11 @@ h3 a:focus-visible {
 @media (max-width: 420px) {
   .detail-actions {
     gap: 6px;
-    grid-template-columns: auto 1fr 1fr;
   }
   .detail-actions > * {
     font-size: 13px;
     padding: 0 6px;
     gap: 4px;
-  }
-}
-@media (max-width: 365px) {
-  .detail-actions svg {
-    display: none;
   }
 }
 @media (max-width: 720px) {

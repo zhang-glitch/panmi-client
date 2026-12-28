@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { test, expect } from '../fixtures/portal'
 import { repo, sheet } from '../../tests/fixtures/ranking'
 
-test('榜单操作按钮悬停只描边，松开恢复原色', async ({ page, calls }) => {
+test('榜单操作按钮悬停轻微变暗且没有描边，松开恢复原色', async ({ page, calls }) => {
   await page.goto('/github?view=list')
   await expect.poll(() => calls).toContain('GET /github/rankings/weekly/results')
   if (page.viewportSize()!.width <= 900) await page.getByRole('button', { name: '榜单筛选' }).click()
@@ -27,13 +27,13 @@ test('榜单操作按钮悬停只描边，松开恢复原色', async ({ page, ca
       })
     const initial = await appearance()
     await button.hover()
-    expect(await appearance()).toEqual(initial)
-    await expect(button).toHaveCSS('box-shadow', /inset/)
+    const hovered = await appearance()
+    expect(hovered).toEqual({ ...initial, filter: 'brightness(0.95)' })
+    await expect(button).not.toHaveCSS('box-shadow', /inset/)
     await page.mouse.down()
-    await expect(button).not.toHaveCSS('background-image', initial.backgroundImage)
+    await expect(button).toHaveCSS('filter', 'brightness(0.9)')
     await page.mouse.move(0, 0)
     await page.mouse.up()
-    await button.hover()
     expect(await appearance()).toEqual(initial)
   }
 })
@@ -43,8 +43,7 @@ test('切换模板保留容器底色，悬停、按下和点击后按钮不再�
   await expect.poll(() => calls).toContain('GET /github/rankings/weekly/results')
   // 榜单数据到位后才渲染模板切换，先等海报画布出现。
   await expect(page.locator('.poster canvas')).toBeVisible()
-  if (page.viewportSize()!.width <= 900)
-    await page.getByRole('button', { name: /筛选与模板/ }).click()
+  if (page.viewportSize()!.width <= 900) await page.getByRole('button', { name: /筛选与模板/ }).click()
   const backgrounds = () =>
     page
       .locator('.steps')

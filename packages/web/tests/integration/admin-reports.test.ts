@@ -3,7 +3,8 @@ import { choose } from '../fields'
 import SuccessFeedback from '@/components/SuccessFeedback.vue'
 import { test, expect, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import { setupWeb } from '../setup'
+import { useStats } from '@/views/admin/stats/composables/useStats'
+import { setupWeb, mountLogic } from '../setup'
 import { adminPage, response } from '../mocks/admin'
 import { pendingResponse } from '../mocks/http'
 import { report, closed, inspected, stats, quality } from '../fixtures/moderation'
@@ -32,12 +33,16 @@ test('统计失败可重试，空排名和按日数值可读，切页忽略迟�
   expect(view.text()).toContain('权限不足')
   await click('重试')
   expect(view.text().match(/暂无数据/g)).toHaveLength(2)
-  await click('刷新')
+  await click('近 7 天')
   expect(view.text()).toContain('91.7%')
+  expect(view.find('tbody').exists()).toBe(false)
+  const details = view.get('details')
+  await details.get('summary').trigger('click')
+  await vi.waitFor(() => expect(details.find('tbody').exists()).toBe(true))
   expect(view.findAll('tbody tr')).toHaveLength(7)
   const wait = pendingResponse()
   vi.mocked(fetch).mockReturnValueOnce(wait.promise)
-  await click('刷新')
+  await click('近 7 天')
   expect(view.text()).toContain('加载中')
   await go('reports')
   wait.reply(stats)
@@ -158,10 +163,15 @@ test.each(['inspect', 'resolve'])('切换页面清除核验状态并丢弃迟到
 test('搜索质量沿用管理统计，筛选按版本联动日期，空记录和无补搜可区分', async () => {
   let count = 0
   const { view, click, calls } = await adminPage('stats', (call) => {
-    if (call.path === '/admin/stats') return response({ ...stats, quality: count++ ? quality : [] })
+    if (call.path === '/admin/stats') {
+      const rows = [[], quality, [quality[0]]]
+      return response({ ...stats, quality: rows[count++] })
+    }
   })
   expect(view.text()).toContain('近 7 天暂无搜索质量记录')
-  await click('刷新')
+  expect(view.text()).toContain('来源成功率')
+  expect(view.text()).toContain('91.7%')
+  await click('近 7 天')
   const panel = view.get('.quality')
   expect(panel.text()).toContain('17.5%')
   await choose(panel, '2026-12-16', 1)
@@ -171,7 +181,11 @@ test('搜索质量沿用管理统计，筛选按版本联动日期，空记录�
   expect(panel.text()).toContain('测试频道')
   expect(panel.text()).not.toContain('公开索引')
   expect(panel.text()).not.toContain('2026-12-16')
-  expect(calls.filter((c) => c.path === '/admin/stats')).toHaveLength(2)
+  await choose(panel, '2026-12-14', 1)
+  await click('近 7 天')
+  expect(panel.text()).toContain('公开索引')
+  expect(panel.text()).toContain('77%')
+  expect(calls.filter((c) => c.path === '/admin/stats')).toHaveLength(3)
 })
 test('没有来源明细时仍能核对完整次数', async () => {
   const { view } = await adminPage('stats', (call) =>
@@ -190,4 +204,69 @@ test('筛选无举报时支持回到全部，空列表不重复提供重置', as
   await click('查看全部举报')
   expect(calls.at(-1)?.path).not.toContain('reportStatus')
   expect(view.text()).toContain('暂无举报')
+})
+
+test('统计加载中重复切换和选中同一范围不重发请求', async () => {
+  const wait = pendingResponse()
+  const fetch = vi.fn().mockReturnValue(wait.promise)
+  vi.stubGlobal('fetch', fetch)
+  const { state } = mountLogic(useStats)
+  state.select('all')
+  expect(state.range.value).toBe('7')
+  wait.reply(stats)
+  await flushPromises()
+  state.select('7')
+  expect(fetch).toHaveBeenCalledTimes(1)
+})
+
+test('多年历史按需显示，每页最多九十天，翻到末页仍能查看最早日期', async () => {
+  const days = Array.from({ length: 1000 }, (_, index) => ({
+    date: new Date(Date.UTC(2021, 0, index + 1)).toISOString().slice(0, 10),
+    searches: index,
+    unlocks: 0,
+  }))
+  const { view, click } = await adminPage('stats', (call) =>
+    call.path.startsWith('/admin/stats') ? response({ ...stats, days }) : undefined,
+  )
+  await click('全部历史')
+  expect(view.find('tbody').exists()).toBe(false)
+  const details = view.get('details')
+  await details.get('summary').trigger('click')
+  await vi.waitFor(() => expect(details.find('tbody').exists()).toBe(true))
+  expect(view.findAll('tbody tr')).toHaveLength(90)
+  expect(view.get('tbody th').text()).toBe(days[999].date)
+  for (let i = 0; i < 11; i++) await click('下一页')
+  expect(view.findAll('tbody tr')).toHaveLength(10)
+  expect(view.findAll('tbody th').at(-1)?.text()).toBe(days[0].date)
+  await click('上一页')
+  expect(view.get('tbody th').text()).toBe(days[99].date)
+  await details.get('summary').trigger('click')
+  await vi.waitFor(() => expect(view.find('tbody').exists()).toBe(false))
+})
+
+test('切换周期读取新数据，图表可查单日，切换失败不展示旧数据', async () => {
+  const { view, click, calls } = await adminPage('stats', (call) => {
+    if (call.path.endsWith('range=30')) return response({ message: '统计失败' }, 500)
+    if (call.path.startsWith('/admin/stats'))
+      return response({
+        ...stats,
+        days: call.path.endsWith('all') ? [stats.days[0]] : stats.days,
+        quality: [],
+      })
+  })
+  await click('近 7 天')
+  await click('近 30 天')
+  expect(view.find('.trend').exists()).toBe(false)
+  await click('全部历史')
+  expect(calls.at(-1)?.path).toBe('/admin/stats?range=all')
+  const details = view.get('details')
+  await details.get('summary').trigger('click')
+  await vi.waitFor(() => expect(details.find('tbody').exists()).toBe(true))
+  expect(view.findAll('tbody tr')).toHaveLength(1)
+  const plot = view.get('.plot')
+  vi.spyOn(plot.element, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 300 } as DOMRect)
+  await plot.trigger('pointermove', { clientX: 20 })
+  expect(view.get('.marker').text()).toContain('搜索 120')
+  await plot.trigger('pointerleave')
+  expect(view.find('.marker').exists()).toBe(false)
 })
