@@ -107,6 +107,7 @@ export function createDrafts() {
     conflicts,
     mergedPages,
     dirty,
+    modified,
     drafts,
     changed,
     install,
@@ -129,7 +130,31 @@ export function useSection<S extends Section>(page: S) {
   const dirty = computed(() => store.dirty(page))
   const otherDrafts = computed(() => store.drafts.value.filter((key) => key !== page))
   const revision = ref(0)
+  const onlyEntry = computed(() => page === 'tools' && pending.value && !store.modified(page))
+  // 仅在本栏目保留一次撤销前的快照。切页、重新编辑或版本变化后不覆盖新内容。
+  const restore = ref<() => void>()
+  watch([dirty, current], ([modified, base], [, previous]) => {
+    if (modified || base !== previous) restore.value = undefined
+  })
   function reset() {
+    const previous = edits.get(page)!
+    const previousConflict = conflict.value
+    const wasMerged = merged.value
+    const channel = store.channel.value
+    const code = store.categoryCode.value
+    const name = store.categoryName.value
+    restore.value = () => {
+      edits.set(page, previous)
+      if (previousConflict) conflicts.set(page, previousConflict)
+      if (wasMerged) store.mergedPages.add(page)
+      if (page === 'sources') store.channel.value = channel
+      if (page === 'tools') {
+        store.categoryCode.value = code
+        store.categoryName.value = name
+      }
+      revision.value++
+      restore.value = undefined
+    }
     error.value = ''
     store.clearPending(page)
     edits.delete(page)
@@ -214,6 +239,8 @@ export function useSection<S extends Section>(page: S) {
     error,
     save,
     reset,
+    restore,
+    onlyEntry,
     refresh,
     conflict,
     merged,

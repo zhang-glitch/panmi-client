@@ -125,9 +125,11 @@ onScopeDispose(() => narrow?.removeEventListener('change', resize))
     <p v-if="mobile && !manual" class="share-guide" role="status">{{ guide }}</p>
     <div v-if="combined" class="copy-options">
       <button ref="plainButton" type="button" class="plain-copy" @click="copy(url, 'plain')">
+        <AppIcon v-if="copied === 'plain'" name="check" :size="13" />
         {{ copied === 'plain' ? '已复制' : '复制链接' }}
       </button>
       <button v-if="code" ref="codeButton" type="button" class="pin-copy" @click="copy(code, 'code')">
+        <AppIcon v-if="copied === 'code'" name="check" :size="13" />
         {{ copied === 'code' ? '已复制' : '复制提取码' }}
       </button>
     </div>

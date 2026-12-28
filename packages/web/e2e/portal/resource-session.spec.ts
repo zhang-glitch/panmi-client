@@ -34,7 +34,7 @@ test('同账号跨端到账、免费解锁、换人和过期时只读当前账�
   await expect(card.getByRole('button', { name: '去赚积分' })).toBeVisible()
   profile.balance = 3
   await resume()
-  await expect(card.getByRole('button', { name: '立即解锁' })).toBeEnabled()
+  await expect(card.getByRole('button', { name: '解锁 · 1 积分' })).toBeEnabled()
   await expect(card).toContainText('当前 3 积分')
   // 余额未动也可能在另一端完成授权。
   owned = true

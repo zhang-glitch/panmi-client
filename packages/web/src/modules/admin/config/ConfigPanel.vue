@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ElCollapse, ElCollapseItem } from 'element-plus'
+import { useConfirm } from '@/components/useConfirm'
 import AppIcon from '@/components/AppIcon.vue'
 import { useFormError } from '../useFormError'
 import ConfigHelp from '../ConfigHelp.vue'
@@ -38,6 +39,8 @@ const {
   refresh,
   dirty,
   reset,
+  restore,
+  onlyEntry,
   revision,
   conflict,
   merged,
@@ -153,6 +156,19 @@ async function recheck() {
   }
 }
 const feedback = ref('')
+// 只有本次保存请求失败才允许原地重试，同步、初次加载失败沿用各自的提示。
+const failed = ref(false)
+watch([error, dirty], () => {
+  if (!error.value || !dirty.value) failed.value = false
+})
+const ask = useConfirm()
+async function discard() {
+  if (!(await ask('将清除本栏全部未保存的修改，其他栏目的草稿不受影响。', '放弃修改', '继续编辑')))
+    return
+  reset()
+  await nextTick()
+  form.value?.querySelector<HTMLButtonElement>('.restore-draft')?.focus()
+}
 async function submit() {
   // 切页或输入待添加项时，旧保存按钮的迟到事件不能读取已卸载表单或提交不完整配置。
   if (!form.value || pending.value || props.invalid) return
@@ -167,6 +183,7 @@ async function submit() {
     }
   }
   await save()
+  failed.value = !!error.value
   if (!error.value && !dirty.value && !conflict.value)
     feedback.value = current.value?.applied ? '配置已生效' : '配置已保存'
 }
@@ -200,7 +217,7 @@ async function submit() {
         @resolve="resolveConflict"
       />
       <div
-        v-if="floating || otherDrafts.length || recheckRequired || invalid"
+        v-if="(floating && !onlyEntry) || otherDrafts.length || recheckRequired || invalid"
         ref="bar"
         :class="floating ? 'admin-save' : 'config-status'"
       >
@@ -217,6 +234,8 @@ async function submit() {
             <button v-if="pending" type="button" class="link" @click="returnToEntry">
               {{ pending }} · 去添加
             </button>
+            <template v-else-if="busy && dirty">正在保存…</template>
+            <span v-else-if="failed" class="failed-save">保存失败，修改已保留</span>
             <template v-else>
               {{
                 dirty
@@ -245,15 +264,16 @@ async function submit() {
             <button type="button" class="link" @click="locate">定位问题</button>
           </p>
         </div>
-        <button v-if="dirty" :disabled="busy" @click="reset">撤销修改</button>
+        <button v-if="dirty" class="discard" :disabled="busy" @click="discard">撤销修改</button>
         <ActionButton
           :busy
           v-if="dirty && !pending && !conflict"
           class="primary"
           :disabled="!dirty || busy || !!invalid"
+          busy-text="保存中"
           @click="submit"
         >
-          保存并生效
+          {{ failed ? '重新保存' : '保存并生效' }}
         </ActionButton>
       </div>
     </template>
@@ -266,6 +286,10 @@ async function submit() {
     </div>
     <p v-else class="end"><BrandLoading>正在加载配置…</BrandLoading></p>
     <div ref="form" @focusin="onFocus">
+      <div class="restore-bar" v-if="restore" role="status">
+        已撤销本栏修改
+        <button class="link restore-draft" @click="restore()">恢复草稿</button>
+      </div>
       <slot name="intro" v-if="current" />
       <ElCollapse v-if="groups" v-model="expanded" class="config-panels">
         <template v-for="group of groups" :key="group.name">

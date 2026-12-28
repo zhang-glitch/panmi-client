@@ -48,7 +48,7 @@
 .find .bar:has(input:focus) {
   border-color: var(--blue);
   background: var(--surface);
-  box-shadow: none;
+  box-shadow: var(--focus-ring);
 }
 .find .go {
   padding: 0 24px;
@@ -397,12 +397,15 @@
   z-index: -1;
   transition: background-color 0.16s;
 }
-.result:focus-within::before {
-  background: var(--weak);
+.result:focus-within::before,
+.result:active::before {
+  background: var(--tint);
+  box-shadow: inset 3px 0 var(--accent);
 }
 @media (hover: hover) {
   .result:hover::before {
-    background: var(--weak);
+    background: var(--hover-surface);
+    box-shadow: inset 3px 0 var(--accent);
   }
   .result:hover .result-title {
     color: var(--accent);
@@ -496,7 +499,7 @@
 }
 .result .origin,
 .result time {
-  color: color-mix(in srgb, var(--muted) 87%, var(--surface));
+  color: var(--muted);
 }
 .result .origin {
   flex: 1;

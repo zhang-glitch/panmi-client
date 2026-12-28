@@ -20,10 +20,10 @@
   background: var(--button);
   color: white;
   font-weight: 600;
-  border-radius: calc(var(--radius) * 0.72);
+  border-radius: var(--control-radius);
   padding: 0 19px;
   font-size: 14px;
-  min-height: 42px;
+  min-height: var(--control-height);
 }
 .login {
   padding: 0 24px;
@@ -191,4 +191,14 @@ dialog label {
   white-space: normal;
   overflow-wrap: anywhere;
   text-align: left;
+}
+
+/* 主次操作在亮暗主题下保留相同的层级，禁用时不再叠加透明度。 */
+button.primary:enabled:not(.destructive, .danger) {
+  box-shadow: 0 2px 5px #0c37731a;
+}
+button:is(.primary, .quiet):disabled:not([aria-busy='true']) {
+  opacity: 1;
+  background: color-mix(in srgb, var(--weak) 72%, var(--surface));
+  color: var(--muted);
 }

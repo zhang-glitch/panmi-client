@@ -35,12 +35,21 @@ export function useSubmission(
   watch(draft, () => {
     // 只有载荷改变才开始新动作。超时未改动时保留原幂等键。
     key = requestId()
-    error.value = urlError.value = ''
+    error.value = ''
   })
+  // 网址判重只对该网址有效，修改简介、标签等不应让错误消失。
+  watch(
+    () => draft.url,
+    () => {
+      urlError.value = ''
+    },
+  )
   const controller = new AbortController()
   const { signal } = controller
   async function leave() {
-    return !busy.value && (!dirty.value || (await ask('放弃尚未提交的修改？', '放弃修改', '继续编辑')))
+    return (
+      !busy.value && (!dirty.value || (await ask('已填写的投稿内容不会保存。', '放弃修改', '继续编辑')))
+    )
   }
   function beforeUnload(e: BeforeUnloadEvent) {
     if (dirty.value || busy.value) e.preventDefault()
@@ -67,12 +76,12 @@ export function useSubmission(
     error.value = ''
   }
   async function submit() {
-    if (busy.value || latest.value) return
+    if (busy.value || latest.value || urlError.value) return
     if (validate()) {
       focusInvalid()
       return
     }
-    error.value = urlError.value = ''
+    error.value = ''
     busy.value = true
     const body = { ...draft, tags: tags.value }
     try {

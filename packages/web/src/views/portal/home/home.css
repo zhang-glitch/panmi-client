@@ -92,9 +92,9 @@
   box-shadow: 0 0 70px #2580ce59;
 }
 .landing .space .bar:has(input:focus) {
-  border-color: transparent;
+  border-color: var(--accent);
   box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent),
+    0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent),
     0 18px 52px #174c9b30;
 }
 .space .go {

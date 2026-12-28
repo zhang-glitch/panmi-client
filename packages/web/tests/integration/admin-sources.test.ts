@@ -325,7 +325,7 @@ test('首次无目录和预览失败可恢复，确认同步或回退使用预�
   expect(writes()[2].body.action).toBe('rollback')
 })
 
-test('长频道列表分页、新增后定位末页、待添加提示定位和撤销，版本号复制可降级', async () => {
+test('长频道列表分页，新增后定位末页且筛选可收起分页', async () => {
   const channels = Array.from({ length: 17 }, (_, i) => ({
     id: 'test_' + i,
     name: '示例' + i,
@@ -334,6 +334,21 @@ test('长频道列表分页、新增后定位末页、待添加提示定位和�
   const { view, click, fill, writes } = await adminPage('sources', (call) => {
     if (call.path.endsWith('/search_config')) return response({ ...searchConfig, channels })
   })
+  await click('下一页')
+  expect(view.get('.source-pages').text()).toContain('2 / 2')
+  await click('上一页')
+  await click('＋ 新增频道')
+  await fill('[aria-label=频道标识]', 'last')
+  await view.get('form').trigger('submit')
+  await flushPromises()
+  expect(view.get('.source-pages').text()).toContain('2 / 2')
+  await fill('.filter input', 'test_2')
+  expect(view.find('.source-pages').exists()).toBe(false)
+  expect(writes()).toHaveLength(0)
+})
+
+test('复制版本号失败时可手动复制，重试成功后收起提示', async () => {
+  const { view } = await adminPage('sources')
   const writeText = vi.fn().mockRejectedValueOnce(Error()).mockResolvedValue(undefined)
   vi.stubGlobal('navigator', { clipboard: { writeText } })
   await view.get('[aria-label=复制版本号]').trigger('click')
@@ -343,9 +358,10 @@ test('长频道列表分页、新增后定位末页、待添加提示定位和�
   await flushPromises()
   expect(writeText).toHaveBeenCalledWith('old')
   expect(view.text()).not.toContain('请手动复制版本号')
-  await click('下一页')
-  expect(view.get('.source-pages').text()).toContain('2 / 2')
-  await click('上一页')
+})
+
+test('待添加频道可跨分区定位、撤销和恢复，重新输入后不能恢复旧草稿', async () => {
+  const { view, click, fill, writes } = await adminPage('sources')
   await click('＋ 新增频道')
   await fill('[aria-label=频道标识]', 'next')
   await view.get('.source-segments button:nth-child(2)').trigger('click')
@@ -356,13 +372,12 @@ test('长频道列表分页、新增后定位末页、待添加提示定位和�
   await fill('[aria-label=频道标识]', 'extra')
   await click('撤销修改')
   expect(view.find('.admin-save').exists()).toBe(false)
+  await click('恢复草稿')
+  expect(view.get<HTMLInputElement>('[aria-label=频道标识]').element.value).toBe('extra')
+  await click('撤销修改')
   if (!view.find('.pending-entry').exists()) await click('＋ 新增频道')
   await fill('[aria-label=频道标识]', 'last')
-  await view.get('form').trigger('submit')
-  await flushPromises()
-  expect(view.get('.source-pages').text()).toContain('2 / 2')
-  await fill('.filter input', 'test_2')
-  expect(view.find('.source-pages').exists()).toBe(false)
+  expect(view.find('.restore-draft').exists()).toBe(false)
   expect(writes()).toHaveLength(0)
 })
 

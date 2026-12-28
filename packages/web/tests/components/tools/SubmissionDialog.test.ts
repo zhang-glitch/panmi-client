@@ -18,7 +18,7 @@ beforeEach(() => {
 })
 
 test('候选缺省回填线上版本，服务端判重后保留草稿并聚焦网址', async () => {
-  const { reply } = mockHttp()
+  const { reply, fetchMock } = mockHttp()
   const view = mount(SubmissionDialog, { attachTo: document.body, props: { entry } })
   expect(view.get('input').element.value).toBe('画板')
   await view.getComponent(ToolFields).vm.focusInvalid()
@@ -28,7 +28,15 @@ test('候选缺省回填线上版本，服务端判重后保留草稿并聚焦�
     await view.get('form').trigger('submit')
     await flushPromises()
     expect(view.get('[role=alert]').text()).toBe(fields?.url || '请检查网址')
+    await view.get('textarea').setValue('新的说明')
+    expect(view.get('button[type=submit]').attributes()).toHaveProperty('disabled')
+    const requests = fetchMock.mock.calls.length
+    await view.get('form').trigger('submit')
+    expect(fetchMock).toHaveBeenCalledTimes(requests)
+    expect(view.get('[role=alert]').text()).toBe(fields?.url || '请检查网址')
     expect(document.activeElement).toBe(view.get('input[type=url]').element)
+    await view.get('input[type=url]').setValue('https://example.org/' + (fields ? 'a' : 'b'))
+    expect(view.find('[role=alert]').exists()).toBe(false)
   }
   await view.get('dialog').trigger('close')
   expect(view.emitted('close')).toHaveLength(1)

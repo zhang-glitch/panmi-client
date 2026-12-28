@@ -9,8 +9,11 @@ import { getBalance, redeem, signIn, type Balance } from '@/api/points'
 export function usePoints(userId: () => string | undefined) {
   const session = useSessionStore()
   const code = ref('')
+  // 取消兑换后保留输入。不能用兑换码是否非空判断签到或余额错误的展示位置。
+  const codeError = ref('')
   const points = ref<Balance>()
   const status = ref('')
+  const receipt = ref('')
   const busy = ref(false)
   const revision = ref(0)
   let signInKey: { day: number; key: string } | undefined
@@ -25,7 +28,7 @@ export function usePoints(userId: () => string | undefined) {
   watch(
     code,
     () => {
-      status.value = ''
+      codeError.value = ''
     },
     { flush: 'sync' },
   )
@@ -34,6 +37,7 @@ export function usePoints(userId: () => string | undefined) {
     () => {
       generation++
       signInKey = pendingRedeem = undefined
+      receipt.value = ''
       code.value = ''
       points.value = undefined
       status.value = ''
@@ -66,6 +70,7 @@ export function usePoints(userId: () => string | undefined) {
     if (action === 'redeem' && (!points.value || !submitted)) return
     const current = generation
     busy.value = true
+    codeError.value = ''
     status.value = ''
     try {
       if (action === 'signin') {
@@ -79,17 +84,20 @@ export function usePoints(userId: () => string | undefined) {
         // 和服务端的兑换码标准化保持一致。断网后重新粘贴同一码仍属于同一次领取。
         const normalized = submitted.toUpperCase()
         if (pendingRedeem?.code !== normalized) pendingRedeem = { code: normalized, key: requestId() }
-        await session.accountCache.change(
+        const result = await session.accountCache.change(
           ['balance', 'transactions'],
           redeem(submitted, pendingRedeem.key),
         )
         if (current !== generation) return
         pendingRedeem = undefined
         code.value = ''
-        status.value = '兑换成功'
+        status.value = result.delta ? `兑换成功，+${result.delta} 积分` : '兑换成功'
       }
       // 以写入成功为准通知流水和消息，即使后续余额查询失败也不重做交易。
-      if (action) revision.value++
+      if (action) {
+        receipt.value = status.value
+        revision.value++
+      }
       resetAt = nextSigninReset()
       const save = session.accountCache.balance.writer(cacheKey())
       const balance = await getBalance().catch((e) => {
@@ -97,6 +105,7 @@ export function usePoints(userId: () => string | undefined) {
         throw e
       })
       if (current === generation) {
+        receipt.value = ''
         points.value = balance
         save(balance)
       }
@@ -107,6 +116,8 @@ export function usePoints(userId: () => string | undefined) {
         if (action === 'redeem') pendingRedeem = undefined
       }
       if (e instanceof ApiError && e.status === 401) session.requireLogin()
+      else if (receipt.value) status.value = '余额刷新失败，请刷新积分，无需再次提交。'
+      else if (action === 'redeem') codeError.value = errorMessage(e)
       else status.value = errorMessage(e)
     } finally {
       if (current === generation) busy.value = false
@@ -118,8 +129,10 @@ export function usePoints(userId: () => string | undefined) {
   }
   return {
     code,
+    codeError,
     points,
     revision,
+    receipt,
     status,
     busy,
     refresh,

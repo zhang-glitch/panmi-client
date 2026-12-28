@@ -68,7 +68,7 @@ test('余额不足去签到、兑换并返回，单击解锁后从个人中心�
   await expect(page).toHaveURL(/resource\/low$/)
   const charges = () => calls.filter((key) => key === 'POST /resource/low/unlock')
   expect(charges()).toHaveLength(0)
-  await button('立即解锁').click()
+  await button('解锁 · 1 积分').click()
   await expect(page.getByRole('link', { name: /^打开(测试)?网盘$/ })).toHaveAttribute(
     'href',
     'https://example.org/sample',
@@ -178,4 +178,64 @@ test('个人中心切换栏目、加载和空列表时保持相同的上间距',
     await checkGap(key)
   }
   expect(calls.some((key) => key.startsWith('POST /tools'))).toBe(false)
+})
+
+test('兑换后余额刷新失败不重复兑换，回执保留至手动刷新成功', async ({ page, calls }) => {
+  await page.route('**/api/me', (r) =>
+    r.fulfill({ json: { id: 'test-reader', nickname: '读者', role: 'user' } }),
+  )
+  await page.goto('/account')
+  await page.getByRole('button', { name: '输入兑换码' }).click()
+  await page.getByRole('dialog').getByLabel('兑换码').fill('DEMO')
+  await page.route(
+    '**/api/points/balance',
+    (r) => r.fulfill({ status: 503, json: { message: '服务暂时不可用' } }),
+    { times: 1 },
+  )
+  await page.getByRole('button', { name: '兑换积分' }).click()
+  const issue = page.locator('.balance-issue')
+  await expect(issue.locator('.receipt')).toHaveText('兑换成功，+3 积分。')
+  await expect(issue).toContainText('余额刷新失败，请刷新积分，无需再次提交。')
+  expect(await issue.locator('.receipt').evaluate((node) => getComputedStyle(node).color)).not.toBe(
+    await issue.evaluate((node) => getComputedStyle(node).color),
+  )
+  await expect(page.locator('.success-feedback')).toHaveCount(0)
+  await page.getByRole('button', { name: '刷新积分' }).click()
+  await expect(page.locator('.balance-value')).toHaveText('7')
+  await expect(page.locator('.balance-issue')).toHaveCount(0)
+  expect(calls.filter((x) => x === 'POST /points/redeem')).toHaveLength(1)
+})
+
+test('键盘平移后兑换弹窗完整可见，取消后签到回执不被草稿遮蔽', async ({ page, calls }) => {
+  await page.goto('/resource/low')
+  await page.getByRole('button', { name: '登录后查看链接' }).click()
+  await selectScan(page)
+  await page.getByRole('button', { name: '去赚积分' }).click()
+  const redeem = page.getByRole('button', { name: '输入兑换码' })
+  await redeem.click()
+  const dialog = page.getByRole('dialog', { name: '输入兑换码' })
+  await dialog.getByLabel('兑换码').fill('DRAFT')
+  if (page.viewportSize()!.width <= 768) {
+    await page.evaluate(() => {
+      const viewport = window.visualViewport!
+      Object.defineProperties(viewport, { height: { value: 245 }, offsetTop: { value: 135 } })
+      viewport.dispatchEvent(new Event('resize'))
+    })
+    await expect
+      .poll(async () => {
+        const box = (await dialog.boundingBox())!
+        return box.y >= 135 && box.y + box.height <= 380
+      })
+      .toBe(true)
+  }
+  await dialog.getByRole('button', { name: '取消' }).click()
+  await page.route('**/api/points/balance', (r) => r.fulfill({ status: 503, json: {} }), { times: 1 })
+  await page.getByRole('button', { name: /每日签到/ }).click()
+  await expect(page.locator('.balance-issue .receipt')).toHaveText('今日已签到。')
+  await page.getByRole('button', { name: '刷新积分' }).click()
+  await expect(page.locator('.balance-value')).toHaveText('1')
+  await redeem.click()
+  await expect(dialog.getByLabel('兑换码')).toHaveValue('DRAFT')
+  expect(calls.filter((key) => key === 'POST /points/signin')).toHaveLength(1)
+  expect(calls).not.toContain('POST /points/redeem')
 })

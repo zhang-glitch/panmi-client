@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { openEditor } from '@/components/formViewport'
 import AppIcon from '@/components/AppIcon.vue'
 import { useConfirm } from '@/components/useConfirm'
 import { routerKey } from 'vue-router'
@@ -13,12 +14,15 @@ function unload(event: BeforeUnloadEvent) {
   if (props.dirty || props.busy) event.preventDefault()
 }
 async function canLeave() {
-  return !props.busy && (!props.dirty || (await ask('放弃未保存的输入？', '放弃修改', '继续编辑')))
+  return (
+    !props.busy &&
+    (!props.dirty || (await ask('当前窗口中填写的内容不会保存。', '放弃修改', '继续编辑')))
+  )
 }
 // 路由提交前只确认，导航被其他守卫取消时保留原窗口。
 const removeGuard = inject(routerKey, null)?.beforeEach(canLeave)
 onMounted(() => {
-  modal.value!.showModal()
+  openEditor(modal.value!)
   window.addEventListener('beforeunload', unload)
 })
 onBeforeUnmount(() => {

@@ -41,7 +41,9 @@ defineProps<{ data: SiteFields; guidance?: boolean; issues: ReturnType<typeof si
       <label>
         <span class="admin-row">
           <span class="required-label">免责声明</span>
-          <small>{{ data.disclaimer.length }} / 2000</small>
+          <small :class="{ 'near-limit': data.disclaimer.length >= 1800 }">
+            {{ data.disclaimer.length }} / 2000
+          </small>
         </span>
         <AppTextarea
           :rows="4"

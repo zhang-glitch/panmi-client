@@ -348,7 +348,7 @@ test('搜索续页、单击解锁、举报及返回列表', async ({ page, calls
   await details.click()
   await page.getByRole('button', { name: '登录后查看' }).click()
   await selectScan(page)
-  const unlock = page.getByRole('button', { name: '立即解锁' })
+  const unlock = page.getByRole('button', { name: '解锁 · 1 积分' })
   await expect(unlock).toBeVisible()
   await expect(unlock).toHaveAccessibleDescription(/本次解锁需 1 积分/)
   const scan = page.getByRole('button', { name: '扫码保存' })

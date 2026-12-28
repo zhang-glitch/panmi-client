@@ -80,6 +80,11 @@
   }
 }
 
+.suggest-item[aria-selected='true'] {
+  color: var(--accent);
+  background: var(--tint);
+  box-shadow: inset 3px 0 var(--accent);
+}
 .suggest-item:hover {
   background: var(--weak);
 }

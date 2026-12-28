@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import BrandLoading from './BrandLoading.vue'
-defineProps<{ busy?: boolean; disabled?: boolean }>()
+defineProps<{ busy?: boolean; disabled?: boolean; busyText?: string }>()
 </script>
 <template>
   <button :disabled="disabled || busy" :aria-busy="busy" class="action-button">
     <slot v-if="!busy" />
-    <span v-else class="pending"><slot /></span>
-    <BrandLoading v-if="busy" aria-hidden="true" compact icon-only />
+    <span v-else class="pending" :aria-hidden="!!busyText"><slot /></span>
+    <BrandLoading v-if="busy" compact :icon-only="!busyText" :aria-hidden="!busyText">
+      {{ busyText }}
+    </BrandLoading>
   </button>
 </template>
 <style scoped>
@@ -22,6 +24,8 @@ defineProps<{ busy?: boolean; disabled?: boolean }>()
 }
 .action-button .brand-loading {
   position: absolute;
+  white-space: nowrap;
+  font-size: 13px;
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);

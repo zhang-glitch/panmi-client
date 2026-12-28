@@ -60,6 +60,7 @@ function openReport() {
           show-word-limit
           aria-label="问题说明"
           v-model.trim="description"
+          :class="{ 'near-limit': description.length >= 270 }"
           :disabled="busy"
           placeholder="请描述遇到的问题"
         />
@@ -67,7 +68,12 @@ function openReport() {
       <p v-if="error" role="alert">{{ error }}</p>
       <div class="buttonrow">
         <button type="button" :disabled="busy" @click="modal?.close()">取消</button>
-        <ActionButton class="primary" :busy="busy" :disabled="reason === 'other' && !description">
+        <ActionButton
+          class="primary"
+          busy-text="提交中"
+          :busy="busy"
+          :disabled="reason === 'other' && !description"
+        >
           提交举报
         </ActionButton>
       </div>

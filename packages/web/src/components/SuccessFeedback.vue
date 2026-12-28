@@ -41,7 +41,8 @@ watch(
 }
 @media (max-width: 980px) {
   .success-feedback {
-    top: calc(64px + env(safe-area-inset-top));
+    top: auto;
+    bottom: calc(82px + env(safe-area-inset-bottom));
     padding: 8px 12px;
     font-size: 13px;
   }

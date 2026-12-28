@@ -38,7 +38,10 @@
   border: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
+  gap: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--soft);
   --el-collapse-content-text-color: var(--secondary);
   --el-collapse-content-bg-color: transparent;
   --el-collapse-header-bg-color: transparent;
@@ -49,6 +52,13 @@
   margin: 0;
   min-width: 0;
   --inset: 24px;
+  border: none;
+  box-shadow: none;
+  background: transparent;
+  border-radius: 0;
+}
+.config-panels .admin-sheet + .admin-sheet {
+  border-top: var(--edge);
 }
 .config-panels .el-collapse-item__header {
   min-height: 68px;
@@ -96,6 +106,9 @@
   height: 34px;
   border-radius: 10px;
   color: var(--accent);
+  background: transparent;
+}
+.config-panels .is-active .group-icon {
   background: var(--tint);
 }
 .config-panels .group-title {
@@ -190,4 +203,54 @@
   font-size: 13px;
   color: var(--muted);
   font-weight: 400;
+}
+
+.config-page .admin-save .discard {
+  color: var(--secondary);
+  border-radius: var(--control-radius);
+  padding-inline: 8px;
+}
+.config-page .admin-save .discard:enabled:hover {
+  background: color-mix(in srgb, var(--error) 8%, transparent);
+  color: var(--error);
+}
+.config-page .admin-save .failed-save {
+  color: var(--error);
+  font-weight: 500;
+}
+.config-page .restore-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  border-radius: var(--control-radius);
+  padding: 2px 14px;
+  background: var(--tint);
+  font-size: 14px;
+}
+.restore-bar button {
+  min-height: 44px;
+  font-weight: 600;
+}
+@media (max-width: 720px) {
+  .config-page .admin-save > button,
+  .config-page .admin-save button.link {
+    min-height: 44px;
+  }
+  .admin-save .save-state {
+    margin-right: 0;
+  }
+  .config-page .admin-save .discard {
+    padding-inline: 4px;
+  }
+}
+@media (max-width: 359px) {
+  .config-page .admin-save:has(.failed-save) .grow {
+    flex-basis: 100%;
+  }
+  .config-page .admin-save:has(.failed-save) {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
 }

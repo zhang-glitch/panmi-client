@@ -76,7 +76,9 @@ test('取消及替换失败保留原图，同图重试使用原键，保存站�
   expect(view.get('dialog img').attributes('src')).toBe('blob:test')
   await choose(new File(['invalid'], 'wrong.pdf'))
   expect(view.get('dialog img').attributes('src')).toBe('blob:test')
-  expect(view.get('dialog .el-message--error').text()).toContain('已保留原图')
+  // 旧提示的离场动画可能与新提示重叠，等到弹窗中只剩本次错误再断言。
+  const messages = () => view.findAll('dialog .el-message--error').map((item) => item.text())
+  await vi.waitFor(() => expect(messages()).toEqual([expect.stringContaining('已保留原图')]))
   expect(view.find('dialog form [role=alert]').exists()).toBe(false)
   await click('恢复原图')
   expect(view.get('dialog img').attributes('src')).toContain('code0.png')
@@ -84,7 +86,7 @@ test('取消及替换失败保留原图，同图重试使用原键，保存站�
   const mock = vi.mocked(fetch)
   mock.mockResolvedValueOnce(response({ message: '格式不符' }, 422))
   await submit()
-  expect(view.get('dialog .el-message--error').text()).toBe('格式不符')
+  await vi.waitFor(() => expect(messages()).toEqual(['格式不符']))
   const [url, first] = mock.mock.calls.at(-1)!
   expect(url).toBe('/api/admin/qr-images')
   expect((first!.body as FormData).get('file')).toEqual(png)

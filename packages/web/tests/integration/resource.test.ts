@@ -260,7 +260,7 @@ test('直接访问详情，游客重试和登录后不自动扣分，可查看�
   reply({ balance: 2, signedToday: false })
   session.user = user
   await flushPromises()
-  expect(view.get('.resource-actions .primary').text()).toBe('立即解锁')
+  expect(view.get('.resource-actions .primary').text()).toBe('解锁 · 2 积分')
   expect(fetchMock.mock.calls.every(([, opts]) => !opts?.method)).toBe(true)
   const push = vi.spyOn(router, 'push')
   await view.get('.balance-link').trigger('click')

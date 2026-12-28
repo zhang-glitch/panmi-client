@@ -188,3 +188,49 @@ test('手机分类和标签单行横滑，底部面板关闭后保留选中项�
   expect(await nav.boundingBox()).toEqual(before)
   expect(calls).toContain('GET /tools')
 })
+
+test('短屏投稿保留重复网址提示，网络错误和重试按钮同时可见', async ({ page, calls }, info) => {
+  const width = page.viewportSize()!.width
+  await page.setViewportSize({ width, height: width <= 390 ? 568 : 650 })
+  await page.route('**/api/me', (r) =>
+    r.fulfill({ json: { id: 'test-reader', nickname: '读者', role: 'user' } }),
+  )
+  await page.goto('/tools')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await button('提交工具').click()
+  const dialog = page.locator('dialog.tool-editor')
+  const name = dialog.getByLabel('工具名称')
+  if (width > 768) await expect(name).toBeFocused()
+  await name.fill('画板')
+  await choose(page, '分类', 'design')
+  const url = dialog.getByLabel('工具网址')
+  await url.fill('https://example.org/tool')
+  await dialog.getByLabel('简介').fill('在线画板')
+  await button('提交审核').click()
+  const error = dialog.getByRole('alert')
+  await expect(error).toContainText('请勿重复提交')
+  await dialog.getByLabel('简介').fill('修改简介后仍然显示网址错误')
+  await expect(error).toContainText('请勿重复提交')
+  await expect(button('提交审核')).toBeDisabled()
+  await url.fill('https://example.org/board')
+  await expect(error).toHaveCount(0)
+  await page.route(
+    '**/api/tools',
+    (r) => r.fulfill({ status: 503, json: { message: '服务繁忙，请重试' } }),
+    { times: 1 },
+  )
+  await button('提交审核').click()
+  await expect(error).toContainText('服务繁忙')
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    await expect(error).toBeInViewport({ ratio: 0.99 })
+    await expect(button('提交审核')).toBeInViewport({ ratio: 0.99 })
+    await page.screenshot({
+      path: info.outputPath('retry-' + colorScheme + '.png'),
+      animations: 'disabled',
+    })
+  }
+  await button('提交审核').click()
+  await expect(page.locator('.submission')).toContainText('待审核')
+  expect(calls.filter((x) => x === 'POST /tools')).toHaveLength(2)
+})

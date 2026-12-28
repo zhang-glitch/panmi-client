@@ -43,6 +43,7 @@ const { draft, dirty, busy, error, stale, valid, label, submit } = useNoticeEdit
           <span class="required-label">公告正文</span>
           <AppTextarea
             v-model.trim="draft.body"
+            :class="{ 'near-limit': draft.body.length >= 3600 }"
             :rows="5"
             show-word-limit
             placeholder="输入公告正文，支持换行"

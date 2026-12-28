@@ -10,12 +10,13 @@
   --el-text-color-primary: var(--ink);
   --el-text-color-regular: var(--ink);
   --el-text-color-secondary: var(--secondary);
-  --el-text-color-placeholder: var(--muted);
   --el-border: 1px solid var(--line);
   --el-border-color: var(--line);
   --el-border-color-light: var(--line);
   --el-border-color-lighter: var(--line);
-  --el-border-radius-base: 12px;
+  --el-border-radius-base: var(--control-radius);
+  --el-color-danger: var(--error);
+  --el-text-color-placeholder: var(--placeholder);
   --el-disabled-bg-color: var(--weak);
   --el-disabled-border-color: var(--line);
   --el-disabled-text-color: var(--muted);
@@ -38,19 +39,19 @@ dialog:not(.admin-dialog) label .app-select {
 .app-input:not(.is-embedded) .el-input__wrapper,
 .app-select .el-select__wrapper,
 .app-date .el-input__wrapper {
-  min-height: 42px;
+  min-height: var(--control-height);
   padding-inline: 13px;
-  border-radius: 12px;
+  border-radius: var(--control-radius);
   width: 100%;
 }
 .app-date .el-date-editor.el-input {
-  height: 42px;
+  height: var(--control-height);
 }
-.app-input:not(.is-embedded) .el-input__wrapper.is-focus,
+.app-input:not(.is-embedded) .el-input__wrapper:focus-within,
 .app-textarea .el-textarea__inner:focus,
 .app-select .el-select__wrapper.is-focused,
 .app-date .el-input__wrapper.is-focus {
-  box-shadow: inset 0 0 0 1px var(--blue);
+  box-shadow: var(--focus-ring);
 }
 fieldset:disabled :is(.app-select, .app-date, .app-switch, .app-input, .app-textarea) {
   pointer-events: none;
@@ -105,7 +106,8 @@ fieldset:disabled :is(.app-select, .app-date, .app-switch, .app-input, .app-text
   --el-button-active-border-color: var(--el-button-border-color);
 }
 .app-confirm .el-button {
-  min-height: 38px;
+  min-height: var(--control-height);
+  border-radius: var(--control-radius);
   padding-inline: 20px;
 }
 .app-confirm .el-button--primary {
@@ -190,19 +192,19 @@ dialog form .buttonrow {
 }
 dialog form .buttonrow > button:not(.primary, .quiet) {
   padding-inline: 16px;
-  min-height: 42px;
+  min-height: var(--control-height);
   color: var(--secondary);
   background: var(--weak);
-  border-radius: 12px;
+  border-radius: var(--control-radius);
 }
 dialog form .buttonrow .primary {
-  border-radius: 12px;
+  border-radius: var(--control-radius);
 }
 
 :is(dialog, .admin-sheet) label:not(.switch, .el-radio) {
   color: var(--secondary);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .app-input.el-input,
 .app-textarea.el-textarea {
@@ -221,7 +223,7 @@ dialog:not(.admin-dialog) label > :is(.app-input, .app-textarea) {
 .app-textarea .el-textarea__inner {
   padding: 10px 13px;
   line-height: 1.6;
-  border-radius: 12px;
+  border-radius: var(--control-radius);
 }
 .app-textarea .el-input__count.is-outside {
   position: static;
@@ -236,12 +238,13 @@ dialog.entry-dialog {
   --form-pad: clamp(16px, 4vw, 24px);
   padding: 0;
   overflow: hidden;
-  max-height: 92dvh;
+  --editor-height: min(92dvh, calc(var(--form-height, 100dvh) - 12px));
+  max-height: var(--editor-height);
 }
 .entry-dialog form {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  max-height: calc(92dvh - 2px);
+  max-height: calc(var(--editor-height) - 2px);
 }
 .entry-dialog .dialoghead {
   margin: 0;
@@ -266,9 +269,7 @@ dialog.entry-dialog {
 .entry-dialog
   form
   :is(.el-input__wrapper.is-focus, .el-textarea__inner:focus, .el-select__wrapper.is-focused) {
-  box-shadow:
-    inset 0 0 0 1px var(--accent),
-    0 0 0 3px color-mix(in srgb, var(--accent) 10%, transparent);
+  box-shadow: var(--focus-ring);
 }
 .required-label::before {
   content: '*';
@@ -300,7 +301,7 @@ dialog.entry-dialog {
   }
 }
 .app-input.filter .el-input__wrapper {
-  border-radius: 12px;
+  border-radius: var(--control-radius);
 }
 /* 站内搜索栏由外层统一绘制图标、焦点框和操作按钮。 */
 .app-input.is-embedded {
@@ -346,7 +347,7 @@ dialog.entry-dialog {
   margin: 0;
   padding: 0 12px;
   height: 44px;
-  border-radius: 12px;
+  border-radius: var(--control-radius);
 }
 .app-radio-group .el-radio__label {
   padding-left: 8px;
@@ -431,5 +432,60 @@ dialog.entry-dialog {
   }
   .app-confirm .el-message-box__btns button {
     padding-inline: 10px;
+  }
+}
+
+/* 控件的字数提示跟随站点明暗主题，防止 Element 默认灰字在白底过浅。 */
+.app-input.el-input .el-input__count-inner {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+:is(.app-input, .app-textarea):has(:is(input, textarea):user-invalid) .el-input__count,
+.app-input.el-input:has(input:invalid) .el-input__count-inner,
+.app-input.el-input.near-limit .el-input__count-inner,
+.app-textarea.near-limit .el-input__count.is-outside,
+.admin-sheet small.near-limit {
+  color: var(--error);
+}
+.input-problem:not(:empty, .redeem-body *)::before {
+  content: '!';
+  display: inline-grid;
+  place-content: center;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  width: 13px;
+  height: 13px;
+  line-height: 1;
+  margin-right: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  vertical-align: 1px;
+}
+.app-confirm .el-message-box__title {
+  font-weight: 600;
+}
+.app-confirm .el-message-box__message {
+  line-height: 1.65;
+}
+@media (max-width: 720px) {
+  .entry-dialog form .buttonrow {
+    gap: 8px;
+    padding-block: 10px calc(10px + env(safe-area-inset-bottom));
+  }
+  .entry-dialog .dialoghead {
+    padding-block: 8px;
+  }
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+  dialog.entry-dialog,
+  dialog.report-dialog,
+  .admin-shell dialog.admin-dialog {
+    top: var(--form-top, 0px);
+    bottom: var(--form-bottom, 0px);
+  }
+  dialog.report-dialog,
+  .admin-shell dialog.admin-dialog {
+    max-height: min(92dvh, calc(var(--form-height, 100dvh) - 8px));
   }
 }

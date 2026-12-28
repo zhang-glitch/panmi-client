@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useFormViewport } from './components/formViewport'
 import BrandLoading from './components/BrandLoading.vue'
 import AppIcon from './components/AppIcon.vue'
 import BackToTop from './components/BackToTop.vue'
@@ -7,6 +8,7 @@ import { defineAsyncComponent, useTemplateRef, watch } from 'vue'
 import { useSiteStore } from '@/stores/site'
 import { useSessionStore } from '@/stores/session'
 
+useFormViewport()
 const session = useSessionStore()
 // 构建时静态消除模拟登录模块，避免生成模拟接口和账号清单。
 const LoginDialog = defineAsyncComponent(() =>

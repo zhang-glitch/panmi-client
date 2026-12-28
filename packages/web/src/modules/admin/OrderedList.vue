@@ -7,6 +7,7 @@ const positions = computed(() => props.items.map((_, value) => ({ value, label: 
 const host = ref<HTMLElement>()
 const drag = ref(-1)
 const destination = ref(-1)
+const moved = ref('')
 function cancel() {
   drag.value = destination.value = -1
 }
@@ -19,6 +20,7 @@ function preview(event: PointerEvent) {
 // 手柄以外仍可滚动。键盘、指针与选序号最终都提交同一份连续顺序。
 function move(from: number, to: number) {
   if (to === from || to < 0 || to >= props.items.length) return
+  moved.value = props.identify(props.items[from])
   const list = props.items.slice()
   list.splice(to, 0, ...list.splice(from, 1))
   emit(
@@ -49,7 +51,8 @@ function drop(event: PointerEvent) {
       :key="identify(row)"
       class="ordered-item"
       :data-index="i"
-      :class="{ dragging: drag === i, destination: destination === i }"
+      :class="{ dragging: drag === i, destination: destination === i, moved: moved === identify(row) }"
+      @animationend.self="moved = ''"
     >
       <button
         type="button"
@@ -97,6 +100,19 @@ function drop(event: PointerEvent) {
   color: var(--muted);
   width: 26px;
   min-height: 42px;
+}
+@keyframes order-applied {
+  from {
+    background-color: var(--tint);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ordered-item.moved:not(.dragging) {
+    animation: order-applied 900ms var(--ease-out);
+  }
 }
 .destination {
   box-shadow: inset 0 2px var(--accent);

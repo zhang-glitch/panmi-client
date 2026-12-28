@@ -23,6 +23,12 @@ const list = ref<HTMLElement>()
 const editing = ref('')
 let original = ''
 const duplicate = computed(() => value.value?.categories.some((row) => row.code === code.value))
+async function closeEntry(event: Event) {
+  if (event instanceof KeyboardEvent && event.isComposing) return
+  if (state.pending.value && !(await ask('当前填写的分类将不会加入草稿。', '放弃添加', '继续编辑')))
+    return
+  cancelAdd()
+}
 function cancelAdd() {
   code.value = label.value = ''
   adding.value = false
@@ -121,6 +127,7 @@ const ask = useConfirm()
           <strong>工具库简介</strong>
           <AppInput
             v-model.trim="value.libraryIntro"
+            :class="{ 'near-limit': (value.libraryIntro ?? '').length >= 54 }"
             aria-label="工具库简介"
             maxlength="60"
             show-word-limit
@@ -150,7 +157,7 @@ const ask = useConfirm()
             </button>
           </div>
         </div>
-        <form v-if="adding" class="pending-entry" @keydown.esc.prevent="cancelAdd" @submit.prevent="add">
+        <form v-if="adding" class="pending-entry" @keydown.esc="closeEntry" @submit.prevent="add">
           <label>
             <span class="required-label">分类标识</span>
             <AppInput
@@ -180,7 +187,7 @@ const ask = useConfirm()
               v-model.trim="label"
             />
           </label>
-          <button type="button" class="quiet" @click="cancelAdd">取消</button>
+          <button type="button" class="quiet" @click="closeEntry">取消</button>
           <button class="primary" :disabled="!code || !label || duplicate">添加到草稿</button>
         </form>
 
@@ -255,7 +262,7 @@ const ask = useConfirm()
 .categories {
   --sort: 92px;
   --switch: 70px;
-  --actions: 84px;
+  --actions: 96px;
   --gap: 12px;
 }
 .intro-field {
@@ -351,6 +358,7 @@ const ask = useConfirm()
 }
 .category-actions {
   display: flex;
+  gap: 8px;
   justify-content: center;
 }
 .category-actions button {
@@ -372,7 +380,7 @@ const ask = useConfirm()
     --sort: 74px;
     --gap: 5px;
     --switch: 46px;
-    --actions: 76px;
+    --actions: 96px;
   }
   .category-labels {
     display: none;
@@ -385,7 +393,8 @@ const ask = useConfirm()
     font-size: 12px;
   }
   .category-actions button {
-    width: 38px;
+    width: 44px;
+    height: 44px;
   }
 
   .category-tools .primary {
@@ -393,7 +402,7 @@ const ask = useConfirm()
     font-size: 13px;
   }
   .categories :deep(.ordered-item:has(.rename)) {
-    grid-template-columns: 28px 42px 1fr 76px;
+    grid-template-columns: 28px 42px 1fr var(--actions);
   }
   .categories :deep(.ordered-item:has(.rename) .category-info) {
     grid-area: 1/1/2/-1;
@@ -408,9 +417,9 @@ const ask = useConfirm()
     grid-row: 2;
   }
 }
-@media (max-width: 390px) {
+@media (max-width: 440px) {
   .categories :deep(.ordered-item:not(:has(.rename))) {
-    grid-template-columns: 28px 44px 1fr 76px;
+    grid-template-columns: 28px 44px 1fr var(--actions);
     row-gap: 0;
   }
   .categories :deep(.ordered-item:not(:has(.rename)) .category-info) {

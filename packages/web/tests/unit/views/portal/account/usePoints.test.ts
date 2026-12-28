@@ -36,7 +36,7 @@ test('余额为零仍可签到，防止重复提交，失败保留键，成功�
 })
 
 test('兑换仅对相同载荷重用键，成功清空输入，余额查询失败只重试读取', async () => {
-  const { code, exchange, reply, request, points, status, refresh } = await start()
+  const { code, exchange, reply, request, points, status, receipt, refresh } = await start()
   await exchange()
   code.value = 'first'
   reply({}, 503)
@@ -46,17 +46,23 @@ test('兑换仅对相同载荷重用键，成功清空输入，余额查询失�
   expect(request(1).key).toBeTruthy()
   expect(request(2).key).toBe(request(1).key)
   code.value = 'second'
-  reply({})
+  reply({ delta: 3, balance: 3 })
   reply({ message: '查询失败' }, 503)
   await exchange()
   expect(request(3).body).toEqual({ code: 'second' })
   expect(request(3).key).not.toBe(request(1).key)
   expect(code.value).toBe('')
   expect(points.value).toBeUndefined()
-  expect(status.value).toBe('查询失败')
+  expect(receipt.value).toBe('兑换成功，+3 积分')
+  expect(status.value).toContain('余额刷新失败')
+  reply({}, 503)
+  await refresh()
+  expect(receipt.value).toBe('兑换成功，+3 积分')
   reply(balance)
   await refresh()
   expect(request(5).method).toBe('GET')
+  expect(request(6).method).toBe('GET')
+  expect(receipt.value).toBe('')
   expect(points.value).toEqual(balance)
 })
 

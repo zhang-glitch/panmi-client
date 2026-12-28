@@ -13,6 +13,11 @@
   --tint: #e3edff;
   --soft: 0 4px 18px #1447770a;
   --radius: 16px;
+  --control-radius: 10px;
+  --control-height: 42px;
+  --focus-ring:
+    inset 0 0 0 1px var(--accent), 0 0 0 3px color-mix(in srgb, var(--accent) 13%, transparent);
+  --placeholder: #536781;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --hover-surface: color-mix(in srgb, var(--tint) 48%, transparent);
   --title: 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
@@ -36,4 +41,11 @@
   --soft: 0 4px 18px #01071525;
   color-scheme: dark;
   --error: #ffaac0;
+  --placeholder: #99aec9;
+}
+
+@media (max-width: 720px), (pointer: coarse) {
+  :root {
+    --control-height: 44px;
+  }
 }

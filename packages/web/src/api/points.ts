@@ -9,7 +9,11 @@ export const getBalance = (signal?: AbortSignal) => request<Balance>('/points/ba
 export const signIn = (key: string) =>
   request('/points/signin', { method: 'POST', headers: { 'Idempotency-Key': key } })
 export const redeem = (code: string, key: string) =>
-  request('/points/redeem', { method: 'POST', headers: { 'Idempotency-Key': key }, body: { code } })
+  request<{ delta: number; balance: number }>('/points/redeem', {
+    method: 'POST',
+    headers: { 'Idempotency-Key': key },
+    body: { code },
+  })
 
 export interface Transaction {
   id: string

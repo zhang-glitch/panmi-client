@@ -22,7 +22,7 @@ async function focusInvalid() {
   const field = first?.previousElementSibling?.querySelector<HTMLElement>('input,textarea')
   if (field) {
     field.focus()
-    field.scrollIntoView?.({ block: 'nearest' })
+    field.closest('.tool-field')!.scrollIntoView?.({ block: 'nearest' })
   } else urlInput.value?.focus()
 }
 defineExpose({ focusInvalid })
@@ -95,7 +95,9 @@ function finishTag(e: KeyboardEvent) {
       <label>
         <span class="field-label required-label">
           简介
-          <small id="description-count">{{ draft.description.length }} / 160</small>
+          <small id="description-count" :class="{ near: draft.description.length >= 144 }">
+            {{ draft.description.length }} / 160
+          </small>
         </span>
         <AppTextarea
           required
@@ -176,7 +178,7 @@ function finishTag(e: KeyboardEvent) {
   align-items: center;
   color: var(--ink);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .field-label small {
   color: var(--muted);
@@ -186,6 +188,13 @@ function finishTag(e: KeyboardEvent) {
 #description-count {
   margin-left: auto;
   font-variant-numeric: tabular-nums;
+}
+#description-count.near {
+  color: var(--error);
+  font-weight: 600;
+}
+.tool-field label :deep(:is(.app-input, .app-textarea, .app-select)) {
+  margin-top: 0;
 }
 .suggestions {
   display: flex;

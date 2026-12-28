@@ -300,7 +300,8 @@ body:has(.resource-retry[role='status']) .session-retry {
     margin-bottom: -6px;
   }
   .copy-options button {
-    min-height: 40px;
+    gap: 0;
+    min-height: 44px;
     border-radius: 8px;
     font-size: 13px;
     font-weight: 500;
@@ -317,7 +318,7 @@ body:has(.resource-retry[role='status']) .session-retry {
     height: 13px;
     border-left: var(--edge);
     margin-left: 10px;
-    margin-right: 3px;
+    margin-right: 10px;
   }
   .shared-link .issue {
     font-size: 13px;
@@ -392,4 +393,14 @@ body:has(.resource-retry[role='status']) .session-retry {
 }
 .gate .primary {
   min-width: 154px;
+}
+
+/* 复制反馈与手动复制退路共享同一行，按压只改变底色，避免整行按钮跳动。 */
+:root .save-qr .scan-actions > button:enabled:is(.quiet, .primary),
+:root .shared-link .resource-actions > button:enabled:is(.quiet, .primary) {
+  translate: none;
+  scale: none;
+}
+.shared-link .resource-actions > button:enabled:active {
+  background-image: linear-gradient(#0b275415, #0b275415);
 }

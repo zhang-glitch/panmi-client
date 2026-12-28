@@ -229,6 +229,10 @@ onScopeDispose(() => {
   border-radius: 24px;
   text-align: center;
 }
+.save-qr[open] {
+  /* 出码前后保持扫码区和按钮位置固定。 */
+  animation-name: panmi-fade;
+}
 .save-qr::backdrop {
   /* 避免低性能设备在出码时对整个页面重新采样。 */
   background: #071a36a6;

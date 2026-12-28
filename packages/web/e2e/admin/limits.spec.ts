@@ -193,6 +193,7 @@ test('接口限流支持搜索、分类、错误定位、保存和恢复默认',
     )
     .toBe(true)
   await page.getByRole('button', { name: '撤销修改' }).click()
+  await page.getByRole('button', { name: '放弃修改' }).click()
   await expect(field).toHaveValue('120')
   const failureLimit = page.getByLabel('动态密钥输错上限', { exact: true })
   await expect(failureLimit).toHaveValue('8')

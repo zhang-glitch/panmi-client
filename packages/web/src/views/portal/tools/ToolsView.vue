@@ -104,7 +104,7 @@ function cancelSubmission() {
 function saved() {
   submitting.value = false
   close()
-  notice.value = '已提交，可在我的投稿查看进度'
+  notice.value = '已提交，待审核'
   select('submissions')
   revision.value++
 }

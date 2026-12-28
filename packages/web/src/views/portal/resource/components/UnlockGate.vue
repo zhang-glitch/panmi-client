@@ -58,9 +58,10 @@ const { balance, failure, attempt, needsPoints } = useUnlockBalance(props)
           aria-describedby="unlock-terms"
           :busy="busy"
           :disabled="cost > 0 && balance === undefined"
+          busy-text="解锁中"
           @click="emit('unlock')"
         >
-          {{ cost ? '立即解锁' : '免费解锁' }}
+          {{ cost ? `解锁 · ${cost} 积分` : '免费解锁' }}
         </ActionButton>
       </template>
     </div>

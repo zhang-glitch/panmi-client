@@ -14,9 +14,8 @@ const site = useSiteStore()
 const emit = defineEmits<{ changed: []; submitTool: [] }>()
 // 父级按账号重建卡片，旧实例只负责取消旧状态，不抢先请求新用户的余额。
 const owner = session.user?.id
-const { code, points, status, busy, refresh, checkIn, exchange, revision } = usePoints(() =>
-  session.user?.id === owner ? owner : undefined,
-)
+const { code, codeError, points, status, receipt, busy, refresh, checkIn, exchange, revision } =
+  usePoints(() => (session.user?.id === owner ? owner : undefined))
 const retrying = ref(false)
 async function retry() {
   retrying.value = true
@@ -30,9 +29,14 @@ const feedback = ref('')
 const redeemDialog = ref<HTMLDialogElement>()
 const guide = ref<HTMLDialogElement>()
 function openRedeem() {
+  codeError.value = ''
   status.value = ''
   redeemDialog.value?.showModal()
 }
+// 余额查询单独失败时只保留包含回执的常驻消息，避免同时出现两种提示。
+watch(status, (message) => {
+  if (message && !points.value) feedback.value = ''
+})
 watch(revision, () => {
   feedback.value = status.value
   status.value = ''
@@ -84,7 +88,10 @@ watch(revision, () => {
     </div>
   </section>
   <SuccessFeedback v-model="feedback" />
-  <p role="alert" v-if="status && !code">{{ status }}</p>
+  <p class="balance-issue" role="alert" v-if="status">
+    <span v-if="receipt" class="receipt">{{ receipt }}。</span>
+    {{ status }}
+  </p>
   <dialog ref="guide" aria-label="如何赚积分">
     <div class="dialoghead">
       <h2>如何赚积分</h2>
@@ -125,25 +132,38 @@ watch(revision, () => {
           maxlength="50"
           pattern="[A-Za-z0-9\-]+"
           aria-label="兑换码"
-          :aria-invalid="status && code ? true : undefined"
-          :aria-errormessage="status && code ? 'redeem-error' : undefined"
+          :aria-invalid="codeError ? true : undefined"
+          :aria-errormessage="codeError ? 'redeem-error' : undefined"
           validation-hint="仅支持英文字母、数字和连字符"
           placeholder="输入或粘贴兑换码"
           autocomplete="off"
           :disabled="busy"
           v-model.trim="code"
         />
-        <p id="redeem-error" class="input-problem" role="alert" v-if="status && code">{{ status }}</p>
+        <p id="redeem-error" class="input-problem" role="alert" v-if="codeError">{{ codeError }}</p>
       </div>
       <div class="buttonrow">
         <button type="button" :disabled="busy" @click="redeemDialog?.close()">取消</button>
-        <ActionButton class="primary" :busy="busy">兑换积分</ActionButton>
+        <ActionButton class="primary" busy-text="兑换中" :busy="busy">兑换积分</ActionButton>
       </div>
     </form>
   </dialog>
 </template>
 
 <style scoped>
+.balance-issue {
+  margin: 10px 0;
+  padding: 10px 14px;
+  color: var(--ink);
+  background: var(--weak);
+  border-inline-start: 3px solid var(--accent);
+  border-radius: 6px;
+  font-size: 14px;
+}
+.receipt {
+  color: var(--ink);
+  font-weight: 600;
+}
 .redeem-body {
   padding: 4px var(--form-pad) 20px;
   overflow-y: auto;
