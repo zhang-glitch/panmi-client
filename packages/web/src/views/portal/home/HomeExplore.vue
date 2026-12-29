@@ -164,7 +164,7 @@ onDeactivated(() => {
   font-size: 17px;
   line-height: 1.4;
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .shortcuts > *:hover {
     background: var(--surface);
     @media (prefers-reduced-motion: no-preference) {
@@ -204,9 +204,11 @@ onDeactivated(() => {
   min-height: 42px;
   margin-top: 16px;
 }
-.all-questions:hover {
-  color: white;
-  background: var(--button);
+@media (hover: hover) and (pointer: fine) {
+  .all-questions:hover {
+    color: white;
+    background: var(--button);
+  }
 }
 .planet {
   position: relative;
@@ -294,15 +296,11 @@ onDeactivated(() => {
   font-size: 16px;
   margin-top: 3px;
 }
-.example:hover {
-  background: var(--tint);
-}
-.shortcuts > *:active,
-.example:active {
-  @media (prefers-reduced-motion: no-preference) {
-    transform: scale(0.985);
+@media (hover: hover) and (pointer: fine) {
+  .example:hover,
+  .shortcuts > *:active {
+    background: var(--tint);
   }
-  background: var(--tint);
 }
 @media (max-width: 1100px) {
   .shortcuts {
@@ -400,6 +398,10 @@ onDeactivated(() => {
   }
   .example {
     animation: panmi-fade 180ms ease-out;
+  }
+  .shortcuts > *:active,
+  .example:active {
+    transform: scale(0.985);
   }
   .topics button:active,
   .all-questions:active {

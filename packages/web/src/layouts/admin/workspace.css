@@ -61,8 +61,10 @@ body:has(.admin-shell) {
 .admin-content .config-panels .el-collapse-item__header {
   min-height: 60px;
 }
-.admin-content .config-panels .el-collapse-item__header:hover {
-  background: var(--bg);
+@media (hover: hover) and (pointer: fine) {
+  .admin-content .config-panels .el-collapse-item__header:hover {
+    background: var(--bg);
+  }
 }
 .admin-shell .config-panels .el-collapse-item__content {
   padding-block: 20px 24px;
@@ -195,8 +197,10 @@ body:has(.admin-shell) {
     border-radius: 9px;
     color: var(--secondary);
   }
-  .admin-directory .admin-tabs a:hover {
-    background: var(--surface);
+  @media (hover: hover) and (pointer: fine) {
+    .admin-directory .admin-tabs a:hover {
+      background: var(--surface);
+    }
   }
   .admin-directory .admin-tabs :is(.router-link-active, .selected) {
     color: var(--accent);

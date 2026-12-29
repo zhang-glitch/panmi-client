@@ -281,8 +281,10 @@ function clear() {
   .member-row > :not(:first-child) {
     justify-self: center;
   }
-  article.member-row:hover {
-    background: color-mix(in srgb, var(--accent) 3%, var(--surface));
+  @media (hover: hover) and (pointer: fine) {
+    article.member-row:hover {
+      background: color-mix(in srgb, var(--accent) 3%, var(--surface));
+    }
   }
 }
 .person {

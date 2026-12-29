@@ -1,5 +1,55 @@
 import { test, expect } from '../fixtures/portal'
 
+test.describe('移动端点击反馈', () => {
+  test.use({ isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
+
+  test('从首页到资源详情，轻点不变底色，选中项仍有标记', async ({ page, calls, viewport }) => {
+    test.skip(viewport!.width > 720)
+    await page.goto('/')
+    const tap = async (selector: string) => {
+      const target = page.locator(selector).first()
+      await expect(target).toHaveCSS('-webkit-tap-highlight-color', 'rgba(0, 0, 0, 0)')
+      // 在事件到达业务处理器前取色，排除后续选中、弹窗关闭和页面跳转。
+      const sample = await target.evaluateHandle((el) => {
+        const read = () => {
+          const style = getComputedStyle(el)
+          const row = getComputedStyle(el, '::before')
+          return [style.backgroundColor, style.backgroundImage, style.filter, row.backgroundColor]
+        }
+        const before = read()
+        let pressed: string[] = []
+        el.addEventListener('click', () => (pressed = read()), { capture: true, once: true })
+        return () => ({ before, pressed })
+      })
+      await target.tap()
+      const { before, pressed } = await sample.evaluate((read) => read())
+      expect(pressed, selector).toEqual(before)
+    }
+    await tap('.questions summary')
+    await expect(page.locator('.questions details').first()).toHaveAttribute('open', '')
+    await tap('.shortcuts .start')
+    await tap('.site-dialog .plain')
+    await expect(page.locator('.site-dialog')).toBeHidden()
+    await tap('.shortcuts .start')
+    await tap('.topics button[aria-pressed="false"]')
+    await expect(page.locator('.topics button[aria-pressed="true"]')).not.toHaveCSS(
+      'background-color',
+      'rgba(0, 0, 0, 0)',
+    )
+    await tap('.example')
+    await tap('article.result')
+    await expect(page).toHaveURL(/resource\/alpha$/)
+    await page.locator('.return').tap()
+    await expect(page.locator('.result-title').first()).toBeFocused()
+    await expect(page.locator('article.result').first()).toHaveCSS(
+      'background-color',
+      'rgba(0, 0, 0, 0)',
+      { pseudo: 'before' },
+    )
+    expect(calls).toContain('GET /search')
+  })
+})
+
 test('工具库连续切换主题时保持原来的滚动位置', async ({ page, calls }) => {
   await page.goto('/tools')
   const opener = page.getByRole('button', { name: /主题切换/ })

@@ -10,10 +10,8 @@
   pointer-events: none;
   transition: background-color 0.16s;
 }
-:is(a, button, .result, .unlocked-row):is(:focus-within, :active) .entry-arrow {
-  background: color-mix(in srgb, var(--accent) 12%, var(--tint));
-}
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
+  :is(a, button:not(.open-resource)):is(:focus-within, :active) .entry-arrow,
   :is(a, button, .result, .unlocked-row):hover .entry-arrow {
     background: color-mix(in srgb, var(--accent) 12%, var(--tint));
   }
@@ -37,8 +35,10 @@
   border-radius: 50%;
   flex-shrink: 0;
 }
-.plain:enabled:hover {
-  background: var(--weak);
+@media (hover: hover) and (pointer: fine) {
+  .plain:enabled:hover {
+    background: var(--weak);
+  }
 }
 .primary,
 .quiet,
@@ -83,10 +83,10 @@
         translate: 0 -1px;
       }
     }
-  }
-  &:active {
-    translate: 0;
-    filter: brightness(0.9);
+    &:active {
+      translate: 0;
+      filter: brightness(0.9);
+    }
   }
 }
 button:is(.primary, .quiet, .detail):disabled:not([aria-busy='true']) {

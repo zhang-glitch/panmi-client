@@ -369,12 +369,14 @@ body:has(.resource-retry[role='status']) .session-retry {
   min-width: 154px;
 }
 
-/* 复制反馈与手动复制退路共享同一行，按压只改变底色，避免整行按钮跳动。 */
+/* 复制反馈与手动复制退路共享同一行，避免按压时按钮跳动。 */
 :root .save-qr .scan-actions > button:enabled:is(.quiet, .primary),
 :root .shared-link .resource-actions > button:enabled:is(.quiet, .primary) {
   translate: none;
   scale: none;
 }
-.shared-link .resource-actions > button:enabled:active {
-  background-image: linear-gradient(#0b275415, #0b275415);
+@media (hover: hover) and (pointer: fine) {
+  .shared-link .resource-actions > button:enabled:active {
+    background-image: linear-gradient(#0b275415, #0b275415);
+  }
 }

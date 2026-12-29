@@ -432,9 +432,6 @@
   position: absolute;
   inset: 0;
 }
-.unlocked-row:has(.open-resource:active) {
-  background: var(--weak);
-}
 .account-row + .account-row,
 .record-list .virtual-block + .virtual-block {
   margin-top: 5px;
@@ -488,7 +485,7 @@
     background-color: var(--hover-surface);
   }
 }
-.record-list .account-row:has(:focus-visible) {
+.record-list .account-row:not(.unlocked-row):has(:focus-visible) {
   background-color: var(--hover-surface);
 }
 .account-settings {

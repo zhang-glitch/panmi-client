@@ -205,8 +205,10 @@ function step(offset: number) {
   background: color-mix(in srgb, var(--weak) 65%, var(--surface));
   box-shadow: none;
 }
-.ranking-controls :deep(.el-select__wrapper:hover) {
-  background: var(--weak);
+@media (hover: hover) and (pointer: fine) {
+  .ranking-controls :deep(.el-select__wrapper:hover) {
+    background: var(--weak);
+  }
 }
 .ranking-controls :deep(.el-select__wrapper.is-focused) {
   box-shadow: inset 0 0 0 1px var(--blue);

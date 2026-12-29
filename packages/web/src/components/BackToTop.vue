@@ -84,9 +84,11 @@ function up(event: MouseEvent) {
 .back-top svg {
   transform: rotate(-90deg);
 }
-.back-top:hover {
-  color: white;
-  background: var(--button);
+@media (hover: hover) and (pointer: fine) {
+  .back-top:hover {
+    color: white;
+    background: var(--button);
+  }
 }
 body:has(dialog[open], #panel, .app-confirm) .back-top {
   display: none;

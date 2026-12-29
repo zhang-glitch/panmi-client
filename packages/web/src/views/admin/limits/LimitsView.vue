@@ -429,8 +429,10 @@ async function restore() {
   border-radius: 9px;
   padding: 0 13px;
 }
-.groups button:hover {
-  background: var(--bg);
+@media (hover: hover) and (pointer: fine) {
+  .groups button:hover {
+    background: var(--bg);
+  }
 }
 .groups button[aria-pressed='true'] {
   color: var(--accent);

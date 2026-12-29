@@ -1,5 +1,6 @@
 * {
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
 }
 /* 长短页来回切换时，为传统滚动条保留相同的布局宽度。 */
 html {
@@ -42,7 +43,6 @@ select {
 button,
 a {
   touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
 }
 button {
   background: none;

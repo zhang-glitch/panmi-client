@@ -73,6 +73,13 @@ fieldset:disabled :is(.app-select, .app-date, .app-switch, .app-input, .app-text
   background: var(--weak);
   color: var(--ink);
 }
+/* 触屏会合成悬停事件。键盘方向键仍需指示当前选项。 */
+@media (hover: none), (pointer: coarse) {
+  :root[data-pointer] .app-picker .el-select-dropdown__item.is-hovering:not(.is-selected),
+  :root[data-pointer] .el-dropdown-menu .el-dropdown-menu__item:not(.is-disabled) {
+    background-color: transparent;
+  }
+}
 .app-picker .el-select-dropdown__item.is-selected {
   color: var(--accent);
   font-weight: 600;
@@ -175,8 +182,10 @@ fieldset:disabled :is(.app-select, .app-date, .app-switch, .app-input, .app-text
   color: var(--muted);
   opacity: 0.42;
 }
-.app-calendar .el-date-table td.available:not(.current):hover .el-date-table-cell__text {
-  background: var(--tint);
+@media (hover: hover) and (pointer: fine) {
+  .app-calendar .el-date-table td.available:not(.current):hover .el-date-table-cell__text {
+    background: var(--tint);
+  }
 }
 .app-date .el-input__inner {
   font-weight: 400;
@@ -400,9 +409,6 @@ dialog.entry-dialog {
     margin: 0;
     border-radius: 10px;
   }
-  .app-picker .el-date-picker__header .el-picker-panel__icon-btn:active {
-    background: var(--tint);
-  }
   .app-picker .el-date-picker__header-label {
     padding: 0 3px;
   }
@@ -427,9 +433,11 @@ dialog.entry-dialog {
   flex: 1 1 180px;
   min-width: 0;
 }
-.app-radio-group .el-radio.is-bordered:not(.is-checked, .is-disabled):hover {
-  border-color: var(--blue);
-  background: var(--weak);
+@media (hover: hover) and (pointer: fine) {
+  .app-radio-group .el-radio.is-bordered:not(.is-checked, .is-disabled):hover {
+    border-color: var(--blue);
+    background: var(--weak);
+  }
 }
 
 .app-confirm.destructive .el-button--primary {

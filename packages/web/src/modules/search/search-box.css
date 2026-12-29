@@ -85,8 +85,10 @@
   background: var(--tint);
   box-shadow: inset 3px 0 var(--accent);
 }
-.suggest-item:hover {
-  background: var(--weak);
+@media (hover: hover) and (pointer: fine) {
+  .suggest-item:hover {
+    background: var(--weak);
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .bar > svg,

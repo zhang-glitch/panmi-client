@@ -392,20 +392,15 @@
 .result + .result {
   border-top: 1px solid var(--weak);
 }
-.result::before {
-  content: '';
-  position: absolute;
-  inset: 4px 0;
-  border-radius: 10px;
-  z-index: -1;
-  transition: background-color 0.16s;
-}
-.result:focus-within::before,
-.result:active::before {
-  background: var(--tint);
-  box-shadow: inset 3px 0 var(--accent);
-}
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
+  .result::before {
+    content: '';
+    position: absolute;
+    inset: 4px 0;
+    border-radius: 10px;
+    z-index: -1;
+    transition: background-color 0.16s;
+  }
   .result:hover::before {
     background: var(--hover-surface);
     box-shadow: inset 3px 0 var(--accent);
@@ -459,7 +454,7 @@
   border-radius: 4px;
   padding-inline: 1px;
 }
-.result .result-title:is(:hover, :focus-visible) {
+.result .result-title:focus-visible {
   color: var(--accent);
 }
 .meta {

@@ -128,9 +128,6 @@ small {
   top: 8px;
   right: 8px;
 }
-.category-options button:active {
-  background: var(--tint);
-}
 @media (max-width: 360px) {
   .sheet-content {
     padding-inline: 8px;

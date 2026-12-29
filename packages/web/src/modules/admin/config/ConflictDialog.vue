@@ -183,9 +183,11 @@ footer span,
   background: var(--surface);
   border: var(--edge);
 }
-.bulk button:hover,
-.compare .close:hover {
-  background: var(--weak);
+@media (hover: hover) and (pointer: fine) {
+  .bulk button:hover,
+  .compare .close:hover {
+    background: var(--weak);
+  }
 }
 .differences {
   overflow: auto;
@@ -291,18 +293,22 @@ legend {
   color: var(--secondary);
   font-size: 13px;
 }
-.choices label:hover,
+@media (hover: hover) and (pointer: fine) {
+  .choices label:hover {
+    border-color: var(--accent);
+    background: var(--tint);
+    color: var(--accent);
+  }
+}
 .choices .chosen {
   border-color: var(--accent);
   background: var(--tint);
   color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 .choices label:has(:focus-visible) {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
-}
-.choices .chosen {
-  box-shadow: inset 0 0 0 1px var(--accent);
 }
 .choices input {
   grid-column: 2;

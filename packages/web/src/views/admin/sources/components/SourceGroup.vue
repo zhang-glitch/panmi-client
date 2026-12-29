@@ -267,12 +267,15 @@ function addChannel() {
 .overview button:nth-child(4) {
   --tone: var(--muted);
 }
-.overview button:hover,
+@media (hover: hover) and (pointer: fine) {
+  .overview button:hover {
+    border-color: var(--tone);
+    background: color-mix(in srgb, var(--tone) 10%, var(--surface));
+  }
+}
 .overview button[aria-pressed='true'] {
   border-color: var(--tone);
   background: color-mix(in srgb, var(--tone) 10%, var(--surface));
-}
-.overview button[aria-pressed='true'] {
   box-shadow: inset 0 0 0 1px var(--tone);
 }
 .overview span {

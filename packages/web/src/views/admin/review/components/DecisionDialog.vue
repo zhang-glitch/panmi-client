@@ -154,8 +154,10 @@ dialog.decision-dialog.admin-dialog .dialog-actions {
   color: var(--secondary);
   font-weight: 500;
 }
-.decision-dialog .dialog-actions .quiet:enabled:hover {
-  background: var(--weak);
+@media (hover: hover) and (pointer: fine) {
+  .decision-dialog .dialog-actions .quiet:enabled:hover {
+    background: var(--weak);
+  }
 }
 .decision-dialog .destructive:enabled {
   background: #b63642;

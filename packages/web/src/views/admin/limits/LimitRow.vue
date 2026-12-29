@@ -98,8 +98,10 @@ function reset() {
 .limit-row:last-child {
   border-bottom: 0;
 }
-.limit-row:not(.overall):hover {
-  background: color-mix(in srgb, var(--tint) 33%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  .limit-row:not(.overall):hover {
+    background: color-mix(in srgb, var(--tint) 33%, transparent);
+  }
 }
 .overall {
   padding-block: 14px;
