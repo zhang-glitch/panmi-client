@@ -70,7 +70,6 @@ export function detailModel(id: string, render: Render<Partial<typeof initial>>)
       const [item, cfg] = await Promise.all([api.summary(id), api.config()])
       if (step !== serial) return
       const logged = api.active()
-      api.remember(id, item.isUnlocked)
       const link = item.isUnlocked ? await api.detail(id) : null
       // 仅旧版摘要缺失余额且需要扣分时补查。复看和免费解锁不依赖积分接口。
       const balance =
@@ -123,7 +122,6 @@ export function detailModel(id: string, render: Render<Partial<typeof initial>>)
         charge.clear()
         // 解锁回执已含授权链接和本次余额。缺少链接或结果不明确时才重新核对。
         if (receipt?.url) {
-          api.remember(id, true)
           const { url, extractionCode, balance } = receipt
           return paint({
             item: { ...state.item!, isUnlocked: true },

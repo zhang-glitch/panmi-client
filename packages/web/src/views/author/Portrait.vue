@@ -13,13 +13,17 @@ const props = defineProps<{
   paused: boolean
 }>()
 const stage = useTemplateRef<HTMLElement>('stage')
-const { shot, position, phase, loaded } = useJourney(stage, props)
+const { shot, position, phase, images } = useJourney(stage, props)
 const key = computed(() => shot.value?.key ?? props.chapter)
+const fallback = computed(() => images.value[key.value] === 'failed')
 const open = computed(() => laughing(key.value))
 const id = useId()
 const head = useTemplateRef<SVGSVGElement>('head')
 const ready = ref(false)
 const failed = ref(false)
+const renderable = computed(() => ready.value && images.value[key.value] === 'ready')
+const emit = defineEmits<{ renderable: [value: boolean] }>()
+watch(renderable, (value) => emit('renderable', value))
 
 // 两片眼睑沿同一条弧线闭合。虹膜始终在眼眶内，镜框不参与眨眼。
 const closed = ref(0)
@@ -37,7 +41,7 @@ const aperture = computed(() => {
 const iris = ref('')
 const projected = ref<string[]>([])
 watch(
-  [() => props.active && !props.paused && ready.value, () => props.surface],
+  [() => props.active && !props.paused && renderable.value, () => props.surface],
   ([running, surface], _, cleanup) => {
     projected.value = []
     closed.value = 0
@@ -143,9 +147,21 @@ watch(
 )
 </script>
 <template>
-  <span ref="stage" class="portrait" aria-hidden="true" v-show="active">
-    <span class="rig" :style="position" :class="{ loaded: loaded.has(key) && (ready || failed) }">
+  <span
+    ref="stage"
+    class="portrait"
+    :class="{ fallback: active && fallback }"
+    aria-hidden="true"
+    v-show="active"
+  >
+    <span
+      class="rig"
+      :style="position"
+      :class="{ loaded: fallback || (images[key] === 'ready' && (ready || failed)) }"
+    >
+      <span v-if="fallback" class="static-portrait" />
       <span
+        v-show="!fallback"
         class="drift"
         :class="{ home: key === 'hello', still: paused, floating: phase < 1 || laughing(key) }"
       >
@@ -165,7 +181,8 @@ watch(
             class="body"
             v-show="key === chapter.key"
             :src="chapter.image"
-            @load="loaded.add(chapter.key)"
+            @load="images[chapter.key] = 'ready'"
+            @error="images[chapter.key] = 'failed'"
             :fetchpriority="chapter.key === props.chapter ? 'high' : 'low'"
             :style="ready ? poses[chapter.key].body : { ...poses[chapter.key].body, clipPath: 'none' }"
             alt=""
@@ -258,6 +275,14 @@ watch(
 }
 .rig:not(.loaded) {
   visibility: hidden;
+}
+.static-portrait {
+  position: absolute;
+  width: 360px;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: #ffebd2 url('./art/portrait.webp') center / 90% auto no-repeat;
 }
 .rig,
 .drift,

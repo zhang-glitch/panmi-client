@@ -48,7 +48,8 @@
       </view>
     </view>
     <view wx:if="{{query}}" class="result-options">
-      <text wx:if="{{loading==='search' && rows.length}}">筛选中…</text>
+      <text wx:if="{{pendingFilter}}">搜索后应用筛选</text>
+      <text wx:elif="{{loading==='search' && rows.length}}">筛选中…</text>
       <text wx:elif="{{matches!==''}}">已找到 <text class="matches">{{matches}}</text> 条</text>
       <text wx:else>搜索结果</text>
       <button class="option {{rangeIndex?'chosen':''}}" data-value="range" bindtap="openChoice" aria-label="时间范围，{{choices.range[rangeIndex].label}}">
@@ -108,7 +109,7 @@
       </view>
       <view class="choice-list" aria-role="radiogroup">
         <button wx:for="{{choices[panel]}}" wx:key="value" class="choice {{index===(panel==='range'?rangeIndex:sortIndex)?'selected':''}}"
-          data-value="{{item.value}}" bindtap="pick" hover-class="pressed" hover-stay-time="60"
+          data-value="{{item.value}}" bindtap="pick" hover-class="none"
           aria-role="radio" aria-checked="{{index===(panel==='range'?rangeIndex:sortIndex)}}">
           {{item.label}}
         </button>

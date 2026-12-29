@@ -14,7 +14,7 @@ const choices = {
     { value: 'relevance', label: '相关度' },
   ],
 }
-type Row = Omit<ReturnType<typeof present>, 'title'> & { parts: string[] }
+type Row = Omit<ReturnType<typeof present>, 'title' | 'isUnlocked'> & { parts: string[] }
 type Group = { code: string; label: string; count: number; indexes: number[] }
 
 function shortcuts(drives: Config['panTypes'], selected: string[], counts?: Record<string, number>) {
@@ -53,11 +53,11 @@ export const initial = {
   more: false,
   panel: false as false | 'filters' | keyof typeof choices,
   filtered: false,
+  pendingFilter: false,
   draft: defaults(),
   checked: {} as Record<string, boolean>,
 }
-type MarkPatch = Record<`rows[${number}].isUnlocked`, boolean>
-type Patch = Partial<typeof initial> & Partial<Record<`rows[${number}]`, Row>> & MarkPatch
+type Patch = Partial<typeof initial> & Partial<Record<`rows[${number}]`, Row>>
 
 function advance(pages: Set<string>, next?: string) {
   return next && !pages.has(next) ? next : ''
@@ -80,7 +80,16 @@ export function searchModel(render: Render<Patch>) {
   let syncing = false
   let retryPage = false
   let pending: api.SearchTask | undefined
-  let unsubscribe: (() => void) | undefined
+  // 输入框清空后只暂存条件，当前结果的翻页、重试仍使用已提交的 filter。
+  let pendingFilter: api.Filter | undefined
+  function controls(next: api.Filter) {
+    return {
+      filtered: !!next.types.length || next.range !== 'all' || next.sort !== 'latest',
+      ...shortcuts(state.drives, next.types, pendingFilter ? undefined : counts),
+      rangeIndex: choices.range.findIndex((entry) => entry.value === next.range),
+      sortIndex: choices.sort.findIndex((entry) => entry.value === next.sort),
+    }
+  }
   function invalidate() {
     ++serial
     pending?.request?.abort()
@@ -105,10 +114,10 @@ export function searchModel(render: Render<Patch>) {
     paint({ draft: next, checked: Object.fromEntries(next.types.map((t) => [t, true])) })
   }
   function rowFor(item: api.SearchPage['items'][number]) {
-    const { title, ...row } = present(item, state.drives)
+    const { title, isUnlocked: _, ...row } = present(item, state.drives)
     return { ...row, parts: title.split(pattern) }
   }
-  // 只在首屏构建分组。索引指向同一份行数据，续页、登录态变化仍只传变更的行。
+  // 只在首屏构建分组。索引指向同一份行数据，续页只传变更的行。
   function summary(page: api.SearchPage, rows: Row[]) {
     snapshot = page.snapshot
     counts = page.typeCounts
@@ -122,7 +131,7 @@ export function searchModel(render: Render<Patch>) {
     }
     return {
       groups: [...groups.values()],
-      ...shortcuts(state.drives, filter.types, counts),
+      ...controls(pendingFilter ?? filter),
       matches: page.total ?? ('' as const),
     }
   }
@@ -137,7 +146,6 @@ export function searchModel(render: Render<Patch>) {
       const patch: Patch = {}
       const rows = append ? state.rows : []
       for (const item of result.items) {
-        api.remember(item.id, item.isUnlocked)
         const index = positions.get(item.id) ?? rows.length
         positions.set(item.id, index)
         const row = rowFor(item)
@@ -161,19 +169,7 @@ export function searchModel(render: Render<Patch>) {
         return submit(state.query, 'recover')
       retryPage = append
       paint({ loading: '', error: message(error), ...(!append && { groups: [], rows: [] }) })
-      updateMarks()
     }
-  }
-  // 只跨线程同步布尔值，避免重复传输标题分段等整行数据。
-  function updateMarks(hidden = false) {
-    const patch: MarkPatch = {}
-    state.rows.forEach((row, index) => {
-      const isUnlocked = !hidden && api.granted(row.id)
-      if (row.isUnlocked === isUnlocked) return
-      row.isUnlocked = isUnlocked
-      patch[`rows[${index}].isUnlocked`] = isUnlocked
-    })
-    if (Object.keys(patch).length) render(patch)
   }
   function submit(value: string, mode: 'search' | 'filter' | 'recover' = 'search'): Promise<void> {
     const word = value.trim()
@@ -190,17 +186,19 @@ export function searchModel(render: Render<Patch>) {
     loaded.clear()
     syncing = false
     invalidate()
-    if (!word || (mode === 'search' && !sameQuery)) filter = defaults()
-    const filtered = !!filter.types.length || filter.range !== 'all' || filter.sort !== 'latest'
+    if (mode === 'search') {
+      if (!word) filter = defaults()
+      else if (pendingFilter) filter = pendingFilter
+      else if (!sameQuery) filter = defaults()
+    }
+    if (mode !== 'recover') pendingFilter = undefined
     paint({
       // 游标失效时只重取当前结果，不覆盖用户刚输入的新词或关闭筛选面板。
       ...(mode !== 'recover' && { word, panel: false }),
       query: word,
-      filtered,
-      ...shortcuts(state.drives, filter.types, counts),
+      pendingFilter: !!pendingFilter,
+      ...controls(pendingFilter ?? filter),
       matches: '',
-      rangeIndex: choices.range.findIndex((entry) => entry.value === filter.range),
-      sortIndex: choices.sort.findIndex((entry) => entry.value === filter.sort),
       ...(!reuse && { groups: [], rows: [] }),
       error: '',
       more: false,
@@ -210,8 +208,12 @@ export function searchModel(render: Render<Patch>) {
     return word ? fetchRows(false) : show()
   }
   function applyFilter(next: api.Filter) {
-    const word = state.word.trim() || state.query
-    if (!word) return
+    const word = state.word.trim()
+    if (!word) {
+      pendingFilter = next
+      paint({ panel: false, pendingFilter: true, ...controls(next) })
+      return
+    }
     if (
       word === state.query &&
       next.range === filter.range &&
@@ -219,7 +221,10 @@ export function searchModel(render: Render<Patch>) {
       next.types.length === filter.types.length &&
       next.types.every((type) => filter.types.includes(type))
     ) {
-      if (state.panel) paint({ panel: false })
+      if (pendingFilter) {
+        pendingFilter = undefined
+        paint({ panel: false, pendingFilter: false, ...controls(filter) })
+      } else if (state.panel) paint({ panel: false })
       return
     }
     if (next.range !== filter.range) counts = undefined
@@ -227,8 +232,6 @@ export function searchModel(render: Render<Patch>) {
     return submit(word, 'filter')
   }
   async function show() {
-    // 其他页面的旧请求也可能使当前会话失效，先清理已展示的个人标记。
-    unsubscribe ??= api.onSessionChange(() => updateMarks(true))
     const id = ++serial
     retryPage = false
     if (!state.query && Date.now() < homeFreshUntil) return
@@ -277,7 +280,6 @@ export function searchModel(render: Render<Patch>) {
           if (id !== serial) return
           if (!next) first = page
           for (const item of page.items) {
-            api.remember(item.id, item.isUnlocked)
             const index = restored.get(item.id) ?? rows.length
             restored.set(item.id, index)
             rows[index] = rowFor(item)
@@ -290,7 +292,7 @@ export function searchModel(render: Render<Patch>) {
         scope = api.identity()
         positions = restored
         paint({ rows, more: !!cursor, ...summary(first!, rows) })
-      } else updateMarks()
+      }
     } catch (error) {
       if (id === serial && (state.query || !state.homeReady))
         paint({ loading: '', error: message(error) })
@@ -302,19 +304,16 @@ export function searchModel(render: Render<Patch>) {
     show,
     submit,
     hide() {
-      unsubscribe?.()
-      unsubscribe = undefined
       invalidate()
       syncing = false
       if (state.panel) paint({ panel: false })
       if (state.loading === 'more') paint({ loading: '' })
-      updateMarks(true)
     },
     input(word: string) {
       paint({ word })
     },
     selectDrive(code: string) {
-      return applyFilter({ ...filter, types: code ? [code] : [] })
+      return applyFilter({ ...(pendingFilter ?? filter), types: code ? [code] : [] })
     },
     openChoice(key: string) {
       if (state.query && !state.panel && (key === 'range' || key === 'sort')) paint({ panel: key })
@@ -322,8 +321,7 @@ export function searchModel(render: Render<Patch>) {
     pick(value: string) {
       const key = state.panel
       if (!key || key === 'filters' || !choices[key].some((option) => option.value === value)) return
-      if (filter[key] === value) return paint({ panel: false })
-      return applyFilter({ ...filter, [key]: value })
+      return applyFilter({ ...(pendingFilter ?? filter), [key]: value })
     },
     next() {
       if (state.more && !syncing && !state.loading && !state.error && !state.panel)
@@ -336,7 +334,7 @@ export function searchModel(render: Render<Patch>) {
     },
     open() {
       if (state.panel) return
-      draft(filter)
+      draft(pendingFilter ?? filter)
       paint({ panel: 'filters' })
     },
     close() {

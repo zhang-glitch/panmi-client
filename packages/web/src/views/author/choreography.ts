@@ -115,7 +115,7 @@ export function useJourney(
   const from = ref(props.chapter),
     to = ref(props.chapter),
     phase = ref(1)
-  const loaded = ref(new Set<Chapter>())
+  const images = ref<Partial<Record<Chapter, 'ready' | 'failed'>>>({})
   let raf = 0,
     last = 0
   function measure() {
@@ -124,7 +124,17 @@ export function useJourney(
     const measured: Partial<Record<Chapter, Anchor>> = {}
     for (const key of keys) {
       const slot = parent.querySelector('.chapter.' + key + ' .figure')
-      if (slot) measured[key] = poses[key].fit(slot.getBoundingClientRect(), base)
+      if (!slot) continue
+      const rect = slot.getBoundingClientRect()
+      // 静态头像以画框中心定位，不使用全身原画的下巴锚点。
+      measured[key] =
+        images.value[key] === 'failed'
+          ? {
+              x: rect.left - base.left + rect.width / 2,
+              y: rect.top - base.top + rect.height / 2,
+              width: Math.min(rect.width, rect.height) * 0.72,
+            }
+          : poses[key].fit(rect, base)
     }
     anchors.value = measured
   }
@@ -135,8 +145,16 @@ export function useJourney(
     phase.value = 1
   }
   function start() {
-    if (props.paused || !props.active || document.hidden || !loaded.value.has(to.value)) return settle()
-    if (raf || to.value === props.chapter || !loaded.value.has(props.chapter)) return
+    // 新章节的正文已经切换。图片还没就绪时先归位，避免旧姿势盖住正文。
+    if (
+      props.paused ||
+      !props.active ||
+      document.hidden ||
+      images.value[to.value] !== 'ready' ||
+      images.value[props.chapter] !== 'ready'
+    )
+      return settle()
+    if (raf || to.value === props.chapter) return
     from.value = to.value
     to.value = props.chapter
     phase.value = 0
@@ -179,7 +197,7 @@ export function useJourney(
     document.addEventListener('visibilitychange', start)
   })
   watch(
-    [() => props.chapter, () => props.active, () => props.paused, () => loaded.value.has(props.chapter)],
+    [() => props.chapter, () => props.active, () => props.paused, () => images.value[props.chapter]],
     () => {
       measure()
       start()
@@ -191,5 +209,5 @@ export function useJourney(
     observer.disconnect()
     document.removeEventListener('visibilitychange', start)
   })
-  return { shot, position, phase, loaded }
+  return { shot, position, phase, images }
 }

@@ -66,6 +66,7 @@ const paused = ref(window.matchMedia?.('(prefers-reduced-motion: reduce)').match
 
 // 五个章节共用一个头部渲染器。加载、暂停或显卡不可用时仍能显示 SVG 角色。
 const surface = shallowRef<HeadSurface>()
+const portraitReady = ref(false)
 const hidden = ref(document.hidden)
 function visibility() {
   hidden.value = document.hidden
@@ -79,7 +80,7 @@ onMounted(() => {
   document.addEventListener('visibilitychange', visibility)
   let attempted = false
   watch(
-    () => !paused.value && !showToy.value && !hidden.value,
+    () => portraitReady.value && !paused.value && !showToy.value && !hidden.value,
     async (active, _, cleanup) => {
       if (!active || attempted) return
       // 取消未完成的等待。已创建的渲染器可直接复用，初始化失败则保留 SVG。
@@ -227,6 +228,7 @@ onUnmounted(() => window.removeEventListener('keydown', keyboard))
           :chapters="chapters"
           :active="!showToy"
           :paused="paused"
+          @renderable="portraitReady = $event"
         />
         <section
           v-for="chapter in chapters"

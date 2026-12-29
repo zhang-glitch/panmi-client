@@ -503,8 +503,8 @@
   .drive-shortcuts button {
     min-width: 0;
     white-space: nowrap;
-    gap: 6px;
-    padding: 0 10px;
+    gap: 4px;
+    padding: 0 7px;
     min-height: 36px;
     border-radius: 10px;
     font-size: 14px;
@@ -582,8 +582,7 @@
     gap: 2px;
   }
   .drive-shortcuts button {
-    gap: 4px;
-    padding-inline: 6px;
+    padding-inline: 4px;
   }
 }
 @media (max-width: 720px) {

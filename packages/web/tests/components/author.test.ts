@@ -245,7 +245,9 @@ describe('作者主页', () => {
         decode = () => pending
       },
     )
-    const { click } = await page()
+    const { view, click } = await page()
+    await view.get('.body').trigger('load')
+    await view.get('.head image').trigger('load')
     const context = HTMLCanvasElement.prototype.getContext
     await click('footer .motion')
     finish()
@@ -259,6 +261,43 @@ describe('作者主页', () => {
     await click('footer .motion')
     await vi.dynamicImportSettled()
     expect(context).toHaveBeenCalledTimes(1)
+  })
+  test('原画未就绪或加载失败时停画，切回可用章节后恢复', async () => {
+    vi.useFakeTimers()
+    const turn = vi.fn(() => ['left', 'right'])
+    const surface = { canvas: document.createElement('canvas'), turn, dispose: vi.fn() }
+    const view = mount(Portrait, {
+      props: {
+        active: true,
+        paused: false,
+        chapter: 'hello',
+        chapters: [
+          { key: 'hello', image: 'hello.webp' },
+          { key: 'work', image: 'work.webp' },
+        ],
+        surface,
+      },
+    })
+    const [hello, work] = view.findAll('img.body')
+    await view.get('image').trigger('load')
+    expect(turn).not.toHaveBeenCalled()
+    await hello.trigger('load')
+    expect(turn).toHaveBeenCalled()
+    await view.setProps({ chapter: 'work' })
+    expect(view.get('.rig').classes()).not.toContain('loaded')
+    expect(view.find('canvas').exists()).toBe(false)
+    turn.mockClear()
+    await work.trigger('error')
+    expect(view.find('.static-portrait').exists()).toBe(true)
+    window.dispatchEvent(new MouseEvent('pointermove', { clientX: 90 }))
+    await vi.advanceTimersByTimeAsync(6000)
+    expect(turn).not.toHaveBeenCalled()
+    await view.setProps({ paused: true })
+    expect(view.find('.static-portrait').exists()).toBe(true)
+    await view.setProps({ chapter: 'hello', paused: false })
+    expect(view.find('.static-portrait').exists()).toBe(false)
+    expect(turn).toHaveBeenCalled()
+    view.unmount()
   })
   test('连续切换复用同一张脸，暂停时立即回到目标姿势', async () => {
     vi.useFakeTimers()
@@ -296,7 +335,7 @@ describe('作者主页', () => {
         ],
       },
     })
-    await view.get('.body').trigger('load')
+    for (const image of view.findAll('.body')) await image.trigger('load')
     await view.get('image').trigger('load')
     const face = view.get('svg').element as SVGSVGElement
     const point = (pointerType: string) =>

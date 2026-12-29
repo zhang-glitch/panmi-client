@@ -105,6 +105,26 @@ test('首搜等待时切换网盘，切回全部不发请求，凭证被拒可�
   expect(hits[3].has('snapshot')).toBe(false)
   expect(calls).not.toContain('POST /auth/qrcode')
 })
+test('桌面三位数网盘条数不挤掉名称', async ({ page, viewport, calls }) => {
+  test.skip(viewport!.width !== 1440)
+  await page.route('**/api/config/public', (r) => r.fulfill({ json: { ...config, panTypes } }))
+  const typeCounts = Object.fromEntries(panTypes.map(({ code }) => [code, 300]))
+  await page.route('**/api/search?*', (r) => r.fulfill({ json: { items: [], total: 2700, typeCounts } }))
+  await page.goto('/search?keyword=测试')
+  const rail = page.locator('.drive-shortcuts')
+  await expect(rail.locator('small').first()).toHaveText('2700')
+  for (const width of [721, 960, 980, 1041, 1440]) {
+    await page.setViewportSize({ width, height: 850 })
+    await expect(rail.locator('button')).toHaveCount(width < 960 ? 5 : 7)
+    const clipped = await rail
+      .locator('button span')
+      .evaluateAll((labels) =>
+        labels.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent),
+      )
+    expect(clipped, String(width)).toEqual([])
+  }
+})
+
 test('网盘分组与单选复用同一轮搜索', async ({ page, viewport }, info) => {
   const mobile = viewport!.width <= 720
   const hits: URLSearchParams[] = []

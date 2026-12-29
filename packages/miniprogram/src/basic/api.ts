@@ -21,10 +21,9 @@ const sessionPath = '/auth/mini/session'
 const unavailable = '当前为离线预览，尚未配置微信服务'
 const expired = '登录已失效，请重新登录'
 
-// 凭证永不进入页面数据或本地存储。换号时同时丢弃私人标记及返回意图。
+// 凭证永不进入页面数据或本地存储。换号时丢弃返回意图。
 let token = ''
 let generation = 0
-const grants = new Set<string>()
 const sessionListeners = new Set<() => void>()
 export function onSessionChange(listener: () => void) {
   sessionListeners.add(listener)
@@ -35,16 +34,10 @@ function change(value: string) {
   token = value
   generation++
   resume = ''
-  grants.clear()
   for (const listener of sessionListeners) listener()
 }
 export const active = () => !!token
 export const identity = () => generation
-export const granted = (id: string) => grants.has(id)
-export function remember(id: string, owned: boolean) {
-  if (owned) grants.add(id)
-  else grants.delete(id)
-}
 let walletVersion = 0
 export const walletRevision = () => walletVersion
 export const pending = () => resume

@@ -73,9 +73,7 @@ async function mount<K extends keyof States>(name: K) {
       patches(value)
       for (const [key, field] of Object.entries(structuredClone(value))) {
         const row = /^rows\[(\d+)\]$/.exec(key)
-        const mark = /^rows\[(\d+)\]\.isUnlocked$/.exec(key)
-        if (mark) (this.data as typeof Search).rows[Number(mark[1])].isUnlocked = field
-        else if (row) (this.data as typeof Search).rows[Number(row[1])] = field
+        if (row) (this.data as typeof Search).rows[Number(row[1])] = field
         else Object.assign(this.data, { [key]: field })
       }
     },
@@ -251,14 +249,14 @@ it('本地身份选择支持取消、独立凭证、局域网配对和换人清�
   await page.login()
   expect(page.data.switchLabel).toBe('切换测试身份')
   expect(calls('/dev/mini/login')[0].data).toEqual({ account: 'user2' })
-  api.remember('x', true)
+  api.returnTo('x')
   await page.login()
   expect(calls('/dev/mini/login')[1]).toMatchObject({
     data: { account: 'admin' },
     header: { 'X-Panmi-Pair': 'pair', Authorization: 'Bearer token1' },
   })
   expect(calls('/me').pop()?.header?.Authorization).toBe('Bearer token2')
-  expect(api.granted('x')).toBe(false)
+  expect(api.pending()).toBe('')
   expect(host.login).not.toHaveBeenCalled()
 })
 it('游客热词、组合筛选草稿、换词重置、20 条续页和返回定位', async () => {
@@ -413,6 +411,53 @@ it('先改关键词再点网盘、时间或筛选确定，使用新词和选定�
   expect(page.data).toMatchObject({ word: '行星', query: '行星', rangeIndex: 2, sortIndex: 1 })
   page.onUnload()
 })
+it('重选当前时间和排序时也提交修改过的关键词，词和条件都没变才跳过', async () => {
+  const page = await mount('search')
+  await page.onShow()
+  await page.hot(tap('星空'))
+  for (const [key, value, word] of [['sort', 'latest', '太阳'], ['range', 'all', '月亮']]) {
+    page.input(input(word))
+    page.openChoice(tap(key))
+    await page.pick(tap(value))
+    expect(page.data).toMatchObject({ query: word, word, panel: false })
+    page.openChoice(tap(key))
+    await page.pick(tap(value))
+  }
+  expect(calls('/search?').map((op) => new URL(op.url).searchParams.get('keyword'))).toEqual([
+    '星空', '太阳', '月亮',
+  ])
+  page.onUnload()
+})
+
+it('清空输入后暂存各入口的筛选，旧列表翻页不串条件，新词提交后生效', async () => {
+  const page = await mount('search')
+  await page.onShow()
+  await page.hot(tap('星空'))
+  page.input(input(''))
+  page.openChoice(tap('range'))
+  await page.pick(tap('week'))
+  await page.selectDrive(tap('a'))
+  page.open()
+  expect(page.data.draft).toEqual({ types: ['a'], range: 'week', sort: 'latest' })
+  page.choose(tap('relevance', 'sort'))
+  await page.apply()
+  expect(page.data).toMatchObject({ pendingFilter: true, word: '', panel: false, query: '星空' })
+  expect(calls('/search?')).toHaveLength(1)
+  await page.onReachBottom()
+  expect(calls('/search?')[1].url).toContain('range=all&sort=latest&cursor=')
+  page.input(input('月亮'))
+  await page.submit()
+  expect(page.data).toMatchObject({ pendingFilter: false, query: '月亮', rangeIndex: 2, sortIndex: 1 })
+  expect(calls('/search?')[2].url).toContain('range=week&sort=relevance&type=a')
+  page.input(input('  '))
+  await page.selectDrive(tap(''))
+  page.input(input('月亮'))
+  await page.selectDrive(tap('a'))
+  expect(page.data.pendingFilter).toBe(false)
+  expect(calls('/search?')).toHaveLength(3)
+  page.onUnload()
+})
+
 it('快速切换网盘忽略旧回包，筛选快照失效按当前条件重新搜索', async () => {
   const page = await mount('search')
   await page.onShow()
@@ -623,9 +668,8 @@ it('第25项登录、签到、涨价、兑换、确认、复制及退出，拒�
   expect(host.setClipboardData.mock.lastCall![0].data).toBe('https://share.test')
   d.onUnload()
   await p.onShow()
-  expect(p.data.rows[24].isUnlocked).toBe(true)
+  expect(p.data.rows[24]).not.toHaveProperty('isUnlocked')
   p.onHide()
-  expect(p.data.rows[24].isUnlocked).toBe(false)
   await a.onShow()
   a.about()
   expect(host.navigateTo).toHaveBeenCalledWith({ url: '/basic/about/index', fail: expect.any(Function) })
@@ -636,7 +680,7 @@ it('第25项登录、签到、涨价、兑换、确认、复制及退出，拒�
   })
   expect(a.data.nickname).toBe('')
   await p.onShow()
-  expect(p.data.rows[24].isUnlocked).toBe(false)
+  expect(p.data.rows[24]).not.toHaveProperty('isUnlocked')
   expect(
     calls('/api/').some((o) => /transactions|report|messages|unlocked|tools|admin|advert/.test(o.url)),
   ).toBe(false)
@@ -2020,8 +2064,6 @@ it('确认解锁直接展示本次回执，故障的二次查询不能遮住已�
     busy: false, balance: 6, error: '', item: { isUnlocked: true },
     link: { url: 'https://receipt.test', extractionCode: 'ABCD' },
   })
-  const api = await import('../src/basic/api')
-  expect(api.granted('25')).toBe(true)
   detail.copy()
   expect(host.setClipboardData.mock.lastCall![0].data).toBe('https://receipt.test 提取码：ABCD')
   detail.onHide()
@@ -2111,7 +2153,6 @@ it('免费解锁无提取码时只复制地址，注销后立即清空详情和�
   const api = await import('../src/basic/api')
   await api.logout()
   expect(page.data).toMatchObject({ link: null, balance: 0, logged: false })
-  expect(api.granted('25')).toBe(false)
   page.copy()
   expect(host.setClipboardData).toHaveBeenCalledTimes(1)
   page.onUnload()
@@ -2200,7 +2241,7 @@ it('以游客身份离开我的，在详情登录后返回直接加载新会话'
   expect(calls('/me')).toHaveLength(1)
 })
 
-it('长列表进出详情只同步授权字段，避免重复传输高亮标题', async () => {
+it('长列表进出详情不传输授权字段，也不重发列表', async () => {
   const page = await mount('search')
   await page.onShow()
   let start = 0
@@ -2217,20 +2258,16 @@ it('长列表进出详情只同步授权字段，避免重复传输高亮标题'
   await page.hot(tap('星空'))
   for (let n = 0; n < 9; n++) await page.onReachBottom()
   expect(page.data.rows).toHaveLength(200)
+  expect(page.data.rows.every((row) => !('isUnlocked' in row))).toBe(true)
   patches.mockClear()
   page.onHide()
-  expect(page.data.rows[199].isUnlocked).toBe(false)
   await page.onShow()
-  expect(patches).toHaveBeenCalledTimes(2)
-  expect(page.data.rows[199].isUnlocked).toBe(true)
-  for (const [index, [patch]] of patches.mock.calls.entries()) {
-    const fields = page.data.rows.map((_, n) => [`rows[${n}].isUnlocked`, index === 1])
-    expect(patch).toEqual(Object.fromEntries(fields))
-  }
+  expect(patches).not.toHaveBeenCalled()
+  expect(page.data.rows).toHaveLength(200)
   page.onUnload()
 })
 
-it('已展示的搜索授权随会话失效清除，触底不得继续用旧游标', async () => {
+it('搜索列表不保存授权，登录失效后触底不得继续用旧游标', async () => {
   const me = await mount('account')
   await me.login()
   me.onHide()
@@ -2242,11 +2279,11 @@ it('已展示的搜索授权随会话失效清除，触底不得继续用旧游�
     return true
   }
   await page.hot(tap('资料'))
-  expect(page.data.rows[0].isUnlocked).toBe(true)
+  expect(page.data.rows[0]).not.toHaveProperty('isUnlocked')
   intercept = () => false
   const api = await import('../src/basic/api')
   await api.logout()
-  expect(page.data.rows[0].isUnlocked).toBe(false)
+  expect(page.data.rows[0]).not.toHaveProperty('isUnlocked')
   await page.onReachBottom()
   expect(calls('/search?')).toHaveLength(2)
   expect(calls('/search?')[1].url).not.toContain('cursor=')
