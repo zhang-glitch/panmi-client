@@ -554,16 +554,10 @@ function addChannel() {
   font-size: 13px;
   padding: 0 10px;
   border-radius: 9px;
-  background: var(--tint);
-  color: var(--accent);
   min-height: 40px;
 }
 .bulk span {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-}
-button.danger:not(:disabled) {
-  color: var(--error);
-  background: color-mix(in srgb, var(--error) 8%, var(--surface));
 }
 </style>

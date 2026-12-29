@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import ActionButton from '@/components/ActionButton.vue'
 import AppTextarea from '@/components/AppTextarea.vue'
-import { useTemplateRef } from 'vue'
+import { computed, useTemplateRef } from 'vue'
+import ToolIcon from '@/modules/tools/ToolIcon.vue'
 import type { ReviewItem } from '@/api/admin/review'
 import type { ToolInput } from '@/api/tools'
 import FormDialog from '@/modules/admin/FormDialog.vue'
@@ -9,6 +10,8 @@ import ToolFields from '@/modules/tools/ToolFields.vue'
 import ToolComparison from './ToolComparison.vue'
 import { actions, useDecision, type Decision } from '../composables/useDecision'
 const props = defineProps<{ entry: ReviewItem; action: Decision }>()
+const reviewing = computed(() => props.action === 'approve' || props.action === 'reject')
+const target = computed(() => props.entry.approved ?? props.entry.candidate)
 const emit = defineEmits<{
   close: []
   reload: [message: string, updated?: ToolInput, success?: boolean]
@@ -20,63 +23,62 @@ const { model, requiresReason, dirty, stale, busy, error, urlError, reason, subm
   (text, updated) => emit('reload', text, updated, true),
   () => fields.value!.focusInvalid(),
 )
-const tips = {
-  approve: '通过后将在工具库公开。仅普通用户的首次采纳可获得积分。',
-  reject: '拒绝原因将通知投稿人。',
-  hide: '工具将从公开列表和收藏夹中暂时隐藏。恢复展示后，原收藏会重新出现。',
-  show: '恢复已发布版本的展示，原收藏也会重新出现。',
-  delete: '删除后将移除全部版本及收藏，已发奖励不追回。',
-}
+const title = computed(() => {
+  if (props.action === 'edit' && props.entry.candidate)
+    return props.entry.approved ? '编辑工具 · 已发布版' : '编辑候选稿'
+  if (props.action === 'show') return '恢复展示'
+  return actions[props.action] + '工具'
+})
 </script>
 <template>
   <FormDialog
     :error
     class="decision-dialog"
-    :class="{ wide: entry.approved && entry.candidate && action !== 'edit' }"
+    :class="{
+      wide: reviewing && entry.approved && entry.candidate,
+      compact: !reviewing && action !== 'edit',
+    }"
     v-slot="{ close: cancelDialog }"
-    :title="actions[action] + '工具'"
+    :title
     :dirty
     :busy
     @close="emit('close')"
   >
-    <div v-if="action !== 'edit'" class="decision-meta">
+    <div v-if="reviewing" class="decision-meta">
       <span>{{ entry.submitterName }} 提交</span>
       <span v-if="entry.revision > 0">版本 {{ entry.revision }}</span>
     </div>
     <form :novalidate="action === 'edit'" @submit.prevent="submit">
       <fieldset :disabled="busy || stale">
-        <template v-if="action === 'edit'">
-          <p class="context-note">
-            {{
-              entry.approved
-                ? entry.candidate
-                  ? '保存后立即更新已发布版本，保留现有候选稿。'
-                  : '保存后将立即更新已发布版本。'
-                : '正在编辑候选稿，保存后仍需审核。'
-            }}
-          </p>
-          <ToolFields ref="fields" :model :url-error="urlError" />
-        </template>
+        <ToolFields v-if="action === 'edit'" ref="fields" :model :url-error="urlError" />
         <template v-else>
-          <ToolComparison :entry />
-          <p class="context-note" :class="{ warning: action === 'delete' || action === 'hide' }">
-            {{
-              action === 'approve' && entry.approved
-                ? '通过后替换已发布版本，保留当前展示状态。'
-                : tips[action]
-            }}
-            <template v-if="action === 'reject' && entry.approved">已发布版本将保留。</template>
+          <ToolComparison v-if="reviewing" :entry />
+          <div v-else-if="target" class="decision-target">
+            <ToolIcon :tool="target" />
+            <div>
+              <strong>{{ target.name }}</strong>
+              <span class="target-url" :title="target.url">{{ target.url }}</span>
+              <span v-if="action === 'delete' && entry.approved && entry.candidate">
+                同时删除候选稿「{{ entry.candidate.name }}」
+              </span>
+            </div>
+          </div>
+          <p v-else>稿件内容不可用</p>
+          <p v-if="action === 'delete'" class="context-note">将移除全部版本及收藏，无法撤销。</p>
+          <p v-else-if="action === 'approve' && entry.approved" class="context-note">
+            将替换已发布版本，保留当前展示状态。
+          </p>
+          <p v-else-if="action === 'reject' && entry.approved" class="context-note">
+            已发布版本将保留。
           </p>
         </template>
-        <label v-if="requiresReason">
+        <label v-if="requiresReason" class="reason-field">
           <span class="required-label">{{ actions[action] }}原因</span>
           <AppTextarea
             class="record-reason"
             v-model.trim="reason"
             required
-            :placeholder="
-              action === 'reject' ? '请说明需要修改的内容，方便投稿人重新提交' : '请填写隐藏此工具的原因'
-            "
+            :placeholder="action === 'reject' ? '需要修改的内容' : '例如，工具链接已失效'"
           />
         </label>
         <div v-if="!stale" class="dialog-actions">
@@ -84,10 +86,10 @@ const tips = {
           <ActionButton
             :busy
             class="primary"
-            :class="{ destructive: action === 'delete' || action === 'reject' || action === 'hide' }"
+            :class="{ destructive: action === 'delete' || action === 'reject' }"
             :disabled="(requiresReason && !reason) || (action === 'edit' && !dirty)"
           >
-            确认{{ actions[action] }}
+            {{ action === 'edit' ? '保存修改' : '确认' + actions[action] }}
           </ActionButton>
         </div>
       </fieldset>
@@ -101,43 +103,66 @@ const tips = {
 </template>
 
 <style scoped>
-.decision-dialog.admin-dialog {
+dialog.decision-dialog.admin-dialog {
   width: min(560px, 94vw);
-  padding: 0 clamp(16px, 4vw, 24px) 16px;
-  max-height: 92dvh;
+  padding: 0 clamp(16px, 4vw, 24px);
+  top: var(--form-top, 0px);
+  bottom: var(--form-bottom, 0px);
+  max-height: min(92dvh, calc(var(--form-height, 100dvh) - 8px));
   scroll-padding-block: 76px 84px;
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
+dialog.decision-dialog.admin-dialog.compact {
+  width: min(420px, 92vw);
+}
 .decision-dialog :deep(.admin-row:first-child) {
   position: sticky;
   top: 0;
   z-index: 4;
-  padding: 10px 0;
+  padding: 14px 0 12px;
+  border-bottom: 0;
   background: var(--surface);
-  border-bottom: var(--edge);
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
-.decision-dialog :deep(.dialog-actions) {
+.decision-dialog :deep(.admin-row h2) {
+  font-size: 18px;
+}
+.decision-dialog :deep(.admin-row .plain) {
+  margin-right: -8px;
+  color: var(--muted);
+}
+dialog.decision-dialog.admin-dialog > form {
+  margin: 0;
+}
+dialog.decision-dialog.admin-dialog .dialog-actions {
   position: sticky;
-  bottom: -16px;
+  bottom: 0;
   z-index: 2;
   background: var(--surface);
-  border-top: var(--edge);
-  padding: 12px 0 16px;
+  border-top: 0;
+  padding: 6px 0 20px;
   display: flex;
   gap: 10px;
   justify-content: flex-end;
 }
-.decision-dialog .destructive {
+.decision-dialog .dialog-actions .quiet {
+  background: transparent;
+  color: var(--secondary);
+  font-weight: 500;
+}
+.decision-dialog .dialog-actions .quiet:enabled:hover {
+  background: var(--weak);
+}
+.decision-dialog .destructive:enabled {
   background: #b63642;
   color: white;
 }
 .decision-dialog .dialog-actions .primary {
-  min-width: 116px;
+  min-width: 96px;
 }
 .decision-dialog fieldset {
   display: grid;
@@ -147,20 +172,53 @@ const tips = {
   padding: 0;
   gap: 16px;
 }
-.decision-dialog fieldset:has(.tool-fields) {
-  padding-top: 14px;
+.decision-target {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.decision-target strong {
+  font-size: 16px;
+  line-height: 1.5;
+}
+.decision-target .target-url {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.decision-target > div {
+  min-width: 0;
+}
+.decision-target > div > span {
+  display: block;
+  font-size: 13px;
+  margin-top: 3px;
+  color: var(--muted);
+}
+.decision-dialog .reason-field {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+.reason-field :deep(.el-textarea__inner) {
+  font-weight: 400;
+  padding: 10px 12px;
+  line-height: 1.6;
 }
 .decision-dialog .context-note {
+  text-wrap: pretty;
   margin: 0;
-  background: var(--bg);
+  background: none;
   color: var(--secondary);
-  padding: 10px 12px;
-  border-radius: 12px;
+  padding: 0;
   font-size: 14px;
   line-height: 1.6;
 }
 .decision-meta {
-  margin-block: 12px;
+  margin: 0 0 12px;
   overflow-wrap: anywhere;
   display: flex;
   align-items: center;
@@ -169,24 +227,8 @@ const tips = {
   font-size: 13px;
   gap: 8px;
 }
-.decision-dialog fieldset:has(.tool-fields) .context-note {
-  padding: 0;
-  background: none;
-  color: var(--muted);
-  font-size: 13px;
-}
-.decision-dialog .warning {
-  color: var(--error);
-  background: color-mix(in srgb, var(--error) 8%, var(--surface));
-}
-.decision-dialog :deep(.suggestions) {
-  gap: 4px 6px;
-}
-.decision-dialog :deep(.suggestions button.chip) {
-  font-size: 13px;
-}
 @media (min-width: 769px) {
-  .decision-dialog.wide {
+  dialog.decision-dialog.admin-dialog.wide {
     width: min(820px, 92vw);
   }
 }

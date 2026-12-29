@@ -42,7 +42,7 @@ function finishTag(e: KeyboardEvent) {
           :aria-invalid="errors?.name ? true : undefined"
           :aria-errormessage="errors?.name ? id + '-name' : undefined"
           required
-          placeholder="例如：在线画板"
+          placeholder="例如在线画板"
           maxlength="48"
           v-model.trim="draft.name"
         />
@@ -106,11 +106,7 @@ function finishTag(e: KeyboardEvent) {
           maxlength="160"
           aria-describedby="description-count"
           :autosize="{ minRows: 3, maxRows: 5 }"
-          :placeholder="
-            draft.category === 'other'
-              ? '请说明工具用途和适用场景'
-              : '说明用途和使用条件，例如「在线压缩图片，无需注册」'
-          "
+          :placeholder="draft.category === 'other' ? '说明工具用途' : '例如，在线压缩图片，无需注册'"
           v-model.trim="draft.description"
         />
       </label>
@@ -148,7 +144,6 @@ function finishTag(e: KeyboardEvent) {
           @click="toggle(t)"
         >
           <AppIcon v-if="tags.includes(t)" name="check" :size="13" />
-          <span v-else aria-hidden="true">#</span>
           {{ t }}
         </button>
       </div>
@@ -197,12 +192,15 @@ function finishTag(e: KeyboardEvent) {
   margin-top: 0;
 }
 .suggestions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
+  margin: 5px -3px -3px;
+  text-wrap: balance;
+  font-size: 0;
 }
 .suggestions button.chip {
+  display: inline-flex;
+  vertical-align: middle;
+  max-width: calc(100% - 6px);
+  margin: 3px;
   white-space: normal;
   overflow-wrap: anywhere;
   min-height: 30px;
@@ -212,9 +210,6 @@ function finishTag(e: KeyboardEvent) {
   font-size: 13px;
   box-shadow: none;
 }
-.suggestions button span {
-  width: 13px;
-}
 .suggestions button[aria-pressed='true'] {
   color: var(--accent);
   background: var(--tint);
@@ -223,7 +218,7 @@ function finishTag(e: KeyboardEvent) {
 }
 .suggestions button[aria-pressed='false'] {
   color: var(--secondary);
-  background: var(--weak);
+  background: var(--bg);
 }
 @media (hover: hover) {
   .suggestions button.chip:hover {

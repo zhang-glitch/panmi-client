@@ -73,7 +73,7 @@ watch(revision, () => {
           每日签到
           <template v-if="site.config?.points?.signin">+{{ site.config.points.signin }} 积分</template>
         </ActionButton>
-        <button class="quiet" :disabled="busy" @click="openRedeem">
+        <button class="quiet" aria-haspopup="dialog" :disabled="busy" @click="openRedeem">
           <AppIcon name="codes" :size="17" />
           输入兑换码
         </button>
@@ -82,7 +82,7 @@ watch(revision, () => {
         刷新积分
       </ActionButton>
       <span v-if="site.config?.tools.categories.length" class="reward">
-        <button class="link" @click="emit('submitTool')">
+        <button class="quiet" aria-haspopup="dialog" @click="emit('submitTool')">
           <AppIcon name="plus" :size="16" />
           {{ session.isAdmin ? '发布工具' : '提交工具' }}
         </button>

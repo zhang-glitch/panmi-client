@@ -1,6 +1,7 @@
 import { selectScan } from '../fixtures/fields'
 import { choose } from '../fixtures/fields'
 import { test, expect } from '../fixtures/portal'
+import { expectLinkHover } from '../fixtures/linkAction'
 
 test('余额不足去签到、兑换并返回，单击解锁后从个人中心复看', async ({ page, calls }, info) => {
   // 模拟手机通过局域网 HTTP 预览，验证签到、兑换、解锁和举报组件。
@@ -159,11 +160,11 @@ test('个人中心切换栏目、加载和空列表时保持相同的上间距',
     if (page.viewportSize()!.width >= 981) {
       const side = (await page.locator('.account-side').boundingBox())!
       const wallet = (await page.locator('.balance-card').boundingBox())!
-      const heading = (await first.boundingBox())!
+      const content = (await first.boundingBox())!
       expect(side.y).toBe(wallet.y)
       expect(wallet.x - side.x - side.width).toBeGreaterThanOrEqual(20)
-      expect(heading.y - wallet.y - wallet.height).toBeGreaterThanOrEqual(20)
-      expect(heading.x).toBeGreaterThanOrEqual(wallet.x)
+      expect(content.y - wallet.y - wallet.height).toBeGreaterThanOrEqual(20)
+      expect(content.x).toBeGreaterThanOrEqual(wallet.x)
       return
     }
     const gap = await first.evaluate(
@@ -304,6 +305,7 @@ test('个人中心标签支持键盘循环，设置行高亮时两端留白且�
 
 test('个人中心四类记录高亮均有留白，长内容不改变行宽', async ({ page, calls }, info) => {
   const createdAt = '2026-12-27T04:00:00Z'
+  const longText = '在线文档格式转换和编辑工具'.repeat(5)
   const tool = {
     id: 'blue',
     name: '配色助手',
@@ -318,19 +320,19 @@ test('个人中心四类记录高亮均有留白，长内容不改变行宽', as
   const lists: Record<string, unknown[]> = {
     'resources/unlocked': ['文字排版与配色指南', '产品设计参考手册', '摄影入门教程'].map((title, i) => ({
       id: String(i),
-      title,
+      title: i === 1 ? longText : title,
       source: '学习资料',
       type: 'pan',
       available: true,
       unlockedAt: createdAt,
     })),
-    'tools/favorites': [tool, { ...tool, id: '2', name: '图标库' }],
+    'tools/favorites': [tool, { ...tool, id: '2', name: longText }],
     'tools/mine': [
       { id: '1', revision: 1, approved: tool, visible: true, status: 'approved', createdAt },
       {
         id: '2',
         revision: 1,
-        candidate: { ...tool, name: '格式转换' },
+        candidate: { ...tool, name: longText, category: longText },
         visible: false,
         status: 'pending',
         createdAt,
@@ -338,7 +340,7 @@ test('个人中心四类记录高亮均有留白，长内容不改变行宽', as
     ],
     'points/transactions': [
       { id: '1', kind: 'signin', delta: 1, balance: 12, createdAt },
-      { id: '2', kind: 'unlock', delta: -1, balance: 11, createdAt },
+      { id: '2', kind: 'unlock', delta: -1, balance: 11, createdAt, note: longText },
       { id: '3', kind: 'redeem', delta: 12, balance: 12, createdAt },
     ],
   }
@@ -374,8 +376,96 @@ test('个人中心四类记录高亮均有留白，长内容不改变行宽', as
     expect(Math.min(left, right)).toBeGreaterThanOrEqual(12)
     expect(overflow).toBeLessThanOrEqual(0)
     expect(await row.boundingBox()).toEqual(before)
+    if (tab !== 'favorites') {
+      const longRow = page.locator('.account-row').nth(1)
+      const fields = longRow.locator('.record-text').filter({ hasText: longText })
+      await expect(fields).toHaveCount(tab === 'submissions' ? 2 : 1)
+      for (const field of await fields.all()) {
+        await expect(field).toHaveAttribute('title', longText)
+        await expect(field).toHaveCSS('text-overflow', 'ellipsis')
+        await expect(field).toHaveCSS('white-space', 'nowrap')
+        expect(await field.evaluate((el) => el.clientWidth > 0 && el.scrollWidth > el.clientWidth)).toBe(
+          true,
+        )
+      }
+      if (tab !== 'transactions') expect((await longRow.boundingBox())!.height).toBe(before!.height)
+    }
+    if (tab === 'favorites') {
+      const title = page.locator('.account-content .tool-name').nth(1)
+      await expect(title).toHaveCSS('text-overflow', 'ellipsis')
+      await expect(title).toHaveCSS('white-space', 'nowrap')
+      expect(await title.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
+      await expectLinkHover(row.locator('.more'))
+    }
+    if (tab === 'submissions') {
+      await expectLinkHover(row.locator('.link'))
+      await expectLinkHover(row.locator('.remove-submission'))
+    }
     if ([1440, 375, 320].includes(page.viewportSize()!.width))
       await page.screenshot({ path: info.outputPath('account-' + tab + '.png'), animations: 'disabled' })
+  }
+  expect(calls).toContain('GET /config/public')
+})
+
+test('首次切换个人中心和工具库记录时不改变滚动位置，页脚不闪入', async ({ page, calls, viewport }) => {
+  const items = Array.from({ length: 20 }, (_, i) => ({
+    id: String(i),
+    name: '工具 ' + i,
+    url: 'https://example.org/' + i,
+    tags: [],
+    category: 'design',
+  }))
+  await page.route('**/api/me', (r) =>
+    r.fulfill({ json: { id: 'reader', nickname: '读者', role: 'user' } }),
+  )
+  await page.route('**/api/tools/favorites*', (r) => r.fulfill({ json: { items } }))
+  let release!: () => void
+  let pending: Promise<void>
+  await page.route('**/api/tools/mine*', async (r) => {
+    await pending
+    await r.fulfill({
+      json: {
+        items: items.map((item) => ({
+          id: item.id,
+          approved: item,
+          status: 'approved',
+          visible: true,
+          createdAt: '2026-12-27T04:00:00Z',
+        })),
+      },
+    })
+  })
+  for (const account of [true, false]) {
+    pending = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await page.goto(account ? '/account?tab=favorites' : '/tools')
+    if (!account) await page.getByRole('button', { name: '我的收藏', exact: true }).click()
+    await expect(page.locator('.account-content .tool-card')).toHaveCount(20)
+    const tabs = page.locator(account ? '.account-tabs' : '.library-tabs')
+    const position = () =>
+      tabs.evaluate((el) => [
+        window.scrollY,
+        el.getBoundingClientRect().top,
+        el.getBoundingClientRect().left,
+      ])
+    await page.evaluate(
+      (y) => window.scrollTo({ top: y, behavior: 'instant' }),
+      account && viewport!.width >= 981 ? 460 : 60,
+    )
+    const before = await position()
+    try {
+      await tabs
+        .getByRole('button', { name: account ? '我提交的工具' : '我的投稿', exact: true })
+        .click()
+      await expect(page.locator('.account-content .brand-loading')).toBeInViewport()
+      expect(await position()).toEqual(before)
+      await expect(page.locator('.footer')).not.toBeInViewport()
+    } finally {
+      release()
+    }
+    await expect(page.locator('.submission')).toHaveCount(20)
+    expect(await position()).toEqual(before)
   }
   expect(calls).toContain('GET /config/public')
 })

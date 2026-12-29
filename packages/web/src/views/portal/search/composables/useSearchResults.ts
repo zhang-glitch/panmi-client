@@ -1,4 +1,6 @@
-import { computed, ref, shallowRef, type Ref, watch, onBeforeUnmount } from 'vue'
+import { computed, ref, shallowRef, type Ref, onBeforeUnmount } from 'vue'
+import { useAutoPage } from '@/modules/records/useAutoPage'
+import { cursorGuard, pageItems } from '@/modules/records/cursorGuard'
 import { ApiError, type Resource } from '@panmi/shared'
 import { searchResources, type SearchPage, type SearchQuery } from '@/api/search'
 import { snapshotLifetime, useSearchRefresh } from './useSearchRefresh'
@@ -13,6 +15,8 @@ export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTML
   const pages = shallowRef<Resource[][]>([])
   const rows = computed(() => pages.value.flat())
   const cursor = ref('')
+  const advance = cursorGuard()
+  const unique = pageItems<Resource>()
   const partial = ref(false)
   const loading = ref(false)
   const slow = ref(false)
@@ -54,8 +58,9 @@ export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTML
     typeCounts.value = page.typeCounts
     total.value = page.total
     invalidCursor = false
-    pages.value = page.items.length ? [page.items] : []
-    cursor.value = page.nextCursor || ''
+    const items = unique(page.items, true, page.nextCursor)
+    pages.value = items.length ? [items] : []
+    cursor.value = advance('', page.nextCursor)
     partial.value = !!page.partial
     error.value = ''
     // 筛选只换了第一页，同一轮快照仍从首次取得时开始计时。
@@ -164,9 +169,10 @@ export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTML
         replace(page)
         if (page.supplement) void updates.check(page.supplement)
       } else {
-        if (page.items.length) pages.value = [...pages.value, page.items]
+        const items = unique(page.items, false, page.nextCursor)
+        if (items.length) pages.value = [...pages.value, items]
+        cursor.value = advance(cursor.value, page.nextCursor)
         partial.value ||= !!page.partial
-        cursor.value = page.nextCursor || ''
       }
     } catch (e) {
       if (!signal.aborted) {
@@ -185,19 +191,12 @@ export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTML
       if (!signal.aborted) loading.value = filtering.value = false
     }
   }
-  watch([sentinel, refresh.state], ([el, renewal], _, cleanup) => {
-    if (!el || renewal) return
-    // 浏览器不支持自动触底时仍保留手动加载按钮。
-    if (typeof IntersectionObserver === 'undefined') return
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting) && cursor.value && !error.value) load()
-      },
-      { rootMargin: '150px' },
-    )
-    observer.observe(el)
-    cleanup(() => observer.disconnect())
-  })
+  useAutoPage(
+    sentinel,
+    () => load(),
+    () =>
+      !!refresh.state.value || !cursor.value || !!error.value || loading.value || updates.applying.value,
+  )
 
   return {
     updates,

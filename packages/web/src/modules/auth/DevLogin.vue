@@ -30,6 +30,7 @@ async function select(account: string) {
 </script>
 <template>
   <ElDialog
+    :lock-scroll="false"
     :model-value="true"
     title="本地模拟登录"
     width="min(380px,92%)"

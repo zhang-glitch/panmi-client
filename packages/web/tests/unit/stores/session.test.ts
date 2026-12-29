@@ -4,18 +4,18 @@ import { user } from '../../fixtures/portal'
 import { expect, test, vi } from 'vitest'
 import { useSessionStore } from '@/stores/session'
 
-test('切换账号和会话失效立即清理缓存中的个人解锁标记', () => {
+test('切换账号和会话失效立即清理缓存中的个人解锁记录', () => {
   setActivePinia(createPinia())
   const session = useSessionStore()
   session.user = { id: 'a', nickname: '甲', role: 'user' }
-  session.unlocked.add('one')
+  session.accountCache.unlocked.writer()({ items: [] })
   session.user = { id: 'b', nickname: '乙', role: 'user' }
-  expect(session.unlocked.size).toBe(0)
+  expect(session.accountCache.unlocked.read()).toBeUndefined()
 
-  session.unlocked.add('two')
+  session.accountCache.unlocked.writer()({ items: [] })
   session.requireLogin()
   expect(session.user).toBeUndefined()
-  expect(session.unlocked.size).toBe(0)
+  expect(session.accountCache.unlocked.read()).toBeUndefined()
   expect(session.login).toBe(true)
 })
 

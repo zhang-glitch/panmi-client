@@ -8,6 +8,55 @@ import { mountLogic, setupWeb } from '../../../../setup'
 import { mockHttp, pendingResponse } from '../../../../mocks/http'
 
 setupWeb()
+test('发布后快速换词仍能收到分类总数，且不额外重查计数', async () => {
+  vi.useFakeTimers()
+  const session = useSessionStore()
+  const { reply, fetchMock } = mockHttp()
+  reply({ items: [], groups: [] })
+  const { state } = mountLogic(useToolsCatalog)
+  await vi.advanceTimersByTimeAsync(1)
+  reply({ items: [] })
+  state.keyword.value = '画'
+  await vi.advanceTimersByTimeAsync(205)
+  const counts = pendingResponse()
+  fetchMock.mockReturnValueOnce(counts.promise)
+  reply({ items: [] })
+  session.catalogRevision++
+  await vi.advanceTimersByTimeAsync(1)
+  reply({ items: [{ id: 'board' }] })
+  state.keyword.value = '画板'
+  await vi.advanceTimersByTimeAsync(205)
+  counts.reply({ items: [], groups: [{ category: 'design', total: 7 }] })
+  await vi.advanceTimersByTimeAsync(1)
+  expect(state.navigation.value[0].count).toBe(7)
+  expect(state.rows.value).toEqual([{ id: 'board' }])
+  expect(fetchMock).toHaveBeenCalledTimes(5)
+})
+test('工具列表逐条去重，循环游标停止续页，换条件后可重新使用相同游标', async () => {
+  vi.useFakeTimers()
+  const { reply, fetchMock } = mockHttp()
+  const a = { id: 'a' }
+  const b = { id: 'b' }
+  reply({ items: [a, a], nextCursor: 'p1' })
+  const { state } = mountLogic(useToolsCatalog)
+  await vi.advanceTimersByTimeAsync(1)
+  expect(state.rows.value).toEqual([a])
+  reply({ items: [a, b, b], nextCursor: 'p2' })
+  await state.load()
+  reply({ items: [b], nextCursor: 'p1' })
+  await state.load()
+  expect(state.rows.value).toEqual([a, b])
+  expect(state.cursor.value).toBe('')
+  expect(state.warning.value).toBe('仅显示部分结果')
+  await state.load()
+  expect(fetchMock).toHaveBeenCalledTimes(3)
+  reply({ items: [b], nextCursor: 'p1' })
+  state.category.value = 'text'
+  await vi.advanceTimersByTimeAsync(1)
+  expect(state.rows.value).toEqual([b])
+  expect(state.cursor.value).toBe('p1')
+  expect(state.warning.value).toBe('')
+})
 test('登录收藏和个人中心取消均优先于迟到的工具列表，不重复查询或污染下一轮', async () => {
   vi.useFakeTimers()
   const session = useSessionStore()

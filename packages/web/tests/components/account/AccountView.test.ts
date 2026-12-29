@@ -126,8 +126,8 @@ test('兑换错误保留输入，成功刷新当前流水，支持零分和负�
   const entry = { createdAt: '2026-01-01T16:00:00Z', balance: 3 }
   reply({
     items: [
-      { ...entry, id: '3', kind: 'redeem', delta: 3, note: '到账' },
-      { ...entry, id: '2', kind: 'signin', delta: 0 },
+      { ...entry, id: '3', kind: 'redeem', delta: 3, note: '活动奖励' },
+      { ...entry, id: '2', kind: 'signin', delta: 0, note: '2026-01-02' },
       { ...entry, id: '1', kind: 'unlock', delta: -1 },
     ],
   })
@@ -138,7 +138,10 @@ test('兑换错误保留输入，成功刷新当前流水，支持零分和负�
   expect(request(4).path).toBe('/api/points/balance')
   expect(request(5).path).toBe('/api/points/transactions')
   expect(view.findAll('.account-row b').map((b) => b.text())).toEqual(['+3', '0', '-1'])
-  expect(view.get('.account-row').text()).toContain('到账')
+  expect(view.get('.account-row').text()).toContain('活动奖励')
+  const signin = view.findAll('.transaction')[1]
+  expect(signin.text()).not.toContain('2026-01-02')
+  expect(signin.get('time').text()).toContain('00:00')
   expect(dialog.get('input').element.value).toBe('')
   expect(dialog.attributes('open')).toBeUndefined()
 })

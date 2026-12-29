@@ -43,12 +43,10 @@ const copyLabel = computed(() => {
   return copied.value === 'url' ? '已复制链接' : '复制链接'
 })
 const guide = computed(() => {
-  if (copied.value === 'code') return codeName.value + '已复制，请在需要时粘贴。'
-  if (!webLink.value) return '复制后，在下载工具中新建任务并粘贴。'
-  if (copied.value === 'plain') return '链接已复制，可粘贴到浏览器地址栏。'
-  const next = drivePasteHint(props.driveType, props.drive)
-  if (copied.value) return '已复制，请' + next
-  return `打不开？点「${copyLabel.value}」，${next}`
+  if (copied.value === 'code') return codeName.value + '已复制'
+  if (!webLink.value) return '在下载工具中新建任务并粘贴链接'
+  if (copied.value === 'plain') return '在浏览器中粘贴链接'
+  return drivePasteHint(props.driveType, props.drive)
 })
 
 const linkButton = ref<HTMLButtonElement>()
@@ -122,7 +120,7 @@ onScopeDispose(() => narrow?.removeEventListener('change', resize))
         <span class="copy-label">{{ copied === 'code' ? '已复制' : '复制' + codeName }}</span>
       </button>
     </div>
-    <p v-if="mobile && !manual" class="share-guide" role="status">{{ guide }}</p>
+    <p v-if="mobile && !manual" class="share-guide">{{ guide }}</p>
     <div v-if="combined" class="copy-options">
       <button ref="plainButton" type="button" class="plain-copy" @click="copy(url, 'plain')">
         <AppIcon v-if="copied === 'plain'" name="check" :size="13" />
@@ -141,7 +139,7 @@ onScopeDispose(() => narrow?.removeEventListener('change', resize))
       :label="manualLabel"
       @done="finishManual"
     />
-    <p v-else-if="!mobile" role="status" class="visually-hidden">{{ copied ? '已复制' : '' }}</p>
+    <p v-else role="status" class="visually-hidden">{{ copied ? '已复制' : '' }}</p>
     <SaveQrDialog
       v-if="opening && webLink"
       :opening="opening"

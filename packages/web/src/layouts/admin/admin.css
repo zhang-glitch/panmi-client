@@ -249,13 +249,6 @@
 .admin-dialog > * + * {
   margin-top: 16px;
 }
-.admin-dialog::backdrop {
-  background: #071c3c70;
-  backdrop-filter: blur(3px);
-}
-body:has(.admin-dialog[open]) {
-  overflow: hidden;
-}
 .admin-save {
   width: min(1080px, 92%);
   position: fixed;
@@ -683,19 +676,10 @@ body:has(.admin-dialog[open]) {
   font-size: 13px;
   font-weight: 500;
 }
-.admin-shell .admin-sheet button.danger:enabled {
-  background: color-mix(in srgb, var(--error) 8%, var(--surface));
-}
 .admin-shell :is(.catalog-info, .config-actions) button.link,
 .admin-shell .admin-heading button {
   border-radius: 9px;
   padding-inline: 8px;
-}
-@media (hover: hover) {
-  .admin-shell :is(.catalog-info, .config-actions) button.link:enabled:hover,
-  .admin-shell .admin-heading button:hover {
-    background: color-mix(in srgb, var(--tint) 42%, transparent);
-  }
 }
 @media (max-width: 520px) {
   .admin-shell .admin-dialog .dialog-actions {
@@ -858,7 +842,6 @@ body:has(.admin-dialog[open]) {
   width: 40px;
   color: var(--muted);
 }
-.admin-sheet .moderation-actions .more-actions:hover,
 .admin-sheet .moderation-actions .more-actions[aria-expanded='true'] {
   background: var(--weak);
   color: var(--accent);

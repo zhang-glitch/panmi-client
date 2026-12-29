@@ -25,9 +25,6 @@ body:has(.admin-shell) {
 .admin-shell .admin-heading button {
   border-radius: 8px;
 }
-.admin-shell .admin-heading button:hover {
-  color: var(--accent);
-}
 .admin-shell .admin-save {
   width: min(720px, 92%);
   border-radius: 15px;
@@ -84,10 +81,6 @@ body:has(.admin-shell) {
   border-radius: 18px;
   border: var(--edge);
   box-shadow: 0 16px 64px #07162929;
-}
-.admin-shell .admin-dialog::backdrop {
-  background: #0a142854;
-  backdrop-filter: blur(4px);
 }
 .admin-shell :is(.app-input, .app-textarea, .app-select) {
   --el-border-radius-base: 9px;

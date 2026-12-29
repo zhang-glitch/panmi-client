@@ -45,33 +45,23 @@ onDeactivated(() => {
     <section class="shortcuts" aria-label="探索盘觅">
       <button class="start" aria-haspopup="dialog" @click="showTips = true">
         <i><AppIcon name="search" :size="26" /></i>
-        <span>
-          <strong>搜索技巧</strong>
-          <small>试搜教程、模板和设计素材</small>
-        </span>
-        <AppIcon name="arrow" :size="18" />
+        <strong>搜索技巧</strong>
+        <AppIcon name="arrow" class="entry-arrow" />
       </button>
       <RouterLink to="/tools" class="kit">
         <i><AppIcon name="tools" :size="25" /></i>
-        <span>
-          <strong>实用工具库</strong>
-          <small>按用途查找、收藏和推荐工具</small>
-        </span>
-        <AppIcon name="arrow" :size="18" />
+        <strong>实用工具库</strong>
+        <AppIcon name="arrow" class="entry-arrow" />
       </RouterLink>
       <RouterLink v-if="site.hasBoards" to="/github" class="projects">
         <i><AppIcon name="code" :size="27" /></i>
-        <span>
-          <strong>GitHub 榜单</strong>
-          <small>发现近期热门的开源项目</small>
-        </span>
-        <AppIcon name="arrow" :size="18" />
+        <strong>GitHub 榜单</strong>
+        <AppIcon name="arrow" class="entry-arrow" />
       </RouterLink>
     </section>
     <section class="faq" aria-labelledby="faq-title">
       <div class="intro">
         <h2 id="faq-title">精选问答</h2>
-        <p>从第一次搜索到解锁分享，了解盘觅怎么用。</p>
         <RouterLink class="all-questions" to="/faq">
           全部问答
           <AppIcon name="arrow" :size="17" />
@@ -85,7 +75,6 @@ onDeactivated(() => {
     </section>
   </div>
   <SiteDialog v-if="showTips" title="搜索技巧" @close="showTips = false">
-    <p class="tips-intro">选个场景，点击示例直接搜索。</p>
     <div class="topics" role="group" aria-label="搜索场景">
       <button
         v-for="item in guides"
@@ -108,7 +97,6 @@ onDeactivated(() => {
       </span>
       <AppIcon name="search" :size="19" />
     </button>
-    <p class="tips-end">想看最近分享的资料？在结果页按时间筛选，再选你常用的网盘。</p>
   </SiteDialog>
 </template>
 <style scoped>
@@ -134,7 +122,7 @@ onDeactivated(() => {
   text-align: left;
   white-space: normal;
   gap: 14px;
-  padding: 22px 20px;
+  padding: 17px 20px;
   background: var(--glass);
   border-radius: 20px;
   color: var(--ink);
@@ -169,22 +157,10 @@ onDeactivated(() => {
     inset 0 1px 2px #ffffff73,
     0 3px 9px color-mix(in srgb, var(--to) 13%, transparent);
 }
-.shortcuts span {
-  flex: 1;
-}
 .shortcuts strong {
+  flex: 1;
   font-size: 17px;
   line-height: 1.4;
-}
-.shortcuts small {
-  display: block;
-  margin-top: 4px;
-  color: var(--secondary);
-  text-wrap: pretty;
-}
-.shortcuts > * > svg {
-  color: var(--muted);
-  transition: transform 0.2s;
 }
 @media (hover: hover) {
   .shortcuts > *:hover {
@@ -193,12 +169,6 @@ onDeactivated(() => {
       transform: translateY(-3px);
     }
     box-shadow: 0 14px 30px #14336a14;
-  }
-  .shortcuts > *:hover > svg {
-    color: var(--accent);
-    @media (prefers-reduced-motion: no-preference) {
-      transform: translateX(3px);
-    }
   }
 }
 .faq {
@@ -217,13 +187,6 @@ onDeactivated(() => {
 .intro h2 {
   font-size: 25px;
   letter-spacing: 0.03em;
-}
-.intro p {
-  font-size: 14px;
-  line-height: 1.9;
-  color: var(--secondary);
-  margin-top: 14px;
-  text-wrap: pretty;
 }
 .all-questions {
   display: inline-flex;
@@ -281,15 +244,6 @@ onDeactivated(() => {
   position: absolute;
   right: 0;
   top: 4px;
-}
-.tips-intro,
-.tips-end {
-  font-size: 14px;
-  line-height: 1.75;
-  margin: 0 0 14px;
-}
-.tips-end {
-  margin: 14px 0 0;
 }
 .topics {
   display: flex;
@@ -365,13 +319,6 @@ onDeactivated(() => {
     display: none;
   }
 }
-@media (min-width: 841px) and (max-width: 980px) {
-  .shortcuts > * {
-    flex-direction: column;
-    text-align: center;
-    justify-content: flex-start;
-  }
-}
 @media (max-width: 840px) {
   .shortcuts {
     grid-auto-flow: row;
@@ -388,9 +335,6 @@ onDeactivated(() => {
   .shortcuts strong {
     font-size: 16px;
   }
-  .shortcuts small {
-    margin-top: 2px;
-  }
   .faq {
     display: block;
     margin-top: 16px;
@@ -402,9 +346,6 @@ onDeactivated(() => {
     align-items: center;
     justify-content: space-between;
     padding: 0 0 4px;
-  }
-  .intro p {
-    display: none;
   }
   .all-questions {
     background: transparent;
@@ -422,9 +363,6 @@ onDeactivated(() => {
   .shortcuts > * {
     padding: 13px;
     gap: 10px;
-  }
-  .shortcuts small {
-    font-size: 12px;
   }
   .faq {
     padding-inline: 15px;

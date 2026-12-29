@@ -67,7 +67,7 @@ const visible = computed(() =>
           ref="input"
           enterkeyhint="search"
           aria-label="搜索问答"
-          placeholder="搜索问题或答案，如「积分」"
+          placeholder="搜索问题或答案"
           maxlength="80"
           :model-value="keyword"
           @update:model-value="search"
@@ -106,7 +106,6 @@ const visible = computed(() =>
         <section v-if="!visible.length" class="no-match" role="status">
           <AppIcon name="search" :size="30" />
           <h2>没有匹配的问答</h2>
-          <p>试试更短的关键词，比如「解锁」或「投稿」。</p>
           <button class="quiet" @click="clear">查看全部问题</button>
         </section>
       </div>

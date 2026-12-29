@@ -31,6 +31,7 @@ export function useConfirm() {
       const destructive = /放弃|删除|停用|封禁|退出|屏蔽|撤销|下线/.test(action)
       const decision = ElMessageBox.confirm(message, destructive ? action : '请确认操作', {
         appendTo: modal ?? document.body,
+        lockScroll: false,
         customClass: destructive ? 'app-confirm destructive' : 'app-confirm',
         autofocus: !destructive,
         confirmButtonText: action,

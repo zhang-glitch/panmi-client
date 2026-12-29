@@ -5,6 +5,7 @@ import { getTransactions } from '@/api/points'
 import { useSessionStore } from '@/stores/session'
 import { useRecords } from '@/modules/records/useRecords'
 import RecordFooter from '../components/RecordFooter.vue'
+import VirtualList from '@/modules/records/VirtualList.vue'
 const { rows, loading, error, cursor, next, refilter } = useRecords(
   getTransactions,
   useSessionStore().accountCache.transactions,
@@ -27,23 +28,37 @@ const props = defineProps<{ revision?: number }>()
 watch(() => props.revision, refilter)
 </script>
 <template>
-  <div v-if="rows.length" class="record-list">
-    <article class="account-row transaction" v-for="entry in rows" :key="entry.id">
-      <span class="record-icon" aria-hidden="true">
-        <AppIcon :name="icons[entry.kind]" :size="20" />
-      </span>
-      <div>
-        <strong>{{ labels[entry.kind] }}</strong>
-        <small v-if="entry.note">{{ entry.note }}</small>
-        <small>
-          <time :datetime="entry.createdAt">{{ clock.format(new Date(entry.createdAt)) }}</time>
-        </small>
-      </div>
-      <span class="amount">
-        <b :class="{ credit: entry.delta > 0 }">{{ entry.delta > 0 ? '+' : '' }}{{ entry.delta }}</b>
-        <small>余额 {{ entry.balance }}</small>
-      </span>
-    </article>
+  <div v-if="rows.length" class="record-list transactions">
+    <div class="record-heading" aria-hidden="true">
+      <span>变动原因</span>
+      <span>时间</span>
+      <span>变动</span>
+      <span>余额</span>
+    </div>
+    <VirtualList v-slot="{ batch }" :items="rows">
+      <article class="account-row transaction" v-for="entry in batch" :key="entry.id">
+        <div class="record-item">
+          <span class="record-icon" aria-hidden="true">
+            <AppIcon :name="icons[entry.kind]" :size="20" />
+          </span>
+          <div>
+            <strong>{{ labels[entry.kind] }}</strong>
+            <!-- 签到备注是记账日期，流水只展示下方的北京时间。 -->
+            <small v-if="entry.note && entry.kind !== 'signin'" class="record-text" :title="entry.note">
+              {{ entry.note }}
+            </small>
+          </div>
+        </div>
+        <time :datetime="entry.createdAt">{{ clock.format(new Date(entry.createdAt)) }}</time>
+        <span class="amount">
+          <b :class="{ credit: entry.delta > 0 }">{{ entry.delta > 0 ? '+' : '' }}{{ entry.delta }}</b>
+        </span>
+        <span class="balance">
+          <span class="compact-label">余额</span>
+          {{ entry.balance }}
+        </span>
+      </article>
+    </VirtualList>
   </div>
   <RecordFooter
     icon="points"

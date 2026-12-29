@@ -34,11 +34,6 @@
   flex: 1;
   min-width: 0;
 }
-.profile .hint {
-  font-size: 24rpx;
-  color: #536984;
-  margin-top: 6rpx;
-}
 .profile .title {
   font-size: 36rpx;
   word-break: break-all;

@@ -144,10 +144,8 @@ test('搜索技巧支持 Esc 还焦，减少动效时不移动弹窗', async ({ 
     await page.emulateMedia({ reducedMotion })
     await trigger.click()
     await expect(tips).toBeVisible()
-    await expect(tips).toHaveCSS(
-      'animation-name',
-      reducedMotion === 'reduce' ? 'panmi-fade' : 'panmi-pop',
-    )
+    await expect(tips).toHaveCSS('animation-name', 'panmi-fade')
+    await expect(tips).toHaveCSS('translate', 'none')
     await page.keyboard.press('Escape')
     await expect(tips).toHaveCount(0)
     await expect(trigger).toBeFocused()

@@ -115,14 +115,8 @@
   box-shadow: none;
   border: 0;
 }
-.admin-shell
-  .admin-content
-  .admin-page
-  :is(.moderation-actions, .board-actions, .code-actions, .bulk)
-  button:is(.danger, .reject-action, .remove) {
+.admin-shell .admin-content .admin-page button.row-action:is(.danger, .reject-action, .remove) {
   color: var(--error);
-  background: transparent;
-  box-shadow: none;
 }
 .admin-shell
   .admin-content
@@ -155,35 +149,6 @@
     color: var(--accent);
     background: var(--tint);
     box-shadow: inset 0 0 0 1px var(--accent);
-  }
-  .admin-shell
-    .admin-content
-    .admin-page
-    :is(
-      .board-actions,
-      .code-actions,
-      .moderation-actions,
-      .member-actions,
-      .bulk,
-      .category-actions,
-      .qr-actions,
-      .notice-row
-    )
-    button:enabled:hover,
-  .admin-shell .admin-content .admin-page button.row-action:enabled:hover {
-    box-shadow: none;
-    background: var(--tint);
-    color: var(--accent);
-    translate: 0;
-    filter: none;
-  }
-  .admin-shell
-    .admin-content
-    .admin-page
-    :is(.moderation-actions, .board-actions, .code-actions, .bulk, .category-actions, .qr-actions)
-    button:is(.remove, .danger, .reject-action, .remove-category):enabled:hover {
-    color: var(--error);
-    background: color-mix(in srgb, var(--error) 8%, transparent);
   }
 }
 .admin-shell

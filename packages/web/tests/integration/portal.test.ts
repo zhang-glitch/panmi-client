@@ -259,7 +259,8 @@ test('热词进入搜索，切换排序后复看详情，返回保留列表', as
   await navigateByClick(() => view.get('.words button').trigger('click'))
   expect(view.find('.result').exists()).toBe(true)
   expect(router.currentRoute.value.query.keyword).toBe('绘画')
-  expect(view.get('.result').text()).toContain('已解锁')
+  expect(view.get('.result').text()).not.toContain('已解锁')
+  expect(view.find('.result .entry-arrow').exists()).toBe(true)
   expect(view.find('.search-update').exists()).toBe(false)
   expect(view.text()).not.toContain('重新搜索')
   await view.get('form.query').trigger('submit')
@@ -324,8 +325,8 @@ test('退出后迟到的未读数不恢复红点', async () => {
   expect(view.find('#msgBtn i').exists()).toBe(false)
 })
 
-test('慢搜索提示随后消失，当前会话的解锁标记可补充列表状态', async () => {
-  const { view, pinia, fetchMock } = await openPortal()
+test('慢搜索提示随后消失，刷新后已解锁资源仍显示统一入口', async () => {
+  const { view, fetchMock } = await openPortal()
   const slow = pendingResponse()
   fetchMock.mockReturnValueOnce(slow.promise)
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
@@ -342,11 +343,10 @@ test('慢搜索提示随后消失，当前会话的解锁标记可补充列表�
     await router.push('/search?keyword=slow&range=week')
     await vi.advanceTimersByTimeAsync(4000)
     expect(view.get('.refresh-progress').text()).toContain('仍在等待')
-    refresh.reply({ items: [resource] })
+    refresh.reply({ items: [{ ...resource, isUnlocked: true }] })
     await flushPromises()
-    useSessionStore(pinia).unlocked.add(resource.id)
-    await flushPromises()
-    expect(view.get('.result').text()).toContain('已解锁')
+    expect(view.get('.result').text()).not.toContain('已解锁')
+    expect(view.find('.result .entry-arrow').exists()).toBe(true)
   } finally {
     vi.useRealTimers()
   }
@@ -507,7 +507,7 @@ test('首次打开后台限流时保持待确认，倒计时结束自动显示�
 test('复核遇到 429 按 Retry-After 等待，保留会话，复核成功后才展示私人页面', async () => {
   const { view, pinia, fetchMock } = await openPortal()
   const session = useSessionStore(pinia)
-  session.unlocked.add('saved')
+  session.accountCache.unlocked.writer()({ items: [] })
   vi.useFakeTimers()
   try {
     fetchMock.mockResolvedValueOnce(
@@ -530,7 +530,7 @@ test('复核遇到 429 按 Retry-After 等待，保留会话，复核成功后�
     await vi.advanceTimersByTimeAsync(1000)
     await flushPromises()
     expect(document.documentElement.hasAttribute('data-checking-session')).toBe(false)
-    expect(session.unlocked.has('saved')).toBe(true)
+    expect(session.accountCache.unlocked.read()).toEqual({ items: [] })
   } finally {
     vi.useRealTimers()
   }
@@ -567,7 +567,7 @@ test.each([401, 403, 200])(
     const session = useSessionStore(pinia)
     session.user = { ...user, role: 'admin' }
     await flushPromises()
-    session.unlocked.add('private')
+    session.accountCache.unlocked.writer()({ items: [] })
     const original = fetchMock.getMockImplementation()!
     let checks = 0
     fetchMock.mockImplementation(async (url, options) => {
@@ -579,14 +579,14 @@ test.each([401, 403, 200])(
     await flushPromises()
     expect(view.get('.session-paused').text()).toContain('暂时无法连接服务')
     expect(document.documentElement.hasAttribute('data-checking-session')).toBe(true)
-    expect(session.unlocked.has('private')).toBe(true)
+    expect(session.accountCache.unlocked.read()).toEqual({ items: [] })
     await view.get('.session-paused button').trigger('click')
     await flushPromises()
     expect(checks).toBe(2)
     expect(document.documentElement.hasAttribute('data-checking-session')).toBe(false)
     expect(session.user?.role).toBe(status === 200 ? 'user' : undefined)
     expect(session.pauseReason).toBeUndefined()
-    if (status !== 200) expect(session.unlocked.size).toBe(0)
+    expect(session.accountCache.unlocked.read()).toBeUndefined()
   },
 )
 

@@ -20,7 +20,7 @@ function select(method: (typeof methods)[number]) {
 
 <template>
   <SiteDialog class="support-dialog" title="支持盘觅" @close="$emit('close')">
-    <p class="intro">感谢你支持盘觅的日常维护。赞助自愿，金额随心，不增加积分或解锁资料。</p>
+    <p class="intro">赞助自愿，不增加积分或解锁资料。</p>
     <div class="methods" role="group" aria-label="赞助方式">
       <button
         v-for="method in methods"

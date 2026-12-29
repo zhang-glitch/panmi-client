@@ -2,8 +2,7 @@
   width: min(900px, 90%);
   margin: var(--page-top-gap) auto 56px;
 }
-.resource-card,
-.resource-note {
+.resource-card {
   overflow-wrap: anywhere;
   background: var(--surface);
   border: var(--edge);
@@ -12,36 +11,12 @@
   padding: 34px 42px 26px;
   position: relative;
 }
-.resource-note {
-  box-shadow: none;
-  margin-top: 20px;
-  padding: 24px 42px;
-}
-.resource-note h2 {
-  font-size: 17px;
-  margin-bottom: 12px;
-}
-.resource-note svg {
-  color: var(--accent);
-}
-.resource-note p {
-  font-size: 14px;
-  color: var(--secondary);
-  line-height: 1.85;
-}
 @media (max-width: 720px) {
   .resource-wrap {
     width: 92%;
     margin-bottom: 22px;
   }
-  .resource-note {
-    margin-top: 14px;
-  }
-  .resource-note p + p {
-    margin-top: 8px;
-  }
-  .resource-card,
-  .resource-note {
+  .resource-card {
     border-radius: 18px;
     padding: 20px 17px;
   }
@@ -72,7 +47,7 @@
   overflow-wrap: anywhere;
   line-height: 1.4;
 }
-.status {
+.resource-heading > .status {
   font-weight: 600;
   display: inline-flex;
   gap: 5px;
@@ -85,7 +60,7 @@
   white-space: nowrap;
   margin-top: 4px;
 }
-[data-theme='dark'] .status {
+[data-theme='dark'] .resource-heading > .status {
   background: #123e45;
   color: #90ebdd;
 }
@@ -101,7 +76,6 @@
 .resource-meta span,
 .provider,
 .provider-name,
-.resource-note h2,
 .resource-meta time,
 .resource-actions a,
 .issue {
@@ -338,7 +312,7 @@ body:has(.resource-retry[role='status']) .session-retry {
     font-size: 21px;
     line-height: 1.45;
   }
-  .status {
+  .resource-heading > .status {
     font-size: 12px;
     padding: 3px 9px;
     margin: 0;

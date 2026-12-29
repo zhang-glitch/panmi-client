@@ -4,6 +4,7 @@ import EmptyState from '@/components/EmptyState.vue'
 import BrandLoading from '@/components/BrandLoading.vue'
 import { useSearchReturn } from './composables/useSearchReturn'
 import { computed, reactive, ref, useTemplateRef, watch, onActivated, onDeactivated } from 'vue'
+import { useVirtualLayout } from '@/modules/records/useVirtualLayout'
 import { useRouter, useRoute } from 'vue-router'
 import type { SearchQuery } from '@/api/search'
 import AppIcon from '@/components/AppIcon.vue'
@@ -38,6 +39,10 @@ const {
   cursor,
   load,
 } = results
+// 非分组列表只需要判断是否有内容、是否启用虚拟化，不为每次续页展开所有摘要。
+const hasRows = computed(() => pages.value.length > 0)
+const long = computed(() => pages.value.reduce((count, page) => count + page.length, 0) > 60)
+const layout = useVirtualLayout(useTemplateRef<HTMLElement>('resultArea'), () => long.value)
 // 分组顺序跟随站点配置，组内沿用服务端排序。配置尚未加载时也保留全部结果。
 const sections = computed(() => {
   if (!grouped.value) return pages.value.map((items) => ({ code: '', items }))
@@ -87,7 +92,7 @@ function filter(patch: Partial<SearchQuery>) {
 }
 
 let owner = session.user?.id
-const replacing = computed(() => loading.value && !cursor.value && !!rows.value.length)
+const replacing = computed(() => loading.value && !cursor.value && hasRows.value)
 const lastKey = ref('')
 
 function navigate(patch: Partial<SearchQuery>) {
@@ -193,13 +198,14 @@ function returnHome() {
         <template v-else>{{ notice }}</template>
       </span>
     </div>
-    <div v-if="rows.length" class="refresh-region" :class="{ filtering }" :aria-busy="replacing">
+    <div v-if="hasRows" class="refresh-region" :class="{ filtering }" :aria-busy="replacing">
       <BrandLoading class="refresh-progress" v-if="replacing && !filtering">
         {{ slow ? '仍在等待来源返回…' : '正在搜索…' }}
       </BrandLoading>
       <section
         :inert="replacing || undefined"
         id="resultArea"
+        ref="resultArea"
         :class="{ grouped }"
         aria-label="搜索结果"
         @focusin="trackFocus"
@@ -226,7 +232,8 @@ function returnHome() {
           </header>
           <SearchResultPage
             :items="section.items"
-            :long="rows.length > 60"
+            :long
+            :layout
             :highlight="highlight"
             :viewed="viewed"
             @details="details"
@@ -237,7 +244,7 @@ function returnHome() {
     <div
       v-if="!replacing && !showNotice"
       class="end"
-      :class="{ 'initial-search': loading && !rows.length }"
+      :class="{ 'initial-search': loading && !hasRows, paging: cursor }"
       role="status"
     >
       <div v-if="renewal === 'restart'" class="retry-note">
@@ -248,25 +255,23 @@ function returnHome() {
         </button>
       </div>
       <template v-else-if="loading">
-        <BrandLoading v-if="!filtering" :compact="!!rows.length">
-          {{ slow ? '仍在等待来源返回…' : rows.length ? '加载更多…' : '正在搜索…' }}
+        <BrandLoading v-if="!filtering" :compact="hasRows">
+          {{ slow ? '仍在等待来源返回…' : hasRows ? '加载更多…' : '正在搜索…' }}
         </BrandLoading>
       </template>
       <div v-else-if="error" class="retry-note" role="alert">
         <span>{{ error }}</span>
-        <button class="quiet" @click="rows.length && !cursor ? results.renew() : load(!cursor, true)">
+        <button class="quiet" @click="hasRows && !cursor ? results.renew() : load(!cursor, true)">
           <AppIcon name="retry" :size="16" />
           重试
         </button>
       </div>
       <button v-else-if="cursor" ref="sentinel" :disabled="!!renewal" @click="load()">加载更多</button>
-      <template v-else-if="rows.length && !grouped">没有更多了</template>
+      <template v-else-if="hasRows && !grouped">没有更多了</template>
       <EmptyState
-        v-else-if="!rows.length && !checking && !added"
+        v-else-if="!hasRows && !checking && !added"
         :title="partial ? '暂未找到相关资料' : '没有找到相关资料'"
-        :detail="
-          partial ? '部分来源暂未返回，可以稍后再试。' : '试试去掉年份、版本号，或换个常用名称再搜一次。'
-        "
+        :detail="partial ? '部分来源暂未返回，可稍后重试。' : undefined"
       >
         <button
           v-if="query.type.length || query.range !== 'all' || query.sort !== 'latest'"

@@ -56,7 +56,7 @@ const disabledReason = computed(() =>
       <div class="identity">
         <div class="title">
           <button class="name" :aria-expanded="open" @click="$emit('toggle')">
-            <strong>{{ row.name }}</strong>
+            <strong :class="{ lowercase: /^[a-z]+$/.test(row.name) }">{{ row.name }}</strong>
             <AppIcon name="down" :size="15" />
           </button>
           <span v-if="open && row.name !== row.id" class="id">{{ row.id }}</span>
@@ -195,6 +195,12 @@ const disabledReason = computed(() =>
   align-items: center;
   max-width: 100%;
   font-size: 15px;
+  line-height: 1.45;
+  min-height: 1lh;
+}
+/* 纯小写名称按 x 字高居中，按钮仍保留完整行高。 */
+.name strong.lowercase {
+  text-box: trim-both ex alphabetic;
 }
 .name:hover strong,
 .expanded .name strong {
@@ -292,9 +298,6 @@ const disabledReason = computed(() =>
   gap: 3px;
   font-size: 13px;
 }
-.inspect:hover {
-  text-decoration: underline;
-}
 .expanded .inspect svg {
   transform: rotate(180deg);
 }
@@ -355,9 +358,6 @@ const disabledReason = computed(() =>
   gap: 6px;
   min-height: 34px;
   cursor: pointer;
-}
-.controls .danger {
-  color: var(--error) !important;
 }
 .diagnosis {
   margin-top: 10px;

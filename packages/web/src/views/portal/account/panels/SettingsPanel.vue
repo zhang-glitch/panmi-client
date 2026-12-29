@@ -12,7 +12,7 @@ const session = useSessionStore()
 const leaving = ref(false)
 const failure = ref('')
 async function logout() {
-  if (!(await ask('确定退出当前账号吗？再次登录后仍可查看积分和记录。', '确认退出'))) return
+  if (!(await ask('退出当前账号？', '确认退出'))) return
   failure.value = ''
   leaving.value = true
   try {

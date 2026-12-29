@@ -169,7 +169,7 @@ dd {
   gap: 4px;
 }
 .source-links a:hover {
-  text-decoration: underline;
+  color: var(--ink);
 }
 @media (max-width: 900px) {
   .source {

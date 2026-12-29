@@ -1,4 +1,5 @@
 import { test, expect } from '../fixtures/portal'
+import { expectLinkHover } from '../fixtures/linkAction'
 import { searchConfig, pointsConfig, toolConfig, gift } from '../../tests/fixtures/admin'
 import { stats, quality, reviewItem, report } from '../../tests/fixtures/moderation'
 import { siteConfig } from '../../tests/fixtures/site'
@@ -42,7 +43,7 @@ test('管理栏目说明、字段对齐与键盘操作', async ({ page, calls },
   await page.route('**/api/me', (r) =>
     r.fulfill({ json: { id: 'admin', nickname: '测试', role: 'admin' } }),
   )
-  await page.route('**/api/admin/**', (r) => {
+  await page.route('/api/admin/**', (r) => {
     expect(r.request().method()).toBe('GET')
     const key = new URL(r.request().url()).pathname.split('/').at(-1)!
     return r.fulfill({ json: data[key], headers: { ETag: '"1"', 'X-Config-State': 'applied' } })
@@ -149,6 +150,8 @@ test('管理栏目说明、字段对齐与键盘操作', async ({ page, calls },
       await checkHelp('来源健康度', '来源健康度')
     }
     if (tab === 'users') {
+      await expectLinkHover(page.locator('.member-actions .adjust').first())
+      await expectLinkHover(page.locator('.member-actions .more-actions').first())
       await checkHelp('用户管理', '调整积分')
       await page.getByRole('button', { name: '调整积分', exact: true }).first().click()
       await checkHelp('调整积分', '调整积分')
@@ -172,6 +175,9 @@ test('管理栏目说明、字段对齐与键盘操作', async ({ page, calls },
       await checkHelp('隐藏、删除与忽略', '隐藏、删除与忽略')
     }
     if (tab === 'codes') {
+      await expectLinkHover(page.locator('.admin-heading button'))
+      await expectLinkHover(page.locator('.code-actions .row-action.danger'))
+      await expectLinkHover(page.locator('.records'))
       await page.getByRole('button', { name: /创建兑换码/ }).click()
       const points = page.getByRole('spinbutton', { name: '积分' })
       const original = await points.inputValue()

@@ -22,6 +22,58 @@ const examples = [
   ['音频剪辑台', 'audio', 'media', '剪切音频、调整音量并转换格式。', '音频', '无需注册'],
   ['阅读清单', 'read', 'education', '记录阅读进度，按主题整理书摘和学习资料。', '学习', '开源'],
 ]
+test('收藏请求未返回时保留爱心和按钮位置，失败时在详情中恢复', async ({ page }, info) => {
+  if (page.viewportSize()?.width === 320) await page.setViewportSize({ width: 320, height: 600 })
+  const item = {
+    id: 'board',
+    name: '轻绘画板 · 在线草图与思维导图协作工具',
+    description:
+      '用画笔、形状和便签整理灵感，支持将画布导出为图片。可以邀请成员同时编辑，或生成仅供查看的链接。',
+    submitterName: '小林',
+    listedAt: '2026-12-23T00:00:00Z',
+    url: 'https://board.example.org',
+    category: 'design',
+    tags: ['免费'],
+  }
+  await page.route('**/api/config/public', (r) => r.fulfill({ json: config }))
+  await page.route('**/api/me', (r) => r.fulfill({ json: { id: 'reader', role: 'user' } }))
+  await page.route('**/api/messages/unread-count', (r) => r.fulfill({ json: { count: 0 } }))
+  await page.route('**/api/tools?*', (r) => r.fulfill({ json: { items: [item], total: 1 } }))
+  let release!: () => void
+  const pending = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/api/tools/board/favorite', async (r) => {
+    await pending
+    await r.fulfill({ status: 503, json: { message: '收藏失败，请稍后重试' } })
+  })
+  await page.goto('/tools')
+  const heart = page.locator('.favorite')
+  await page.locator('.more').click()
+  const save = page.locator('.save-tool')
+  await expect(save).toBeVisible()
+  const width = await save.evaluate((el) => el.clientWidth)
+  await save.click()
+  try {
+    await expect(save).toHaveText('已收藏')
+    await expect(save).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await expect(heart).toHaveAttribute('aria-pressed', 'true')
+    await expect(save).toBeDisabled()
+    await expect(page.locator('.brand-loading')).toHaveCount(0)
+    expect(await save.evaluate((el) => el.clientWidth)).toBe(width)
+    await page.screenshot({ path: info.outputPath('favorite.png'), animations: 'disabled' })
+  } finally {
+    release()
+  }
+  await expect(save).toHaveText('收藏')
+  await expect(heart).toHaveAttribute('aria-pressed', 'false')
+  await expect(save).toBeEnabled()
+  const failure = page.getByRole('alert')
+  await expect(failure).toContainText('收藏失败')
+  const alertBox = (await failure.boundingBox())!
+  expect(alertBox.y + alertBox.height).toBeLessThan((await save.boundingBox())!.y)
+})
+
 test('工具发现与快捷管理', async ({ page, viewport }, info) => {
   const width = viewport!.width
   await page.route('**/api/messages/unread-count', (r) => r.fulfill({ json: { count: 0 } }))
@@ -122,9 +174,41 @@ test('工具发现与快捷管理', async ({ page, viewport }, info) => {
   }
   await expect(page.getByRole('link', { name: '工具管理' })).toBeVisible()
   await shot('library')
+  // Flex 居中只能保证行框一致。用实际笔画上下边界检查域名与外链箭头。
+  const byline = card.locator('.byline')
+  const image = await byline.screenshot({ scale: 'css', animations: 'disabled' })
+  const offset = await byline.evaluate(async (row, png) => {
+    const img = new Image()
+    img.src = 'data:image/png;base64,' + png
+    await img.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = img.width
+    canvas.height = img.height
+    const ctx = canvas.getContext('2d')!
+    ctx.drawImage(img, 0, 0)
+    const pixels = ctx.getImageData(0, 0, img.width, img.height).data
+    const split = Math.round(
+      row.querySelector('svg')!.getBoundingClientRect().left - row.getBoundingClientRect().left,
+    )
+    function center(start: number, end: number) {
+      const rows: number[] = []
+      for (let y = 0; y < img.height; y++)
+        for (let x = start; x < end; x++)
+          if (pixels[(y * img.width + x) * 4] < 190) {
+            rows.push(y)
+            break
+          }
+      return (rows[0] + rows[rows.length - 1]) / 2
+    }
+    return Math.abs(center(0, split) - center(split, img.width))
+  }, image.toString('base64'))
+  expect(offset).toBeLessThanOrEqual(1)
+  await expect(card.locator('.more')).toHaveText('详情')
   await card.locator('.more').click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('收录')
+  await expect(dialog.locator('.save-tool')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  await expect(dialog.locator('.visit-tool')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
   await expect(dialog.getByRole('link', { name: '访问工具' })).toHaveAttribute('href', items[0].url)
   await shot('detail')
   await page.keyboard.press('Escape')
@@ -173,6 +257,7 @@ test('工具发现与快捷管理', async ({ page, viewport }, info) => {
     await card.locator('.menu-trigger').click()
     if (label === '编辑工具') {
       await expect(page.getByRole('menuitem', { name: label })).toBeVisible()
+      await expect(card.locator('.menu-trigger')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
       await shot('menu')
     }
     await page.getByRole('menuitem', { name: label }).click()
@@ -180,13 +265,16 @@ test('工具发现与快捷管理', async ({ page, viewport }, info) => {
     expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
   }
   await action('编辑工具')
-  await expect(dialog.getByRole('button', { name: '确认编辑' })).toBeInViewport({ ratio: 0.98 })
+  await expect(dialog).not.toContainText('保存后')
+  await expect(dialog.getByRole('button', { name: '保存修改' })).toBeInViewport({ ratio: 0.98 })
   await shot('edit')
   await dialog.locator('input').first().fill('新版画板')
-  await dialog.getByRole('button', { name: '确认编辑' }).click()
+  await dialog.getByRole('button', { name: '保存修改' }).click()
   await expect(card.locator('.tool-name')).toHaveText('新版画板')
   await action('删除工具')
-  await expect(dialog).toContainText('移除全部版本及收藏')
+  await expect(dialog).toContainText('移除全部版本及收藏，无法撤销')
+  await expect(dialog).not.toContainText('已发奖励')
+  await shot('delete')
   await dialog.getByRole('button', { name: '取消' }).click()
   await expect(cards).toHaveCount(6)
   await page.emulateMedia({ colorScheme: 'dark' })
@@ -195,6 +283,7 @@ test('工具发现与快捷管理', async ({ page, viewport }, info) => {
   await expect(page.locator('.success-feedback')).toHaveCount(0)
   await shot('dark')
   await action('隐藏工具')
+  await expect(dialog).not.toContainText('恢复后保留原收藏')
   await expect(dialog.getByRole('button', { name: '确认隐藏' })).toBeDisabled()
   await dialog.locator('textarea').fill('网址暂时失效')
   await shot('hide')

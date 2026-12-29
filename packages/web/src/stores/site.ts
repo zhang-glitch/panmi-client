@@ -11,7 +11,7 @@ export const useSiteStore = defineStore('site', () => {
   const theme = useThemeStore()
   const drives = computed(() => config.value?.panTypes.filter((t) => t.enabled) ?? [])
   const driveLabel = (code: string) => drives.value.find((t) => t.code === code)?.label || code
-  const feedback = computed(() => feedbackHref(config.value?.site.feedbackTarget.trim() || ''))
+  const feedback = computed(() => feedbackHref(config.value?.site.feedbackTarget?.trim() || ''))
   // 导航、首页与页脚共用发布条件，未启用的榜单不展示入口。
   const hasBoards = computed(() =>
     config.value?.tools.githubBoards?.some(

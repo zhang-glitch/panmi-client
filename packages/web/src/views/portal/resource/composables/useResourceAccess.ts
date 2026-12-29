@@ -92,7 +92,6 @@ export function useResourceAccess(resourceId: () => string) {
           if (!signal.aborted) {
             error.value = ''
             link.value = detail
-            session.unlocked.add(summary.id)
           }
         }
       } catch (e) {
@@ -126,7 +125,6 @@ export function useResourceAccess(resourceId: () => string) {
       if (item.value !== quote) return
       link.value = detail
       quote.isUnlocked = true
-      session.unlocked.add(quote.id)
       changed.value = false
     } catch (e) {
       if (item.value !== quote) return

@@ -2,7 +2,8 @@
 import AppIcon from '@/components/AppIcon.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import BrandLoading from '@/components/BrandLoading.vue'
-import { ref, watch } from 'vue'
+import { ref } from 'vue'
+import { useAutoPage } from '@/modules/records/useAutoPage'
 defineProps<{
   loading: boolean
   error: string
@@ -13,19 +14,15 @@ defineProps<{
 }>()
 const emit = defineEmits<{ next: [] }>()
 const more = ref<HTMLElement>()
-// 使用按钮作为滚动触发点，键盘与不支持观察器的浏览器也能继续加载。
-watch(more, (el, _, cleanup) => {
-  if (!el || typeof IntersectionObserver === 'undefined') return
-  const observer = new IntersectionObserver((entries) => {
-    if (entries.some((entry) => entry.isIntersecting)) emit('next')
-  })
-  observer.observe(el)
-  cleanup(() => observer.disconnect())
-})
+useAutoPage(more, () => emit('next'))
 </script>
 <template>
-  <div class="record-footer" role="status">
-    <template v-if="loading"><BrandLoading /></template>
+  <div
+    class="record-footer"
+    role="status"
+    :class="{ 'initial-load': loading && empty && !cursor, paging: cursor }"
+  >
+    <template v-if="loading"><BrandLoading :compact="!!cursor" /></template>
     <div v-else-if="error" class="retry-note" role="alert">
       <span>{{ error }}</span>
       <button class="quiet" @click="emit('next')">

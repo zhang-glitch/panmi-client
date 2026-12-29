@@ -8,6 +8,7 @@ import { formatDate } from '@/utils/format'
 import AppIcon from '@/components/AppIcon.vue'
 import { useUnlocked } from '../composables/useUnlocked'
 import RecordFooter from '../components/RecordFooter.vue'
+import VirtualList from '@/modules/records/VirtualList.vue'
 
 const site = useSiteStore()
 const router = useRouter()
@@ -18,41 +19,54 @@ const emit = defineEmits<{ keyword: [value: string] }>()
 watch(keyword, (value) => emit('keyword', value), { immediate: true, flush: 'sync' })
 </script>
 <template>
-  <label v-if="showSearch" class="unlocked-search">
-    <AppIcon name="search" />
-    <AppInput
-      embedded
-      type="search"
-      enterkeyhint="search"
-      dismiss-on-enter
-      maxlength="50"
-      v-model.trim="keyword"
-      placeholder="搜索已解锁资源"
-      aria-label="搜索已解锁资源"
-    />
-  </label>
-  <div v-if="rows.length" class="refresh-region record-list" :aria-busy="replacing">
-    <BrandLoading class="refresh-progress" v-if="replacing" />
-    <article :inert="replacing" v-for="item in rows" :key="item.id" class="account-row unlocked-row">
-      <span class="record-icon" aria-hidden="true"><AppIcon name="file" :size="20" /></span>
-      <div>
-        <strong>{{ item.title }}</strong>
-        <small>
-          <span v-if="item.available">{{ site.driveLabel(item.type) }} · {{ item.source }}</span>
-          <time :datetime="item.unlockedAt">{{ formatDate(item.unlockedAt) }} 解锁</time>
-        </small>
-      </div>
-      <button
-        class="open-resource"
-        aria-label="查看详情"
-        v-if="item.available"
-        @click="router.push('/resource/' + encodeURIComponent(item.id))"
-      >
-        <span>查看详情</span>
-        <AppIcon name="arrow" :size="18" />
-      </button>
-      <span v-else>已不可用</span>
-    </article>
+  <div v-if="showSearch" class="refresh-region record-list unlocked" :aria-busy="replacing">
+    <label class="unlocked-search">
+      <AppIcon name="search" />
+      <AppInput
+        embedded
+        type="search"
+        enterkeyhint="search"
+        dismiss-on-enter
+        maxlength="50"
+        v-model.trim="keyword"
+        placeholder="搜索已解锁资源"
+        aria-label="搜索已解锁资源"
+      />
+      <BrandLoading v-if="replacing" compact icon-only />
+    </label>
+    <div v-if="rows.length" class="record-heading" aria-hidden="true">
+      <span>资源名称</span>
+      <span>解锁日期</span>
+      <span>操作</span>
+    </div>
+    <VirtualList v-slot="{ batch }" :items="rows">
+      <article :inert="replacing" v-for="item in batch" :key="item.id" class="account-row unlocked-row">
+        <div class="record-item">
+          <span class="record-icon" aria-hidden="true"><AppIcon name="file" :size="20" /></span>
+          <div>
+            <strong class="record-text" :title="item.title">{{ item.title }}</strong>
+            <small class="record-text" v-if="item.available">
+              {{ site.driveLabel(item.type) }} · {{ item.source }}
+            </small>
+          </div>
+        </div>
+        <time :datetime="item.unlockedAt">
+          {{ formatDate(item.unlockedAt) }}
+          <span class="compact-label">解锁</span>
+        </time>
+        <button
+          class="open-resource"
+          :title="item.title + ' · ' + site.driveLabel(item.type) + ' · ' + item.source"
+          aria-label="查看详情"
+          v-if="item.available"
+          @click="router.push('/resource/' + encodeURIComponent(item.id))"
+        >
+          <span>查看详情</span>
+          <AppIcon name="arrow" class="entry-arrow" />
+        </button>
+        <span v-else class="unavailable">已不可用</span>
+      </article>
+    </VirtualList>
   </div>
   <RecordFooter
     :icon="keyword ? 'search' : 'file'"

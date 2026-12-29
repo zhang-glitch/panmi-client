@@ -133,10 +133,8 @@
   margin: 0 auto 16px;
   color: var(--accent);
 }
-.no-match p {
-  color: var(--secondary);
-  margin: 10px 0 18px;
-  font-size: 14px;
+.no-match h2 {
+  margin-bottom: 18px;
 }
 @media (max-width: 800px) {
   .faq-layout {

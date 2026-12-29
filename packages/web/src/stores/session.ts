@@ -20,14 +20,11 @@ export const useSessionStore = defineStore('session', () => {
   const catalogRevision = ref(0)
   // 个人中心写操作完成、同一账号前台复核成功后，通知常驻页头重新读取未读数。
   const inboxRevision = ref(0)
-  // 详情解锁后同步已缓存的搜索列表，切换身份时清空。
-  const unlocked = ref(new Set<string>())
   watch(
     () => user.value?.id,
     () => {
       inboxRevision.value = 0
       favoriteChange.value = undefined
-      unlocked.value.clear()
       lastAdmin.value = '/admin'
     },
     { flush: 'sync' },
@@ -162,7 +159,6 @@ export const useSessionStore = defineStore('session', () => {
     user,
     login,
     inboxRevision,
-    unlocked,
     identifying,
     guestRevision,
     retryIn,

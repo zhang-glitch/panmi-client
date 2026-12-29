@@ -71,7 +71,7 @@ function reset() {
       </small>
       <small class="capped" v-else-if="cap && current[key] > cap[key]">实际最多 {{ cap[key] }}</small>
     </label>
-    <div class="status">
+    <div class="limit-actions">
       <button
         class="row-action"
         v-if="item"
@@ -86,6 +86,8 @@ function reset() {
 </template>
 <style scoped>
 .limit-row {
+  --quota-gap: 5px;
+  --identity-height: 18px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 142px 142px 88px;
   align-items: center;
@@ -107,7 +109,6 @@ function reset() {
 }
 .description,
 .path,
-.status button,
 .input-box {
   display: flex;
   align-items: center;
@@ -141,8 +142,7 @@ strong {
 .path,
 p,
 small,
-.identity,
-.status {
+.identity {
   font-size: 12px;
   color: var(--muted);
 }
@@ -183,7 +183,7 @@ p {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 5px;
+  gap: var(--quota-gap);
   min-width: 0;
 }
 .limit-row:not(.overall) .identity {
@@ -241,16 +241,25 @@ input::-webkit-outer-spin-button {
 .capped {
   color: var(--accent);
 }
-.status {
+.limit-actions {
+  --row-padding: 5px;
   justify-self: center;
 }
 @media (min-width: 721px) {
   .identity {
     text-align: center;
+    line-height: var(--identity-height);
   }
-}
-.status {
-  --row-padding: 5px;
+  .overall .limit-actions {
+    /* 与带有标题的额度输入框居中对齐。 */
+    margin-top: calc(var(--identity-height) + var(--quota-gap));
+  }
+  .limit-row:has(small) .limit-actions:not(:empty) {
+    align-self: start;
+    display: grid;
+    align-items: center;
+    min-height: var(--control-height);
+  }
 }
 @media (max-width: 900px) {
   .limit-row {
@@ -278,21 +287,20 @@ input::-webkit-outer-spin-button {
   strong {
     display: inline-block;
   }
-  .limit-row:has(.status button) .description > div > strong {
+  .limit-row:has(.limit-actions button) .description > div > strong {
     max-width: calc(100% - 78px);
   }
-  .status {
+  .limit-actions {
     justify-self: end;
     position: relative;
     grid-column: 2;
     grid-row: 1;
     align-self: start;
-    margin-top: 2px;
   }
-  .status button {
-    margin-block: -8px;
+  .limit-actions button {
+    margin-block: -10px;
   }
-  .overall:has(.status button) .guided-heading {
+  .overall:has(.limit-actions button) .guided-heading {
     max-width: calc(100% - 78px);
     flex-wrap: wrap;
   }

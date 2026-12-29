@@ -3,6 +3,7 @@ import { computed, onScopeDispose, ref, shallowRef } from 'vue'
 import { ApiError, type Page } from '@panmi/shared'
 import { errorMessage } from '@/api/http'
 import { useSessionStore } from '@/stores/session'
+import { cursorGuard, pageItems } from './cursorGuard'
 
 /** 每个页面或弹窗独立管理游标列表。切换条件时丢弃迟到的旧响应。 */
 export function useRecords<T>(
@@ -16,6 +17,8 @@ export function useRecords<T>(
   const loading = ref(false)
   const error = ref('')
   const cursor = ref(saved?.nextCursor ?? '')
+  const advance = cursorGuard()
+  const unique = pageItems<T>(saved?.nextCursor ? saved.items : undefined)
   const replacing = computed(() => loading.value && !!rows.value.length && !cursor.value)
   let controller = new AbortController()
   onScopeDispose(() => controller.abort())
@@ -29,8 +32,11 @@ export function useRecords<T>(
     try {
       const result = await fetchPage(cursor.value, signal)
       if (signal.aborted) return
-      rows.value = cursor.value ? rows.value.concat(result.items) : result.items
-      cursor.value = result.nextCursor || ''
+      // 异常的是下一页凭证，当前响应中的新记录仍可展示，但不缓存失效游标。
+      const items = unique(result.items, !cursor.value, result.nextCursor)
+      if (!cursor.value) rows.value = items
+      else if (items.length) rows.value = rows.value.concat(items)
+      cursor.value = advance(cursor.value, result.nextCursor)
       save?.({ items: rows.value, nextCursor: cursor.value })
     } catch (e) {
       if (signal.aborted) return

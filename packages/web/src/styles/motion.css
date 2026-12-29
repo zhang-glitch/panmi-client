@@ -19,11 +19,19 @@
     scale: 1.09;
   }
 }
-:where(.success-feedback, .undo-favorite, dialog[open], #suggest:not([hidden]), #diskMenu:not(dialog)) {
+:where(.success-feedback, .undo-favorite, #suggest:not([hidden]), #diskMenu:not(dialog)) {
   animation: panmi-pop 220ms var(--ease-out);
 }
+:where(dialog[open]),
 dialog[open]::backdrop {
   animation: panmi-fade 165ms ease-out;
+}
+/* Element Plus 外层已有淡入淡出，移除内容层默认的 20px 上下滑动。 */
+.el-overlay :is(.el-overlay-dialog, .el-overlay-message-box) {
+  animation: none;
+}
+.el-overlay:is(.dialog-fade-enter-active, .dialog-fade-leave-active, .is-message-box) {
+  --el-transition-duration: 165ms;
 }
 :where(.questions, .account-settings, .notice-body, .rank-info, .moderation-row, .overview)
   details[open]
@@ -77,11 +85,7 @@ dialog[open]::backdrop {
   }
 }
 @media (hover: hover) and (pointer: fine) {
-  :is(
-    .topbar nav button:not([aria-current]),
-    .period-picker button[aria-pressed='false'],
-    .admin-heading button
-  ):hover {
+  :is(.topbar nav button:not([aria-current]), .period-picker button[aria-pressed='false']):hover {
     background-color: var(--hover-surface);
     color: var(--accent);
   }

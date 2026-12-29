@@ -1,6 +1,9 @@
-<script setup lang="ts">
-defineProps<{ name: string; size?: number }>()
+<script lang="ts">
 const paths: Record<string, string> = {
+  wave: 'M3 10v4m4.5-8v12M12 3v18m4.5-13v8M21 10v4',
+  translate: 'M2 5h12M8 2v3m4 0C11 11 7 15 3 17m1-9c1 3 4 6 7 7m1 6 5-12 5 12m-8-4h6',
+  palette:
+    'M12 22a10 10 0 1 1 10-10c0 3-2 4-4 4h-3a2 2 0 0 0-2 3c1 2 0 3-1 3ZM7 10h.4M11 6.5h.4m4 1h.4m1.5 4h.4',
   shield: 'M12 2 3 5v6q0 7 9 11 9-4 9-11V5zM8 12l3 3 5-6',
   code: 'm7 6-6 6 6 6m10-12 6 6-6 6m-3-15-4 18',
   play: 'M5 3v18l15-9z',
@@ -21,8 +24,7 @@ const paths: Record<string, string> = {
   site: 'M3 4h18v16H3zM3 9h18M9 9v11',
   historyRank: 'M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l3 2',
   github: 'M4 19V9h5v10m0 0V4h6v15m0-8h5v8M2 20h20',
-  wechat:
-    'M18 15a8 7 0 1 0-11 2l-1 4 5-3h1m-3-8h.1M14 10h.1M16 13a4 3 0 1 0 0 6l3 2-1-3a4 3 0 0 0-2-5',
+  wechat: 'M18 15a8 7 0 1 0-11 2l-1 4 5-3h1m-3-8h.1M14 10h.1M16 13a4 3 0 1 0 0 6l3 2-1-3a4 3 0 0 0-2-5',
   qrCode: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM15 14v2m5-2v4h-5v3m5 0h1',
   more: 'M5 12h.2m6.7 0h.2m6.7 0h.2',
   feedback: 'M4 4h16v13H9l-5 4V4ZM8 9h8m-8 4h5',
@@ -40,7 +42,8 @@ const paths: Record<string, string> = {
   close: 'M5 5l14 14M19 5 5 19',
   down: 'm6 9 6 6 6-6',
   arrow: 'M4 12h16m-7-7 7 7-7 7',
-  jump: 'M5 19 19 5M5 5h14v14',
+  // 右上角的两条短边会抬高视觉重心，向左下延长箭杆以平衡笔画。
+  jump: 'M4 21 19 6M7 6h12v12',
   back: 'M20 12H4m7-7-7 7 7 7',
   retry: 'M3 11a9 9 0 1 1 2 7M3 5v6h6',
   check: 'm4 12 5 5L20 6',
@@ -58,6 +61,9 @@ const paths: Record<string, string> = {
   eyeOff: 'M3 3l18 18M9 5.3Q16 3 22 12q-1 2-3 3.8M6 7Q3 9 2 12q6 10 15 6M10 10a3 3 0 0 0 4 4',
   trend: 'M2 17l7-7 4 4 8-9m-6 0h6v6',
 }
+</script>
+<script setup lang="ts">
+defineProps<{ name: string; size?: number }>()
 </script>
 <template>
   <svg

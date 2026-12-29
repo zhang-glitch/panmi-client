@@ -53,8 +53,14 @@ const category = computed(
         </button>
       </div>
       <small v-if="manual" role="status">复制失败，请选中网址手动复制</small>
-      <p class="record-note" v-if="entry.reason">拒绝原因 · {{ entry.reason }}</p>
-      <p class="record-note" v-if="entry.hiddenReason">隐藏原因 · {{ entry.hiddenReason }}</p>
+      <details class="record-note" v-if="entry.reason || entry.hiddenReason">
+        <summary>
+          查看原因
+          <AppIcon name="down" :size="14" />
+        </summary>
+        <p v-if="entry.reason">拒绝原因 · {{ entry.reason }}</p>
+        <p v-if="entry.hiddenReason">隐藏原因 · {{ entry.hiddenReason }}</p>
+      </details>
     </div>
     <div class="record-meta">
       <span>
@@ -104,6 +110,7 @@ const category = computed(
         <template #dropdown>
           <ElDropdownMenu>
             <ElDropdownItem v-if="pending && entry.approved" @click="$emit('choose', visibility)">
+              <AppIcon :name="entry.visible ? 'eyeOff' : 'eye'" :size="15" />
               {{ entry.visible ? '隐藏' : '恢复展示' }}
             </ElDropdownItem>
             <ElDropdownItem class="destructive" @click="$emit('choose', 'delete')">
@@ -135,18 +142,16 @@ const category = computed(
   min-width: 0;
 }
 .address a {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   color: var(--accent);
   min-width: 0;
+  max-width: 100%;
   line-height: 1.6;
 }
 .address a:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.address a svg {
-  display: inline-block;
-  vertical-align: middle;
-  margin-left: 4px;
+  color: var(--ink);
 }
 .address .copy-url {
   color: var(--muted);
@@ -155,10 +160,6 @@ const category = computed(
   justify-content: center;
   border-radius: 8px;
 }
-.address .copy-url:hover {
-  background: var(--weak);
-  color: var(--accent);
-}
 .publication {
   font-size: 12px;
   color: var(--muted);
@@ -166,6 +167,7 @@ const category = computed(
 .compare {
   grid-column: 1/-1;
 }
+.record-note summary,
 .compare summary {
   display: flex;
   align-items: center;
@@ -176,6 +178,7 @@ const category = computed(
   min-height: 36px;
   list-style: none;
 }
+.record-note[open] summary svg,
 .compare[open] summary svg {
   transform: rotate(180deg);
 }
@@ -193,6 +196,17 @@ const category = computed(
 }
 .review-entry .record-title h3 {
   font-size: 16px;
+}
+.review-entry .record-note {
+  margin: 0;
+  padding: 0;
+  background: none;
+  color: var(--secondary);
+  overflow-wrap: anywhere;
+}
+.review-entry .record-note summary {
+  min-height: 28px;
+  color: var(--accent);
 }
 .review-kind {
   font-size: 12px;
@@ -233,19 +247,10 @@ const category = computed(
   justify-content: flex-end;
   gap: 6px;
 }
-.address a {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  max-width: 100%;
-}
 .address a span {
   white-space: nowrap;
   text-overflow: ellipsis;
   overflow: hidden;
-}
-.address a svg {
-  flex: none;
 }
 @media (max-width: 1000px) {
   .admin-sheet .admin-entry.review-entry {

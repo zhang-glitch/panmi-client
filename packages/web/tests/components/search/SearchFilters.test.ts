@@ -187,7 +187,7 @@ test('桌面快捷筛选只在有选择时清空，重置同步排序和时间',
     [{ type: [], range: 'all', sort: 'latest' }],
   ])
 })
-test('重复命中逐处高亮，空关键词还原标题，零字节和浏览标记可见', async () => {
+test('重复命中逐处高亮，空关键词还原标题，已查看的资源保留统一入口', async () => {
   const item = { ...resource, title: '甲乙甲', sizeBytes: 0, publishedAt: '2026-05-01T00:00:00Z' }
   const view = mount(SearchResultItem, {
     props: {
@@ -195,12 +195,13 @@ test('重复命中逐处高亮，空关键词还原标题，零字节和浏览�
       highlight: titlePattern('甲'),
       drive: '网盘',
       viewed: true,
-      unlocked: false,
     },
   })
   expect(view.findAll('mark')).toHaveLength(2)
   expect(view.get('time').attributes('datetime')).toBe(item.publishedAt)
-  expect(view.get('.seen').attributes('aria-label')).toBe('已查看')
+  expect(view.classes()).toContain('viewed')
+  expect(view.get('.origin').text()).toBe(item.source)
+  expect(view.get('svg.entry-arrow').attributes('aria-hidden')).toBe('true')
   await view.setProps({ highlight: titlePattern('') })
   expect(view.get('h3').text()).toBe(item.title)
   expect(view.find('mark').exists()).toBe(false)

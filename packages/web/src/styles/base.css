@@ -5,12 +5,14 @@
 html {
   scrollbar-gutter: stable;
 }
+/* 原生弹窗和按需挂载的 Element Plus 弹层共用根滚动锁，最后一层关闭才解锁。
+   不再锁 body 或补偿宽度，否则吸顶侧栏会改变滚动容器，列表也会重复扣宽。 */
+html:has(dialog[open], .el-overlay-dialog, .el-overlay-message-box) {
+  overflow: hidden;
+}
 @supports not (scrollbar-gutter: stable) {
   html {
     overflow-y: scroll;
-  }
-  html:has(dialog[open]) {
-    overflow: hidden;
   }
 }
 body {

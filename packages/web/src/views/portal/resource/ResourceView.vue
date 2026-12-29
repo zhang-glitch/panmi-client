@@ -129,16 +129,6 @@ function back() {
         </button>
       </div>
     </section>
-    <section v-if="preview" class="resource-note">
-      <h2>
-        <AppIcon name="info" :size="19" />
-        说明
-      </h2>
-      <p>解锁后可查看分享链接。资料仍可用时，可在「个人中心」的「已解锁资源」中复看，无需重复扣分。</p>
-      <p>
-        原分享可能过期或被取消。如链接失效、提取码错误或内容不符，可在解锁后点「举报问题」。处理结果会发到站内消息。
-      </p>
-    </section>
   </div>
 </template>
 

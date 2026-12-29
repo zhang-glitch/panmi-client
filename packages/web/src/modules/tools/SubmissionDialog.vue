@@ -2,7 +2,7 @@
 import { openEditor } from '@/components/formViewport'
 import AppIcon from '@/components/AppIcon.vue'
 import ActionButton from '@/components/ActionButton.vue'
-import { onMounted, ref, computed, useTemplateRef } from 'vue'
+import { onBeforeUnmount, onMounted, ref, computed, useTemplateRef } from 'vue'
 import type { Submission } from '@/api/tools'
 import { useSiteStore } from '@/stores/site'
 import { useSessionStore } from '@/stores/session'
@@ -12,6 +12,12 @@ const props = defineProps<{ entry?: Submission }>()
 const emit = defineEmits<{ close: []; saved: [result: Submission] }>()
 const site = useSiteStore()
 const session = useSessionStore()
+const title = computed(() => {
+  if (!props.entry) return session.isAdmin ? '发布工具' : '提交工具'
+  return session.isAdmin && props.entry.approved && props.entry.candidate
+    ? '编辑投稿 · 已发布版'
+    : '编辑投稿'
+})
 const modal = ref<HTMLDialogElement>()
 const fields = useTemplateRef<InstanceType<typeof ToolFields>>('fields')
 const { model, busy, error, urlError, leave, submit, latest, acceptVersion } = useSubmission(
@@ -25,6 +31,8 @@ const comparison = computed(() =>
     : (latest.value?.candidate ?? latest.value?.approved),
 )
 onMounted(() => openEditor(modal.value!))
+// 父组件用 v-if 卸载编辑器前先关闭原生弹窗，让浏览器将焦点还给触发按钮。
+onBeforeUnmount(() => modal.value?.close())
 async function cancel() {
   if (await leave()) emit('close')
 }
@@ -39,21 +47,12 @@ async function cancel() {
   >
     <form novalidate @submit.prevent="submit">
       <div class="dialoghead">
-        <h2 id="submission-title">
-          {{ entry ? '编辑投稿' : session.isAdmin ? '发布工具' : '提交工具' }}
-        </h2>
+        <h2 id="submission-title">{{ title }}</h2>
         <button type="button" class="plain" aria-label="关闭" :disabled="busy" @click="cancel">
           <AppIcon name="close" :size="20" />
         </button>
       </div>
       <fieldset :disabled="busy">
-        <p v-if="entry?.approved" class="revision-hint">
-          {{
-            session.isAdmin
-              ? '管理员编辑已发布版本，保存后直接生效，保留候选稿。'
-              : '修改后需要重新审核，审核期间原版本的展示状态保持不变。'
-          }}
-        </p>
         <ToolFields ref="fields" :model :url-error="urlError" />
         <section v-if="comparison">
           <p>
@@ -101,11 +100,6 @@ async function cancel() {
   </dialog>
 </template>
 <style scoped>
-.revision-hint {
-  color: var(--secondary);
-  font-size: 13px;
-  margin-bottom: 12px;
-}
 .tool-editor {
   width: min(560px, 94vw);
 }
@@ -125,11 +119,9 @@ async function cancel() {
   color: var(--muted);
   font-size: 13px;
 }
-footer {
-  border-top: var(--edge);
-}
 .tool-editor footer .buttonrow {
   border-top: 0;
+  padding-top: 6px;
 }
 footer [role='alert'] {
   display: flex;

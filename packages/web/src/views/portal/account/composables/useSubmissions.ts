@@ -15,7 +15,9 @@ export function useSubmissions() {
   const deleting = ref('')
   const failure = ref('')
   async function remove(entry: Submission) {
-    if (!(await ask('确认删除这条投稿？删除后将移除全部版本和相关收藏，无法撤销。', '删除投稿'))) return
+    const name = (entry.candidate ?? entry.approved)?.name
+    const target = name ? '「' + name + '」' : '这条投稿'
+    if (!(await ask('将删除' + target + '的全部版本及收藏，无法撤销。', '删除投稿'))) return
     deleting.value = entry.id
     failure.value = ''
     try {

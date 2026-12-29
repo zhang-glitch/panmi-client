@@ -153,7 +153,6 @@ async function restore() {
           aria-label="恢复默认 · 动态密钥输错上限"
           @click="value.dynamicKeyFailuresPerIp = failureDefault"
         >
-          <AppIcon name="historyRank" :size="15" />
           恢复默认
         </button>
       </div>
@@ -196,7 +195,7 @@ async function restore() {
           <span>接口名称与路径</span>
           <span>游客 IP</span>
           <span>普通用户 ID</span>
-          <span>设置</span>
+          <span>操作</span>
         </div>
         <LimitRow
           v-for="row in visible"
@@ -308,10 +307,12 @@ async function restore() {
 .failure-rule > button {
   --row-padding: 5px;
   justify-self: center;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 13px;
+}
+@media (min-width: 721px) and (max-width: 900px) {
+  .failure-rule {
+    grid-template-columns: 44px minmax(0, 1fr) 121px 76px;
+    gap: 12px;
+  }
 }
 @media (max-width: 720px) {
   .failure-rule {

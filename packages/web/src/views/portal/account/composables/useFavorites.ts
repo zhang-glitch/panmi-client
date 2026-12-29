@@ -1,6 +1,6 @@
 import { ApiError } from '@panmi/shared'
 import { useSessionStore } from '@/stores/session'
-import { ref, shallowRef } from 'vue'
+import { ref, shallowRef, watch } from 'vue'
 import { getFavorites, setFavorite, type Tool } from '@/api/tools'
 import { errorMessage } from '@/api/http'
 import { useRecords } from '@/modules/records/useRecords'
@@ -12,7 +12,28 @@ export function useFavorites() {
   const failure = ref('')
   const last = shallowRef<{ tool: Tool; index: number }>()
   const restoring = ref(false)
-  // 写入成功后再改变卡片，撤销时还原原来的排序位置。
+  // 切换栏目时，另一页的收藏写入可能晚于本页首查。仅补查缺少的数据或仍在途的旧查询。
+  watch(
+    () => session.favoriteChange,
+    (change) => {
+      if (
+        !change ||
+        removing.value === change.id ||
+        (restoring.value && last.value?.tool.id === change.id)
+      )
+        return
+      if (
+        records.loading.value ||
+        (change.favorite && !rows.value.some((row) => row.id === change.id))
+      ) {
+        void records.refilter()
+      } else if (!change.favorite) {
+        rows.value = rows.value.filter((row) => row.id !== change.id)
+      }
+    },
+    { flush: 'sync' },
+  )
+  // 爱心立即切换，写入成功后再移除卡片，撤销时还原原来的排序位置。
   async function remove(id: string) {
     if (removing.value || restoring.value) return
     const index = rows.value.findIndex((row) => row.id === id)

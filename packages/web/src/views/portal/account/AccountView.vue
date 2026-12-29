@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useSessionStore } from '@/stores/session'
 import type { Submission } from '@/api/tools'
@@ -43,6 +43,13 @@ watch(
 const route = useRoute()
 const router = useRouter()
 const active = computed(() => tabs.find((tab) => tab.key === route.query.tab) ?? tabs[0])
+const content = useTemplateRef<HTMLElement>('content')
+// 在旧列表卸载前记录已经滚出视口的高度，避免浏览器在新栏目首屏返回前回收滚动距离。
+watch(active, () => {
+  const panel = content.value
+  if (!panel) return
+  panel.style.setProperty('--panel-scrolled', Math.max(0, -panel.getBoundingClientRect().top) + 'px')
+})
 const unlockedKeyword = ref('')
 const revision = ref(0)
 const submitting = ref(false)
@@ -120,17 +127,19 @@ function submitted(result: Submission) {
               @submit-tool="submitting = true"
             />
           </div>
-          <div class="account-content" :data-section="active.key">
-            <h2 class="account-heading">
-              {{ active.key === 'favorites' ? '收藏的工具' : active.name }}
-            </h2>
+          <section
+            ref="content"
+            class="account-content"
+            :data-section="active.key"
+            :aria-label="active.name"
+          >
             <UnlockedPanel v-if="active.key === 'unlocked'" @keyword="unlockedKeyword = $event" />
             <component
               v-else
               :is="active.panel"
               v-bind="active.key === 'transactions' || active.key === 'submissions' ? { revision } : {}"
             />
-          </div>
+          </section>
         </div>
       </div>
       <SubmissionDialog v-if="submitting" @close="submitting = false" @saved="submitted" />
@@ -139,7 +148,6 @@ function submitted(result: Submission) {
     <section v-else class="guest-account">
       <AppIcon name="user" :size="32" />
       <h2>登录后查看你的记录</h2>
-      <p>查看已解锁的资源、收藏的工具和积分明细。</p>
       <button class="primary login-account" @click="session.login = true">登录查看个人中心</button>
     </section>
   </div>

@@ -126,7 +126,7 @@ test('部分来源超时且暂无结果时，显示空状态和清空筛选，�
   await flushPromises()
   expect(view.find('.search-update').exists()).toBe(false)
   expect(view.get('.end').text()).toContain('没有找到相关资料')
-  expect(view.get('.end').text()).toContain('换个常用名称')
+  expect(view.find('.end .empty-state p').exists()).toBe(false)
   expect(view.get('.end button').text()).toBe('清空筛选')
   expect(fetchMock.mock.calls[1][0]).toBe(fetchMock.mock.calls[0][0])
 })

@@ -5,6 +5,9 @@ import QrPreview from '@/modules/site/QrPreview.vue'
 
 const props = defineProps<{ codes: PublicQrEntry[] }>()
 const list = ref<HTMLElement>()
+defineExpose({
+  loadedImages: () => list.value?.querySelectorAll('img') ?? [],
+})
 const scrollable = computed(() => props.codes.length > 2)
 const groups = computed(() =>
   scrollable.value ? [props.codes.slice(0, 2), props.codes.slice(2)] : [props.codes],

@@ -7,6 +7,24 @@ import { mountLogic, setupWeb } from '../../../../setup'
 import { mockHttp, pendingResponse } from '../../../../mocks/http'
 import { user } from '../../../../fixtures/portal'
 setupWeb()
+test('切入收藏页时，外部收藏成功会替换还在途中的旧查询', async () => {
+  const session = useSessionStore()
+  session.user = user
+  const { fetchMock, reply, request } = mockHttp()
+  const old = pendingResponse()
+  fetchMock.mockReturnValueOnce(old.promise)
+  const { state } = mountLogic(useFavorites)
+  reply({ items: [{ id: 'new' }] })
+  session.favoriteChange = { id: 'new', favorite: true }
+  await flushPromises()
+  old.reply({ items: [] })
+  await flushPromises()
+  expect(request(0).signal?.aborted).toBe(true)
+  expect(state.rows.value).toEqual([{ id: 'new' }])
+  session.favoriteChange = { id: 'new', favorite: false }
+  expect(state.rows.value).toEqual([])
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+})
 async function start() {
   const api = mockHttp()
   const session = useSessionStore()

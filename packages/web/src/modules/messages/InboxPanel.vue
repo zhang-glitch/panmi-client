@@ -121,9 +121,6 @@ function toggle(event: Event, note: Note) {
       v-else-if="!visible.length && !error"
       :icon="onlyUnread ? 'check' : 'bell'"
       :title="onlyUnread ? '暂无未读消息' : personal ? '暂无消息' : '暂无公告'"
-      :detail="
-        onlyUnread ? '已读消息可在全部消息中查看' : personal ? '系统公告和操作结果会显示在这里' : ''
-      "
     />
   </section>
 </template>

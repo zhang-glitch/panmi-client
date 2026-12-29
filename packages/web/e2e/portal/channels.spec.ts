@@ -1,5 +1,55 @@
 import { test, expect } from '../fixtures/portal'
 import { fixture, capture } from '../fixtures/site'
+test('只在进入工具库时检查已加载的二维码，回看不重复读取像素或下载图片', async ({ page }) => {
+  const { state } = await fixture(page, 2)
+  await page.route('**/api/me', (r) => r.fulfill({ status: 401, json: {} }))
+  await page.route('**/api/tools?*', (r) => r.fulfill({ json: { items: [] } }))
+  await page.addInitScript(() => {
+    const original = CanvasRenderingContext2D.prototype.getImageData
+    CanvasRenderingContext2D.prototype.getImageData = function (...args) {
+      if (this.canvas.width === 100 && this.canvas.height === 100) {
+        const root = document.documentElement
+        root.dataset.reads = String(Number(root.dataset.reads ?? 0) + 1)
+      }
+      return original.apply(this, args)
+    }
+  })
+  await page.goto('/')
+  await expect(page.locator('.qr-rail img')).toHaveCount(2)
+  await page
+    .locator('.qr-rail img')
+    .evaluateAll((images) => Promise.all(images.map((el) => (el as HTMLImageElement).decode())))
+  await expect(page.locator('html')).not.toHaveAttribute('data-reads')
+  await page.locator('a[href="/tools"]:visible').first().click()
+  await expect(page.locator('html')).toHaveAttribute('data-reads', '2')
+  await page.goBack()
+  await expect(page).toHaveURL(/\/$/)
+  await page.goForward()
+  await expect(page.locator('.catalog-empty')).toBeVisible()
+  await expect(page.locator('html')).toHaveAttribute('data-reads', '2')
+  expect(state.reads).toBe(2)
+})
+test('工具库只展示有内容的图片，无有效入口时正文不预留侧栏', async ({ page }) => {
+  await fixture(page, 3)
+  await page.route('**/api/me', (r) => r.fulfill({ status: 401, json: {} }))
+  await page.route('**/api/tools?*', (r) => r.fulfill({ json: { items: [] } }))
+  await page.route('**/api/qr-images/code0.png', (r) => r.fulfill({ status: 404 }))
+  const empty =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="gray"/></svg>'
+  await page.route('**/api/qr-images/code1.png', (r) =>
+    r.fulfill({ contentType: 'image/svg+xml', body: empty }),
+  )
+  await page.goto('/tools')
+  await expect(page.locator('.qr-rail figure')).toHaveCount(1)
+  await expect(page.locator('.qr-rail img')).toHaveAttribute('alt', '盘觅社区')
+  await expect(page.locator('#main')).toHaveClass(/with-codes/)
+  await page.route('**/api/qr-images/code2.png', (r) => r.fulfill({ status: 404 }))
+  await page.reload()
+  await expect(page.locator('.catalog-empty')).toBeVisible()
+  await expect(page.locator('.qr-rail')).toHaveCount(0)
+  await expect(page.locator('#main')).not.toHaveClass(/with-codes/)
+})
+
 test('前两张直接可见，滚轮连续浏览，回看和窗口切换不会重复加载', async ({ page, calls }, info) => {
   const { state } = await fixture(page, 20)
   await page.goto('/')

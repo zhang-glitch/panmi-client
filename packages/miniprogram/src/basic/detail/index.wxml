@@ -23,10 +23,10 @@
           <view class="note">复制失败，请长按下方内容复制</view>
           <view class="box"><text user-select="{{true}}">{{manual}}</text></view>
         </block>
-        <view class="note" wx:elif="{{copyStatus === 'code'}}">{{webLink?'提取码':'密码'}}已复制，请在需要时粘贴。</view>
-        <view class="note" wx:elif="{{!webLink}}">复制后，在下载工具中新建任务并粘贴。</view>
-        <view class="note" wx:elif="{{copyStatus === 'plain'}}">链接已复制，可粘贴到浏览器地址栏。</view>
-        <view class="note" wx:else>{{copyStatus === 'success'?'已复制，请':(hasShare?'复制口令后，':'复制链接后，')}}{{pasteHint}}</view>
+        <view class="note" wx:elif="{{copyStatus === 'code'}}">{{webLink?'提取码':'密码'}}已复制</view>
+        <view class="note" wx:elif="{{!webLink}}">在下载工具中新建任务并粘贴链接</view>
+        <view class="note" wx:elif="{{copyStatus === 'plain'}}">在浏览器中粘贴链接</view>
+        <view class="note" wx:else>{{pasteHint}}</view>
       </view>
       <button wx:if="{{hasShare && link.extractionCode}}" class="copy-code" bindtap="copyCode">复制提取码</button>
     </block>
@@ -37,7 +37,7 @@
       <button class="primary full" wx:if="{{!logged}}" bindtap="login" disabled="{{busy}}">{{busy?'登录中…':loginLabel+'后查看'}}</button>
       <button class="primary full" wx:elif="{{balance < cost}}" bindtap="credits">去签到或兑换</button>
       <button class="primary full" wx:else bindtap="unlock" disabled="{{busy}}">{{busy?'解锁中…':cost?'确认消耗 '+cost+' 积分解锁':'免费解锁'}}</button>
-      <view class="note">{{logged && balance < cost?'积分不足，获取积分后再回来确认':'同一资源只需解锁一次'}}</view>
+      <view class="note">{{logged && balance < cost?'积分不足':'同一资源只需解锁一次'}}</view>
     </block>
   </view>
   <view class="note">{{disclaimer}}</view>

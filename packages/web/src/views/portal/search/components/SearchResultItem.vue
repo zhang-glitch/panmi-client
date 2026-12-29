@@ -8,7 +8,6 @@ defineProps<{
   highlight: RegExp | null
   drive: string
   viewed: boolean
-  unlocked: boolean
 }>()
 defineEmits<{ details: [id: string] }>()
 </script>
@@ -36,19 +35,15 @@ defineEmits<{ details: [id: string] }>()
       </button>
     </h3>
     <div class="meta">
-      <span class="disk" :data-drive="resource.type">{{ drive }}</span>
+      <span class="disk" :data-drive="resource.type" :title="drive">{{ drive }}</span>
       <span v-if="resource.sizeBytes != null">{{ formatBytes(resource.sizeBytes) }}</span>
       <span v-if="resource.source" class="origin" :title="resource.source">
-        <span>来源：</span>{{ resource.source }}
+        {{ resource.source }}
       </span>
       <time v-if="resource.publishedAt" :datetime="resource.publishedAt">
         {{ formatDate(resource.publishedAt) }}
       </time>
     </div>
-    <small v-if="unlocked" class="actions">已解锁</small>
-    <span v-else-if="viewed" class="actions seen" title="已查看" aria-label="已查看" role="img">
-      <AppIcon name="check" :size="15" />
-    </span>
-    <AppIcon v-else class="actions" name="arrow" :size="16" aria-hidden="true" />
+    <AppIcon class="entry-arrow" name="arrow" />
   </article>
 </template>

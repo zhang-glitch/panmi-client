@@ -105,8 +105,12 @@ test('确认候选变更后按版本通过，拒绝和隐藏各自写明原因',
   await flushPromises()
   expect(view.find('.success-feedback').exists()).toBe(false)
   for (const label of ['拒绝', '隐藏']) {
-    if (label === '隐藏') await menu(view, label)
-    else await click(label)
+    if (label === '隐藏') {
+      await menu(view, label)
+      expect(view.get('dialog .decision-target').text()).toContain(online.url)
+      expect(view.get('dialog').text()).not.toContain(candidate.url)
+      expect(view.find('dialog .comparison').exists()).toBe(false)
+    } else await click(label)
     await fill('textarea', '  ')
     const count = writes().length
     await submit()
@@ -190,7 +194,7 @@ test.each([200, 409])('无已发布版本时编辑候选稿，离开后写入返
     response({ items: [{ ...reviewItem, approved: undefined }] }),
   )
   await click('编辑')
-  expect(view.text()).toContain('正在编辑候选稿')
+  expect(view.get('dialog h2').text()).toBe('编辑候选稿')
   const wait = pendingResponse()
   vi.mocked(fetch).mockReturnValueOnce(wait.promise)
   await view.get('dialog form').trigger('submit')

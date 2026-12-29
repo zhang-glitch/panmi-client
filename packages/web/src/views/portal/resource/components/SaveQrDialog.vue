@@ -148,7 +148,6 @@ onScopeDispose(() => {
         <div class="scan-head">
           <h2>扫码保存</h2>
           <p v-if="!payload" role="alert">链接较长，请复制完整链接到手机打开</p>
-          <p v-else>用手机扫码打开分享页，再保存到自己的网盘</p>
         </div>
         <div v-if="payload" class="scan-area">
           <div v-if="error" class="scan-placeholder">

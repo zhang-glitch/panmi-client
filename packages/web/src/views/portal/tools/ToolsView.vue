@@ -4,7 +4,7 @@ import { computed, defineAsyncComponent, onActivated, onDeactivated, ref, useTem
 import AppInput from '@/components/AppInput.vue'
 import BrandLoading from '@/components/BrandLoading.vue'
 import { useSessionStore } from '@/stores/session'
-import { ElDropdown, ElDropdownMenu, ElDropdownItem } from 'element-plus'
+import ToolMenu from './components/ToolMenu.vue'
 import SuccessFeedback from '@/components/SuccessFeedback.vue'
 import AppSelect from '@/components/AppSelect.vue'
 import { useLibrary, tabs } from './composables/useLibrary'
@@ -19,6 +19,8 @@ import ToolFilterRow from './components/ToolFilterRow.vue'
 import CategoryNav from './components/CategoryNav.vue'
 import { categoryIcon } from '@/modules/tools/categoryIcon'
 import ToolCard from '@/modules/tools/ToolCard.vue'
+import VirtualList from '@/modules/records/VirtualList.vue'
+import { useAutoPage } from '@/modules/records/useAutoPage'
 import { useToolActions } from './composables/useToolActions'
 import { useToolsCatalog } from './composables/useToolsCatalog'
 const DecisionDialog = defineAsyncComponent(
@@ -71,6 +73,8 @@ const {
   cursor,
   load,
 } = catalog
+const moreTools = useTemplateRef<HTMLButtonElement>('moreTools')
+useAutoPage(moreTools, load, () => !cursor.value || !!error.value || loading.value)
 const { submitting, submit, favorite, pending, failure } = useToolActions()
 const hasTags = computed(() => selectedTags.value.length > 0)
 const replacing = computed(() => showProgress.value && !cursor.value)
@@ -121,7 +125,7 @@ function saved(result: Submission) {
   <div class="wrap stack library">
     <div class="subhead">
       <h1>工具库</h1>
-      <p v-if="intro" class="library-intro">{{ intro }}</p>
+      <p v-if="intro && tab === 'all'" class="library-intro">{{ intro }}</p>
       <button class="primary" @click="submit" :disabled="categories.length === 1">
         <AppIcon name="plus" :size="16" />
         {{ session.isAdmin ? '发布工具' : '提交工具' }}
@@ -191,7 +195,7 @@ function saved(result: Submission) {
           <button class="link" @click="retryManagement">刷新列表</button>
         </div>
         <p v-if="warning">{{ warning }}</p>
-        <p v-if="failure" role="alert">{{ failure }}</p>
+        <SuccessFeedback v-model="failure" error />
         <div v-if="error && rows.length && !cursor" role="alert" class="retry-note">
           <span>{{ error }}</span>
           <button class="quiet" @click="refresh">
@@ -217,51 +221,42 @@ function saved(result: Submission) {
                   <AppIcon name="arrow" :size="16" />
                 </button>
               </header>
-              <div class="grid" :inert="loading && !cursor" :class="{ updating: replacing }">
+              <VirtualList
+                v-slot="{ batch }"
+                cards
+                :items="section.items"
+                :inert="loading && !cursor"
+                :class="{ updating: replacing }"
+              >
+                <!-- 续页和单卡收藏时复用未变的卡片，避免逐个更新管理菜单。 -->
                 <ToolCard
-                  v-for="tool in section.items"
+                  v-for="tool in batch"
                   :key="tool.id"
+                  v-memo="[
+                    tool,
+                    tool.isFavorite,
+                    pending.get(tool.id),
+                    section.code,
+                    selectedTags,
+                    session.user?.id,
+                    session.isAdmin,
+                    fetching,
+                  ]"
                   :tool
                   :busy="pending.has(tool.id)"
+                  :saved="pending.get(tool.id) ?? tool.isFavorite"
                   :grouped="!!section.code"
                   :selected-tags="selectedTags"
                   @tag="filterFromCard"
                   @favorite="favorite(tool.id, !tool.isFavorite)"
                 >
-                  <ElDropdown
+                  <ToolMenu
                     v-if="session.isAdmin"
-                    trigger="click"
-                    :persistent="false"
-                    placement="bottom-end"
-                    popper-class="tool-options"
-                    class="tool-menu"
-                  >
-                    <button
-                      class="menu-trigger"
-                      title="管理工具"
-                      :disabled="!!fetching"
-                      :aria-busy="fetching === tool.id"
-                      :aria-label="'管理工具 ' + tool.name"
-                    >
-                      <AppIcon name="more" :size="20" />
-                    </button>
-                    <template #dropdown>
-                      <ElDropdownMenu>
-                        <ElDropdownItem @click="manage(tool.id, 'edit')">
-                          <AppIcon name="edit" :size="16" />
-                          编辑工具
-                        </ElDropdownItem>
-                        <ElDropdownItem @click="manage(tool.id, 'hide')">
-                          <AppIcon name="eyeOff" :size="16" />
-                          隐藏工具
-                        </ElDropdownItem>
-                        <ElDropdownItem divided @click="manage(tool.id, 'delete')">
-                          <AppIcon name="trash" :size="16" class="danger-text" />
-                          <span class="danger-text">删除工具</span>
-                        </ElDropdownItem>
-                      </ElDropdownMenu>
-                    </template>
-                  </ElDropdown>
+                    :name="tool.name"
+                    :disabled="!!fetching"
+                    :busy="fetching === tool.id"
+                    @select="manage(tool.id, $event)"
+                  />
                   <button
                     v-else-if="session.user && session.user.id === tool.submittedBy"
                     class="tool-menu menu-trigger"
@@ -274,10 +269,10 @@ function saved(result: Submission) {
                     <AppIcon name="edit" :size="17" />
                   </button>
                 </ToolCard>
-              </div>
+              </VirtualList>
             </section>
           </div>
-          <div v-if="!replacing" role="status" class="end">
+          <div v-if="!replacing" role="status" class="end" :class="{ paging: cursor }">
             <template v-if="loading"><BrandLoading v-if="showProgress" compact /></template>
             <div v-else-if="error && (!rows.length || cursor)" class="retry-note" role="alert">
               <span>{{ error }}</span>
@@ -286,22 +281,16 @@ function saved(result: Submission) {
                 重试
               </button>
             </div>
-            <button v-else-if="cursor" @click="load">加载更多</button>
+            <button v-else-if="cursor" ref="moreTools" class="link" @click="load">加载更多</button>
             <EmptyState
               v-else-if="noMatches"
               class="catalog-empty"
               :icon="filtered ? 'search' : 'tools'"
-              :title="filtered ? emptyTitle : '还没有工具，欢迎提交第一个'"
+              :title="filtered ? emptyTitle : '暂无工具'"
             >
-              <template v-if="filtered">
-                <p v-if="keyword && (category || hasTags)">试试其他关键词，或减少筛选条件。</p>
-                <p v-else-if="keyword">换个更简短的关键词试试。</p>
-                <p v-else-if="category && !hasTags">试试其他分类，或提交你常用的工具。</p>
-                <p v-else>换个标签，或查看全部工具。</p>
-                <button class="quiet" @click="clear">
-                  {{ keyword && (category || hasTags) ? '清空搜索和筛选' : '查看全部工具' }}
-                </button>
-              </template>
+              <button v-if="filtered" class="quiet" @click="clear">
+                {{ keyword && (category || hasTags) ? '清空搜索和筛选' : '查看全部工具' }}
+              </button>
             </EmptyState>
           </div>
         </div>
@@ -356,21 +345,21 @@ function saved(result: Submission) {
 .group-heading > svg {
   flex: none;
 }
+.group-heading h2,
+.group-heading span {
+  font-family: var(--title);
+  line-height: 1.45;
+}
 .group-heading h2 {
   font-size: 19px;
   color: var(--ink);
-  line-height: 1.45;
   overflow-wrap: anywhere;
 }
 .group-heading span {
-  font-size: 12px;
-  line-height: 22px;
-  font-weight: 600;
-  color: var(--secondary);
-  padding-inline: 8px;
-  background: var(--surface);
-  border: var(--edge);
-  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 .group-heading button {
   display: inline-flex;
@@ -384,10 +373,11 @@ function saved(result: Submission) {
   white-space: nowrap;
   border-radius: 10px;
 }
-.group-heading button:hover {
-  background: var(--tint);
-}
 @media (min-width: 981px) {
+  /* 19px 中文粗体的字面中心比图标和数字低约 1px。 */
+  .group-heading h2 {
+    translate: 0 -1px;
+  }
   .library {
     width: min(1260px, 94%);
   }
@@ -508,49 +498,59 @@ function saved(result: Submission) {
 .result-bar :deep(.el-select__wrapper) {
   min-height: 38px;
 }
-.tool-menu {
-  position: relative;
-  z-index: 1;
-  flex: none;
-  margin-right: -8px;
-}
-.menu-trigger {
-  color: var(--muted);
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-}
-.tool-menu .menu-trigger svg {
-  stroke-width: 3.4;
-}
-.menu-trigger:is(:hover, [aria-expanded='true']) {
-  background: var(--weak);
-  color: var(--accent);
-}
 .menu-trigger[aria-busy='true'] {
   cursor: progress;
 }
-@media (pointer: coarse), (max-width: 720px) {
-  .menu-trigger {
-    width: 40px;
-    height: 40px;
-  }
-}
-:global(.tool-options.el-popper),
-:global(.tool-options .el-dropdown-menu) {
+:global(.tool-options.el-popper) {
+  --el-dropdown-menuItem-hover-fill: var(--weak);
+  --el-dropdown-menuItem-hover-color: var(--ink);
   border-radius: 14px;
+  border-color: color-mix(in srgb, var(--line) 70%, transparent);
+  box-shadow:
+    0 12px 34px #0e214a1c,
+    0 2px 6px #0e214a0a;
 }
 :global(.tool-options .el-dropdown-menu) {
   padding: 5px;
+  border-radius: 14px;
 }
 :global(.tool-options .el-dropdown-menu__item) {
-  min-height: 44px;
+  min-height: 38px;
+  min-width: 122px;
   gap: 10px;
-  padding-inline: 16px;
-  border-radius: 10px;
+  padding: 0 13px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
 }
-.danger-text {
+:global(.tool-options .el-dropdown-menu__item svg) {
+  margin: 0;
+  color: var(--muted);
+}
+:global(.tool-options .el-dropdown-menu__item:is(:hover, :focus, .is-focus)) {
+  background: var(--weak);
+  color: var(--accent);
+}
+:global(.tool-options .el-dropdown-menu__item:is(:hover, :focus, .is-focus) svg) {
+  color: inherit;
+}
+:global(.tool-options .el-dropdown-menu__item--divided) {
+  margin: 4px 8px;
+  border-color: color-mix(in srgb, var(--line) 70%, transparent);
+}
+:global(.tool-options .el-dropdown-menu__item.danger-text),
+:global(.tool-options .el-dropdown-menu__item.danger-text svg) {
   color: var(--error);
+}
+:global(.tool-options .el-dropdown-menu__item.danger-text:is(:hover, :focus, .is-focus)) {
+  background: color-mix(in srgb, var(--error) 8%, var(--surface));
+}
+@media (max-width: 720px), (pointer: coarse) {
+  :global(.tool-options .el-dropdown-menu__item) {
+    min-height: 44px;
+    min-width: 136px;
+  }
 }
 .personal {
   min-width: 0;

@@ -22,9 +22,16 @@
     </view>
     <view wx:if="{{rows.length}}" class="card list">
       <button wx:for="{{rows}}" wx:key="id" class="result" data-value="{{item.id}}" bindtap="detail">
-        <view class="heading">{{item.title}}</view>
-        <template is="metadata" data="{{item:item}}"/>
-        <view class="between foot"><text>来源：{{item.source}}</text><view class="next">{{item.isUnlocked?'已解锁 · ':''}}查看详情<view class="chevron" aria-hidden="true"></view></view></view>
+        <view class="result-body">
+          <view class="heading">{{item.title}}</view>
+          <view class="metadata">
+            <text class="tag">{{item.label}}</text>
+            <text wx:if="{{item.size}}">{{item.size}}</text>
+            <text wx:if="{{item.source}}" class="origin">{{item.source}}</text>
+            <text wx:if="{{item.date}}" class="date">{{item.date}}</text>
+          </view>
+        </view>
+        <view class="entry-arrow" aria-hidden="true"></view>
       </button>
     </view>
     <template wx:if="{{error}}" is="failure" data="{{error:error}}"/>

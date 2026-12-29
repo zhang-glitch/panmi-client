@@ -1,4 +1,5 @@
 import { test, expect, config } from '../fixtures/portal'
+import { expectLinkHover } from '../fixtures/linkAction'
 
 const categories = [
   ['ai', 'AI 助手'],
@@ -110,6 +111,7 @@ test('按配置顺序分组，导航切换、展开与全部结果搜索', async
     await expect(sheet).toBeHidden()
     await expect(button('展开分类')).toBeFocused()
   }
+  await expectLinkHover(button('查看全部AI 助手'))
   await button('查看全部AI 助手').click()
   await expect(cards).toHaveCount(8)
   await expect(button('AI 助手')).toHaveAttribute('aria-pressed', 'true')
@@ -162,8 +164,10 @@ test('全部分类都有数据时只加载预览，管理员菜单按需挂载�
     const url = new URL(r.request().url())
     queries.push(url.search)
     const category = url.searchParams.get('category')
+    if (category && url.searchParams.get('cursor') === 'second')
+      return r.fulfill({ json: { items: sample(category, 23).slice(20) } })
     if (category)
-      return r.fulfill({ json: { items: sample(category, 20), total: 1000, nextCursor: 'second' } })
+      return r.fulfill({ json: { items: sample(category, 20), total: 23, nextCursor: 'second' } })
     return r.fulfill({
       json: {
         items: groups.flatMap((g) => sample(g.category, limit)),
@@ -186,5 +190,54 @@ test('全部分类都有数据时只加载预览，管理员菜单按需挂载�
   await expect(page.locator('.tool-card').first()).toContainText('dev 工具')
   await expect(page.locator('.result-bar')).toBeInViewport({ ratio: 1 })
   expect(queries).toEqual(['?preview=' + limit, '?category=dev'])
+  await page.locator('.end button').scrollIntoViewIfNeeded()
+  await expect(page.locator('.tool-card')).toHaveCount(23)
+  expect(queries.at(-1)).toBe('?category=dev&cursor=second')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
+})
+
+test('搜索工具接近底部续页，失败保留结果，重试去重，末页停止', async ({ page }) => {
+  const items = Array.from({ length: 42 }, (_, id) => ({
+    id: String(id),
+    name: '画板 ' + id,
+    tags: ['设计'],
+    category: 'design',
+    url: 'https://example.org/' + id,
+    description: '多人协作画板',
+  }))
+  const cursors: string[] = []
+  await page.route('**/api/config/public', (r) => r.fulfill({ json: config }))
+  await page.route('**/api/me', (r) => r.fulfill({ status: 401, json: {} }))
+  await page.route('**/api/tools?*', (r) => {
+    const params = new URL(r.request().url()).searchParams
+    if (params.get('keyword') !== '画板') return r.fulfill({ json: { items: [] } })
+    const cursor = params.get('cursor') || ''
+    cursors.push(cursor)
+    if (cursors.length === 2) return r.fulfill({ status: 503, json: { message: '暂时不可用' } })
+    if (cursor === 'b') return r.fulfill({ json: { items: items.slice(39) } })
+    return r.fulfill({
+      json: cursor
+        ? { items: items.slice(19, 39), nextCursor: 'b' }
+        : { items: items.slice(0, 20), total: items.length, nextCursor: 'a' },
+    })
+  })
+  await page.goto('/tools')
+  await page.getByLabel('搜索工具').fill('画板')
+  const cards = page.locator('.tool-card')
+  await expect(cards).toHaveCount(20)
+  expect(cursors).toEqual([''])
+  await page.locator('.end button').evaluate((el) => {
+    window.scrollBy({ top: el.getBoundingClientRect().top - innerHeight + 90, behavior: 'instant' })
+  })
+  await expect(page.locator('.end')).toContainText('暂时不可用')
+  await expect(cards).toHaveCount(20)
+  await page.locator('.end').getByRole('button', { name: '重试' }).click()
+  await expect(page.locator('.virtual-list')).toHaveAttribute('data-count', '39')
+  await page.locator('.end button').scrollIntoViewIfNeeded()
+  await expect(page.locator('.virtual-list')).toHaveAttribute('data-count', '42')
+  await expect(cards.last()).toContainText('画板 41')
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await expect(cards.first()).toContainText('画板 0')
+  await expect(page.locator('.end button')).toHaveCount(0)
+  expect(cursors).toEqual(['', 'a', 'a', 'b'])
 })

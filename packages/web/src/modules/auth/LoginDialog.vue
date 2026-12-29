@@ -16,6 +16,7 @@ const method = ref<InstanceType<typeof ScanLogin | typeof KeyLogin>>()
 </script>
 <template>
   <ElDialog
+    :lock-scroll="false"
     :model-value="true"
     :title="dynamic ? '动态密钥登录' : '微信扫码登录'"
     width="min(396px,92%)"

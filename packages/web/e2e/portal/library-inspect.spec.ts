@@ -11,7 +11,13 @@ test('长列表与我的投稿', async ({ page, viewport }, info) => {
   }
   const items = Array.from({ length: 20 }, (_, i) => ({
     ...t,
-    name: ['在线图片压缩与转换助手', 'AI 图像增强', '配色小助手', '全能截图工具'][i % 4],
+    name: [
+      '在线图片压缩与转换助手 · 多格式批量处理和图片质量对比',
+      'AI 图像增强',
+      '配色小助手',
+      '全能截图工具',
+    ][i % 4],
+    description: i === 1 ? '一键增强图片。' : t.description,
     submittedBy: user.id,
     submitterName: user.nickname,
     isFavorite: i % 3 === 0,
@@ -55,6 +61,20 @@ test('长列表与我的投稿', async ({ page, viewport }, info) => {
   }
   await page.goto('/tools')
   await expect(page.locator('.tool-card')).toHaveCount(20)
+  await expect(page.locator('.tool-card p').first()).toBeVisible()
+  const checkTitles = async () => {
+    const titles = page.locator('.tool-card .tool-name')
+    const long = titles.first()
+    await expect(long).toHaveCSS('white-space', 'nowrap')
+    await expect(long).toHaveCSS('text-overflow', 'ellipsis')
+    await expect(page.locator('.tool-card h3 a').first()).toHaveAttribute('title', items[0].name)
+    expect(await long.evaluate((el) => el.scrollWidth > el.clientWidth && el.clientWidth > 0)).toBe(true)
+    const heights = await titles.evaluateAll((els) =>
+      els.slice(0, 2).map((el) => [el.clientHeight, el.closest('article')!.clientHeight]),
+    )
+    expect(heights[0]).toEqual(heights[1])
+  }
+  await checkTitles()
   await shot('main')
   await expect(page.locator('.el-dropdown-menu__item')).toHaveCount(0)
   if (width > 720) {
@@ -78,11 +98,34 @@ test('长列表与我的投稿', async ({ page, viewport }, info) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.getByRole('button', { name: '我的投稿', exact: true }).click()
   await expect(page.locator('.submission')).toHaveCount(3)
-  await expect(page.locator('.submission').first()).toContainText('原版本展示中')
+  const pending = page.locator('.submission').first().locator('.status')
+  await expect(pending).toHaveText('新版待审核')
+  await expect(pending).toHaveAttribute('title', /仍展示上次发布的版本/)
+  await expect(page.locator('.submission').nth(1).locator('.status')).toHaveText('新版已退回')
   await expect(page.locator('.submission').last()).toContainText('隐藏原因')
   await shot('mine')
+  const reason = page.locator('.submission').last().locator('.reason')
+  await expect(reason.locator('p')).toBeHidden()
+  await reason.locator('summary').click()
+  await expect(reason.locator('p')).toHaveText('链接失效，请更新网址')
+  if (width > 720) {
+    for (const selector of ['.submission-category', 'time', '.status', '.submission-actions']) {
+      const lefts = await page
+        .locator('.submission ' + selector)
+        .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().left))
+      expect(Math.max(...lefts) - Math.min(...lefts)).toBeLessThan(1)
+    }
+  }
+  await page.locator('.remove-submission').last().click()
+  const confirm = page.locator('.app-confirm')
+  await expect(confirm).toContainText('配色小助手')
+  await expect(confirm).toBeInViewport({ ratio: 1 })
+  await confirm.getByRole('button', { name: '取消' }).click()
+  await expect(confirm).toBeHidden()
+  await expect(page.locator('.submission')).toHaveCount(3)
   await page.getByRole('button', { name: '我的收藏', exact: true }).click()
   await expect(page.locator('.tool-card')).toHaveCount(2)
+  await checkTitles()
   await shot('saved')
   await page.getByRole('button', { name: '全部工具', exact: true }).click()
   await page.locator('.tool-card').nth(15).locator('.tag-list button').first().click()

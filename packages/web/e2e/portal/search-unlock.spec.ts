@@ -430,7 +430,9 @@ test('搜索续页、单击解锁、举报及返回列表', async ({ page, calls
   await expect(page.getByText('已举报，待处理')).toBeVisible()
   const back = page.getByRole('button', { name: '返回搜索' })
   await back.click()
-  await expect(page.getByText('已解锁')).toBeVisible()
+  await expect(details).toBeVisible()
+  await expect(page.locator('#resultArea')).not.toContainText('已解锁')
+  await expect(page.locator('.result .entry-arrow')).toHaveCount(2)
   await expect(page.getByText('夜景实拍')).toBeVisible()
   const searches = () => calls.filter((key) => key === 'GET /search').length
   const before = searches()

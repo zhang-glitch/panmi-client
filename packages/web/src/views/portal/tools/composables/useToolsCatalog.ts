@@ -76,6 +76,9 @@ export function useToolsCatalog() {
   const warning = ref('')
   const revision = ref(0)
   let controller: AbortController
+  // 同一轮查询增量去重，避免每次续页遍历整张响应式列表。
+  const seenIds = new Set<string>()
+  const seenCursors = new Set<string>()
   // 只记录本次查询发出后完成的收藏变更，避免迟到的列表覆盖新状态或额外重查首页。
   const changes = new Map<string, boolean>()
   watch(
@@ -88,6 +91,14 @@ export function useToolsCatalog() {
     },
     { flush: 'sync' },
   )
+  // 分类总数与关键词、排序无关，切换筛选时复用在途请求。返回分组或再次发布才取消。
+  watch([() => session.catalogRevision, preview], ([version, limit], [previous], cleanup) => {
+    if (limit || version === previous) return
+    const request = new AbortController()
+    cleanup(() => request.abort())
+    counts.value = undefined
+    void refreshCounts(request.signal)
+  })
   watch(
     [
       revision,
@@ -102,11 +113,6 @@ export function useToolsCatalog() {
     (current, previous, cleanup) => {
       controller = new AbortController()
       const initial = !previous?.length
-      // 筛选请求只返回匹配数。公开版本变化时单独更新分类计数，普通输入和翻页不额外请求。
-      if (!initial && current[6] !== previous[6] && !preview.value) {
-        counts.value = undefined
-        void refreshCounts(controller.signal)
-      }
       const switched = !initial && (current[2] !== previous[2] || current[3] !== previous[3])
       const typing = !initial && !switched && current[1] !== previous[1]
       if (current[4] !== previous?.[4]) rows.value = []
@@ -128,7 +134,7 @@ export function useToolsCatalog() {
     if (!signal.aborted) counts.value = page?.groups
   }
   function load() {
-    if (!loading.value) return fetchPage()
+    if (!loading.value && (cursor.value || error.value)) return fetchPage()
   }
   async function fetchPage() {
     const { signal } = controller
@@ -152,21 +158,35 @@ export function useToolsCatalog() {
         more ? undefined : preview.value,
       )
       if (signal.aborted) return
-      for (const tool of page.items) {
+      if (!more) {
+        seenIds.clear()
+        seenCursors.clear()
+      }
+      const items = page.items.filter((tool) => {
+        if (seenIds.has(tool.id)) return false
+        seenIds.add(tool.id)
         const favorite = changes.get(tool.id)
         if (favorite !== undefined) tool.isFavorite = favorite
-      }
+        return true
+      })
       if (more) {
-        const existing = new Set(rows.value.map((tool) => tool.id))
-        rows.value.push(...page.items.filter((tool) => !existing.has(tool.id)))
+        rows.value.push(...items)
       } else {
-        rows.value = page.items
+        rows.value = items
         total.value = page.total
         grouped.value = !!page.groups
         if (page.groups) counts.value = page.groups
       }
-      cursor.value = page.nextCursor || ''
-      if (page.partial) warning.value = '仅显示部分结果'
+      // 续载按钮会自动进入视口，异常游标不能触发循环请求。
+      const next = page.nextCursor || ''
+      const repeated = seenCursors.has(next)
+      cursor.value = repeated ? '' : next
+      if (cursor.value) seenCursors.add(cursor.value)
+      if (page.partial || repeated) warning.value = '仅显示部分结果'
+      if (!cursor.value) {
+        seenIds.clear()
+        seenCursors.clear()
+      }
     } catch (e) {
       if (signal.aborted) return
       if (e instanceof ApiError && e.code === 'CURSOR_INVALID') {

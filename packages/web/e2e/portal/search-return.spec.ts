@@ -81,13 +81,38 @@ test('长标题按已提交的关键词高亮，输入草稿不改变当前结�
 })
 
 test('相同标题逐条展示，直接打开对应详情并返回原位置', async ({ page, calls }) => {
-  const item = { title: '资料合集', type: 'drive', source: '公开样本' }
+  const item = {
+    title: '资料合集',
+    type: 'drive',
+    source: '公开样本',
+    publishedAt: '2026-05-01T00:00:00Z',
+  }
   await page.route('**/api/search?*', (route) =>
-    route.fulfill({ json: { items: ['one', 'alpha', 'three'].map((id) => ({ ...item, id })) } }),
+    route.fulfill({
+      json: {
+        items: ['one', 'alpha', 'three'].map((id) => ({ ...item, id, isUnlocked: id === 'one' })),
+      },
+    }),
   )
   await page.goto('/search?keyword=合集')
   const rows = page.locator('.result')
   await expect(rows).toHaveCount(3)
+  await expect(rows.locator('svg.entry-arrow')).toHaveCount(3)
+  await expect(rows.first().locator('.entry-arrow')).toHaveCSS('border-radius', '50%')
+  const offsets = await rows.locator('.entry-arrow').evaluateAll((arrows) =>
+    arrows.map((arrow) => {
+      const icon = arrow.getBoundingClientRect()
+      const row = arrow.closest('.result')!.getBoundingClientRect()
+      return Math.abs(icon.y + icon.height / 2 - (row.y + row.height / 2))
+    }),
+  )
+  expect(Math.max(...offsets)).toBeLessThanOrEqual(1)
+  await expect(rows.first().locator('.origin')).toHaveText(item.source)
+  await expect(page.locator('#resultArea')).not.toContainText('已解锁')
+  const rightEdges = await rows
+    .locator('time')
+    .evaluateAll((dates) => dates.map((el) => el.getBoundingClientRect().right))
+  expect(new Set(rightEdges).size).toBe(1)
   await expect(page.locator('#resultArea button')).toHaveCount(3)
   await expect(page.locator('#resultArea')).not.toContainText('同名')
   const entry = rows.nth(1).getByRole('button', { name: '查看详情 · 资料合集', exact: true })
@@ -95,7 +120,8 @@ test('相同标题逐条展示，直接打开对应详情并返回原位置', as
   await expect(page).toHaveURL(/resource\/alpha$/)
   await page.locator('.return').click()
   await expect(entry).toBeFocused()
-  await expect(rows.nth(1).getByRole('img', { name: '已查看' })).toBeVisible()
+  await expect(rows.nth(1)).toHaveClass(/\bviewed\b/)
+  await expect(rows.locator('svg.entry-arrow')).toHaveCount(3)
 })
 
 test('桌面组合筛选可一次重置，重复点击当前网盘不重复搜索', async ({ page, calls }) => {
@@ -134,7 +160,7 @@ test('部分来源超时与无匹配分别提示，主动提交相同关键词�
   expect(requests).toHaveLength(1)
   await page.getByRole('combobox', { name: '搜索资料' }).press('Enter')
   await expect(page.locator('.end')).toContainText('没有找到相关资料')
-  await expect(page.locator('.end')).toContainText('换个常用名称')
+  await expect(page.locator('.end .empty-state p')).toHaveCount(0)
   await expect(page.getByRole('button', { name: '清空筛选' })).toBeVisible()
   await expect(retry).toHaveCount(0)
   expect(requests).toHaveLength(2)
@@ -186,7 +212,7 @@ test('组合筛选，吸顶和第 25 条详情返回，刷新后分批重查到�
     if (reload) await page.reload()
     await page.locator('.return').click()
     await expect(entry).toBeFocused()
-    if (!reload) await expect(rows.nth(24).getByRole('img', { name: '已查看' })).toBeVisible()
+    if (!reload) await expect(rows.nth(24)).toHaveClass(/\bviewed\b/)
     await expect(rows).toHaveCount(40)
     await expect
       .poll(() => target.evaluate((el) => el.getBoundingClientRect().top))

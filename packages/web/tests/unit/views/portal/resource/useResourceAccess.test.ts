@@ -78,7 +78,7 @@ function start() {
   return { ...http, session, id, state, unmount }
 }
 
-test('报价到达前与重复点击均不扣分，超时重试沿用原键，成功后同步搜索标记', async () => {
+test('报价到达前与重复点击均不扣分，超时重试沿用原键，成功后更新授权并清除旧记录缓存', async () => {
   const { state, reply, request, fetchMock, session } = start()
   await state.unlock()
   expect(fetchMock).toHaveBeenCalledTimes(1)
@@ -94,6 +94,7 @@ test('报价到达前与重复点击均不扣分，超时重试沿用原键，�
     method: 'POST',
   })
   expect(request(1).key).toBeTruthy()
+  session.accountCache.unlocked.writer()({ items: [] })
   reply(link)
   await state.unlock()
   await state.unlock()
@@ -101,7 +102,8 @@ test('报价到达前与重复点击均不扣分，超时重试沿用原键，�
   expect(request(3).key).toBe(request(1).key)
   expect(fetchMock).toHaveBeenCalledTimes(4)
   expect(state.link.value).toEqual(link)
-  expect(session.unlocked.has('file')).toBe(true)
+  expect(state.item.value?.isUnlocked).toBe(true)
+  expect(session.accountCache.unlocked.read()).toBeUndefined()
 })
 
 test('价格变化只刷新报价，再次手动确认才使用新价格与新键', async () => {
@@ -176,7 +178,7 @@ test.each([200, 503])('更换账号后忽略上个账号的解锁结果与旧摘
   await flushPromises()
   expect(state.error.value).toBe('')
   expect(request(2).signal?.aborted).toBe(true)
-  expect(session.unlocked.size).toBe(0)
+  expect(state.item.value?.isUnlocked).toBeFalsy()
   expect(state.link.value).toBeUndefined()
   expect(state.busy.value).toBe(false)
 })
@@ -194,11 +196,11 @@ test('未返回的写请求禁止刷新报价，离开页面后不处理旧操�
   await task
   expect(session.login).toBe(false)
   expect(state.error.value).toBe('')
-  expect(session.unlocked.size).toBe(0)
+  expect(state.item.value).toBeUndefined()
 })
 
 test('超时后服务端已有授权，查详情恢复链接，不再扣分', async () => {
-  const { state, reply, request, fetchMock, session } = start()
+  const { state, reply, request, fetchMock } = start()
   await flushPromises()
   fetchMock.mockRejectedValueOnce(new TypeError('offline'))
   reply({ ...resource, isUnlocked: true })
@@ -208,7 +210,7 @@ test('超时后服务端已有授权，查详情恢复链接，不再扣分', as
   expect(state.link.value).toEqual(link)
   expect(state.error.value).toBe('')
   expect(request(3).path).toBe('/api/resource/file/detail')
-  expect(session.unlocked.has(resource.id)).toBe(true)
+  expect(state.item.value?.isUnlocked).toBe(true)
   expect(fetchMock.mock.calls.filter(([, opts]) => opts?.method === 'POST')).toHaveLength(1)
 })
 test('不确定结果复查时价格已变，提示重新确认；余额不足显示赚分入口', async () => {

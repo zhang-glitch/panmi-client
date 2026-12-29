@@ -9,6 +9,33 @@ import { mountLogic, setupWeb } from '../../../../setup'
 import { mockHttp, pendingResponse } from '../../../../mocks/http'
 
 setupWeb()
+test('连续分页去重，不创建空分块，切换查询后允许相同资源再次出现', async () => {
+  const { reply } = mockHttp()
+  const { state } = start()
+  const second = { ...resource, id: 'second' }
+  reply({ items: [resource], nextCursor: 'a' })
+  await state.load(true)
+  reply({ items: [resource], nextCursor: 'b' })
+  await state.load()
+  expect(state.pages.value).toHaveLength(1)
+  reply({ items: [resource, second, second] })
+  await state.load()
+  expect(state.pages.value).toEqual([[resource], [second]])
+  reply({ items: [second, resource] })
+  await state.load(true)
+  expect(state.rows.value).toEqual([second, resource])
+})
+test('搜索返回重复游标时保留已读页并停用自动加载', async () => {
+  const { reply } = mockHttp()
+  const { state } = start()
+  reply({ items: [resource], nextCursor: 'a' })
+  await state.load(true)
+  reply({ items: [resource], nextCursor: 'a' })
+  await state.load()
+  expect(state.rows.value).toHaveLength(1)
+  expect(state.cursor.value).toBe('')
+  expect(state.error.value).toContain('分页信息已失效')
+})
 test('首搜等待期间多次切换，等首搜完成后只筛选最后一项', async () => {
   const http = mockHttp()
   const query = parseSearchQuery({ keyword: 'test' })
@@ -176,6 +203,9 @@ test('触底加载下一页，游标失效后重新查询，卸载时停止观�
   state.sentinel.value = document.createElement('button')
   await nextTick()
   intersect([{ isIntersecting: false }])
+  const rect = vi.spyOn(state.sentinel.value, 'getBoundingClientRect')
+  rect.mockReturnValueOnce(new DOMRect(0, innerHeight + 600, 100, 44))
+  intersect([{ isIntersecting: true }])
   expect(fetchMock).toHaveBeenCalledTimes(1)
   reply({ code: 'CURSOR_INVALID', message: '已过期' }, 400)
   intersect([{ isIntersecting: true }])

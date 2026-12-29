@@ -10,6 +10,72 @@ import { setupWeb } from '../../setup'
 import { mockHttp, pendingResponse } from '../../mocks/http'
 
 setupWeb()
+test('续页和收藏不更新无关卡片，同一 ID 的新版本仍正常渲染', async () => {
+  vi.useFakeTimers()
+  useSessionStore().user = user
+  const { reply } = mockHttp()
+  const a = { id: 'a', name: '画板', url: 'https://example.test', tags: [], isFavorite: false }
+  const b = { ...a, id: 'b', name: '笔记' }
+  reply({ items: [a, b], nextCursor: 'b' })
+  const updates: string[] = []
+  const view = mount(ToolsView, {
+    global: {
+      mixins: [
+        {
+          updated() {
+            if (this.$options.__name === 'ToolCard') updates.push(this.$props.tool.id)
+          },
+        },
+      ],
+    },
+  })
+  await vi.advanceTimersByTimeAsync(1)
+  updates.length = 0
+  reply({ items: [{ ...a, id: 'c' }] })
+  await view.get('.end button').trigger('click')
+  await vi.advanceTimersByTimeAsync(1)
+  expect(view.findAll('.tool-card')).toHaveLength(3)
+  expect(updates).not.toContain('b')
+  reply({})
+  await view.get('.favorite').trigger('click')
+  await vi.advanceTimersByTimeAsync(1)
+  expect(updates).toContain('a')
+  expect(updates).not.toContain('b')
+  reply({ items: [{ ...a, name: '新版画板' }] })
+  await view.get('input[type="search"]').setValue('新版')
+  await vi.advanceTimersByTimeAsync(210)
+  expect(view.get('.tool-name').text()).toBe('新版画板')
+})
+test('收藏与取消立即同步卡片和详情，不显示加载图，失败时恢复已确认的状态', async () => {
+  vi.useFakeTimers()
+  useSessionStore().user = user
+  const { reply, fetchMock, request } = mockHttp()
+  reply({ items: [{ id: 'x', name: '画板', url: 'https://example.test', tags: [], isFavorite: false }] })
+  const view = mount(ToolsView, { global: { stubs: { ElDialog: { template: '<div><slot/></div>' } } } })
+  await vi.advanceTimersByTimeAsync(1)
+  const heart = view.get('.favorite')
+  await view.get('.more').trigger('click')
+  const save = view.get('.save-tool')
+  for (const [index, method] of ['PUT', 'DELETE'].entries()) {
+    const slow = pendingResponse()
+    fetchMock.mockReturnValueOnce(slow.promise)
+    await (index ? heart : save).trigger('click')
+    await vi.advanceTimersByTimeAsync(600)
+    expect(request(index + 1).method).toBe(method)
+    for (const button of [heart, save]) {
+      expect(button.attributes('aria-pressed')).toBe(String(!index))
+      expect(button.attributes('disabled')).toBeDefined()
+      expect(button.find('.brand-loading').exists()).toBe(false)
+      expect(button.find('svg').exists()).toBe(true)
+    }
+    slow.reply({ message: '未能取消收藏' }, index ? 503 : 200)
+    await flushPromises()
+    expect(heart.attributes('aria-pressed')).toBe('true')
+    expect(save.text()).toBe('已收藏')
+    expect(save.attributes('disabled')).toBeUndefined()
+  }
+  expect(view.get('[role="alert"]').text()).toContain('未能取消收藏')
+})
 test('工具库简介跟随公开配置更新，清空后不保留占位', async () => {
   const site = useSiteStore()
   site.config = { ...config, tools: { ...config.tools, libraryIntro: '发现实用工具' } }
@@ -26,7 +92,7 @@ test('输入防抖、空结果与部分结果，翻页失败保留工具并允�
   reply({ items: [] })
   const view = mount(ToolsView)
   await vi.advanceTimersByTimeAsync(200)
-  expect(view.get('.end').text()).toBe('还没有工具，欢迎提交第一个')
+  expect(view.get('.end').text()).toBe('暂无工具')
   reply({
     items: [{ id: 'a', tags: [], name: '图片', url: 'https://example.test' }],
     nextCursor: 'next',
@@ -83,7 +149,8 @@ test('更换筛选失败保留上次结果，重试沿用当前分类，空提�
   reply({ items: [] })
   await view.get('input').setValue('压缩')
   await vi.advanceTimersByTimeAsync(201)
-  expect(view.get('.catalog-empty').text()).toContain('换个更简短的关键词试试')
+  expect(view.find('.catalog-empty p').exists()).toBe(false)
+  expect(view.get('.catalog-empty button').text()).toBe('查看全部工具')
 })
 test('多条件编码，图标失败回退，收藏失败不改状态，空结果一键清空', async () => {
   vi.useFakeTimers()

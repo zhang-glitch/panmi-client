@@ -101,6 +101,7 @@ function choose(code: string) {
   padding: 0 12px;
   text-align: left;
   font-size: 15px;
+  line-height: 1.45;
   font-weight: 500;
   color: var(--secondary);
   border-radius: 11px;

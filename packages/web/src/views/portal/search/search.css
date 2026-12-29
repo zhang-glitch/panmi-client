@@ -15,7 +15,6 @@
 .find,
 .results .filters,
 .meta,
-.actions,
 .result,
 .drive-panel header {
   display: flex;
@@ -410,31 +409,9 @@
   .result:hover .result-title {
     color: var(--accent);
   }
-  .result:hover .actions {
-    color: var(--accent);
-    @media (prefers-reduced-motion: no-preference) {
-      transform: translateX(3px);
-    }
-  }
-  .result:is(:hover, :focus-within) svg.actions {
-    background: var(--tint);
-  }
 }
-/* 箭头用圆钮提示整行可点开详情；触屏没有悬停，常态就用主题色。 */
-.result svg.actions {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  padding: 3px;
-  border-radius: 50%;
-  color: var(--accent);
-  background: var(--weak);
-}
-@media (hover: none) {
-  .result svg.actions {
-    background: var(--tint);
-  }
+.result .entry-arrow {
+  grid-area: 1 / 2 / 3 / 3;
 }
 .result .title-lines {
   text-wrap: balance;
@@ -445,15 +422,6 @@
 }
 .result.viewed .result-title {
   color: var(--muted);
-}
-.result .seen {
-  display: grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--tint);
-  color: var(--accent);
 }
 .result h3 {
   font-weight: 600;
@@ -491,6 +459,7 @@
   color: var(--accent);
 }
 .meta {
+  min-width: 0;
   margin-top: 7px;
   font-size: 13px;
   color: var(--muted);
@@ -529,26 +498,15 @@
   color: color-mix(in srgb, #cb650d 62%, var(--ink));
 }
 .disk {
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   background: var(--tint);
   color: var(--accent);
   padding: 1px 6px;
   border-radius: 6px;
   font-weight: 500;
-}
-.result small.actions {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--accent);
-  white-space: nowrap;
-}
-.result .actions {
-  grid-area: 1 / 2 / 3 / 3;
-  pointer-events: none;
-  color: var(--muted);
-  transition:
-    transform 0.16s,
-    color 0.16s;
-  gap: 5px;
 }
 @media (min-width: 721px) {
   .results .search-toolbar .filters {
@@ -792,18 +750,8 @@
   }
 
   .result {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
     padding: 14px 12px;
     gap: 0 8px;
-  }
-  .result .meta {
-    grid-row: 2;
-    grid-column: 1 / -1;
-    min-width: 0;
-  }
-  .result .meta:has(> :nth-child(4)) .origin span {
-    display: none;
   }
   .result h3 {
     font-size: 16px;
@@ -813,21 +761,15 @@
     gap: 5px 7px;
     font-size: 12px;
   }
-  .result .actions {
-    grid-area: 1 / 2;
-    align-self: center;
-    pointer-events: none;
-    flex-direction: column;
-    font-size: 13px;
-  }
-  /* 手机端首行高度与标题行一致，标记已查看后不收缩，返回定位不跳动。 */
-  .result svg.actions {
-    width: 24px;
-    height: 24px;
-    padding: 3px;
-  }
 }
 @media (max-width: 359px) {
+  .result .meta {
+    column-gap: 5px;
+  }
+  .result .disk {
+    max-width: 34%;
+    padding-inline: 4px;
+  }
   .results .filters #diskBtn,
   .results .filters .mobile-picker {
     font-size: 13px;

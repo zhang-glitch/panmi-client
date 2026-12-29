@@ -63,8 +63,6 @@ watch(
   border-radius: 10px;
   gap: 4px;
   color: var(--secondary);
-  background: color-mix(in srgb, var(--surface) 76%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 12%, transparent);
   min-height: 36px;
 }
 .tags button span {
@@ -74,11 +72,10 @@ watch(
 @media (hover: hover) {
   .tags button:hover {
     color: var(--accent);
-    background: var(--tint);
   }
 }
 .tags button[aria-pressed='true'] {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
+  font-weight: 600;
   background: var(--tint);
   color: var(--accent);
 }

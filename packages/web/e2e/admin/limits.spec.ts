@@ -1,4 +1,5 @@
 import { test, expect } from '../fixtures/portal'
+import { expectLinkHover } from '../fixtures/linkAction'
 
 test('复核服务异常时遮挡限流草稿，同一管理员可恢复，换人后丢弃旧草稿', async ({ page, calls }, info) => {
   let id = 'alice'
@@ -170,6 +171,9 @@ test('接口限流支持搜索、分类、错误定位、保存和恢复默认',
   await expect(input).toHaveValue('15')
   expect(checks).toBe(2)
   await expect(page.locator('[data-rule]')).toHaveCount(10)
+  const resetCell = page.locator('[data-rule="GET /api/search"] .limit-actions')
+  await expect(resetCell).toBeHidden()
+  await expect(page.locator('.overall .limit-actions')).toBeHidden()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.screenshot({ path: info.outputPath('limits.png') })
   // 模拟在视口底部首次输入。直接用键盘，避免 fill 自动滚动掩盖保存栏遮挡。
@@ -201,7 +205,9 @@ test('接口限流支持搜索、分类、错误定位、保存和恢复默认',
   await page.getByRole('button', { name: '定位问题' }).click()
   await expect(failureLimit).toBeFocused()
   await failureLimit.fill('4')
-  await page.getByRole('button', { name: '恢复默认 · 动态密钥输错上限' }).click()
+  const resetFailures = page.getByRole('button', { name: '恢复默认 · 动态密钥输错上限' })
+  await expectLinkHover(resetFailures)
+  await resetFailures.click()
   await expect(failureLimit).toHaveValue('8')
   await failureLimit.fill('4')
   await page.getByRole('button', { name: '下一页' }).click()
@@ -227,6 +233,10 @@ test('接口限流支持搜索、分类、错误定位、保存和恢复默认',
   await expect(input).toBeFocused()
   await input.fill('8')
   await page.getByLabel('全部接口合计 · 普通用户 ID').fill('320')
+  const resetSearch = page.getByRole('button', { name: '恢复默认 · 资源搜索' })
+  await expectLinkHover(page.getByRole('button', { name: '恢复默认 · 全部接口合计' }))
+  await expectLinkHover(resetSearch)
+  await expect(resetCell).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
   await page.getByRole('button', { name: /仅看自定义/ }).click()
   await input.fill('')
   await input.pressSequentially('150')
@@ -242,9 +252,10 @@ test('接口限流支持搜索、分类、错误定位、保存和恢复默认',
       overrides: { global: { guest: 240, user: 320 }, 'GET /api/search': { guest: 8, user: 30 } },
     },
   ])
-  await page.getByRole('button', { name: '恢复默认 · 资源搜索' }).click()
+  await resetSearch.click()
   await page.getByRole('button', { name: /仅看自定义/ }).click()
   await expect(input).toHaveValue('15')
+  await expect(resetCell).toBeHidden()
   await page.getByLabel('搜索接口').fill('/github/')
   await expect(input).toBeHidden()
   await expect(page.getByLabel('GitHub 榜单试查 · 普通用户 ID')).toBeVisible()

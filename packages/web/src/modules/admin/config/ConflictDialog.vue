@@ -98,10 +98,6 @@ onMounted(() => dialog.value!.showModal())
   display: flex;
   flex-direction: column;
 }
-.compare::backdrop {
-  background: #071c3c70;
-  backdrop-filter: blur(4px);
-}
 header,
 footer {
   flex: none;
@@ -444,8 +440,5 @@ footer button {
   footer {
     justify-content: flex-end;
   }
-}
-:global(body:has(dialog.compare[open])) {
-  overflow: hidden;
 }
 </style>

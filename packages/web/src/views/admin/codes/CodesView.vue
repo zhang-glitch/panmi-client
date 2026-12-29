@@ -218,9 +218,6 @@ const ask = useConfirm()
 .records::after {
   content: ' →';
 }
-.records:hover::before {
-  background: color-mix(in srgb, var(--accent) 7%, transparent);
-}
 .code-facts dd strong {
   color: var(--ink);
 }
@@ -235,7 +232,6 @@ const ask = useConfirm()
   background: transparent;
   border-radius: 9px;
 }
-.copy-code:enabled:hover,
 .copy-code:focus-visible {
   background: var(--tint);
 }

@@ -7,7 +7,8 @@ import { errorMessage } from '@/api/http'
 export function useToolActions() {
   const session = useSessionStore()
   const submitting = ref(false)
-  const pending = ref(new Set<string>())
+  // 仅在请求期间覆盖爱心的显示值。失败时移除覆盖，沿用列表中最后确认的状态。
+  const pending = ref(new Map<string, boolean>())
   const failure = ref('')
   let intent: 'submit' | { id: string } | undefined
   onDeactivated(() => {
@@ -20,7 +21,7 @@ export function useToolActions() {
     () => session.user?.id,
     () => {
       submitting.value = false
-      pending.value = new Set()
+      pending.value = new Map()
       failure.value = ''
     },
   )
@@ -50,7 +51,7 @@ export function useToolActions() {
     }
     const active = pending.value
     if (active.has(id)) return
-    active.add(id)
+    active.set(id, value)
     failure.value = ''
     try {
       await session.accountCache.change(['favorites'], setFavorite(id, value))

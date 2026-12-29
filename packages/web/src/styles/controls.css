@@ -1,3 +1,30 @@
+/* 整行或整张卡片均可点击，箭头不单独接收点击。 */
+.entry-arrow {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  padding: 4px;
+  border-radius: 50%;
+  color: var(--accent);
+  background: var(--weak);
+  pointer-events: none;
+  transition: background-color 0.16s;
+}
+:is(a, button, .result, .unlocked-row):is(:focus-within, :active) .entry-arrow {
+  background: color-mix(in srgb, var(--accent) 12%, var(--tint));
+}
+@media (hover: hover) {
+  :is(a, button, .result, .unlocked-row):hover .entry-arrow {
+    background: color-mix(in srgb, var(--accent) 12%, var(--tint));
+  }
+}
+@media (max-width: 720px) {
+  .entry-arrow {
+    width: 24px;
+    height: 24px;
+    padding: 3px;
+  }
+}
 .buttonrow {
   display: flex;
   align-items: center;
@@ -35,20 +62,20 @@
   background: var(--tint);
   color: var(--accent);
 }
-/* 只为操作按钮提供反馈，导航、标签和选项保留各自的选中样式。 */
+/* 只有实体按钮上浮、变暗。ActionButton 也可用于文字操作，加载能力不决定外观。 */
 :root
-  :is(button:enabled, a):is(
-    .primary,
-    .quiet,
-    .login,
-    .action-button,
-    .go,
-    .el-button,
-    .buttonrow > button,
-    .member-id,
-    .moderation-actions .edit-action,
-    .moderation-actions .reject-action
-  ):where(:not(.plain, .is-disabled, [aria-disabled='true'], [aria-pressed], [role='tab'], nav *)) {
+  :is(button:enabled, a):is(.primary, .quiet, .login, .go, .el-button, .buttonrow > button):where(
+    :not(
+      .link,
+      .row-action,
+      .plain,
+      .is-disabled,
+      [aria-disabled='true'],
+      [aria-pressed],
+      [role='tab'],
+      nav *
+    )
+  ) {
   @media (hover: hover) and (pointer: fine) {
     &:hover {
       filter: brightness(0.95);
@@ -114,10 +141,6 @@ dialog {
 }
 dialog::backdrop {
   background: #06132968;
-  backdrop-filter: blur(5px);
-}
-body:has(dialog[open]) {
-  overflow: hidden;
 }
 .dialoghead {
   margin-bottom: 18px;

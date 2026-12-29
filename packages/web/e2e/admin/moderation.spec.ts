@@ -103,7 +103,7 @@ test('从工具库核对两版，编辑判重定位，并发审核刷新后再�
   const url = dialog.getByLabel('工具网址')
   await expect(url).toHaveValue(online.url)
   await url.fill('https://example.test/dup')
-  await dialog.getByText('确认编辑').click()
+  await dialog.getByText('保存修改').click()
   await expect(url).toBeFocused()
   await expect(dialog).toContainText('网址已被收录')
   await dialog.getByRole('button', { name: '关闭', exact: true }).click()
