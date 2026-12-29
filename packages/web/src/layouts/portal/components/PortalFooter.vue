@@ -44,7 +44,11 @@ const year = new Date().getFullYear()
         </div>
         <div class="support">
           <h3>支持盘觅</h3>
-          <p>推荐工具、反馈问题，都是支持。也欢迎请开发者喝杯咖啡。</p>
+          <p>
+            推荐工具、反馈问题，都是支持。
+            <br />
+            也欢迎请开发者喝杯咖啡。
+          </p>
           <button aria-haspopup="dialog" @click="supportOpen = true">
             <span class="support-heart" aria-hidden="true">
               <AppIcon name="heart" :size="18" />
@@ -67,8 +71,8 @@ const year = new Date().getFullYear()
 </template>
 <style scoped>
 .footer {
-  background: color-mix(in srgb, var(--surface) 74%, transparent);
-  border-top: 1px solid color-mix(in srgb, var(--secondary) 12%, transparent);
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  border-top: var(--edge);
   color: var(--secondary);
 }
 .footer-inner {
@@ -77,12 +81,28 @@ const year = new Date().getFullYear()
 }
 .foot-main {
   display: grid;
-  grid-template-columns: 1.55fr 0.8fr 0.95fr 1.2fr;
-  gap: 4%;
-  padding: 38px 0 30px;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 1.1fr) auto;
+  grid-template-areas: 'brand explore support' 'brand help support';
+  align-items: start;
+  gap: 12px 5%;
+  padding: 30px 0 26px;
+}
+.signature {
+  grid-area: brand;
+  min-width: 0;
+}
+.directory {
+  grid-area: explore;
+}
+.foot-links {
+  grid-area: help;
+}
+.support {
+  grid-area: support;
 }
 .signature a {
-  display: inline-flex;
+  display: flex;
+  width: fit-content;
   align-items: center;
   gap: 9px;
   color: var(--ink);
@@ -105,28 +125,33 @@ const year = new Date().getFullYear()
 .signature p,
 .support p {
   font-size: 14px;
-  line-height: 1.8;
-  margin-top: 10px;
+  line-height: 1.75;
+  margin-top: 8px;
+  color: var(--muted);
   text-wrap: pretty;
 }
 .footer h3 {
   color: var(--ink);
-  font-size: 15px;
-  margin-bottom: 9px;
+  font-size: 14px;
+  line-height: 24px;
 }
 .directory,
 .foot-links {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 20px;
+}
+.directory h3,
+.foot-links h3 {
+  width: 100%;
 }
 .directory a,
-.foot-links > :is(a, button),
-.foot-links > :slotted(button) {
+.foot-links > :is(a, button) {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  min-height: 32px;
+  min-height: 34px;
   font-size: 14px;
 }
 .foot-links > button:hover,
@@ -142,7 +167,7 @@ const year = new Date().getFullYear()
   color: var(--accent);
   font-size: 14px;
   font-weight: 600;
-  margin-top: 15px;
+  margin-top: 12px;
   position: relative;
   isolation: isolate;
   transition:
@@ -250,8 +275,8 @@ const year = new Date().getFullYear()
   align-items: center;
   gap: 20px;
   border-top: 1px solid color-mix(in srgb, var(--secondary) 16%, transparent);
-  padding: 19px 0 24px;
-  /* 与两侧页边距一起为固定的回顶按钮留出空间。 */
+  padding: 16px 0 20px;
+  /* 只在回顶按钮所在的一侧留出空间。 */
   padding-inline-end: max(0px, 66px - 5vw);
   color: var(--muted);
   font-size: 13px;
@@ -267,60 +292,76 @@ const year = new Date().getFullYear()
     display: none;
   }
   .foot-main {
-    grid-template-columns: 1.4fr 1fr 1.2fr;
-  }
-}
-@media (max-width: 840px) {
-  .foot-main {
-    grid-template-columns: 1fr;
-    gap: 18px;
-    padding: 26px 0;
-  }
-  .foot-links {
-    flex-flow: row wrap;
-    gap: 0 20px;
-    align-items: center;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'brand support' 'help support';
+    gap: 4px 24px;
+    padding: 24px 0 18px;
   }
   .foot-links h3 {
-    width: 100%;
-    margin-bottom: 0;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
-  .signature p {
-    margin-top: 3px;
+  .foot-links > :is(a, button) {
+    min-height: 44px;
+  }
+  .support button {
+    min-height: 44px;
+  }
+  .footnote {
+    font-size: 12px;
+  }
+}
+@media (max-width: 600px) {
+  .foot-main {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'brand' 'help' 'support';
+  }
+  .foot-links {
+    column-gap: 24px;
+  }
+  .foot-links > :is(a, button) {
+    color: var(--accent);
   }
   .support {
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    column-gap: 14px;
+    column-gap: 8px;
     border-top: var(--edge);
-    padding-top: 21px;
+    padding-top: 16px;
   }
-  .support h3 {
-    margin: 0;
-  }
+  .signature p,
   .support p {
     font-size: 13px;
-    margin-top: 4px;
+  }
+  .support p {
+    margin-top: 2px;
   }
   .support button {
     grid-column: 2;
     grid-row: 1/3;
     margin: 0;
-    min-height: 44px;
-    padding: 0 14px;
-  }
-  .foot-links > :is(a, button),
-  .foot-links > :slotted(button) {
-    min-height: 44px;
+    padding: 0 12px;
+    font-size: 13px;
+    gap: 5px;
   }
   .footnote {
     flex-direction: column-reverse;
-    gap: 6px;
-    text-align: center;
-    font-size: 12px;
-    padding: 16px max(0px, 66px - 5vw) 19px;
+    align-items: flex-start;
+    gap: 4px;
+    padding-block: 14px 18px;
     text-wrap: balance;
+  }
+}
+@media (max-width: 359px) {
+  .support button {
+    grid-row: 1;
+  }
+  .support p {
+    grid-column: 1 / -1;
   }
 }
 </style>

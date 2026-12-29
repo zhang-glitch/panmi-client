@@ -78,6 +78,15 @@ test('首页探索、问答、赞助原图与搜索示例', async ({ page, calls
     return rect.right <= back.left || rect.bottom <= back.top || rect.top >= back.bottom
   })
   expect(clear).toBeTruthy()
+  if (width <= 600) {
+    const lines = await footer.locator('.support p').evaluate((el) => {
+      return Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight))
+    })
+    expect(lines).toBeLessThanOrEqual(2)
+    const copyright = await footer.locator('.footnote span').boundingBox()
+    const navigation = await page.locator('#bottom').boundingBox()
+    expect(copyright!.y + copyright!.height).toBeLessThanOrEqual(navigation!.y)
+  }
   if ([375, 1440].includes(width))
     await page.screenshot({ path: info.outputPath('footer-' + width + '.png'), animations: 'disabled' })
   expect(photos).toHaveLength(0)

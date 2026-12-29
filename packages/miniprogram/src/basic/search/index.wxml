@@ -14,14 +14,14 @@
     <view class="entry-arrow" aria-hidden="true"></view>
   </button>
 </template>
-<view class="basic">
+<view class="basic {{query?'search-page':''}}">
   <template wx:if="{{!query && !homeReady && !error}}" is="loading" data="{{label:'加载中…'}}"/>
   <block wx:else>
     <view class="hero" wx:if="{{!query}}">
       <view class="logo"><view class="brand-mark"></view>{{name}}</view>
       <view class="subtitle">{{slogan}}</view>
     </view>
-    <view class="{{query?'sticky':''}}">
+    <view class="{{query?'search-header':''}}">
       <view class="bar">
         <button wx:if="{{query}}" class="back" aria-label="返回搜索首页" bindtap="clear"><view class="back-icon"></view></button>
         <view class="field">
@@ -41,7 +41,11 @@
     </view>
     <view wx:if="{{!query && hot.length}}" class="hot">
       <view class="heading">热门搜索</view>
-      <view class="options"><button wx:for="{{hot}}" wx:key="*this" data-value="{{item}}" bindtap="hot">{{item}}</button></view>
+      <view class="options">
+        <button wx:for="{{hot}}" wx:key="*this" data-value="{{item}}" aria-label="{{item}}" bindtap="hot">
+          <view class="word">{{item}}</view>
+        </button>
+      </view>
     </view>
     <view wx:if="{{query}}" class="result-options">
       <text wx:if="{{loading==='search' && rows.length}}">筛选中…</text>

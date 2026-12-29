@@ -28,20 +28,31 @@
   align-items: center;
   gap: 14rpx;
 }
-.sticky {
-  position: sticky;
+/* 搜索结果页从首屏起固定头部，原生页面仍负责滚动和触底分页。 */
+.basic.search-page {
+  --bar-height: max(44px, 92rpx);
+  --rail-height: max(42px, 40rpx);
+  --header-top: 12rpx;
+  --rail-gap: 6rpx;
+  padding-top: calc(var(--header-top) + var(--bar-height) + var(--rail-gap) + var(--rail-height));
+}
+.search-header {
+  position: fixed;
   z-index: 5;
   top: 0;
+  left: 0;
+  right: 0;
   background: #edf7ff;
   box-shadow: 0 8rpx 24rpx #2347750d;
-  margin: -24rpx -32rpx 0;
-  padding: 12rpx 16rpx 0;
+  padding: var(--header-top) 16rpx 0;
 }
-.sticky .bar {
+.search-header .bar {
   gap: 6rpx;
+  height: var(--bar-height);
 }
-.sticky .field {
-  padding: 8rpx 10rpx 8rpx 28rpx;
+.search-header .field {
+  height: 100%;
+  padding: 0 10rpx 0 28rpx;
 }
 .bar button.back,
 .drives button.filter {
@@ -78,13 +89,15 @@
   display: flex;
   align-items: center;
   color: #506780;
-  margin-top: 6rpx;
+  height: var(--rail-height);
+  margin-top: var(--rail-gap);
 }
 .rail {
   white-space: nowrap;
   flex: 1;
   min-width: 0;
   width: 0;
+  height: 100%;
   mask-image: linear-gradient(to right, #000 calc(100% - 22rpx), transparent);
 }
 .drives button.tab {
@@ -94,7 +107,7 @@
   vertical-align: middle;
   position: relative;
   padding: 0 18rpx;
-  min-height: 42px;
+  height: var(--rail-height);
   border-radius: 0;
   flex: none;
   white-space: nowrap;
@@ -368,12 +381,19 @@
   justify-content: center;
   min-height: 40px;
   max-width: 100%;
-  overflow-wrap: anywhere;
+  min-width: 0;
   padding: 12rpx 26rpx;
   font-size: 26rpx;
   font-weight: 450;
   background: white;
   border: 1rpx solid #e3edf6;
+}
+.hot .word {
+  max-width: 7em;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .basic .filter-sheet {
   display: flex;

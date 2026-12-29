@@ -88,7 +88,7 @@ test('少量热词直接居中展示，点击标签可发起搜索', async ({ pa
   await expect.poll(() => calls.includes('GET /search')).toBe(true)
 })
 
-test('首页热词超过十二个时全部直接展示，长热词换行且无横向溢出', async ({ page, calls }) => {
+test('首页展示全部热词，长词单行省略并按完整关键词搜索', async ({ page, calls }) => {
   const items = Array.from({ length: 20 }, (_, i) =>
     i === 19 ? '长热词'.repeat(16) : '示例热词' + (i + 1),
   )
@@ -98,9 +98,17 @@ test('首页热词超过十二个时全部直接展示，长热词换行且无�
   await expect(words).toHaveText(items)
   await expect(page.locator('.more-words')).toHaveCount(0)
   await page.evaluate(() => document.fonts.ready)
+  const label = words.last().locator('span')
+  await expect(label).toHaveCSS('white-space', 'nowrap')
+  await expect(label).toHaveCSS('text-overflow', 'ellipsis')
+  expect(await label.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
+  const width = await label.evaluate((el) => el.clientWidth / parseFloat(getComputedStyle(el).fontSize))
+  expect(width).toBeLessThanOrEqual(page.viewportSize()!.width <= 720 ? 7 : 8)
+  expect((await words.last().boundingBox())!.height).toBe((await words.first().boundingBox())!.height)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   expect(calls).toContain('GET /config/public')
   await words.last().click()
+  await expect(page.getByRole('combobox', { name: '搜索资料' })).toHaveValue(items[19])
   await expect.poll(() => calls.includes('GET /search')).toBe(true)
 })
 
