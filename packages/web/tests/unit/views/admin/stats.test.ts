@@ -11,6 +11,7 @@ test('按日累加，热词按最高值归一，空结果和无尝试分别统�
 test('零成功率有分母，空榜无占位项', () => {
   const data = summarize({
     days: [],
+    quality: [],
     keywords: [],
     sources: [{ name: '甲', successes: 0, attempts: 3, empty: 3 }],
   })

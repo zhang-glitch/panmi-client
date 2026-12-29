@@ -128,7 +128,7 @@ const ask = useConfirm()
           <strong>工具库简介</strong>
           <AppInput
             v-model.trim="value.libraryIntro"
-            :class="{ 'near-limit': (value.libraryIntro ?? '').length >= 54 }"
+            :class="{ 'near-limit': value.libraryIntro.length >= 54 }"
             aria-label="工具库简介"
             maxlength="60"
             show-word-limit

@@ -13,7 +13,7 @@ vi.mock('@/modules/github/poster/renderer', () => ({
   renderPoster: async () => document.createElement('canvas'),
 }))
 setupWeb()
-async function open(legacy = false) {
+async function open() {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [{ path: '/github', component: GithubView }],
@@ -24,10 +24,9 @@ async function open(legacy = false) {
     ...config,
     tools: {
       ...config.tools,
-      githubRankingVersion: legacy ? undefined : 2,
       githubBoards: [
         { id: 'trend', name: '趋势', source: 'trending', template: 'launch' },
-        { id: 'dev', name: '开发' },
+        { id: 'dev', name: '开发', source: 'search', template: 'paper' },
       ],
     },
   }
@@ -89,15 +88,10 @@ test('榜单切换条件与视图同步地址，模板不请求数据，停用�
   await flushPromises()
   expect(view.text()).toContain('暂无公开榜单')
 })
-test('旧版过滤趋势项，累计只带周期，缓存提示可重试', async () => {
-  const { view, reply, request } = await open(true)
-  expect(request(0).path).toBe('/api/github/rankings/dev?period=lastWeek')
-  reply({ ...sheet, period: 'all', items: [], stale: true })
-  await choose(view, 'all', '统计周期')
-  await flushPromises()
-  expect(request(1).path).toBe('/api/github/rankings/dev?period=all')
-  reply({ ...sheet, period: 'all', items: [] })
+test('缓存提示重试沿用同一榜单与筛选参数', async () => {
+  const { view, reply, request } = await open()
+  reply({ ...sheet, items: [] })
   await view.get('p.warning button, .rank-controls .retry-note button').trigger('click')
   await flushPromises()
-  expect(request(2).path).toBe(request(1).path)
+  expect(request(1).path).toBe(request(0).path)
 })

@@ -40,6 +40,7 @@ test('站点加载和失败、榜单展开、模板首尾循环及缩略图降�
     id: 'board' + i,
     name: '榜' + i,
     source: 'search' as const,
+    template: 'paper',
   }))
   site.config = { ...config, tools: { ...config.tools, githubBoards: boards } }
   await flushPromises()
@@ -86,4 +87,15 @@ test('缓存页一分钟内复用，过期返回刷新，临时错误保留旧�
   reply({ message: '无权限' }, 403)
   await resume(61000)
   expect(view.text()).toContain('无权限')
+})
+test('榜单未指定模板时，先用纸张样式，结果返回后采用结果模板', async () => {
+  const { reply } = mockHttp()
+  const board = { ...config.tools.githubBoards[0], template: undefined! }
+  useSiteStore().config = { ...config, tools: { ...config.tools, githubBoards: [board] } }
+  reply({ items: [], template: 'forest', fetchedAt: '2026-12-15' })
+  const view = mount(GithubView)
+  const controls = view.getComponent(RankingControls)
+  expect(controls.props('defaultTheme')).toBe('paper')
+  await flushPromises()
+  expect(controls.props('defaultTheme')).toBe('forest')
 })

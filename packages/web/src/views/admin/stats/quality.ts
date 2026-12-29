@@ -12,11 +12,10 @@ function average(n: number, d: number) {
 export function qualitySummary(rows: SearchQuality[]) {
   const sum = (key: Field) => rows.reduce((n, row) => n + row[key], 0)
   const total = sum('aggregations')
-  // 旧记录在汇总入口统一归类，筛选与计数使用同一个非空类型。
-  const sources = new Map<string, Required<SourceHealth>>()
+  const sources = new Map<string, SourceHealth>()
   for (const row of rows) {
     for (const source of row.sources) {
-      const kind = source.kind ?? 'unknown'
+      const kind = source.kind
       const id = kind + ':' + source.name
       const item = sources.get(id) ?? {
         kind,

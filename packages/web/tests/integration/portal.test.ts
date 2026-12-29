@@ -54,7 +54,7 @@ async function openPortal() {
       case '/api/search':
         return Response.json({ items: [{ ...resource, isUnlocked: true }], partial: true })
       case '/api/resource/file':
-        return Response.json({ ...resource, isUnlocked: true })
+        return Response.json({ ...resource, balance: 0, isUnlocked: true })
       case '/api/resource/file/detail':
         return Response.json({ url: 'https://example.test' })
       case '/api/resources/unlocked':
@@ -312,7 +312,7 @@ test('移动导航直达工具、榜单和个人中心', async () => {
   expect(view.get('.content-card').text()).toContain('demo/repo')
   await navigateByClick(() => view.get('.chip:last-child').trigger('click'))
   expect(view.get('.chip:last-child').attributes('aria-pressed')).toBe('true')
-  await router.push('/points?tab=transactions')
+  await router.push('/account?tab=transactions')
   expect(router.currentRoute.value.fullPath).toBe('/account?tab=transactions')
   await router.push('/account')
   await flushPromises()
@@ -401,7 +401,7 @@ test('审核、到账和举报消息跳转指定页面并收起面板，审核�
   const site = useSiteStore(pinia)
   site.config = {
     ...config,
-    tools: { ...config.tools, githubBoards: [{ source: 'trending', id: 'tr', name: '趋势' }] },
+    tools: { ...config.tools, githubBoards: [{ source: 'trending', template: 'launch', id: 'tr', name: '趋势' }] },
   }
   await flushPromises()
   expect(view.get('#bottom').text()).toContain('GitHub 榜')

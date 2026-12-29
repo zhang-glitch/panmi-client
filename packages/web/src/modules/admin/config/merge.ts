@@ -384,9 +384,9 @@ export function reconcile(
       'failures',
       '动态密钥输错上限',
       '次/分',
-      before.dynamicKeyFailuresPerIp,
+      before.dynamicKeyFailuresPerIp!,
       local.dynamicKeyFailuresPerIp,
-      latest.dynamicKeyFailuresPerIp,
+      latest.dynamicKeyFailuresPerIp!,
     )
     return { merged, rows }
   }

@@ -5,10 +5,11 @@ import { ref } from 'vue'
 import { useSessionStore } from '@/stores/session'
 import { useResourceAccess } from '@/views/portal/resource/composables/useResourceAccess'
 import { mountLogic, setupWeb } from '../../../../setup'
-import { resource, user } from '../../../../fixtures/portal'
+import { resource as guest, user } from '../../../../fixtures/portal'
 import { mockHttp, pendingResponse } from '../../../../mocks/http'
 
 setupWeb()
+const resource = { ...guest, balance: 10 }
 const link = { url: 'https://example.test/file' }
 
 test.each([200, 401])('直达详情等待首轮身份结果，只读取当前资源一次 (%i)', async (status) => {
@@ -23,7 +24,7 @@ test.each([200, 401])('直达详情等待首轮身份结果，只读取当前资
   await flushPromises()
   expect(fetchMock).toHaveBeenCalledTimes(1)
   const signedIn = status === 200
-  reply({ ...resource, isUnlocked: signedIn })
+  reply(signedIn ? { ...resource, isUnlocked: true } : guest)
   if (signedIn) reply(link)
   identity.reply(signedIn ? user : {}, status)
   await identifying
@@ -40,7 +41,7 @@ test('身份查询进入限流等待后可读公开摘要，倒计时不重复�
   const session = useSessionStore()
   session.identifying = true
   const { state } = mountLogic(() => useResourceAccess(() => resource.id))
-  reply(resource)
+  reply(guest)
   session.retryIn = 2
   await flushPromises()
   expect(state.item.value?.cost).toBe(2)
@@ -301,4 +302,16 @@ test('明确拒绝的解锁不查询或重复提交，保留服务端提示', as
   expect(state.error.value).toBe('无权访问')
   expect(state.link.value).toBeUndefined()
   expect(fetchMock).toHaveBeenCalledTimes(2)
+})
+
+test('会话过期后收到游客摘要，撤下登录态且不补查余额', async () => {
+  const { reply, fetchMock } = mockHttp()
+  const session = useSessionStore()
+  session.user = user
+  reply(guest)
+  reply(guest)
+  mountLogic(() => useResourceAccess(() => guest.id))
+  await flushPromises()
+  expect(session.login).toBe(true)
+  expect(fetchMock.mock.calls.every(([path]) => path === '/api/resource/file')).toBe(true)
 })

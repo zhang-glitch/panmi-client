@@ -3,7 +3,12 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { createPinia } from 'pinia'
 import { describe, expect, vi, test, beforeEach } from 'vitest'
-import { setupWeb, stubDialogs } from '../setup'
+import { queuePostFlushCb, ref } from 'vue'
+import * as webgl from '@/views/author/useWebGL'
+import { createSurface } from '@/views/author/headSurface'
+import { mountToy } from '@/views/author/toy'
+import { play } from '@/views/author/actor/director'
+import { setupWeb, stubDialogs, mountLogic } from '../setup'
 import { config } from '../fixtures/portal'
 import { useSiteStore } from '@/stores/site'
 import AuthorView from '@/views/author/AuthorView.vue'
@@ -28,6 +33,7 @@ vi.mock('three', async (importOriginal) => ({
   WebGLRenderer: class {
     capabilities = { maxSamples: 4 }
     getPixelRatio = () => 1
+    setSize = vi.fn()
     setRenderTarget = vi.fn()
     clear = vi.fn()
     setScissor = vi.fn()
@@ -332,6 +338,7 @@ describe('作者主页', () => {
     await view.get('.head image').trigger('load')
     const face = view.get('.head').element
     await key('ArrowRight')
+    window.dispatchEvent(Object.assign(new MouseEvent('pointermove'), { pointerType: 'mouse' }))
     await vi.advanceTimersByTimeAsync(340)
     expect(view.find('.medallion').exists()).toBe(true)
     await key('ArrowRight')
@@ -684,6 +691,7 @@ describe('主角骨架与舞台', () => {
     }
     step()
     await view.setProps({ chapter: 'hello' })
+    step()
     await view.setProps({ chapter: 'me' })
     for (let i = 0; i < 5; i++) step()
     await view.setProps({ paused: true })
@@ -728,4 +736,243 @@ describe('主角骨架与舞台', () => {
     await vi.waitFor(() => expect(gpu.dispose).toHaveBeenCalled())
     expect(view.get('.actor').classes()).not.toContain('live')
   })
+})
+describe('渲染资源的生命周期', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    gpu.render.mockReset()
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+      gpu as unknown as WebGL2RenderingContext,
+    )
+    gpu.isContextLost.mockReturnValue(false)
+  })
+
+  test('同一网格切换表情，眼睛投影随转头改变，上下文丢失后只释放一次', () => {
+    // 真实渲染器会在绘制前更新世界矩阵，投影依赖本帧头部变换。
+    gpu.render.mockImplementation((scene: Scene) => scene.updateMatrixWorld())
+    const lost = vi.fn()
+    for (const invalid of [false, true]) {
+      const surface = createSurface(document.createElement('img'), lost)!
+      document.body.append(surface.canvas)
+      const eyes = surface.turn(0, 0, true)
+      expect(eyes[0]).toContain('380 571)')
+      expect(eyes[1]).toContain('620 571)')
+      const mesh = gpu.render.mock.lastCall![0].children[0]
+      expect(mesh.material.map.offset.x).toBe(0)
+      expect(surface.turn(0.12, -0.1, false, 0.75)).not.toEqual(eyes)
+      expect(mesh.material.map.offset.x).toBe(0.5)
+      expect(mesh.morphTargetInfluences).toEqual([0.75])
+      expect(mesh.geometry.morphAttributes.position[0].array.some((v: number) => v > 0)).toBe(true)
+      gpu.isContextLost.mockReturnValue(invalid)
+      if (invalid) surface.canvas.dispatchEvent(new Event('webglcontextlost'))
+      surface.dispose()
+      surface.canvas.dispatchEvent(new Event('webglcontextlost'))
+      expect(surface.canvas.isConnected).toBe(false)
+    }
+    expect(lost).toHaveBeenCalledOnce()
+    expect(gpu.forceContextLoss).toHaveBeenCalledOnce()
+    expect(gpu.dispose).toHaveBeenCalledTimes(2)
+  })
+
+  test('后台停止绘制，恢复后可跟随指针，原画失败改用静态头像', async () => {
+    vi.useFakeTimers()
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
+    vi.stubGlobal('WebGL2RenderingContext', class {})
+    vi.stubGlobal(
+      'Image',
+      class {
+        decode = async () => {}
+      },
+    )
+    const { view } = await page()
+    await view.get('.body').trigger('load')
+    await view.get('.head image').trigger('load')
+    await vi.dynamicImportSettled()
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(40)
+    expect(view.find('.head canvas').exists()).toBe(true)
+    hidden.mockReturnValue(true)
+    document.dispatchEvent(new Event('visibilitychange'))
+    gpu.render.mockClear()
+    await vi.advanceTimersByTimeAsync(500)
+    expect(gpu.render).not.toHaveBeenCalled()
+    hidden.mockReturnValue(false)
+    document.dispatchEvent(new Event('visibilitychange'))
+    document.dispatchEvent(new Event('pointerleave'))
+    await vi.advanceTimersByTimeAsync(32)
+    expect(gpu.render).toHaveBeenCalled()
+    await view.get('.body').trigger('error')
+    expect(view.find('.static-portrait').exists()).toBe(true)
+    view.unmount()
+    expect(gpu.dispose).toHaveBeenCalledOnce()
+  })
+
+  test('解码失败不重复请求，表情加载异常仍展示完整原画', async () => {
+    vi.stubGlobal('WebGL2RenderingContext', class {})
+    const decode = vi.fn().mockRejectedValue(Error('decode'))
+    vi.stubGlobal(
+      'Image',
+      class {
+        decode = decode
+      },
+    )
+    const { view, click } = await page()
+    await view.get('.body').trigger('load')
+    await view.get('.head image').trigger('error')
+    expect(view.get('.rig').classes()).toContain('loaded')
+    await view.get('.head image').trigger('load')
+    await vi.dynamicImportSettled()
+    await click('.motion')
+    await click('.motion')
+    expect(decode).toHaveBeenCalledOnce()
+    expect(view.find('.head canvas').exists()).toBe(false)
+  })
+
+  test('创建前已取消的等待直接拒绝，卸载后才返回的实例立即释放', async () => {
+    const controller = new AbortController()
+    controller.abort('离开')
+    await expect(webgl.waitForAsset(Promise.resolve(1), controller.signal)).rejects.toBe('离开')
+    const canvas = ref(document.createElement('canvas'))
+    const dispose = vi.fn(),
+      failed = vi.fn()
+    const { state, unmount } = mountLogic(() =>
+      webgl.useWebGL(canvas, {}, async () => ({ dispose }), failed),
+    )
+    unmount()
+    await flushPromises()
+    expect(dispose).toHaveBeenCalledOnce()
+    expect(state.player.value).toBeUndefined()
+    expect(failed).not.toHaveBeenCalled()
+  })
+
+  // 强制复现模块已经解析，但组件还没有执行 await 后续逻辑的竞态。
+  test.each(['手办', '主角', '肖像'])('%s 就绪和离开同一轮发生时不再创建渲染器', async (kind) => {
+    vi.stubGlobal('WebGL2RenderingContext', class {})
+    vi.stubGlobal(
+      'Image',
+      class {
+        onload?: () => void
+        set src(_value: string) {
+          queueMicrotask(() => this.onload?.())
+        }
+        decode = async () => {}
+        removeAttribute() {}
+      },
+    )
+    let leave!: () => void
+    const wait = webgl.waitForAsset
+    vi.spyOn(webgl, 'waitForAsset').mockImplementationOnce(async (assets, signal) => {
+      const value = await wait(assets, signal)
+      leave()
+      return value
+    })
+    if (kind === '肖像') {
+      const { view } = await page()
+      leave = () => view.unmount()
+      await view.get('.body').trigger('load')
+      await view.get('.head image').trigger('load')
+    } else {
+      const view =
+        kind === '主角'
+          ? actorStage()
+          : mount(Figure, { props: { paused: false, fallback: 'fallback' } })
+      leave = () => view.unmount()
+    }
+    await vi.dynamicImportSettled()
+    await flushPromises()
+    expect(webgl.waitForAsset).toHaveBeenCalled()
+    expect(gpu.render).not.toHaveBeenCalled()
+    expect(gpu.dispose).not.toHaveBeenCalled()
+  })
+
+  test('重复尺寸与激活通知不重建手办，收起后忽略指针和滞留的帧', () => {
+    let resize!: () => void, frame!: FrameRequestCallback
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(fn: () => void) {
+          resize = fn
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+      frame = cb
+      return 10
+    })
+    const canvas = document.createElement('canvas')
+    Object.defineProperties(canvas, { clientWidth: { value: 400 }, clientHeight: { value: 300 } })
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      fillRect: vi.fn(),
+      transform: vi.fn(),
+    } as unknown as CanvasRenderingContext2D)
+    const controls = mountToy(canvas, false)
+    resize()
+    controls.setActive(true)
+    expect(gpu.setDrawingBufferSize).toHaveBeenCalledOnce()
+    controls.setActive(false)
+    controls.pause(true)
+    gpu.render.mockClear()
+    resize()
+    frame(20)
+    canvas.dispatchEvent(new Event('pointermove'))
+    expect(gpu.render).not.toHaveBeenCalled()
+    controls.setActive(true)
+    expect(gpu.render).toHaveBeenCalledOnce()
+    controls.dispose()
+    controls.dispose()
+    expect(gpu.dispose).toHaveBeenCalledOnce()
+  })
+
+  test('静态主角首次绘制后恢复，销毁后忽略滞留帧和尺寸回调', () => {
+    let resize!: () => void, frame!: FrameRequestCallback
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(fn: () => void) {
+          resize = fn
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+      frame = cb
+      return 1
+    })
+    const stage = document.createElement('div')
+    stage.innerHTML = '<canvas></canvas><div class="chapter hello"><div class="figure"></div></div>'
+    const canvas = stage.querySelector('canvas')!
+    Object.defineProperties(canvas, { clientWidth: { value: 640 }, clientHeight: { value: 480 } })
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 320, 400))
+    const ready = vi.fn()
+    const controls = play(canvas, document.createElement('img'), 'hello', true, ready, false)
+    expect(ready).toHaveBeenCalledOnce()
+    controls.change('hello', false, false)
+    controls.dispose()
+    const count = gpu.dispose.mock.calls.length
+    gpu.render.mockClear()
+    controls.dispose()
+    resize()
+    frame(42)
+    expect(gpu.render).not.toHaveBeenCalled()
+    expect(gpu.dispose).toHaveBeenCalledTimes(count)
+  })
+})
+test('模板节点已解除绑定时，迟到的视差和原画就绪事件不再操作旧节点', async () => {
+  vi.useFakeTimers()
+  const { view } = await page()
+  const portrait = view.getComponent(Portrait)
+  const word = view.get('.hello-word').element as SVGSVGElement
+  const face = view.get('.head svg').element as SVGSVGElement
+  // 模拟 Vue 在节点移除时清空模板引用，但异步就绪通知仍然到达。
+  Reflect.set(view.vm.$.refs, 'helloWord', [])
+  portrait.vm.$emit('parallax', 10, 20)
+  await view.get('.body').trigger('load')
+  queuePostFlushCb(() => Reflect.set(portrait.vm.$.refs, 'head', null))
+  await view.get('.head image').trigger('load')
+  await vi.advanceTimersByTimeAsync(32)
+  expect(word.style.transform).toBe('')
+  expect(face.style.transform).toBe('')
 })

@@ -310,9 +310,9 @@ test('手机单选网盘单行横滑，面板入口固定，打开排序不聚�
   expect(calls).toContain('GET /search')
 })
 
-test('旧链接只取第一个网盘，清空网盘保留时间、排序和关键词', async ({ page, calls }) => {
+test('单选网盘，清空网盘保留时间、排序和关键词', async ({ page, calls }) => {
   test.skip(page.viewportSize()!.width > 720)
-  await page.goto('/search?keyword=合集&type=drive&type=cloud&range=day&sort=relevance')
+  await page.goto('/search?keyword=合集&type=drive&range=day&sort=relevance')
   const bar = page.locator('.search-toolbar')
   await expect(bar.locator('[data-drive=drive]')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('.result-options .mobile-picker').first()).toHaveCSS(

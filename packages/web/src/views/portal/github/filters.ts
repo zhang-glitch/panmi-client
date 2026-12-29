@@ -17,14 +17,14 @@ const choices = {
   total: ['all'],
   fork: ['all', 'thisWeek', 'lastWeek', 'thisMonth', 'lastMonth', 'day30', 'year1'],
 }
-export function filters(v2: boolean, trending: boolean, query: Record<string, unknown>) {
-  const available: Mode[] = trending ? ['trend'] : v2 ? ['new', 'active', 'total', 'fork'] : ['new']
+export function filters(trending: boolean, query: Record<string, unknown>) {
+  const available: Mode[] = trending ? ['trend'] : ['new', 'active', 'total', 'fork']
   const mode = available.find((m) => m === query.mode) ?? available[0]
-  const ranges = v2 ? choices[mode] : ['lastWeek', 'thisWeek', 'lastMonth', 'all']
+  const ranges = choices[mode]
   const period = ranges.find((p) => p === query.period) ?? ranges[0]
   const language = Object.keys(languages).find((l) => l === query.language) ?? 'all'
   const params = new URLSearchParams()
-  if (v2) params.set('mode', mode)
+  params.set('mode', mode)
   params.set('period', period)
   if (trending) params.set('language', language)
   return { mode, period, language, available, ranges, params }

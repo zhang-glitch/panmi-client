@@ -110,9 +110,6 @@ for (const [file, content] of files) {
 // 仅清理本工具曾生成且源文件已移除的文件，保留开发者工具的私有设置。
 const manifest = join('node_modules', '.cache', 'panmi-generated.json')
 mkdirSync(dirname(manifest), { recursive: true })
-const legacy = join(dist, '.generated.json')
-if (existsSync(legacy) && !existsSync(manifest)) writeFileSync(manifest, readFileSync(legacy))
-if (existsSync(legacy)) unlinkSync(legacy)
 if (existsSync(manifest)) {
   for (const name of JSON.parse(readFileSync(manifest, 'utf8'))) {
     const file = join(root, name)

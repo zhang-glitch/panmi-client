@@ -38,11 +38,12 @@ export const config: Config = {
   ],
   tools: {
     categories: [{ code: 'pic', label: '图像' }],
-    githubRankingVersion: 2,
+    libraryIntro: '',
+    dailySubmitLimit: 5,
     suggestedTags: ['图像', '开源'],
     githubBoards: [
-      { id: 'top', name: '热门', source: 'search' },
-      { id: 'new', name: '最新', source: 'search' },
+      { id: 'top', name: '热门', source: 'search', template: 'paper' },
+      { id: 'new', name: '最新', source: 'search', template: 'paper' },
     ],
   },
 }

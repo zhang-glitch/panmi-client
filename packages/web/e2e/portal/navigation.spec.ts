@@ -155,7 +155,7 @@ test('首页收到新公告时同步未读红点，不用打开消息面板', as
   expect(calls.some((key) => key.endsWith('/read'))).toBe(false)
 })
 
-test('热词保留完整搜索，消息内部滚动不收起，页面滚动关闭，兼容旧个人中心链接', async ({
+test('热词保留完整搜索，消息内部滚动不收起，页面滚动关闭，个人中心链接直达流水', async ({
   page,
   calls,
 }, info) => {
@@ -194,7 +194,7 @@ test('热词保留完整搜索，消息内部滚动不收起，页面滚动关�
   await expect(page.locator('#panel')).toHaveCount(0)
   await keyword.click()
   await expect.poll(() => new URL(page.url()).searchParams.get('keyword')).toBe(word)
-  await page.goto('/points?tab=transactions')
+  await page.goto('/account?tab=transactions')
   await expect(page).toHaveURL('/account?tab=transactions')
   expect(calls).toContain('GET /config/public')
 })

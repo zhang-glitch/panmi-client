@@ -150,7 +150,7 @@ test('续页失败保留原结果，重试使用相同的游标和路由筛选',
     history: createMemoryHistory(),
     routes: [{ path: '/search', name: 'search', component: SearchView }],
   })
-  await router.push({ name: 'search', query: { keyword: '构图', type: ['a', 'b'] } })
+  await router.push({ name: 'search', query: { keyword: '构图', type: 'a' } })
   const view = mount(
     { render: () => h(KeepAlive, () => h(SearchView)) },
     { global: { plugins: [createPinia(), router] } },
@@ -295,7 +295,7 @@ test('原样确认网盘不重复查询，空关键词暂存筛选并允许撤�
   await view.get('form.query input').setValue('test')
   filters.vm.$emit('change', { type: ['b'] })
   await flushPromises()
-  expect(router.currentRoute.value.query.type).toEqual(['b'])
+  expect(router.currentRoute.value.query.type).toBe('b')
 })
 
 test('直接访问或已有筛选历史时，搜索页箭头均直达首页', async () => {

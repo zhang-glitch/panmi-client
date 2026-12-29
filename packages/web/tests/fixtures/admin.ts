@@ -115,6 +115,7 @@ export const board = {
 }
 export const toolConfig = {
   key: 'tool_config',
+  libraryIntro: '',
   categories: [{ code: 'game', label: '游戏', order: 1, enabled: true }],
   githubBoards: [trend, board],
   suggestedTags: ['开发'],
@@ -131,7 +132,6 @@ export const gift = {
   type: 'single' as const,
   points: 5,
   maskedCode: 'G***T',
-  canReveal: true,
   used: 0,
   maxUses: 1,
   perUser: 1,

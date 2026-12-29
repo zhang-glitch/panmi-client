@@ -1,7 +1,7 @@
 import { request } from '../http'
 export type SourceKind = 'plugin' | 'channel' | 'unknown'
 export interface SourceHealth {
-  kind?: SourceKind
+  kind: SourceKind
   name: string
   attempts: number
   successes: number
@@ -32,7 +32,7 @@ export interface SearchQuality {
   sources: SourceHealth[]
 }
 export interface Statistics {
-  quality?: SearchQuality[]
+  quality: SearchQuality[]
   days: { date: string; searches: number; unlocks: number }[]
   keywords: { word: string; count: number }[]
   sources: { name: string; attempts: number; successes: number; empty: number }[]

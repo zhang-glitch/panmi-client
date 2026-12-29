@@ -25,7 +25,7 @@ const date = ref(initialDate)
 const points = ref(row?.points ?? 1)
 const uses = ref<number | ''>(row?.maxUses || '')
 const enabled = ref(!row?.disabled)
-const receipt = ref<{ code?: string; canReveal: boolean }>()
+const receipt = ref<{ code?: string }>()
 const { busy, error, run, idempotency } = useAction()
 const dirty = computed(
   () =>
@@ -36,8 +36,6 @@ const dirty = computed(
       uses.value !== (row?.maxUses || '') ||
       enabled.value !== !row?.disabled),
 )
-// 旧码单独设置过个人额度时，只改积分和日期不应放宽原来的限制。
-const keepLegacy = computed(() => !!row && row.perUser !== row.maxUses && uses.value === row.maxUses)
 function past(day: Date) {
   const key = [
     day.getFullYear(),
@@ -52,7 +50,7 @@ function submit() {
     type: maxUses === 1 ? 'single' : 'limited',
     points: points.value,
     maxUses,
-    perUser: keepLegacy.value ? row!.perUser : maxUses,
+    perUser: row?.maxUses === maxUses ? row.perUser : maxUses,
     expiresAt:
       row && date.value === initialDate ? new Date(row.expiresAt).toISOString() : expiry(date.value),
   }
@@ -83,7 +81,7 @@ function submit() {
     @close="emit('close')"
   >
     <template v-if="receipt">
-      <p role="status">兑换码已创建{{ receipt.canReveal ? '，可在列表中再次复制' : '' }}</p>
+      <p role="status">兑换码已创建，可在列表中再次复制</p>
       <CodeValue v-if="receipt.code" :code="receipt.code" />
     </template>
     <form v-else @submit.prevent="submit">
@@ -131,14 +129,7 @@ function submit() {
         </div>
         <small>
           <span v-if="row?.used" class="used-note">已领取 {{ row.used }} 次。</span>
-          <template v-if="keepLegacy">
-            原码每人限领 {{ row!.perUser }} 次，修改总次数后取消个人限制。
-          </template>
-          <template v-else>
-            {{
-              uses === '' ? '不限总次数，同一账号也可重复领取。' : '所有账号共用总次数，留空可无限领取。'
-            }}
-          </template>
+          {{ uses === '' ? '不限总次数，同一账号也可重复领取。' : '所有账号共用总次数，留空可无限领取。' }}
         </small>
         <label>
           <span class="required-label">过期时间（含当日，北京时间）</span>

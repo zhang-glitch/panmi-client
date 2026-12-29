@@ -18,19 +18,16 @@ export function useGithubRanking() {
       if (route.path === '/github') query.value = value
     },
   )
-  const v2 = computed(() => site.config?.tools.githubRankingVersion === 2)
-  const boards = computed(() =>
-    (site.config?.tools.githubBoards ?? []).filter((b) => v2.value || b.source !== 'trending'),
-  )
+  const boards = computed(() => site.config?.tools.githubBoards ?? [])
   const board = computed(() => boards.value.find((b) => b.id === query.value.board) ?? boards.value[0])
   const unavailable = computed(() => !!query.value.board && board.value?.id !== query.value.board)
-  const filter = computed(() => filters(v2.value, board.value?.source === 'trending', query.value))
+  const filter = computed(() => filters(board.value?.source === 'trending', query.value))
   const view = computed(() => (query.value.view === 'list' ? 'list' : 'poster'))
   function change(patch: Record<string, string>) {
     const id = patch.board ?? board.value.id
     const next = boards.value.find((b) => b.id === id)!
     const input = patch.board ? {} : { ...query.value, ...patch }
-    const f = filters(v2.value, next.source === 'trending', input)
+    const f = filters(next.source === 'trending', input)
     router.replace({
       path: '/github',
       query: {
@@ -68,7 +65,7 @@ export function useGithubRanking() {
         refreshAt = Date.now() + 60_000
         result.value = {
           ...data,
-          mode: v2.value ? filter.value.mode : filter.value.period === 'all' ? 'total' : 'new',
+          mode: filter.value.mode,
         }
         warning.value = data.partial ? '仅显示部分结果' : data.stale ? '正在展示缓存榜单' : ''
       } catch (e) {

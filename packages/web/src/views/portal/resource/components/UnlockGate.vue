@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import ActionButton from '@/components/ActionButton.vue'
 import AppIcon from '@/components/AppIcon.vue'
-import { useUnlockBalance } from '../composables/useUnlockBalance'
+import { computed } from 'vue'
 import { useSiteStore } from '@/stores/site'
 const site = useSiteStore()
 const props = defineProps<{
@@ -13,7 +13,10 @@ const props = defineProps<{
   busy: boolean
 }>()
 const emit = defineEmits<{ login: []; points: []; unlock: [] }>()
-const { balance, failure, attempt, needsPoints } = useUnlockBalance(props)
+const balance = computed(() => props.summaryBalance)
+const needsPoints = computed(
+  () => props.insufficient || (balance.value !== undefined && balance.value < props.cost),
+)
 </script>
 <template>
   <div class="access gate">
@@ -48,10 +51,6 @@ const { balance, failure, attempt, needsPoints } = useUnlockBalance(props)
         登录后查看链接
       </button>
       <button v-else-if="needsPoints" class="primary" @click="emit('points')">去赚积分</button>
-      <template v-else-if="failure">
-        <p role="alert">{{ failure }}</p>
-        <button class="quiet" @click="attempt++">刷新余额</button>
-      </template>
       <template v-else>
         <ActionButton
           class="primary"

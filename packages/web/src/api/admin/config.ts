@@ -34,7 +34,7 @@ export interface Rules {
   rules: { signin: number; toolApproved: number; detailUnlockCost: number }
 }
 export interface Tools {
-  libraryIntro?: string
+  libraryIntro: string
   categories: Category[]
   suggestedTags: string[]
   urlBlacklist: string[]
@@ -56,7 +56,7 @@ export interface LimitRoute extends Limit {
 }
 interface Limits {
   overrides: Record<string, Limit>
-  dynamicKeyFailuresPerIp?: number
+  dynamicKeyFailuresPerIp: number
 }
 export interface Sections {
   limits: Limits

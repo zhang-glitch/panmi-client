@@ -47,6 +47,10 @@ test('保留离屏页实测高度、标题和操作，重新进入时还原键�
   await nextTick()
   await move(true)
   await move(false, 0)
+  // 排队通知到达时，页面已反向滑回视口。以当前实测坐标为准。
+  vi.spyOn(view.element, 'getBoundingClientRect').mockReturnValueOnce(new DOMRect(0, 10, 320, 500))
+  await move(false)
+  expect(view.find('.meta').exists()).toBe(true)
   const title = view.get<HTMLButtonElement>('.result-title')
   title.element.focus()
   await move(false)

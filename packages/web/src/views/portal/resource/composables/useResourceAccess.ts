@@ -82,6 +82,11 @@ export function useResourceAccess(resourceId: () => string) {
       try {
         const summary = await getSummary(id, signal)
         if (signal.aborted) return
+        // 会话已过期时公开接口会返回游客摘要，不能沿用本地登录状态。
+        if (userId && summary.balance === undefined) {
+          session.requireLogin()
+          return
+        }
         const { title, source, publishedAt, sizeBytes, type } = summary
         preview.value = { title, source, publishedAt, sizeBytes, type }
         item.value = summary

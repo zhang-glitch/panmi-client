@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { test, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { setupWeb } from '../../setup'
+import DecisionDialog from '@/views/admin/review/components/DecisionDialog.vue'
+import { setupWeb, stubDialogs } from '../../setup'
 import { reviewItem, candidate, online } from '../../fixtures/moderation'
 import ToolComparison from '@/views/admin/review/components/ToolComparison.vue'
 setupWeb()
@@ -32,5 +33,19 @@ test('两份历史稿件均不可读取时明确提示', () => {
   const view = mount(ToolComparison, {
     props: { entry: { ...reviewItem, approved: undefined, candidate: undefined } },
   })
+  expect(view.text()).toContain('稿件内容不可用')
+})
+test('删除前预览已发布版和关联候选，仅有候选或内容不可用时给出对应提示', async () => {
+  stubDialogs()
+  const view = mount(DecisionDialog, {
+    props: { entry: reviewItem, action: 'delete' },
+    global: { stubs: { FormDialog: { template: '<section><slot :close="() => {}" /></section>' } } },
+  })
+  expect(view.get('strong').text()).toBe(online.name)
+  expect(view.text()).toContain('同时删除候选稿「' + candidate.name + '」')
+  await view.setProps({ entry: { ...reviewItem, approved: undefined } })
+  expect(view.get('strong').text()).toBe(candidate.name)
+  expect(view.text()).not.toContain('同时删除')
+  await view.setProps({ entry: { ...reviewItem, approved: undefined, candidate: undefined } })
   expect(view.text()).toContain('稿件内容不可用')
 })

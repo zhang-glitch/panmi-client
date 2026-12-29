@@ -75,6 +75,8 @@ test('收藏与取消立即同步卡片和详情，不显示加载图，失败�
     expect(save.attributes('disabled')).toBeUndefined()
   }
   expect(view.get('[role="alert"]').text()).toContain('未能取消收藏')
+  await vi.advanceTimersByTimeAsync(4000)
+  expect(view.find('[role="alert"]').exists()).toBe(false)
 })
 test('工具库简介跟随公开配置更新，清空后不保留占位', async () => {
   const site = useSiteStore()

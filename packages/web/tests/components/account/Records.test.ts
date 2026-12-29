@@ -45,6 +45,7 @@ test('失败重试、手动翻页和滚动加载均发送 next，离开时停止
   expect(disconnect).toHaveBeenCalledOnce()
 })
 test('取消收藏失败原位保留，确认成功才移除', async () => {
+  vi.useFakeTimers()
   const { reply, request } = mockHttp()
   reply({ items: [{ id: 'a/b', ...tool }] })
   const view = mount(FavoritesPanel, { global })
@@ -53,6 +54,8 @@ test('取消收藏失败原位保留，确认成功才移除', async () => {
   await view.get('button').trigger('click')
   await flushPromises()
   expect(view.get('[role=alert]').text()).toBe('未移除')
+  await vi.advanceTimersByTimeAsync(4000)
+  expect(view.find('[role=alert]').exists()).toBe(false)
   expect(view.get('a').text()).toBe('画板')
   reply({})
   await view.get('button').trigger('click')
@@ -166,4 +169,26 @@ test('撤销入口只在取消成功后保留六秒', async () => {
   expect(view.get('.undo-favorite').text()).toContain('画板')
   await vi.advanceTimersByTimeAsync(6000)
   expect(view.find('.undo-favorite').exists()).toBe(false)
+})
+test('区分已发布工具的待审新版与不可用稿件，缺少名称仍须确认删除', async () => {
+  const { reply, fetchMock } = mockHttp()
+  reply({
+    items: [
+      { ...entry, status: 'pending', candidate: { ...tool, name: '新版' } },
+      { ...entry, id: 'missing', approved: undefined, visible: false },
+    ],
+  })
+  const view = mount(SubmissionsPanel, { global })
+  await flushPromises()
+  const [pending, missing] = view.findAll('.submission')
+  expect(pending.get('.status').text()).toBe('新版待审核')
+  expect(pending.get('.status').attributes('title')).toContain('新版正在审核')
+  expect(missing.get('.record-text').text()).toBe('稿件内容不可用')
+  expect(missing.get('.submission-category').text()).toBe('—')
+  expect(missing.find('.tool-icon').exists()).toBe(false)
+  const confirm = mockConfirm().mockReturnValue(false)
+  await missing.get('.remove-submission').trigger('click')
+  await flushPromises()
+  expect(confirm).toHaveBeenCalledOnce()
+  expect(fetchMock).toHaveBeenCalledOnce()
 })

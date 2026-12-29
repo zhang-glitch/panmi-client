@@ -395,7 +395,7 @@ test('个人中心四类长列表双向滚动高度不变，展开原因不被�
       const before = await y()
       await page.route('**/api/resource/103', (r) =>
         r.fulfill({
-          json: { id: '103', title: '资料 103', type: 'pan', source: '学习', cost: 0, isUnlocked: true },
+          json: { id: '103', title: '资料 103', type: 'pan', source: '学习', cost: 0, balance: 0, isUnlocked: true },
         }),
       )
       await page.route('**/api/resource/103/detail', (r) =>

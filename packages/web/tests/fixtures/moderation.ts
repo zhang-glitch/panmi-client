@@ -54,6 +54,7 @@ export const inspected = {
   extractionCode: 'PX42',
 }
 export const stats: Statistics = {
+  quality: [],
   days: [120, 130, 200, 110, 256, 102, 150].map((searches, i) => ({
     date: '2026-12-' + (10 + i),
     searches,

@@ -351,6 +351,26 @@ it('全部按网盘预览，查看全部复用快照，续页和详情返回保�
   page.open()
   expect(page.data.draft).toEqual({ types: [], range: 'week', sort: 'relevance' })
 })
+it('分组缺少计数时显示零，重复搜索保留排序，打开中的弹层不能被覆盖', async () => {
+  const page = await mount('search')
+  await page.onShow()
+  intercept = (o) => {
+    ok(o, { items: [row(1)], grouped: true, typeCounts: {} })
+    return true
+  }
+  await page.hot(tap('星空'))
+  expect(page.data.tabs[0].count).toBe(0)
+  expect(page.data.groups[0].count).toBe(0)
+  page.openChoice(tap('sort'))
+  page.open()
+  expect(page.data.panel).toBe('sort')
+  await page.pick(tap('relevance'))
+  await page.hot(tap('星空'))
+  expect(page.data.sortIndex).toBe(1)
+  expect(calls('/search?')).toHaveLength(3)
+  expect(calls('/search?')[2].url).toContain('sort=relevance')
+})
+
 it('时间和排序弹层互斥，取消、重复点选和切后台不重查，选中后与完整筛选同步', async () => {
   const page = await mount('search')
   await page.onShow()
@@ -1439,14 +1459,14 @@ it('小程序首页热词异常或为空时使用配置推荐，已登录时不�
   }
 })
 
-it('旧版预览网关的启动命令不会显示给用户', async () => {
+it('预览连接失效时显示网关返回的提示', async () => {
   vi.doMock('../src/config', () => ({ apiBase: base, local: null, preview: { pair: 'preview' } }))
   const me = await mount('account')
   await me.login()
   intercept = (op) => {
     op.success({
       statusCode: 403,
-      data: { code: 'FORBIDDEN', message: '请重新启动 dev:mini:wechat 并重新预览' },
+      data: { code: 'PREVIEW_EXPIRED', message: '预览连接已失效，请重新打开最新预览' },
     })
     return true
   }
@@ -1895,7 +1915,7 @@ it('静默刷新时开始编辑，网络错误不打断编辑，登录失效仍�
   }
 })
 
-it('详情复用本人余额，复看和免费解锁在旧版摘要下也不请求积分接口', async () => {
+it('详情复用本人余额，复看和免费解锁也不请求积分接口', async () => {
   const me = await mount('account')
   await me.login()
   const before = calls('/points/balance').length
@@ -1903,11 +1923,6 @@ it('详情复用本人余额，复看和免费解锁在旧版摘要下也不请�
   const detail = await mount('detail')
   await detail.onShow()
   expect(detail.data.balance).toBe(6)
-  intercept = (op) => {
-    if (!op.url.endsWith('/resource/25')) return false
-    ok(op, { ...row(25), cost, isUnlocked: owned })
-    return true
-  }
   owned = true
   await detail.onShow()
   expect(detail.data.link).not.toBeNull()
@@ -1918,7 +1933,7 @@ it('详情复用本人余额，复看和免费解锁在旧版摘要下也不请�
   expect(calls('/points/balance')).toHaveLength(before)
   cost = 2
   await detail.onShow()
-  expect(calls('/points/balance')).toHaveLength(before + 1)
+  expect(calls('/points/balance')).toHaveLength(before)
   expect(detail.data.balance).toBe(6)
 })
 
@@ -1950,7 +1965,7 @@ it('小程序的口令和单独链接均自动补码，保留查询参数和片�
   owned = true
   const url = 'https://pan.quark.cn/s/example?x=%2F#file'
   intercept = (op) => {
-    if (op.url.endsWith('/resource/25')) ok(op, { ...row(25), type: 'quark', cost, isUnlocked: true })
+    if (op.url.endsWith('/resource/25')) ok(op, { ...row(25), type: 'quark', cost, balance, isUnlocked: true })
     else if (op.url.endsWith('/detail')) ok(op, { url: ' ' + url + ' ', extractionCode: 'Ab12' })
     else return false
     return true
@@ -2033,7 +2048,7 @@ it.each([
   balance = 5
   const link = { url: base + suffix, extractionCode: mode === 'no-api' ? undefined : 'B234' }
   intercept = (op) => {
-    if (op.url.endsWith('/resource/25')) ok(op, { ...row(25), type, cost, isUnlocked: owned })
+    if (op.url.endsWith('/resource/25')) ok(op, { ...row(25), type, cost, balance, isUnlocked: owned })
     else if (op.url.endsWith('/unlock')) {
       owned = true
       ok(op, { ...link, balance: 4, charged: 1 })
@@ -2066,7 +2081,7 @@ it('磁力链接和密码分别复制，长链接不重复发送给视图，页�
   owned = true
   const url = 'magnet:?xt=urn:btih:'.padEnd(8192, 'a')
   intercept = (op) => {
-    if (op.url.endsWith('/resource/25')) ok(op, { ...row(25), type: 'magnet', cost, isUnlocked: true })
+    if (op.url.endsWith('/resource/25')) ok(op, { ...row(25), type: 'magnet', cost, balance, isUnlocked: true })
     else if (op.url.endsWith('/detail')) ok(op, { url, extractionCode: pin })
     else return false
     return true

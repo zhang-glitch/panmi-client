@@ -3,10 +3,10 @@ import { pick, payload, words } from '@/modules/admin/config/fields'
 import { expiry, status } from '@/views/admin/codes/code'
 import { nameProblem, linkProblem, queryOf } from '@/views/admin/rankings/boards'
 import { board, trend, gift } from '../../../fixtures/admin'
-test('旧版未配置榜单时编辑分类不写空榜，词组按首个出现顺序保留', () => {
-  const base = { key: 'tool_config' as const, updatedBy: 'system', updatedAt: 'date' }
-  expect(pick('rankings', base)).toEqual({ githubBoards: [] })
-  expect(payload('tools', base, { dailySubmitLimit: 2 })).toEqual({ dailySubmitLimit: 2 })
+test('编辑分类时原样保留榜单，词组按首个出现顺序保留', () => {
+  const base = { key: 'tool_config' as const, githubBoards: [board], updatedBy: 'system', updatedAt: 'date' }
+  expect(pick('rankings', base)).toEqual({ githubBoards: [board] })
+  expect(payload('tools', base, { dailySubmitLimit: 2 })).toEqual({ dailySubmitLimit: 2, githubBoards: [board] })
   expect(words(' 甲，乙,甲\n,  丙 ')).toEqual(['甲', '乙', '丙'])
 })
 test('重复、保留条件与外部链接不可用于试查', () => {

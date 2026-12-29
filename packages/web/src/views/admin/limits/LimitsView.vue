@@ -89,7 +89,7 @@ async function restore() {
   ) {
     value.value.overrides = {}
     state.error.value = ''
-    value.value.dynamicKeyFailuresPerIp = failureDefault.value
+    value.value.dynamicKeyFailuresPerIp = failureDefault.value!
     clearFilters()
   }
 }

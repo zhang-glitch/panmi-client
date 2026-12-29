@@ -24,7 +24,6 @@ export const portalRoute: RouteRecordRaw = {
     },
     { path: 'tools', name: 'tools', component: () => import('@/views/portal/tools/ToolsView.vue') },
     { path: 'github', name: 'github', component: () => import('@/views/portal/github/GithubView.vue') },
-    { path: 'points', redirect: { name: 'account' } },
     {
       path: 'account',
       name: 'account',

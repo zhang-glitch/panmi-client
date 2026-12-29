@@ -120,7 +120,23 @@ test('版本冲突按投稿 ID 一次取得最新稿，不自动覆盖或再次�
   expect(view.text()).toContain('新版本')
   expect(view.get('input').element.value).toBe('保留我的输入')
 })
-test('冲突比对失败可重试，旧服务翻页找本人最新版本，保留输入再主动提交', async () => {
+test('冲突比对期间关闭弹窗会取消查询，不处理迟到的最新稿', async () => {
+  const { reply, fetchMock, request } = mockHttp()
+  const view = mount(SubmissionDialog, { props: { entry } })
+  const slow = pendingResponse()
+  reply({ code: 'VERSION_CONFLICT' }, 409)
+  fetchMock.mockReturnValueOnce(slow.promise)
+  await view.get('form').trigger('submit')
+  await flushPromises()
+  const signal = request(1).signal
+  view.unmount()
+  expect(signal?.aborted).toBe(true)
+  slow.reply({ items: [{ ...entry, revision: 7 }] })
+  await flushPromises()
+  expect(view.emitted('saved')).toBeUndefined()
+})
+
+test('冲突比对失败可重试，按 ID 读取本人最新版本，保留输入再主动提交', async () => {
   const { request, reply } = mockHttp()
   const view = mount(SubmissionDialog, { props: { entry } })
   await view.get('input').setValue('本地稿')
@@ -133,7 +149,6 @@ test('冲突比对失败可重试，旧服务翻页找本人最新版本，保�
   await send()
   expect(view.text()).toContain('读取失败')
   reply({ code: 'VERSION_CONFLICT' }, 409)
-  reply({ items: [], nextCursor: 'n' })
   reply({ items: [{ ...entry, revision: 7, candidate: { ...tool, name: '他处修改' } }] })
   await send()
   expect(view.text()).toContain('他处修改')
@@ -141,7 +156,7 @@ test('冲突比对失败可重试，旧服务翻页找本人最新版本，保�
   await view.get('section button').trigger('click')
   reply({})
   await send()
-  expect(request(5).body).toMatchObject({ name: '本地稿', revision: 7 })
+  expect(request(4).body).toMatchObject({ name: '本地稿', revision: 7 })
 })
 test('幂等冲突停止重放，失效需登录，卸载后不处理旧回包', async () => {
   const { reply, fetchMock } = mockHttp()

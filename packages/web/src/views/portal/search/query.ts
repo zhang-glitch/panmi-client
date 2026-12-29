@@ -1,17 +1,14 @@
 import type { LocationQuery } from 'vue-router'
 import type { SearchQuery } from '@/api/search'
 
-/** 路由可来自外部分享。仅接受支持的排序与时间范围，旧版多选链接沿用第一个非空网盘。 */
+/** 仅接收单个网盘类型和支持的排序、时间范围。 */
 export function parseSearchQuery(raw: LocationQuery): SearchQuery {
   const { keyword, range, sort, type } = raw
   return {
     keyword: typeof keyword === 'string' ? keyword.trim() : '',
     range: range === 'day' || range === 'week' || range === 'month' ? range : 'all',
     sort: sort === 'relevance' ? 'relevance' : 'latest',
-    type: [type]
-      .flat()
-      .filter((s): s is string => !!s)
-      .slice(0, 1),
+    type: typeof type === 'string' && type ? [type] : [],
   }
 }
 

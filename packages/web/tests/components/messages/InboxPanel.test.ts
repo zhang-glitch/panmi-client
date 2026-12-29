@@ -205,3 +205,20 @@ test('未读上限与标签切换，收起已读消息后焦点回到面板', as
   expect(document.activeElement).toBe(panel)
   panel.remove()
 })
+test('公开公告收起时只展示日期，展开显示时间，未标时间不渲染时间标签', async () => {
+  const { reply } = mockHttp()
+  reply({
+    items: [
+      { ...note, publishedAt: '2026-12-20T03:20:00Z' },
+      { ...note, id: 'other' },
+    ],
+  })
+  const view = mount(InboxPanel, { props: { publicOnly: true } })
+  await flushPromises()
+  expect(view.findAll('time')).toHaveLength(1)
+  expect(view.get('time').text()).not.toContain('11:20')
+  await toggle(view.get('details').element)
+  expect(view.get('time').text()).toContain('11:20')
+  const panel = view.vm as unknown as { noteTime(item: typeof note): string }
+  expect(panel.noteTime(note)).toBe('')
+})

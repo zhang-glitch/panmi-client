@@ -31,7 +31,7 @@ test('来源健康度按类型、异常、成功率和名称筛选，旧数据�
     failures: 10 - i,
     timeouts: 0,
   }))
-  const empty = { ...sources[0], name: '无样本', failures: 0, attempts: 0, kind: undefined }
+  const empty = { ...sources[0], name: '无样本', failures: 0, attempts: 0, kind: 'unknown' as const }
   const old = { ...empty, name: '未知' }
   const view = mount(QualityPanel, {
     props: { rows: [{ ...quality[0], sources: [...sources, empty, old] }] },

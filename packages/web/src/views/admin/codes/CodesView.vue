@@ -76,7 +76,6 @@ const ask = useConfirm()
         <div class="code-identity">
           <strong class="masked">{{ row.maskedCode }}</strong>
           <ActionButton
-            v-if="row.canReveal"
             class="copy-code"
             :class="{ copied: copied === row.id }"
             :disabled="busy"
@@ -90,7 +89,6 @@ const ask = useConfirm()
           <span class="record-status" :class="{ done: status(row) === '可领取' }">
             {{ status(row) }}
           </span>
-          <small v-if="!row.canReveal">历史码未保存完整码值</small>
         </div>
         <div class="code-actions">
           <button class="row-action" :disabled="busy" @click="editing = row">编辑</button>

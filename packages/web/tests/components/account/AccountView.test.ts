@@ -347,3 +347,9 @@ test.each([
   expect(router.currentRoute.value.query.tab).toBe('settings')
   expect(view.get('.account-tab[aria-pressed=true]').attributes('aria-label')).toBe('设置')
 })
+test('游客切换个人中心页签时没有内容面板，也不读取私有记录', async () => {
+  const { router, view, fetchMock } = await start('settings', true)
+  await router.push('/account?tab=favorites')
+  expect(view.text()).toContain('登录查看个人中心')
+  expect(fetchMock).not.toHaveBeenCalled()
+})

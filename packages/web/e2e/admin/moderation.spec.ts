@@ -332,7 +332,9 @@ test('从个人中心直接发布后返回缓存的工具库即可查看', async
   await expect(page.getByRole('link', { name: '样例工具' })).toBeVisible()
   const nav = page.getByRole('navigation')
   await nav.getByText('个人中心', { exact: true }).click()
-  await page.getByRole('button', { name: '发布工具', exact: true }).click()
+  // 工具库也有同名按钮，等待个人中心的积分账户挂载后再发布。
+  const account = page.getByRole('region', { name: '积分账户' })
+  await account.getByRole('button', { name: '发布工具', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: '发布工具' })
   await dialog.getByLabel('工具名称').fill(tool.name)
   await choose(page, '分类', 'design')

@@ -216,7 +216,6 @@ test('手机榜单展开与收起使用居中图标，选中后保留当前榜�
         tools: {
           categories: [],
           suggestedTags: [],
-          githubRankingVersion: 2,
           githubBoards: Array.from({ length: 5 }, (_, i) => ({
             id: i === 0 ? 'weekly' : i === 4 ? 'dev' : 'board' + i,
             name: '榜单' + i,

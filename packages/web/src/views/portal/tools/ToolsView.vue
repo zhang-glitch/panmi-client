@@ -51,7 +51,7 @@ onActivated(() => {
 })
 const filters = useTemplateRef<HTMLElement>('filters')
 const site = useSiteStore()
-const intro = computed(() => site.config?.tools.libraryIntro?.trim())
+const intro = computed(() => site.config?.tools.libraryIntro)
 const {
   refresh,
   sort,
@@ -109,7 +109,7 @@ function cancelSubmission() {
 function saved(result: Submission) {
   submitting.value = false
   close()
-  // 以写入结果判断是否已公开，兼容后端尚未更新或旧请求重放。
+  // 以写入回执为准，重放请求时仍展示实际审核状态。
   if (result.status === 'approved' && result.visible) {
     select('all')
     session.catalogRevision++

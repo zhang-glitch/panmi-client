@@ -23,7 +23,7 @@ export const config: Config = {
     libraryIntro: '发现好工具，也欢迎分享你常用的工具。',
     categories: [{ code: 'design', label: '设计' }],
     suggestedTags: ['开源', '设计'],
-    githubRankingVersion: 2,
+    dailySubmitLimit: 5,
     githubBoards: [
       { id: 'weekly', name: '每周趋势', source: 'trending', template: 'launch' },
       { id: 'dev', name: '开发工具榜', source: 'search', template: 'code' },

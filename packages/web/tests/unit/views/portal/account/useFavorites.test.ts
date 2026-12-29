@@ -87,3 +87,13 @@ for (const action of ['remove', 'undo']) {
     expect(s.session.login).toBe(true)
   })
 }
+test('其他入口收藏已有工具不刷新，新增工具仅重新读取一次', async () => {
+  const s = await start()
+  s.session.favoriteChange = { id: 'a', favorite: true }
+  expect(s.fetchMock).toHaveBeenCalledOnce()
+  s.reply({ items: [{ id: 'c' }, { id: 'a' }, { id: 'b' }] })
+  s.session.favoriteChange = { id: 'c', favorite: true }
+  await flushPromises()
+  expect(s.rows.value.map((item) => item.id)).toEqual(['c', 'a', 'b'])
+  expect(s.fetchMock).toHaveBeenCalledTimes(2)
+})

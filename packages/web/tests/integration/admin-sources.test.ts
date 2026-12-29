@@ -289,24 +289,26 @@ test('插件参数仅回传环境引用，网盘筛选期间禁止排序', async
   expect(body.plugins[1].options).toEqual({ proxy: 'env:PANMI_PLUGIN_AIPAN_PROXY' })
   expect(body.panTypes.map((x: any) => x.code)).toEqual(['a', 'b'])
 })
-test('首次无目录和预览失败可恢复，确认同步或回退使用预览独立版本', async () => {
+test('目录不可用时可重新预览尚未同步的来源', async () => {
   let count = 0
-  const { view, click, confirm, fill, writes } = await adminPage('sources', (call) => {
-    if (call.path === '/admin/search-catalog') {
-      if (call.method === 'POST')
-        return call.body.reason === '过期'
-          ? response({ message: '请重新预览' }, 409)
-          : response(searchConfig)
-      count++
-      if (count === 1) return response({ message: '目录不可用' }, 503)
-      if (count === 2) return response({ ...catalog, currentVersion: null, syncedAt: null })
-      return response(catalog, 200, '"preview"')
-    }
+  const { view, click } = await adminPage('sources', (call) => {
+    if (call.path === '/admin/search-catalog')
+      return ++count === 1
+        ? response({ message: '目录不可用' }, 503)
+        : response({ ...catalog, currentVersion: null, syncedAt: null })
   })
   expect(view.text()).toContain('目录不可用')
   await click('检查更新')
   expect(view.text()).toContain('尚未同步')
   await click('关闭')
+  expect(view.find('dialog').exists()).toBe(false)
+})
+
+test('取消确认不写入，预览过期时仅在对话框提示冲突', async () => {
+  const { view, click, confirm, fill, writes } = await adminPage('sources', (call) => {
+    if (call.path === '/admin/search-catalog' && call.method === 'POST')
+      return response({ message: '请重新预览' }, 409)
+  })
   await click('检查更新')
   expect(view.text()).toContain('同名冲突')
   await fill('dialog input', '过期')
@@ -317,15 +319,29 @@ test('首次无目录和预览失败可恢复，确认同步或回退使用预�
   expect(view.get('dialog .el-message--error').text()).toContain('请重新预览')
   expect(view.findAll('.el-message--error')).toHaveLength(1)
   await click('关闭')
+  expect(view.find('dialog').exists()).toBe(false)
+})
+
+test('导入后重新预览，回退使用新的目录版本', async () => {
+  let revision = 0
+  const { click, fill, writes } = await adminPage('sources', (call) => {
+    if (call.path !== '/admin/search-catalog') return
+    if (call.method === 'POST') {
+      revision++
+      return response(searchConfig)
+    }
+    return response(catalog, 200, '"preview-' + revision + '"')
+  })
   await click('检查更新')
   await fill('dialog input', '导入')
   await click('确认同步')
-  expect(writes()[1].headers.get('If-Match')).toBe('"preview"')
-  expect(writes()[1].body).toEqual({ token: 'token', reason: '导入', action: 'sync' })
+  expect(writes()[0].headers.get('If-Match')).toBe('"preview-0"')
+  expect(writes()[0].body).toEqual({ token: 'token', reason: '导入', action: 'sync' })
   await click('检查更新')
   await fill('dialog input', '恢复')
   await click('回退')
-  expect(writes()[2].body.action).toBe('rollback')
+  expect(writes()[1].headers.get('If-Match')).toBe('"preview-1"')
+  expect(writes()[1].body).toEqual({ token: 'token', reason: '恢复', action: 'rollback' })
 })
 
 test('长频道列表分页，新增后定位末页且筛选可收起分页', async () => {

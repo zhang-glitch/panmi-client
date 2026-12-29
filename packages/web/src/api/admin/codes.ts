@@ -10,7 +10,6 @@ export interface Limit {
 export interface Code extends Limit {
   id: string
   maskedCode: string
-  canReveal: boolean
   used: number
   disabled: boolean
 }

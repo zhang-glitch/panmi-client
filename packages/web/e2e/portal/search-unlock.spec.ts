@@ -48,6 +48,7 @@ async function openDriveShare(
         type,
         isUnlocked: true,
         cost: 1,
+        balance: 0,
         reportStatus: 'none',
       },
     }),
@@ -300,6 +301,7 @@ test('管理员免费解锁只点一次，零分报价不依赖余额查询', as
         source: '公开样本',
         isUnlocked: false,
         cost: 0,
+        balance: 0,
         reportStatus: 'none',
       },
     })
@@ -464,6 +466,7 @@ test('长链接整格放大、窄屏收起与按需加载', async ({ page, calls
         isUnlocked: true,
         reportStatus: 'none',
         cost: 1,
+        balance: 0,
       },
     }),
   )

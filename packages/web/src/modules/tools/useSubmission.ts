@@ -8,7 +8,6 @@ import {
   createSubmission,
   editSubmission,
   getOwnSubmission,
-  getSubmissions,
   type Submission,
 } from '@/api/tools'
 import { errorMessage } from '@/api/http'
@@ -62,13 +61,8 @@ export function useSubmission(
     window.removeEventListener('beforeunload', beforeUnload)
   })
   async function compare(id: string) {
-    // 新版接口按本人和投稿 ID 精确读取。旧服务忽略 id 并返回分页时才沿用游标。
-    let page = await getOwnSubmission(id, signal)
-    while (!signal.aborted) {
-      latest.value = page.items.find((item) => item.id === id)
-      if (latest.value || !page.nextCursor) return
-      page = await getSubmissions(page.nextCursor, signal)
-    }
+    const { items } = await getOwnSubmission(id, signal)
+    if (!signal.aborted) latest.value = items[0]
   }
   function acceptVersion() {
     version.value = latest.value

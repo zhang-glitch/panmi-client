@@ -71,9 +71,7 @@ export function detailModel(id: string, render: Render<Partial<typeof initial>>)
       if (step !== serial) return
       const logged = api.active()
       const link = item.isUnlocked ? await api.detail(id) : null
-      // 仅旧版摘要缺失余额且需要扣分时补查。复看和免费解锁不依赖积分接口。
-      const balance =
-        item.balance ?? (logged && !item.isUnlocked && item.cost > 0 ? (await api.balance()).balance : 0)
+      const balance = item.balance ?? 0
       if (step !== serial) return
       if (link) charge.clear()
       paint({

@@ -273,3 +273,17 @@ test('停止重复游标，离开页面不恢复过期焦点', async () => {
   await old
   expect(history.state.searchAnchor.id).toBe(resource.id)
 })
+test('返回时补页遇到临时错误，保留首批和原游标，不再自动请求', async () => {
+  const state = start()
+  state.pages.value = [[resource, resource]]
+  state.remember(resource.id)
+  const { reply, fetchMock } = mockHttp()
+  reply({ items: [{ ...resource, id: 'other' }], nextCursor: 'next' })
+  reply({ message: '暂时不可用' }, 503)
+  await state.restore(true)
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+  expect(state.rows.value.map((row) => row.id)).toEqual(['other'])
+  expect(state.error.value).toContain('暂时不可用')
+  expect(state.cursor.value).toBe('next')
+  expect(history.state.searchAnchor).toBeNull()
+})

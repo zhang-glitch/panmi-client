@@ -1,11 +1,11 @@
 import { test, expect } from '../fixtures/portal'
 
-test('工具库、榜单、个人中心、搜索和详情共用导航下方间距', async ({ page, calls, viewport }) => {
+test('手机搜索栏紧贴导航，其他页面和宽屏搜索保留统一间距', async ({ page, calls, viewport }) => {
   const gap = viewport!.width <= 980 ? 8 : 14
   for (const [path, selector] of [
     ['/tools', '.library'],
     ['/github?view=list', '.github'],
-    ['/points', '.account'],
+    ['/account', '.account'],
     ['/search?keyword=layout', '.results'],
     ['/resource/low', '.resource-wrap'],
   ]) {
@@ -22,7 +22,8 @@ test('工具库、榜单、个人中心、搜索和详情共用导航下方间�
       const header = document.querySelector('#top')!.getBoundingClientRect()
       return el.getBoundingClientRect().top + parseFloat(getComputedStyle(el).paddingTop) - header.bottom
     })
-    expect(distance, path).toBeCloseTo(gap, 0)
+    const flushSearch = selector === '.results' && viewport!.width <= 720
+    expect(distance, path).toBeCloseTo(flushSearch ? 0 : gap, 0)
   }
   expect(calls).toContain('GET /resource/low')
 })

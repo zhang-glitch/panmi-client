@@ -38,7 +38,6 @@ export function pick<S extends Section>(section: S, data: ConfigData): Sections[
     const { signin, toolApproved, detailUnlockCost } = result.rules
     result.rules = { signin, toolApproved, detailUnlockCost }
   }
-  if (section === 'rankings') result.githubBoards ??= []
   for (const key of ['panTypes', 'categories', 'githubBoards', 'qrCodes'])
     result[key]?.sort((a: { order: number }, b: { order: number }) => a.order - b.order)
   return result

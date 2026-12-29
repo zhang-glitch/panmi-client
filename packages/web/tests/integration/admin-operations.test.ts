@@ -127,7 +127,7 @@ test('创建码的截止日、明码隔离和重放掩码，停用与领取记�
   let issued = 0
   const { view, click, fill, confirm, writes } = await adminPage('codes', (call) => {
     if (call.method === 'POST')
-      return response(issued++ ? gift : { ...gift, canReveal: false, code: 'ONCE-123' })
+      return response(issued++ ? gift : { ...gift, code: 'ONCE-123' })
     if (call.path.includes('/records'))
       return response({
         items: [
@@ -208,18 +208,17 @@ test('创建码的截止日、明码隔离和重放掩码，停用与领取记�
   expect(view.find('.success-feedback').exists()).toBe(false)
 })
 
-test('管理员一键复制，编辑除码值外的全部字段，历史码仍能查记录', async () => {
+test('管理员一键复制，编辑除码值外的全部字段，停用码仍能查记录', async () => {
   const { view, click, writes } = await adminPage('codes', (call) => {
     if (call.path.endsWith('/reveal')) return response({ code: 'GIFT-123' })
     if (call.path.includes('redeem-codes'))
       return response({
         items: [
           { ...gift, used: 1 },
-          { ...gift, id: 'old', canReveal: false, disabled: true, used: 0 },
+          { ...gift, id: 'old', disabled: true, used: 0 },
         ],
       })
   })
-  expect(view.text()).toContain('历史码未保存完整码值')
   expect(writes()).toHaveLength(0)
   vi.mocked(fetch).mockResolvedValueOnce(response({ message: '读取失败' }, 503))
   await click('复制码值')
@@ -336,7 +335,7 @@ test('编辑期间有人领完最后一次，保存后显示服务端实际领�
   expect(view.get('.record-status').text()).toBe('已用尽')
 })
 
-test('列表直接复制，旧码保留个人限额，清空次数后可重复领取并重新启用', async () => {
+test('列表直接复制，改积分不改领取上限，清空次数后可重复领取并重新启用', async () => {
   const old = { ...gift, disabled: true, type: 'limited', maxUses: 10, perUser: 2, used: 3 }
   const { view, click, writes, fill } = await adminPage('codes', (call) =>
     call.path.endsWith('/reveal') ? response({ code: 'SECRET' }) : response({ items: [old] }),
@@ -352,7 +351,6 @@ test('列表直接复制，旧码保留个人限额，清空次数后可重复�
   await click('关闭')
   expect(view.text()).not.toContain('SECRET')
   await click('编辑')
-  expect(view.text()).toContain('原码每人限领 2 次')
   await fill('dialog input[type=number]', '7')
   await view.get('dialog form').trigger('submit')
   await flushPromises()

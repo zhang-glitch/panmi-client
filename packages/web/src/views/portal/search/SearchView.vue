@@ -99,7 +99,8 @@ const lastKey = ref('')
 
 function navigate(patch: Partial<SearchQuery>) {
   cancel()
-  const target = { name: 'search', query: { ...selectedFilters.value, ...patch } }
+  const { type, ...filters } = { ...selectedFilters.value, ...patch }
+  const target = { name: 'search', query: { ...filters, type: type[0] } }
   pendingFilters.value = {}
   if (router.resolve(target).fullPath === route.fullPath) load(true, true, true)
   else router.push(target)

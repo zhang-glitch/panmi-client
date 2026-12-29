@@ -30,7 +30,10 @@ test('余额不足去签到、兑换并返回，单击解锁后从个人中心�
   await expect(page.locator('.account-row b')).toHaveText('+1')
   const redeem = button('输入兑换码')
   await page.mouse.move(0, 0)
-  const surface = await redeem.evaluate((el) => getComputedStyle(el).backgroundColor)
+  const surface = await redeem.evaluate(async (el) => {
+    await Promise.allSettled(el.getAnimations().map((animation) => animation.finished))
+    return getComputedStyle(el).backgroundColor
+  })
   await redeem.hover()
   await expect(redeem).toHaveCSS('filter', 'brightness(0.95)')
   await expect(redeem).toHaveCSS('box-shadow', 'none')
@@ -100,7 +103,7 @@ test('余额不足去签到、兑换并返回，单击解锁后从个人中心�
 
 test('暗色主题下管理收藏、提交工具、访问设置并退出', async ({ page, calls }, info) => {
   await page.emulateMedia({ colorScheme: 'dark' })
-  await page.goto('/points?tab=favorites')
+  await page.goto('/account?tab=favorites')
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   await button('登录查看个人中心').click()
   await selectScan(page)
@@ -152,7 +155,7 @@ test('个人中心切换栏目、加载和空列表时保持相同的上间距',
     await pending
     await route.fulfill({ json: { items: [] } })
   })
-  await page.goto('/points?tab=favorites')
+  await page.goto('/account?tab=favorites')
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   const checkGap = async (key: string) => {
     const first = page.locator(`.account-content[data-section="${key}"] > :visible`).first()

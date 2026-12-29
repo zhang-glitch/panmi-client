@@ -103,7 +103,7 @@ test.each(['复看', '游客'])('首屏故障仅在摘要带账号信息时自�
   reply({}, 503)
   const startup = session.identify(undefined, 'startup')
   const owned = scenario === '复看'
-  const summary = { ...resource, isUnlocked: true }
+  const summary = { ...resource, balance: 3, isUnlocked: true }
   reply(owned ? summary : resource)
   if (owned) {
     reply(user)
@@ -206,7 +206,7 @@ test.each(['退出登录', '切换资源'])('复看时扫码不发请求，%s �
     routes: [{ path: '/resource/file', component: ResourceView }],
   })
   await router.push('/resource/file')
-  reply({ ...resource, isUnlocked: true })
+  reply({ ...resource, balance: 3, isUnlocked: true })
   reply({ url: 'https://example.test/private', extractionCode: 't123' })
   const view = mount(ResourceView, { props: { id: resource.id }, global: { plugins: [pinia, router] } })
   await flushPromises()
@@ -256,8 +256,7 @@ test('直接访问详情，游客重试和登录后不自动扣分，可查看�
   expect(view.get('.resource-actions .primary').text()).toBe('登录后查看链接')
   await view.get('.resource-actions .primary').trigger('click')
   expect(session.login).toBe(true)
-  reply(resource)
-  reply({ balance: 2, signedToday: false })
+  reply({ ...resource, balance: 2 })
   session.user = user
   await flushPromises()
   expect(view.get('.resource-actions .primary').text()).toBe('解锁 · 2 积分')

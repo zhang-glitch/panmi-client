@@ -118,3 +118,12 @@ test('管理员切换身份前询问工作区，未授权用户可直接切换',
   expect(session.login).toBe(true)
   expect(canLeave).toHaveBeenCalledTimes(2)
 })
+test('独立作者路由懒加载，切出门户不沿用门户布局', async () => {
+  const { router } = await import('@/router')
+  vi.stubGlobal('scrollTo', vi.fn())
+  await router.push('/about')
+  expect(router.currentRoute.value.name).toBe('author')
+  const matched = router.currentRoute.value.matched
+  expect(matched).toHaveLength(1)
+  expect(matched[0].components!.default).toBe((await import('@/views/author/AuthorView.vue')).default)
+})

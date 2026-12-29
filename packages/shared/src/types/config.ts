@@ -31,11 +31,10 @@ export interface Config {
   }
   panTypes: { code: string; label: string; enabled: boolean }[]
   tools: {
-    libraryIntro?: string
-    suggestedTags?: string[]
-    dailySubmitLimit?: number
-    githubRankingVersion?: 2
-    githubBoards?: { id: string; name: string; source?: 'trending' | 'search'; template?: string }[]
+    libraryIntro: string
+    suggestedTags: string[]
+    dailySubmitLimit: number
+    githubBoards: { id: string; name: string; source: 'trending' | 'search'; template: string }[]
     categories: { code: string; label: string }[]
   }
 }

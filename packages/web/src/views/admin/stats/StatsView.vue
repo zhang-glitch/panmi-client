@@ -88,8 +88,8 @@ function toggleDays(event: Event) {
     </section>
     <template v-if="data">
       <MetricBars title="热门关键词" :rows="data.hot" />
-      <MetricBars v-if="!data.quality?.length" title="来源成功率" :rows="data.rates" />
-      <QualityPanel v-if="data.quality" :rows="data.quality" :period="periods[range]" />
+      <MetricBars v-if="!data.quality.length" title="来源成功率" :rows="data.rates" />
+      <QualityPanel :rows="data.quality" :period="periods[range]" />
     </template>
   </div>
 </template>
