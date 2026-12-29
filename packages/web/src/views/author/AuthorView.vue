@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
 import { useCopy } from '@/components/useCopy'
@@ -7,6 +7,9 @@ import { useSiteStore } from '@/stores/site'
 import { profile as fallback, projects, notes, sampleResume, sampleChannels } from './profile'
 import PropArt from './PropArt.vue'
 import Figure from './Figure.vue'
+import Portrait from './Portrait.vue'
+import type { HeadSurface } from './headSurface'
+import expressions from './art/expressions.webp'
 import hello from './art/hello.webp'
 import work from './art/work.webp'
 import writing from './art/notes.webp'
@@ -59,6 +62,33 @@ const category = ref('NOTEBOOK')
 const { copy, manual, copied, reset } = useCopy()
 const stage = useTemplateRef<HTMLElement>('stage')
 const paused = ref(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
+
+// 五个章节共用一个头部渲染器。加载、暂停或显卡不可用时仍能显示 SVG 角色。
+const surface = shallowRef<HeadSurface>()
+let disposed = false
+function releaseSurface() {
+  surface.value?.dispose()
+  surface.value = undefined
+}
+async function prepareSurface() {
+  if (!window.WebGL2RenderingContext) return
+  const image = new Image()
+  image.src = expressions
+  try {
+    const [{ createSurface }] = await Promise.all([import('./headSurface'), image.decode()])
+    if (!disposed) surface.value = createSurface(image, releaseSurface)
+  } catch {
+    releaseSurface()
+  }
+}
+onMounted(() => {
+  if (!paused.value) prepareSurface()
+  else watch(paused, prepareSurface, { once: true })
+})
+onUnmounted(() => {
+  disposed = true
+  releaseSurface()
+})
 
 function go(key: Chapter) {
   router.replace({ path: '/about', hash: key === 'hello' ? '' : '#' + key })
@@ -195,11 +225,12 @@ onUnmounted(() => window.removeEventListener('keydown', keyboard))
               <circle cx="952" cy="196" r="40" />
             </svg>
             <button class="figure" @click="go('me')" aria-label="关于我，查看 3D 手办">
-              <img
+              <Portrait
+                :surface="surface"
+                chapter="hello"
                 :src="hello"
-                :fetchpriority="page === 'hello' ? 'high' : 'low'"
-                alt=""
-                draggable="false"
+                :active="page === 'hello'"
+                :paused="paused"
               />
             </button>
             <button v-for="key in menu" :key="key" :class="['prop', key]" @click="go(key)">
@@ -228,12 +259,13 @@ onUnmounted(() => window.removeEventListener('keydown', keyboard))
                 @ready="keepToy = true"
                 @failed="keepToy = false"
               />
-              <img
+              <Portrait
                 v-if="chapter.key !== 'me' || !showToy"
+                :chapter="chapter.key"
+                :surface="surface"
                 :src="chapter.image"
-                :fetchpriority="chapter.key === page ? 'high' : 'low'"
-                alt=""
-                draggable="false"
+                :active="page === chapter.key"
+                :paused="paused"
               />
             </div>
             <div class="story">

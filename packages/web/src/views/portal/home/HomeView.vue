@@ -11,7 +11,6 @@ import { read, write } from '@/utils/storage'
 import { sky } from './orbit'
 import HomeExplore from './HomeExplore.vue'
 import HomeWordmark from './HomeWordmark.vue'
-import AuthorEntrance from './AuthorEntrance.vue'
 
 const site = useSiteStore()
 const router = useRouter()
@@ -40,10 +39,7 @@ function navigate(keyword: string) {
   </div>
   <div class="space">
     <div class="orbit-title">
-      <div class="home-signature">
-        <HomeWordmark />
-        <AuthorEntrance />
-      </div>
+      <HomeWordmark />
       <p>{{ site.config?.site.slogan || '搜索云端，发现好资料' }}</p>
     </div>
     <SearchBox keyword="" @search="navigate" />

@@ -1,66 +1,66 @@
+<script setup lang="ts">
+import AppIcon from '@/components/AppIcon.vue'
+</script>
+
 <template>
   <RouterLink class="meet-author" to="/about" aria-label="认识盘觅作者">
     <span aria-hidden="true"></span>
-    <b>认识我 ↗</b>
+    <strong>认识作者</strong>
+    <AppIcon name="arrow" class="entry-arrow" />
   </RouterLink>
 </template>
+
 <style scoped>
-:global(.home-signature) {
-  position: relative;
-  width: fit-content;
-  margin: auto;
-}
-.meet-author {
-  position: absolute;
-  left: calc(100% + 12px);
-  bottom: 6%;
-  display: block;
-  width: clamp(64px, 6vw, 88px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  isolation: isolate;
-}
-.meet-author:before {
-  content: '';
-  position: absolute;
-  inset: 15% 6% 0;
-  border: 2px solid #fffe;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #fff8ed, #ffd9a8);
-  box-shadow: 0 7px 17px #26518c26;
-}
 .meet-author span {
   display: block;
-  position: absolute;
-  inset: 0;
-  background: url('../../author/art/wave.webp') 0 0 / 200% 200%;
-  clip-path: ellipse(49% 53% at 50% 46%);
+  width: 42px;
+  flex: none;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ffebd2 url('../../author/art/wave.webp') 0 0 / 200% 200%;
+  box-shadow: 0 3px 9px #7346181a;
 }
-.meet-author b {
-  position: absolute;
-  top: -26px;
-  left: 44%;
-  transform: rotate(5deg);
-  font-size: 12px;
-  background: #fff;
-  color: #18314a;
-  white-space: nowrap;
-  border-radius: 14px 14px 14px 2px;
-  padding: 4px 9px;
-  box-shadow: 0 4px 12px #31568b16;
-  opacity: 0;
-  transition: opacity 0.2s;
+.meet-author strong {
+  flex: 1;
+  font-size: 16px;
 }
-.meet-author:is(:hover, :focus-visible) b {
-  opacity: 1;
-}
-@media (max-width: 720px) {
-  .meet-author {
-    width: clamp(44px, 13vw, 60px);
-    left: calc(100% + 2px);
-    bottom: 55%;
+/* 侧边留白足够才悬浮，二维码与回顶按钮之间留出间距。 */
+@media (min-width: 1250px) and (min-height: 720px) {
+  .shortcuts .meet-author {
+    position: fixed;
+    z-index: 6;
+    right: clamp(20px, 4vw - 28px, 52px);
+    bottom: 85px;
+    width: 68px;
+    padding: 0;
+    background: transparent;
+    border-radius: 50%;
+    box-shadow: none;
   }
-  .meet-author b {
+  .meet-author span {
+    width: 100%;
+    outline: 2px solid #fffe;
+    box-shadow: 0 6px 18px #23457524;
+  }
+  .meet-author strong {
+    position: absolute;
+    right: calc(100% + 10px);
+    white-space: nowrap;
+    padding: 7px 12px;
+    border-radius: 18px 18px 3px 18px;
+    font-size: 13px;
+    background: var(--surface);
+    box-shadow: 0 4px 12px #31568b16;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s;
+  }
+  .meet-author:is(:hover, :focus-visible) strong {
+    opacity: 1;
+  }
+}
+@media (max-width: 1100px), (min-width: 1250px) and (min-height: 720px) {
+  .meet-author .entry-arrow {
     display: none;
   }
 }
@@ -77,7 +77,7 @@
   }
   @keyframes bob {
     50% {
-      translate: 0 -5px;
+      translate: 0 -3px;
     }
   }
   @keyframes wave-hello {

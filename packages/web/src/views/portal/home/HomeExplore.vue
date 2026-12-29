@@ -2,6 +2,7 @@
 import { ref, onDeactivated } from 'vue'
 import { useSiteStore } from '@/stores/site'
 import AppIcon from '@/components/AppIcon.vue'
+import AuthorEntrance from './AuthorEntrance.vue'
 import SiteDialog from '@/modules/site/SiteDialog.vue'
 import QuestionsList from '@/modules/site/QuestionsList.vue'
 import { useFeaturedQuestions } from '@/modules/site/useFeaturedQuestions'
@@ -58,6 +59,7 @@ onDeactivated(() => {
         <strong>GitHub 榜单</strong>
         <AppIcon name="arrow" class="entry-arrow" />
       </RouterLink>
+      <AuthorEntrance />
     </section>
     <section class="faq" aria-labelledby="faq-title">
       <div class="intro">
@@ -357,6 +359,21 @@ onDeactivated(() => {
   }
   .planet {
     display: none;
+  }
+}
+@media (min-width: 360px) and (max-width: 840px) {
+  .shortcuts:has(.projects) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .shortcuts:has(.projects) > * {
+    gap: 8px;
+    padding: 12px 10px;
+  }
+  .shortcuts:has(.projects) > * > svg {
+    display: none;
+  }
+  .shortcuts:has(.projects) strong {
+    font-size: 15px;
   }
 }
 @media (max-width: 370px) {

@@ -9,6 +9,7 @@ import { useSiteStore } from '@/stores/site'
 import AuthorView from '@/views/author/AuthorView.vue'
 import { profile, notes } from '@/views/author/profile'
 import Figure from '@/views/author/Figure.vue'
+import Portrait from '@/views/author/Portrait.vue'
 import Actor from '@/views/author/Actor.vue'
 import { actor } from '@/views/author/actor/director'
 import { Texture, Vector2, Vector3, Mesh, ShaderMaterial } from 'three'
@@ -211,10 +212,50 @@ describe('作者主页', () => {
       await key('ArrowRight')
     }
   })
+  test('眼神先动、正头跟随、双眼闭合并在暂停和切章时停止', async () => {
+    vi.useFakeTimers()
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    const view = mount(Portrait, {
+      props: { active: true, paused: false, chapter: 'hello', src: 'hello.webp' },
+    })
+    await view.get('img').trigger('load')
+    await view.get('image').trigger('load')
+    const face = view.get('svg').element as SVGSVGElement
+    const point = (pointerType: string) =>
+      window.dispatchEvent(
+        Object.assign(new MouseEvent('pointermove', { clientX: 1300, clientY: 0 }), { pointerType }),
+      )
+    point('touch')
+    await vi.advanceTimersByTimeAsync(60)
+    expect(face.style.transform).toContain('rotateY(0deg)')
+    point('mouse')
+    await vi.advanceTimersByTimeAsync(50)
+    const iris = Number(view.get('.iris').attributes('transform')!.split('(')[1].split(' ')[0])
+    const yaw = Number(face.style.transform.match(/rotateY\(([-.\d]+)/)?.[1])
+    expect(iris / 13).toBeGreaterThan(yaw / 10)
+    expect(yaw).toBeGreaterThan(0)
+    expect(face.style.transform).not.toContain('rotateZ')
+    await vi.advanceTimersByTimeAsync(2290)
+    expect(view.findAll('.iris')).toHaveLength(0)
+    await vi.advanceTimersByTimeAsync(1200)
+    expect(view.findAll('.iris')).toHaveLength(2)
+    await view.setProps({ paused: true })
+    expect(face.style.transform).toBe('')
+    await view.setProps({ paused: false, chapter: 'notes' })
+    await vi.advanceTimersByTimeAsync(60)
+    expect(
+      Number(view.get('.iris').attributes('transform')!.split(' ')[1].slice(0, -1)),
+    ).toBeGreaterThan(6)
+    await view.setProps({ active: false })
+    point('mouse')
+    await vi.advanceTimersByTimeAsync(100)
+    expect(face.style.transform).toBe('')
+    view.unmount()
+  })
   test('无 WebGL 时保留角色图，切换章节会收起手办', async () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
     const { view, click, key } = await page('/about#me')
-    expect(view.findAll('.figure > img')).toHaveLength(5)
+    expect(view.findAll('.figure .portrait > img')).toHaveLength(5)
     await click('.me [aria-pressed]')
     expect(view.get('[role=status]').text()).toContain('无法显示')
     await key('ArrowLeft')
