@@ -5,7 +5,7 @@
   </view>
 </template>
 <template name="metadata">
-  <view class="metadata"><text class="tag">{{item.label}}</text><text wx:if="{{item.date}}">{{item.date}}</text><text wx:if="{{item.size}}">{{item.size}}</text></view>
+  <view class="metadata"><text class="tag drive-{{item.type}}">{{item.label}}</text><text wx:if="{{item.date}}">{{item.date}}</text><text wx:if="{{item.size}}">{{item.size}}</text></view>
 </template>
 <template name="failure">
   <view class="card failure">

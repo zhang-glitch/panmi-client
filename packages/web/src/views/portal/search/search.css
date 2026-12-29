@@ -196,12 +196,11 @@
 }
 .drive-shortcuts small,
 .disk-chip small {
-  /* 数字没有下伸部，按实际字高与网盘名称居中。旧浏览器沿用相同行高。 */
-  text-box: trim-both cap alphabetic;
+  /* 与名称共用字号和行框，避免只裁切数字的字面导致缩放时偏高。 */
   flex: none;
-  font-size: 12px;
+  font-size: inherit;
   color: var(--muted);
-  font-weight: 500;
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
 .drive-shortcuts [aria-pressed='true'] small,

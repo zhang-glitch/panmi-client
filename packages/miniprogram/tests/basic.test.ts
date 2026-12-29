@@ -31,7 +31,8 @@ type Instance<K extends keyof States> = {
   detail(e: Tap): void
   hot(e: Tap): Promise<void>
   selectDrive(e: Tap): Promise<void> | undefined
-  pick(e: { currentTarget: { dataset: { key: string } }; detail: { value: number } }): Promise<void>
+  openChoice(e: Tap): void
+  pick(e: Tap): Promise<void> | undefined
   choose(e: Tap & { currentTarget: { dataset: { key: string } } }): void
 } & Record<
   | 'dynamicKey'
@@ -343,11 +344,48 @@ it('全部按网盘预览，查看全部复用快照，续页和详情返回保�
   expect(page.data.groups).toHaveLength(2)
   expect(page.data.allSelected).toBe(true)
   expect(calls('/search?')[3].url).toContain('group=drive&snapshot=')
-  await page.pick({ currentTarget: { dataset: { key: 'range' } }, detail: { value: 2 } })
-  await page.pick({ currentTarget: { dataset: { key: 'sort' } }, detail: { value: 1 } })
+  page.openChoice(tap('range'))
+  await page.pick(tap('week'))
+  page.openChoice(tap('sort'))
+  await page.pick(tap('relevance'))
   expect(calls('/search?')[5].url).toContain('range=week&sort=relevance&group=drive&snapshot=')
   page.open()
   expect(page.data.draft).toEqual({ types: [], range: 'week', sort: 'relevance' })
+})
+it('时间和排序弹层互斥，取消、重复点选和切后台不重查，选中后与完整筛选同步', async () => {
+  const page = await mount('search')
+  await page.onShow()
+  await page.hot(tap('星空'))
+  page.openChoice(tap('range'))
+  expect(page.data.panel).toBe('range')
+  await page.onReachBottom()
+  page.close()
+  await page.pick(tap('day'))
+  page.openChoice(tap('sort'))
+  expect(page.data.panel).toBe('sort')
+  await page.pick(tap('latest'))
+  expect(page.data.panel).toBe(false)
+  expect(host.pageScrollTo).toHaveBeenCalledTimes(1)
+  expect(calls('/search?')).toHaveLength(1)
+  page.openChoice(tap('range'))
+  await page.pick(tap('month'))
+  expect(page.data).toMatchObject({ panel: false, rangeIndex: 3, sortIndex: 0 })
+  page.openChoice(tap('sort'))
+  await page.pick(tap('relevance'))
+  expect(page.data).toMatchObject({ panel: false, rangeIndex: 3, sortIndex: 1 })
+  page.open()
+  expect(page.data.draft).toEqual({ types: [], range: 'month', sort: 'relevance' })
+  page.openChoice(tap('range'))
+  expect(page.data.panel).toBe('filters')
+  page.reset()
+  await page.apply()
+  expect(page.data).toMatchObject({ panel: false, rangeIndex: 0, sortIndex: 0 })
+  page.openChoice(tap('sort'))
+  page.onHide()
+  expect(page.data.panel).toBe(false)
+  await page.onShow()
+  expect(calls('/search?')).toHaveLength(4)
+  page.onUnload()
 })
 it('先改关键词再点网盘、时间或筛选确定，使用新词和选定条件，不沿用旧快照', async () => {
   const page = await mount('search')
@@ -360,7 +398,8 @@ it('先改关键词再点网盘、时间或筛选确定，使用新词和选定�
   page.input(input(' 太阳 '))
   await page.selectDrive(tap('a'))
   page.input(input('月亮'))
-  await page.pick({ currentTarget: { dataset: { key: 'range' } }, detail: { value: 2 } })
+  page.openChoice(tap('range'))
+  await page.pick(tap('week'))
   page.input(input('行星'))
   page.open()
   page.choose(tap('relevance', 'sort'))

@@ -51,7 +51,7 @@ export const initial = {
   homeReady: false,
   error: '',
   more: false,
-  panel: false,
+  panel: false as false | 'filters' | keyof typeof choices,
   filtered: false,
   draft: defaults(),
   checked: {} as Record<string, boolean>,
@@ -316,9 +316,14 @@ export function searchModel(render: Render<Patch>) {
     selectDrive(code: string) {
       return applyFilter({ ...filter, types: code ? [code] : [] })
     },
-    pick(key: keyof typeof choices, index: number) {
-      const choice = choices[key][index]
-      if (choice) return applyFilter({ ...filter, [key]: choice.value })
+    openChoice(key: string) {
+      if (state.query && !state.panel && (key === 'range' || key === 'sort')) paint({ panel: key })
+    },
+    pick(value: string) {
+      const key = state.panel
+      if (!key || key === 'filters' || !choices[key].some((option) => option.value === value)) return
+      if (filter[key] === value) return paint({ panel: false })
+      return applyFilter({ ...filter, [key]: value })
     },
     next() {
       if (state.more && !syncing && !state.loading && !state.error && !state.panel)
@@ -330,8 +335,9 @@ export function searchModel(render: Render<Patch>) {
       return retryPage && scope === api.identity() ? fetchRows(true) : show()
     },
     open() {
+      if (state.panel) return
       draft(filter)
-      paint({ panel: true })
+      paint({ panel: 'filters' })
     },
     close() {
       paint({ panel: false })

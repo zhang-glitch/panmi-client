@@ -153,6 +153,22 @@ test('网盘分组与单选复用同一轮搜索', async ({ page, viewport }, in
     expect((await page.locator('.drive-group').first().boundingBox())!.x).toBeGreaterThan(0)
   }
   await expect(rail.locator('[data-drive=quark]')).toContainText('36')
+  const checkCounts = async (selector: string) => {
+    const counts = page.locator(selector)
+    expect(await counts.count()).toBeGreaterThan(0)
+    const misaligned = await counts.evaluateAll((items) =>
+      items.flatMap((count) => {
+        const label = count.previousElementSibling!
+        const a = label.getBoundingClientRect()
+        const b = count.getBoundingClientRect()
+        const line = parseFloat(getComputedStyle(label).lineHeight)
+        const sameCenter = Math.abs(a.top + a.height / 2 - b.top - b.height / 2) < 0.5
+        return sameCenter && Math.abs(b.height - line) < 0.5 ? [] : [label.textContent]
+      }),
+    )
+    expect(misaligned).toEqual([])
+  }
+  await checkCounts('.drive-shortcuts small')
   expect(
     await rail
       .locator('button span')
@@ -176,6 +192,7 @@ test('网盘分组与单选复用同一轮搜索', async ({ page, viewport }, in
   await shot('selected')
   await page.locator('#diskBtn').click()
   await expect(page.locator('.disk-chip.active')).toContainText('36')
+  await checkCounts('.disk-chip small')
   await expect(page.locator('.disk-chip.empty')).toHaveCount(2)
   await shot('panel')
   await page.locator('.disk-chip.active').click()

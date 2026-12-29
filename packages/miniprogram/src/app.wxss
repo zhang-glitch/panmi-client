@@ -127,12 +127,26 @@ page {
   font-weight: 400;
 }
 .basic .tag {
-  color: #1c65c6;
-  background: #eaf3ff;
+  color: #255d9d;
+  background: #e3edff;
   border-radius: 12rpx;
   padding: 4rpx 14rpx;
   font-size: 24rpx;
   font-weight: 550;
+}
+/* 与 Web 浅色主题的网盘标签一致，直接使用混合后的颜色。 */
+.basic .drive-quark {
+  color: #584da6;
+  background: #f1ecfb;
+}
+.basic .drive-aliyun,
+.basic .drive-magnet {
+  color: #07606a;
+  background: #e4f6f4;
+}
+.basic .drive-tianyi {
+  color: #844f28;
+  background: #fbf1ea;
 }
 .basic .owned {
   color: #067364;

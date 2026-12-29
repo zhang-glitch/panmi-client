@@ -31,11 +31,11 @@ Page({
   selectDrive(e: Tap) {
     return this.model!.selectDrive(e.currentTarget.dataset.value)
   },
-  pick(e: {
-    currentTarget: { dataset: { key: 'range' | 'sort' } }
-    detail: { value: number | string }
-  }) {
-    return this.model!.pick(e.currentTarget.dataset.key, Number(e.detail.value))
+  openChoice(e: Tap) {
+    this.model!.openChoice(e.currentTarget.dataset.value)
+  },
+  pick(e: Tap) {
+    return this.model!.pick(e.currentTarget.dataset.value)
   },
   onReachBottom() {
     return this.model!.next()

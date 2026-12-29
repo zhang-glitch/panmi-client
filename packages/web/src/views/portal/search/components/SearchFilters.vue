@@ -138,7 +138,7 @@ function apply(code: string) {
     <div class="filters" @keydown.esc="closeMenu">
       <div ref="rail" class="drive-shortcuts" role="group" aria-label="网盘快捷筛选">
         <button :aria-pressed="!query.type.length" @click="query.type.length && apply('')">
-          全部
+          <span>全部</span>
           <small v-if="allCount != null">{{ allCount }}</small>
         </button>
         <button
