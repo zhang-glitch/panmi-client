@@ -234,6 +234,12 @@ test('网盘分组与单选复用同一轮搜索', async ({ page, viewport }, in
     await options.evaluate((el) => el.scrollWidth <= el.clientWidth && el.clientHeight < 55),
   ).toBeTruthy()
   await expect(page.locator('.drive-group').first().locator('h2')).toHaveText('百度网盘')
+  const badges = page.locator('.drive-heading small')
+  const backgrounds = await badges.evaluateAll((els) =>
+    els.map((el) => getComputedStyle(el).backgroundColor),
+  )
+  expect(backgrounds.length).toBeGreaterThan(1)
+  expect(new Set(backgrounds).size).toBe(1)
   await page.getByRole('button', { name: '查看全部夸克网盘' }).click()
   await expect(count).toContainText('筛选中')
   await expect(page.locator('.refresh-progress')).toHaveCount(0)

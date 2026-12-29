@@ -260,9 +260,10 @@
 }
 .badge {
   border-radius: 12rpx;
-  background: var(--drive-bg, #edf3fb);
-  color: var(--drive-fg, #526985);
+  background: #ecf1fa;
+  color: #445e76;
   font-size: 23rpx;
+  font-variant-numeric: tabular-nums;
   padding: 2rpx 12rpx;
   flex: none;
 }

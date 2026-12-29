@@ -244,9 +244,12 @@
   overflow-wrap: anywhere;
 }
 .drive-heading small {
-  background: var(--drive-bg, var(--weak));
-  color: var(--drive-fg, var(--secondary));
+  flex: none;
+  background: var(--weak);
+  color: var(--secondary);
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
   border-radius: 8px;
   padding: 2px 7px;
 }

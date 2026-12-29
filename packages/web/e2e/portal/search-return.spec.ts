@@ -116,9 +116,13 @@ test('相同标题逐条展示，直接打开对应详情并返回原位置', as
   await expect(page.locator('#resultArea button')).toHaveCount(3)
   await expect(page.locator('#resultArea')).not.toContainText('同名')
   const entry = rows.nth(1).getByRole('button', { name: '查看详情 · 资料合集', exact: true })
-  await entry.hover()
-  await expect(rows.nth(1)).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)', { pseudo: 'before' })
-  await entry.click()
+  if (test.info().project.use.hasTouch) {
+    await entry.tap()
+  } else {
+    await entry.hover()
+    await expect(rows.nth(1)).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)', { pseudo: 'before' })
+    await entry.click()
+  }
   await expect(page).toHaveURL(/resource\/alpha$/)
   await page.locator('.return').click()
   await expect(entry).toBeFocused()

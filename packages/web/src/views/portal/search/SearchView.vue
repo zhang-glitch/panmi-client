@@ -74,20 +74,22 @@ const selectedFilters = computed(() => ({ ...query, ...pendingFilters.value }))
 const pending = computed(() => Object.keys(pendingFilters.value).length > 0)
 function filter(patch: Partial<SearchQuery>) {
   const keyword = box.value?.keywordDraft()
+  const next = { ...selectedFilters.value, ...patch }
+  // 对比合并后的完整条件，改回原值就撤销暂存，无需重新加载列表。
+  if (
+    (!keyword || keyword === query.keyword) &&
+    next.type[0] === query.type[0] &&
+    next.range === query.range &&
+    next.sort === query.sort
+  ) {
+    if (pending.value) pendingFilters.value = {}
+    return
+  }
   if (!keyword) {
     pendingFilters.value = { ...pendingFilters.value, ...patch }
     box.value?.focus()
     return
   }
-  // 重复点击当前网盘不重查。重置时间和排序仍要生效。
-  if (
-    keyword === query.keyword &&
-    !pending.value &&
-    patch.type &&
-    patch.range === undefined &&
-    patch.type[0] === query.type[0]
-  )
-    return
   navigate({ ...patch, keyword })
 }
 
