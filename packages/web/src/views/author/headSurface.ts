@@ -36,6 +36,24 @@ export function createSurface(image: HTMLImageElement, lost: () => void) {
     const p = point(uv.getX(i) * size, (1 - uv.getY(i)) * size)
     position.setXYZ(i, p.x, p.y, p.z)
   }
+  // An expression target on the same mesh closes the lips just before a
+  // change of expression. Keep the glasses, outline and chin stationary.
+  const smile = new Float32Array(position.count * 3)
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i) - 14
+    const y = pivotY - position.getY(i)
+    if (y < 655 || y > 845 || Math.abs(x) > 115) continue
+    const centre = 1 - T.MathUtils.smoothstep(Math.abs(x), 0, 113)
+    const weight = 1 - T.MathUtils.smoothstep(Math.abs(x), 65, 115)
+    // Follow the curved jawline. Even at full closure its silhouette stays fixed.
+    const amount = Math.max(0, Math.min(1, (y - 655) / 39, (812 - y - 0.005 * x * x) / 36))
+    const delta = (Math.max(0, Math.min(82, y - 694)) * 0.865 - 18 * centre) * weight * amount
+    smile[3 * i + 1] = delta
+    smile[3 * i + 2] = delta * 0.32
+  }
+  surface.morphTargetsRelative = true
+  surface.morphAttributes.position = [new T.BufferAttribute(smile, 3)]
+  const chin = point(488, 848)
   const material = new T.MeshBasicMaterial({ map: atlas, transparent: true, side: T.DoubleSide })
   const head = new T.Mesh(surface, material)
   const scene = new T.Scene()
@@ -57,9 +75,12 @@ export function createSurface(image: HTMLImageElement, lost: () => void) {
   }
   return {
     canvas,
-    turn(yaw: number, pitch: number, laughing: boolean) {
+    turn(yaw: number, pitch: number, laughing: boolean, closeSmile = 0) {
       atlas.offset.x = laughing ? 0 : 0.5
       head.rotation.set(pitch, yaw, 0, 'YXZ')
+      // Turn around the collar contact point, including when looking up.
+      head.position.copy(chin).applyQuaternion(head.quaternion).negate().add(chin)
+      head.morphTargetInfluences![0] = closeSmile
       renderer.render(scene, camera)
       return [eye(-1), eye(1)]
     },

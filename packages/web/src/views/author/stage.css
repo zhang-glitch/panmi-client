@@ -154,12 +154,6 @@ button {
   width: auto;
   aspect-ratio: 1;
   max-width: 57%;
-  transform: translate(var(--dx), var(--dy));
-  transition: transform 0.5s var(--ease);
-}
-.hello .portrait,
-.contact .portrait {
-  animation: float 5.6s ease-in-out infinite;
 }
 .hello .figure:before {
   bottom: -4%;
@@ -485,64 +479,12 @@ article button {
   animation-play-state: paused;
 }
 @media (prefers-reduced-motion: no-preference) {
-  /* 新场景用实色底从物件展开，避免两张脸和文字同时透出来。 */
   .studio:not(.paused) .chapter:not([inert]) {
     z-index: 1;
-    transition: none;
-    animation: reveal 0.58s cubic-bezier(0.6, 0, 0.18, 1);
+    transition: opacity 0.24s ease-out 0.15s;
   }
-  .chapter.work {
-    --origin: 70% 12%;
-  }
-  .chapter.notes {
-    --origin: 12% 12%;
-  }
-  .chapter.contact {
-    --origin: 84% 88%;
-  }
-  .studio:not(.paused) .chapter:not([inert])::before {
-    content: '';
-    position: absolute;
-    pointer-events: none;
-    z-index: -1;
-    inset: 0;
-    background: #fffaf4;
-    box-shadow: 0 0 0 24vmax #fffaf4;
-    opacity: 0;
-    animation: backdrop 0.58s ease-out;
-  }
-  @keyframes backdrop {
-    0%,
-    70% {
-      opacity: 1;
-    }
-    100% {
-      opacity: 0;
-    }
-  }
-  /* 先让上一张人物退场，避免圆形揭幕过程中两个头像同时出现。 */
-  .studio:not(.paused) .chapter[inert] .figure {
-    opacity: 0;
-    transition: opacity 0.14s ease-out;
-  }
-  .studio:not(.paused) .chapter:not([inert]) .figure {
-    transition: opacity 0.21s ease-out 0.14s;
-  }
-  .studio:not(.paused) .chapter[inert] {
-    transition:
-      opacity 0.08s 0.34s,
-      visibility 0s 0.42s;
-  }
-  @keyframes reveal {
-    from {
-      clip-path: circle(0 at var(--origin, 50% 50%));
-    }
-    to {
-      clip-path: circle(150% at var(--origin, 50% 50%));
-    }
-  }
-  .studio:not(.paused) .chapter:not([inert]) :is(.figure, .story > :not(.return)) {
-    animation: arrive 0.52s var(--ease);
+  .studio:not(.paused) .chapter:not([inert]) .story > :not(.return) {
+    animation: arrive 0.49s var(--ease) 0.13s backwards;
   }
   .studio:not(.paused) .hello[inert] .prop > svg {
     transition: transform 0.4s var(--ease);
@@ -558,7 +500,8 @@ article button {
   }
   @keyframes arrive {
     from {
-      transform: translateY(24px);
+      transform: translateY(16px);
+      opacity: 0;
     }
   }
 }
@@ -566,7 +509,7 @@ article button {
   animation: none !important;
   transition-property: opacity, color, background-color;
 }
-.paused .figure,
+.paused .portrait,
 .paused .hello-word {
   --dx: 0px;
   --dy: 0px;

@@ -205,6 +205,13 @@ onUnmounted(() => window.removeEventListener('keydown', keyboard))
       </header>
 
       <div class="frame" :data-page="page">
+        <Portrait
+          :surface="surface"
+          :chapter="page"
+          :chapters="chapters"
+          :active="!showToy"
+          :paused="paused"
+        />
         <section
           v-for="chapter in chapters"
           :key="chapter.key"
@@ -224,15 +231,7 @@ onUnmounted(() => window.removeEventListener('keydown', keyboard))
               <path fill-rule="evenodd" d="M794 52a110 94 0 1 0 .01 0M794 102a41 44 0 1 0 .01 0" />
               <circle cx="952" cy="196" r="40" />
             </svg>
-            <button class="figure" @click="go('me')" aria-label="关于我，查看 3D 手办">
-              <Portrait
-                :surface="surface"
-                chapter="hello"
-                :src="hello"
-                :active="page === 'hello'"
-                :paused="paused"
-              />
-            </button>
+            <button class="figure" @click="go('me')" aria-label="关于我，查看 3D 手办" />
             <button v-for="key in menu" :key="key" :class="['prop', key]" @click="go(key)">
               <PropArt :kind="key" />
               <span>
@@ -258,14 +257,6 @@ onUnmounted(() => window.removeEventListener('keydown', keyboard))
                 :fallback="about"
                 @ready="keepToy = true"
                 @failed="keepToy = false"
-              />
-              <Portrait
-                v-if="chapter.key !== 'me' || !showToy"
-                :chapter="chapter.key"
-                :surface="surface"
-                :src="chapter.image"
-                :active="page === chapter.key"
-                :paused="paused"
               />
             </div>
             <div class="story">

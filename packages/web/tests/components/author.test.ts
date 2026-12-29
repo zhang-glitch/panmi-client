@@ -10,6 +10,7 @@ import AuthorView from '@/views/author/AuthorView.vue'
 import { profile, notes } from '@/views/author/profile'
 import Figure from '@/views/author/Figure.vue'
 import Portrait from '@/views/author/Portrait.vue'
+import { poses, sample, type Chapter } from '@/views/author/choreography'
 import Actor from '@/views/author/Actor.vue'
 import { actor } from '@/views/author/actor/director'
 import { Texture, Vector2, Vector3, Mesh, ShaderMaterial } from 'three'
@@ -204,21 +205,73 @@ describe('作者主页', () => {
   test('五个章节直接展示原版渲染图，切换时不自动启动实时主角', async () => {
     const { view, key } = await page()
     for (const name of ['hello', 'work', 'notes', 'about', 'contact']) {
-      const active = view.get('.frame').attributes('data-page')
-      const image = view.get('.chapter.' + active + ' .figure img')
+      const image = view.get('.portrait .body[fetchpriority="high"]')
       expect(image.attributes('src')).toContain('/art/' + name + '.webp')
       expect(image.attributes('fetchpriority')).toBe('high')
       expect(view.find('canvas').exists()).toBe(false)
       await key('ArrowRight')
     }
   })
+  test('任意两章间，镜头在圆形特写内切换原画，脸部的位置和大小连续', () => {
+    const keys = Object.keys(poses) as Chapter[]
+    const a = { x: 360, y: 250, width: 268 }
+    const b = { x: 912, y: 215, width: 168 }
+    for (const from of keys)
+      for (const to of keys) {
+        if (from === to) continue
+        const at = (t: number) => sample(from, to, a, b, t)
+        expect(at(0)).toMatchObject({ ...a, key: from })
+        expect(at(1)).toMatchObject({ ...b, key: to })
+        const before = at(0.4799),
+          after = at(0.4801)
+        expect(before.key).toBe(from)
+        expect(after.key).toBe(to)
+        expect(before.radius).toBeLessThan(180)
+        expect(after.radius).toBeLessThan(180)
+        expect(
+          Math.abs(before.x - after.x) +
+            Math.abs(before.y - after.y) +
+            Math.abs(before.width - after.width),
+        ).toBeLessThan(1)
+      }
+  })
+  test('连续切换复用同一张脸，暂停时立即回到目标姿势', async () => {
+    vi.useFakeTimers()
+    const { view, key, click } = await page()
+    for (const image of view.findAll('img.body')) await image.trigger('load')
+    await view.get('.head image').trigger('load')
+    const face = view.get('.head').element
+    await key('ArrowRight')
+    await vi.advanceTimersByTimeAsync(340)
+    expect(view.find('.medallion').exists()).toBe(true)
+    await key('ArrowRight')
+    await vi.advanceTimersByTimeAsync(50)
+    await key('ArrowRight')
+    await vi.advanceTimersByTimeAsync(1200)
+    expect(view.get('.head').element).toBe(face)
+    expect(view.get('.body:not([style*="display: none"])').attributes('src')).toContain('about.webp')
+    await key('ArrowRight')
+    await vi.advanceTimersByTimeAsync(325)
+    await click('footer .motion')
+    expect(view.find('.medallion').exists()).toBe(false)
+    expect(view.get('.body:not([style*="display: none"])').attributes('src')).toContain('contact.webp')
+    view.unmount()
+  })
   test('眼神先动、正头跟随、双眼闭合并在暂停和切章时停止', async () => {
     vi.useFakeTimers()
     vi.spyOn(Math, 'random').mockReturnValue(0)
     const view = mount(Portrait, {
-      props: { active: true, paused: false, chapter: 'hello', src: 'hello.webp' },
+      props: {
+        active: true,
+        paused: false,
+        chapter: 'hello',
+        chapters: [
+          { key: 'hello', image: 'hello.webp' },
+          { key: 'notes', image: 'notes.webp' },
+        ],
+      },
     })
-    await view.get('img').trigger('load')
+    await view.get('.body').trigger('load')
     await view.get('image').trigger('load')
     const face = view.get('svg').element as SVGSVGElement
     const point = (pointerType: string) =>
@@ -255,7 +308,7 @@ describe('作者主页', () => {
   test('无 WebGL 时保留角色图，切换章节会收起手办', async () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
     const { view, click, key } = await page('/about#me')
-    expect(view.findAll('.figure .portrait > img')).toHaveLength(5)
+    expect(view.findAll('.portrait img.body')).toHaveLength(5)
     await click('.me [aria-pressed]')
     expect(view.get('[role=status]').text()).toContain('无法显示')
     await key('ArrowLeft')
