@@ -251,7 +251,7 @@ watch(
             </svg>
           </span>
           <img
-            v-if="ready && poses[key].front"
+            v-if="renderable && poses[key].front"
             class="front"
             :src="chapters.find((c) => c.key === key)?.image"
             :style="poses[key].front"

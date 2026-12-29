@@ -1,5 +1,23 @@
 import { test, expect } from '../fixtures/portal'
 
+test('文章原画失败后反复进出章节，隐藏的前景不再请求原画', async ({ page, calls }) => {
+  let requests = 0
+  await page.route('**/notes-*.webp', (route) => {
+    requests++
+    return route.abort()
+  })
+  await page.goto('/about')
+  await expect(page.locator('.rig.loaded .head')).toBeVisible()
+  for (let i = 0; i < 2; i++) {
+    await page.locator('.prop.notes').click()
+    await expect(page.locator('.static-portrait')).toBeVisible()
+    await expect(page.locator('.portrait .front')).toHaveCount(0)
+    await page.locator('.chapter.notes .return').click()
+    await expect(page.locator('.rig.loaded .head')).toBeVisible()
+  }
+  expect(requests).toBe(1)
+})
+
 test('章节原画失败时使用静态头像，不遮挡作品内容，暂停后仍可切换', async ({ page, calls }, info) => {
   await page.route('**/work-*.webp', (route) => route.abort())
   await page.goto('/about')

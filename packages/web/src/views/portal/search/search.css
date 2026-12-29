@@ -584,6 +584,11 @@
   .drive-shortcuts button {
     padding-inline: 4px;
   }
+  /* “更多”换成完整网盘名时，先收紧快捷栏留白，保留名称和条数。 */
+  .drive-shortcuts:has(+ #diskBtn.has-selection) button {
+    padding-inline: 2px;
+    gap: 3px;
+  }
 }
 @media (max-width: 720px) {
   .results.wrap {

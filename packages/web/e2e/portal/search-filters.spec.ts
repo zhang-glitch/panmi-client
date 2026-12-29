@@ -113,15 +113,23 @@ test('桌面三位数网盘条数不挤掉名称', async ({ page, viewport, call
   await page.goto('/search?keyword=测试')
   const rail = page.locator('.drive-shortcuts')
   await expect(rail.locator('small').first()).toHaveText('2700')
-  for (const width of [721, 960, 980, 1041, 1440]) {
-    await page.setViewportSize({ width, height: 850 })
-    await expect(rail.locator('button')).toHaveCount(width < 960 ? 5 : 7)
-    const clipped = await rail
-      .locator('button span')
-      .evaluateAll((labels) =>
-        labels.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent),
-      )
-    expect(clipped, String(width)).toEqual([])
+  for (const label of ['更多', '移动云盘']) {
+    if (label !== '更多') {
+      await page.locator('#diskBtn').click()
+      await page.locator('.disk-chip').filter({ hasText: label }).click()
+    }
+    await expect(page.locator('.more-label')).toHaveText(label)
+    await expect(rail.locator('small').first()).toHaveText('2700')
+    for (const width of [721, 959, 960, 980, 1040, 1041, 1440]) {
+      await page.setViewportSize({ width, height: 850 })
+      await expect(rail.locator('button')).toHaveCount(width < 960 ? 5 : 7)
+      const clipped = await page
+        .locator('.drive-shortcuts button span, .more-label')
+        .evaluateAll((labels) =>
+          labels.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent),
+        )
+      expect.soft(clipped, label + ' ' + width).toEqual([])
+    }
   }
 })
 

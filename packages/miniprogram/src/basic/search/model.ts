@@ -209,13 +209,9 @@ export function searchModel(render: Render<Patch>) {
   }
   function applyFilter(next: api.Filter) {
     const word = state.word.trim()
-    if (!word) {
-      pendingFilter = next
-      paint({ panel: false, pendingFilter: true, ...controls(next) })
-      return
-    }
+    // 清空输入后改回原条件，也要撤销暂存并恢复当前结果的计数。
     if (
-      word === state.query &&
+      (!word || word === state.query) &&
       next.range === filter.range &&
       next.sort === filter.sort &&
       next.types.length === filter.types.length &&
@@ -225,6 +221,11 @@ export function searchModel(render: Render<Patch>) {
         pendingFilter = undefined
         paint({ panel: false, pendingFilter: false, ...controls(filter) })
       } else if (state.panel) paint({ panel: false })
+      return
+    }
+    if (!word) {
+      pendingFilter = next
+      paint({ panel: false, pendingFilter: true, ...controls(next) })
       return
     }
     if (next.range !== filter.range) counts = undefined

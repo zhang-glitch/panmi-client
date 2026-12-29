@@ -429,6 +429,52 @@ it('重选当前时间和排序时也提交修改过的关键词，词和条件�
   page.onUnload()
 })
 
+it('清空输入后恢复原条件，取消暂存并恢复条数，不重复搜索', async () => {
+  const page = await mount('search')
+  await page.onShow()
+  intercept = (op) => {
+    ok(op, { items: [row(2)], typeCounts: { a: 5 }, total: 5 })
+    return true
+  }
+  await page.hot(tap('星空'))
+  page.input(input(''))
+  page.openChoice(tap('range'))
+  await page.pick(tap('week'))
+  expect(page.data).toMatchObject({ pendingFilter: true, total: '' })
+  page.openChoice(tap('range'))
+  await page.pick(tap('all'))
+  expect(page.data).toMatchObject({ panel: false, pendingFilter: false, total: 5, rangeIndex: 0 })
+  page.openChoice(tap('sort'))
+  await page.pick(tap('latest'))
+  expect(page.data).toMatchObject({ panel: false, pendingFilter: false, total: 5 })
+  expect(calls('/search?')).toHaveLength(1)
+  expect(host.pageScrollTo).toHaveBeenCalledTimes(1)
+  page.onUnload()
+})
+
+it('清空输入后重选当前排序或原样确认，不把旧网盘和时间带到新词', async () => {
+  const page = await mount('search')
+  await page.onShow()
+  await page.hot(tap('星空'))
+  await page.selectDrive(tap('a'))
+  page.openChoice(tap('range'))
+  await page.pick(tap('week'))
+  page.input(input('  '))
+  page.openChoice(tap('sort'))
+  await page.pick(tap('latest'))
+  expect(page.data.pendingFilter).toBe(false)
+  page.open()
+  await page.apply()
+  expect(page.data).toMatchObject({ panel: false, pendingFilter: false, rangeIndex: 2 })
+  page.input(input('月亮'))
+  await page.submit()
+  const params = new URL(calls('/search?').slice(-1)[0]!.url).searchParams
+  expect(params.get('keyword')).toBe('月亮')
+  expect(params.get('range')).toBe('all')
+  expect(params.has('type')).toBe(false)
+  page.onUnload()
+})
+
 it('清空输入后暂存各入口的筛选，旧列表翻页不串条件，新词提交后生效', async () => {
   const page = await mount('search')
   await page.onShow()

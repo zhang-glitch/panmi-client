@@ -273,22 +273,24 @@ describe('作者主页', () => {
         chapter: 'hello',
         chapters: [
           { key: 'hello', image: 'hello.webp' },
-          { key: 'work', image: 'work.webp' },
+          { key: 'notes', image: 'notes.webp' },
         ],
         surface,
       },
     })
-    const [hello, work] = view.findAll('img.body')
+    const [hello, notes] = view.findAll('img.body')
     await view.get('image').trigger('load')
     expect(turn).not.toHaveBeenCalled()
     await hello.trigger('load')
     expect(turn).toHaveBeenCalled()
-    await view.setProps({ chapter: 'work' })
+    await view.setProps({ chapter: 'notes' })
     expect(view.get('.rig').classes()).not.toContain('loaded')
     expect(view.find('canvas').exists()).toBe(false)
+    expect(view.find('.front').exists()).toBe(false)
     turn.mockClear()
-    await work.trigger('error')
+    await notes.trigger('error')
     expect(view.find('.static-portrait').exists()).toBe(true)
+    expect(view.find('.front').exists()).toBe(false)
     window.dispatchEvent(new MouseEvent('pointermove', { clientX: 90 }))
     await vi.advanceTimersByTimeAsync(6000)
     expect(turn).not.toHaveBeenCalled()
@@ -297,6 +299,9 @@ describe('作者主页', () => {
     await view.setProps({ chapter: 'hello', paused: false })
     expect(view.find('.static-portrait').exists()).toBe(false)
     expect(turn).toHaveBeenCalled()
+    await view.setProps({ chapter: 'notes' })
+    await notes.trigger('load')
+    expect(view.get('.front').attributes('src')).toBe('notes.webp')
     view.unmount()
   })
   test('连续切换复用同一张脸，暂停时立即回到目标姿势', async () => {
