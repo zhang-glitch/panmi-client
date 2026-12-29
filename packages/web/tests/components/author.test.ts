@@ -235,6 +235,31 @@ describe('作者主页', () => {
         ).toBeLessThan(1)
       }
   })
+  test('角色加载期间暂停，迟到的图片不创建 WebGL，恢复后只尝试一次', async () => {
+    let finish!: () => void
+    const pending = new Promise<void>((resolve) => (finish = resolve))
+    vi.stubGlobal('WebGL2RenderingContext', class {})
+    vi.stubGlobal(
+      'Image',
+      class {
+        decode = () => pending
+      },
+    )
+    const { click } = await page()
+    const context = HTMLCanvasElement.prototype.getContext
+    await click('footer .motion')
+    finish()
+    await vi.dynamicImportSettled()
+    expect(context).not.toHaveBeenCalled()
+    await click('footer .motion')
+    await vi.dynamicImportSettled()
+    expect(context).toHaveBeenCalledTimes(1)
+    // 测试环境没有 WebGL，后续暂停和恢复保持 SVG 回退。
+    await click('footer .motion')
+    await click('footer .motion')
+    await vi.dynamicImportSettled()
+    expect(context).toHaveBeenCalledTimes(1)
+  })
   test('连续切换复用同一张脸，暂停时立即回到目标姿势', async () => {
     vi.useFakeTimers()
     const { view, key, click } = await page()

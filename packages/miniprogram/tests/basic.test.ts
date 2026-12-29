@@ -72,7 +72,9 @@ async function mount<K extends keyof States>(name: K) {
       patches(value)
       for (const [key, field] of Object.entries(structuredClone(value))) {
         const row = /^rows\[(\d+)\]$/.exec(key)
-        if (row) (this.data as typeof Search).rows[Number(row[1])] = field
+        const mark = /^rows\[(\d+)\]\.isUnlocked$/.exec(key)
+        if (mark) (this.data as typeof Search).rows[Number(mark[1])].isUnlocked = field
+        else if (row) (this.data as typeof Search).rows[Number(row[1])] = field
         else Object.assign(this.data, { [key]: field })
       }
     },
@@ -347,6 +349,31 @@ it('全部按网盘预览，查看全部复用快照，续页和详情返回保�
   page.open()
   expect(page.data.draft).toEqual({ types: [], range: 'week', sort: 'relevance' })
 })
+it('先改关键词再点网盘、时间或筛选确定，使用新词和选定条件，不沿用旧快照', async () => {
+  const page = await mount('search')
+  await page.onShow()
+  intercept = (op) => {
+    ok(op, { items: [row(2)], snapshot: 'snapshot', typeCounts: { a: 1 } })
+    return true
+  }
+  await page.hot(tap('星空'))
+  page.input(input(' 太阳 '))
+  await page.selectDrive(tap('a'))
+  page.input(input('月亮'))
+  await page.pick({ currentTarget: { dataset: { key: 'range' } }, detail: { value: 2 } })
+  page.input(input('行星'))
+  page.open()
+  page.choose(tap('relevance', 'sort'))
+  await page.apply()
+  const searches = calls('/search?').slice(1).map((op) => new URL(op.url).searchParams)
+  expect(searches.map((params) => params.get('keyword'))).toEqual(['太阳', '月亮', '行星'])
+  for (const params of searches) {
+    expect(params.get('type')).toBe('a')
+    expect(params.has('snapshot')).toBe(false)
+  }
+  expect(page.data).toMatchObject({ word: '行星', query: '行星', rangeIndex: 2, sortIndex: 1 })
+  page.onUnload()
+})
 it('快速切换网盘忽略旧回包，筛选快照失效按当前条件重新搜索', async () => {
   const page = await mount('search')
   await page.onShow()
@@ -395,7 +422,10 @@ it('续页失败手动重试，重复行合并，游标失效重查首页', asyn
     fail(o, 'CURSOR_INVALID')
     return true
   }
-  await p.onReachBottom()
+  const recover = p.onReachBottom()
+  p.input(input('刚输入的词'))
+  await recover
+  expect(p.data).toMatchObject({ word: '刚输入的词', query: 'a' })
   expect(p.data.rows).toHaveLength(20)
   expect(p.data.error).toBe('')
   intercept = (o) => {
@@ -2129,6 +2159,36 @@ it('以游客身份离开我的，在详情登录后返回直接加载新会话'
   await page.onShow()
   expect(page.data).toMatchObject({ logged: true, nickname: '读者', resume: '25' })
   expect(calls('/me')).toHaveLength(1)
+})
+
+it('长列表进出详情只同步授权字段，避免重复传输高亮标题', async () => {
+  const page = await mount('search')
+  await page.onShow()
+  let start = 0
+  intercept = (op) => {
+    if (!op.url.includes('/search?')) return false
+    const items = Array.from({ length: 20 }, () => ({
+      ...row(++start),
+      title: '星空资料'.repeat(30),
+      isUnlocked: true,
+    }))
+    ok(op, { items, nextCursor: String(start) })
+    return true
+  }
+  await page.hot(tap('星空'))
+  for (let n = 0; n < 9; n++) await page.onReachBottom()
+  expect(page.data.rows).toHaveLength(200)
+  patches.mockClear()
+  page.onHide()
+  expect(page.data.rows[199].isUnlocked).toBe(false)
+  await page.onShow()
+  expect(patches).toHaveBeenCalledTimes(2)
+  expect(page.data.rows[199].isUnlocked).toBe(true)
+  for (const [index, [patch]] of patches.mock.calls.entries()) {
+    const fields = page.data.rows.map((_, n) => [`rows[${n}].isUnlocked`, index === 1])
+    expect(patch).toEqual(Object.fromEntries(fields))
+  }
+  page.onUnload()
 })
 
 it('已展示的搜索授权随会话失效清除，触底不得继续用旧游标', async () => {

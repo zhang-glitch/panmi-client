@@ -56,7 +56,8 @@ export const initial = {
   draft: defaults(),
   checked: {} as Record<string, boolean>,
 }
-type Patch = Partial<typeof initial> & Partial<Record<`rows[${number}]`, Row>>
+type MarkPatch = Record<`rows[${number}].isUnlocked`, boolean>
+type Patch = Partial<typeof initial> & Partial<Record<`rows[${number}]`, Row>> & MarkPatch
 
 function advance(pages: Set<string>, next?: string) {
   return next && !pages.has(next) ? next : ''
@@ -157,27 +158,30 @@ export function searchModel(render: Render<Patch>) {
     } catch (error) {
       if (id !== serial) return
       if ((append || snapshot) && error instanceof api.ApiError && error.code === 'CURSOR_INVALID')
-        return submit(state.query)
+        return submit(state.query, 'recover')
       retryPage = append
       paint({ loading: '', error: message(error), ...(!append && { groups: [], rows: [] }) })
       updateMarks()
     }
   }
-  // 返回时仅同步变化的授权标记，避免切一次标签就把整个长列表发给视图层。
+  // 只跨线程同步布尔值，避免重复传输标题分段等整行数据。
   function updateMarks(hidden = false) {
-    const patch: Patch = {}
+    const patch: MarkPatch = {}
     state.rows.forEach((row, index) => {
       const isUnlocked = !hidden && api.granted(row.id)
       if (row.isUnlocked === isUnlocked) return
-      state.rows[index] = { ...row, isUnlocked }
-      patch[`rows[${index}]`] = state.rows[index]
+      row.isUnlocked = isUnlocked
+      patch[`rows[${index}].isUnlocked`] = isUnlocked
     })
     if (Object.keys(patch).length) render(patch)
   }
-  function submit(value: string, refine = false): Promise<void> {
+  function submit(value: string, mode: 'search' | 'filter' | 'recover' = 'search'): Promise<void> {
     const word = value.trim()
+    const sameQuery = word === state.query
+    // 改词后直接筛选，保留用户选定的条件，旧词的结果、计数和快照不能复用。
+    const reuse = mode === 'filter' && sameQuery && scope === api.identity()
     pattern = new RegExp('(' + word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'iu')
-    if (!refine || scope !== api.identity()) {
+    if (!reuse) {
       snapshot = undefined
       counts = undefined
     }
@@ -186,24 +190,41 @@ export function searchModel(render: Render<Patch>) {
     loaded.clear()
     syncing = false
     invalidate()
-    if (!word || word !== state.query) filter = defaults()
+    if (!word || (mode === 'search' && !sameQuery)) filter = defaults()
     const filtered = !!filter.types.length || filter.range !== 'all' || filter.sort !== 'latest'
     paint({
-      word,
+      // 游标失效时只重取当前结果，不覆盖用户刚输入的新词或关闭筛选面板。
+      ...(mode !== 'recover' && { word, panel: false }),
       query: word,
-      panel: false,
       filtered,
       ...shortcuts(state.drives, filter.types, counts),
       matches: '',
       rangeIndex: choices.range.findIndex((entry) => entry.value === filter.range),
       sortIndex: choices.sort.findIndex((entry) => entry.value === filter.sort),
-      ...(!refine && { groups: [], rows: [] }),
+      ...(!reuse && { groups: [], rows: [] }),
       error: '',
       more: false,
       loading: word ? 'search' : '',
     })
     wx.pageScrollTo({ scrollTop: 0, duration: 0 })
     return word ? fetchRows(false) : show()
+  }
+  function applyFilter(next: api.Filter) {
+    const word = state.word.trim() || state.query
+    if (!word) return
+    if (
+      word === state.query &&
+      next.range === filter.range &&
+      next.sort === filter.sort &&
+      next.types.length === filter.types.length &&
+      next.types.every((type) => filter.types.includes(type))
+    ) {
+      if (state.panel) paint({ panel: false })
+      return
+    }
+    if (next.range !== filter.range) counts = undefined
+    filter = next
+    return submit(word, 'filter')
   }
   async function show() {
     // 其他页面的旧请求也可能使当前会话失效，先清理已展示的个人标记。
@@ -293,20 +314,11 @@ export function searchModel(render: Render<Patch>) {
       paint({ word })
     },
     selectDrive(code: string) {
-      if (
-        !state.query ||
-        (code ? filter.types.length === 1 && filter.types[0] === code : !filter.types.length)
-      )
-        return
-      filter = { ...filter, types: code ? [code] : [] }
-      return submit(state.query, true)
+      return applyFilter({ ...filter, types: code ? [code] : [] })
     },
     pick(key: keyof typeof choices, index: number) {
       const choice = choices[key][index]
-      if (!choice || choice.value === filter[key]) return
-      if (key === 'range') counts = undefined
-      filter = { ...filter, [key]: choice.value }
-      return submit(state.query, true)
+      if (choice) return applyFilter({ ...filter, [key]: choice.value })
     },
     next() {
       if (state.more && !syncing && !state.loading && !state.error && !state.panel)
@@ -341,17 +353,7 @@ export function searchModel(render: Render<Patch>) {
         })
     },
     apply() {
-      const { range, sort, types } = state.draft
-      if (
-        range === filter.range &&
-        sort === filter.sort &&
-        types.length === filter.types.length &&
-        types.every((type) => filter.types.includes(type))
-      )
-        return paint({ panel: false })
-      if (range !== filter.range) counts = undefined
-      filter = state.draft
-      return submit(state.query, true)
+      return applyFilter(state.draft)
     },
   }
 }

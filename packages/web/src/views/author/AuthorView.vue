@@ -9,6 +9,7 @@ import PropArt from './PropArt.vue'
 import Figure from './Figure.vue'
 import Portrait from './Portrait.vue'
 import type { HeadSurface } from './headSurface'
+import { waitForAsset } from './useWebGL'
 import expressions from './art/expressions.webp'
 import hello from './art/hello.webp'
 import work from './art/work.webp'
@@ -65,28 +66,43 @@ const paused = ref(window.matchMedia?.('(prefers-reduced-motion: reduce)').match
 
 // 五个章节共用一个头部渲染器。加载、暂停或显卡不可用时仍能显示 SVG 角色。
 const surface = shallowRef<HeadSurface>()
-let disposed = false
+const hidden = ref(document.hidden)
+function visibility() {
+  hidden.value = document.hidden
+}
 function releaseSurface() {
   surface.value?.dispose()
   surface.value = undefined
 }
-async function prepareSurface() {
-  if (!window.WebGL2RenderingContext) return
-  const image = new Image()
-  image.src = expressions
-  try {
-    const [{ createSurface }] = await Promise.all([import('./headSurface'), image.decode()])
-    if (!disposed) surface.value = createSurface(image, releaseSurface)
-  } catch {
-    releaseSurface()
-  }
-}
 onMounted(() => {
-  if (!paused.value) prepareSurface()
-  else watch(paused, prepareSurface, { once: true })
+  if (!window.WebGL2RenderingContext) return
+  document.addEventListener('visibilitychange', visibility)
+  let attempted = false
+  watch(
+    () => !paused.value && !showToy.value && !hidden.value,
+    async (active, _, cleanup) => {
+      if (!active || attempted) return
+      // 取消未完成的等待。已创建的渲染器可直接复用，初始化失败则保留 SVG。
+      const controller = new AbortController()
+      const { signal } = controller
+      cleanup(() => controller.abort('inactive'))
+      const image = new Image()
+      image.src = expressions
+      try {
+        const assets = Promise.all([import('./headSurface'), image.decode()])
+        const [{ createSurface }] = await waitForAsset(assets, signal)
+        if (signal.aborted) return
+        attempted = true
+        surface.value = createSurface(image, releaseSurface)
+      } catch {
+        if (!signal.aborted) attempted = true
+      }
+    },
+    { immediate: true },
+  )
 })
 onUnmounted(() => {
-  disposed = true
+  document.removeEventListener('visibilitychange', visibility)
   releaseSurface()
 })
 
