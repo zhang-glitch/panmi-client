@@ -260,8 +260,8 @@
 }
 .badge {
   border-radius: 12rpx;
-  background: #edf3fb;
-  color: #526985;
+  background: var(--drive-bg, #edf3fb);
+  color: var(--drive-fg, #526985);
   font-size: 23rpx;
   padding: 2rpx 12rpx;
   flex: none;
@@ -270,17 +270,8 @@
   flex: none;
   width: 36rpx;
   height: 36rpx;
-  background: #255d9d;
+  background: var(--drive-icon, #255d9d);
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 19a5 5 0 0 1-.7-9.95A7 7 0 0 1 18.8 9a5 5 0 0 1-.8 10Z' fill='none' stroke='black' stroke-width='1.7'/%3E%3C/svg%3E") center / contain no-repeat;
-}
-.cloud.quark {
-  background: #8871dc;
-}
-.cloud.aliyun {
-  background: #159b92;
-}
-.cloud.tianyi {
-  background: #dc8342;
 }
 .basic .list .drive-heading button {
   display: flex;

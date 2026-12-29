@@ -244,8 +244,8 @@
   overflow-wrap: anywhere;
 }
 .drive-heading small {
-  background: var(--weak);
-  color: var(--secondary);
+  background: var(--drive-bg, var(--weak));
+  color: var(--drive-fg, var(--secondary));
   font-size: 12px;
   border-radius: 8px;
   padding: 2px 7px;
@@ -266,14 +266,8 @@
 .drive-heading + .result-page .result h3 {
   font-weight: 500;
 }
-.drive-heading[data-drive='quark'] > svg {
-  color: #8871dc;
-}
-.drive-heading[data-drive='aliyun'] > svg {
-  color: #159b92;
-}
-.drive-heading[data-drive='tianyi'] > svg {
-  color: #dc8342;
+.drive-heading > svg {
+  color: var(--drive-icon, var(--accent));
 }
 
 .results .refresh-region.filtering > [inert] {
@@ -483,25 +477,13 @@
 .result .meta > :not(.origin) {
   flex-shrink: 0;
 }
-.disk[data-drive='quark'] {
-  background: color-mix(in srgb, #8864dd 12%, var(--surface));
-  color: color-mix(in srgb, #8864dd 60%, var(--ink));
-}
-.disk:is([data-drive='aliyun'], [data-drive='magnet']) {
-  background: color-mix(in srgb, #1ab6a5 12%, var(--surface));
-  color: color-mix(in srgb, #00877b 58%, var(--ink));
-}
-.disk[data-drive='tianyi'] {
-  background: color-mix(in srgb, #dc8342 11%, var(--surface));
-  color: color-mix(in srgb, #cb650d 62%, var(--ink));
-}
 .disk {
   max-width: 40%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  background: var(--tint);
-  color: var(--accent);
+  background: var(--drive-bg, var(--tint));
+  color: var(--drive-fg, var(--accent));
   padding: 1px 6px;
   border-radius: 6px;
   font-weight: 500;
@@ -549,16 +531,7 @@
     text-overflow: ellipsis;
   }
   .drive-shortcuts svg {
-    color: var(--accent);
-  }
-  .drive-shortcuts [data-drive='quark'] svg {
-    color: #8871dc;
-  }
-  .drive-shortcuts [data-drive='aliyun'] svg {
-    color: #159b92;
-  }
-  .drive-shortcuts [data-drive='tianyi'] svg {
-    color: #dc8342;
+    color: var(--drive-icon, var(--accent));
   }
   .drive-shortcuts button[aria-pressed='true'] {
     position: relative;

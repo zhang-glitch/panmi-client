@@ -216,7 +216,12 @@ function returnHome() {
           :key="section.items[0].id"
           :class="section.code ? 'drive-group' : 'page-wrap'"
         >
-          <header v-if="section.code" class="drive-heading" :data-drive="section.code">
+          <header
+            v-if="section.code"
+            class="drive-heading"
+            :class="'drive-' + section.code"
+            :data-drive="section.code"
+          >
             <AppIcon name="cloud" :size="19" />
             <h2>{{ site.driveLabel(section.code) }}</h2>
             <small>{{ typeCounts?.[section.code] }}</small>

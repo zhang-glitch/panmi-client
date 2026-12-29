@@ -145,7 +145,7 @@ function apply(code: string) {
           v-for="drive in shortcuts"
           :key="drive.code"
           :data-drive="drive.code"
-          :class="{ empty: typeCounts && !typeCounts[drive.code] }"
+          :class="['drive-' + drive.code, { empty: typeCounts && !typeCounts[drive.code] }]"
           :aria-label="drive.label"
           :aria-pressed="query.type.includes(drive.code)"
           :title="drive.label"

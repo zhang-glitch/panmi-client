@@ -27,6 +27,10 @@
   --edge: 1px solid var(--line);
   --error: #a42542;
 }
+:root[data-theme='dark'] [data-drive] {
+  --drive-bg: color-mix(in srgb, var(--drive-icon, var(--accent)) 30%, var(--surface));
+  --drive-fg: color-mix(in srgb, var(--drive-icon, var(--accent)) 40%, white);
+}
 :root[data-theme='dark'] {
   --bg: #080f23;
   --surface: #111e38;

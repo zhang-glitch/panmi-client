@@ -35,7 +35,9 @@ defineEmits<{ details: [id: string] }>()
       </button>
     </h3>
     <div class="meta">
-      <span class="disk" :data-drive="resource.type" :title="drive">{{ drive }}</span>
+      <span class="disk" :class="'drive-' + resource.type" :data-drive="resource.type" :title="drive">
+        {{ drive }}
+      </span>
       <span v-if="resource.sizeBytes != null">{{ formatBytes(resource.sizeBytes) }}</span>
       <span v-if="resource.source" class="origin" :title="resource.source">
         {{ resource.source }}

@@ -71,7 +71,7 @@ function back() {
         </div>
         <div class="provider">
           网盘服务
-          <span class="provider-name">
+          <span class="provider-name" :class="'drive-' + preview.type" :data-drive="preview.type">
             <AppIcon name="cloud" :size="18" />
             {{ site.driveLabel(preview.type) }}
           </span>

@@ -89,8 +89,8 @@
   color: var(--muted);
 }
 .provider-name {
-  color: var(--accent);
-  background: var(--tint);
+  color: var(--drive-fg, var(--accent));
+  background: var(--drive-bg, var(--tint));
   padding: 6px 12px;
   border-radius: 12px;
   font-weight: 600;

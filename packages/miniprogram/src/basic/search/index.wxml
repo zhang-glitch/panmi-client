@@ -60,8 +60,8 @@
     </view>
     <block wx:if="{{groups.length}}">
       <view wx:for="{{groups}}" wx:key="code" wx:for-item="group" class="card list {{loading==='search'?'refreshing':''}}">
-        <view class="drive-heading">
-          <view class="cloud {{group.code}}" aria-hidden="true"></view>
+        <view class="drive-heading drive-{{group.code}}">
+          <view class="cloud" aria-hidden="true"></view>
           <text class="drive-name">{{group.label}}</text>
           <text class="badge">{{group.count}}</text>
           <button wx:if="{{group.count > group.indexes.length}}" bindtap="selectDrive" data-value="{{group.code}}" aria-label="查看全部{{group.label}}">查看全部<view class="entry-arrow"></view></button>

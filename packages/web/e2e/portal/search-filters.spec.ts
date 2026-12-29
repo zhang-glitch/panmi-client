@@ -34,6 +34,32 @@ const examples = [
   ['产品设计教程：从线框图到交互原型', 'quark', '每日设计'],
   ['日语入门教程与跟读练习', 'quark', '公开课'],
 ]
+test('所有支持的网盘和磁力链接在明暗主题下都有独立的标签背景', async ({ page }) => {
+  const drives = [
+    ...panTypes,
+    { code: 'pikpak', label: 'PikPak', enabled: true },
+    { code: 'magnet', label: '磁力链接', enabled: true },
+    { code: 'guangya', label: '光鸭云盘', enabled: true },
+  ]
+  await page.route('**/api/config/public', (r) => r.fulfill({ json: { ...config, panTypes: drives } }))
+  await page.route('**/api/search?*', (r) =>
+    r.fulfill({
+      json: {
+        items: drives.map(({ code, label }) => ({ id: code, type: code, title: label + '教程' })),
+        total: drives.length,
+      },
+    }),
+  )
+  await page.goto('/search?keyword=教程')
+  const tags = page.locator('.result .disk')
+  await expect(tags).toHaveCount(drives.length)
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
+    const colors = await tags.evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundColor))
+    expect(new Set(colors).size).toBe(drives.length)
+  }
+})
 test('首搜等待时切换网盘，切回全部不发请求，凭证被拒可按原条件重试', async ({ page, calls }) => {
   const hits: URLSearchParams[] = []
   let resume!: () => void

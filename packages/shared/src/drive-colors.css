@@ -1,0 +1,61 @@
+/* Web 与小程序共用。按服务端类型编码绑定，不随显示名称或筛选顺序变化。 */
+.drive-baidu {
+  --drive-bg: #dceaff;
+  --drive-fg: #1d529e;
+  --drive-icon: #356fc9;
+}
+.drive-quark {
+  --drive-bg: #f0e2ff;
+  --drive-fg: #7136a2;
+  --drive-icon: #9952cc;
+}
+.drive-aliyun {
+  --drive-bg: #cef4e9;
+  --drive-fg: #086455;
+  --drive-icon: #138873;
+}
+.drive-tianyi {
+  --drive-bg: #ffe5cd;
+  --drive-fg: #903f0a;
+  --drive-icon: #d36b20;
+}
+.drive-uc {
+  --drive-bg: #ffdcde;
+  --drive-fg: #a02337;
+  --drive-icon: #d34957;
+}
+.drive-mobile {
+  --drive-bg: #d2f1ff;
+  --drive-fg: #065b80;
+  --drive-icon: #1382b4;
+}
+.drive-115 {
+  --drive-bg: #e2e9ef;
+  --drive-fg: #3f5269;
+  --drive-icon: #5a718a;
+}
+.drive-pikpak {
+  --drive-bg: #fbdcf2;
+  --drive-fg: #942064;
+  --drive-icon: #c8398a;
+}
+.drive-xunlei {
+  --drive-bg: #d8f3d4;
+  --drive-fg: #286326;
+  --drive-icon: #40923d;
+}
+.drive-123 {
+  --drive-bg: #dfe1ff;
+  --drive-fg: #4143a4;
+  --drive-icon: #6064cd;
+}
+.drive-magnet {
+  --drive-bg: #edf2c7;
+  --drive-fg: #56620a;
+  --drive-icon: #83941c;
+}
+.drive-guangya {
+  --drive-bg: #fff0b7;
+  --drive-fg: #805500;
+  --drive-icon: #b37b06;
+}
