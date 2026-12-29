@@ -158,6 +158,7 @@ watch(
               : undefined
           "
         >
+          <span v-if="ready" class="neck" :style="poses[key].neck" />
           <img
             v-for="chapter in chapters"
             :key="chapter.key"
@@ -320,11 +321,49 @@ watch(
   left: -198px;
   top: -344px;
 }
-.head::before {
+.neck {
+  position: absolute;
+  top: 0;
+  height: 72px;
+}
+/* The band sits behind the neck and both earpieces occlude it. */
+.neck::before,
+.neck::after {
   content: '';
   position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse 17% 7% at 56% 94%, #6e2e18a3, transparent);
+}
+.neck::before {
+  inset: -16px -40% 5px;
+  border-radius: 52% 52% 22% 22% / 41% 41% 36% 36%;
+  transform: rotate(-5deg);
+  background: linear-gradient(90deg, #2c2424, #110f12 22%, #342728 75%, #110f13);
+  box-shadow:
+    inset 0 2px 2px #986f5e,
+    inset 0 4px 1px #493737;
+}
+.home .neck::before {
+  top: -21px;
+}
+.neck::after {
+  inset: -38px -13% 0;
+  clip-path: polygon(
+    7% 0,
+    93% 0,
+    88% 32%,
+    88% 46%,
+    91% 55%,
+    100% 68%,
+    100% 100%,
+    0 100%,
+    0 68%,
+    9% 55%,
+    12% 46%,
+    12% 32%
+  );
+  background:
+    radial-gradient(ellipse 74% 52% at 47% 19%, #58210ed9 18%, #843e2394 50%, transparent 88%),
+    linear-gradient(0deg, #71341b99 0%, transparent 53%),
+    linear-gradient(90deg, #6e3826, #c57d58 24%, #eba47e 51%, #fac095 77%, #ffd8b3 89%, #b56d50);
 }
 .head svg {
   position: absolute;
