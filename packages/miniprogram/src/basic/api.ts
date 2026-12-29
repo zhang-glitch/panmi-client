@@ -127,11 +127,22 @@ export const saveProfile = (nickname: string, avatarBase64?: string) =>
   request('/me/profile', { method: 'PUT', body: { nickname, avatarBase64 } })
 export const config = () => request<Config>('/config/public')
 export const hot = () => request<Page<string>>('/search/hot-keywords')
-export function search(word: string, filter: Filter, cursor: string, signal: SearchTask) {
+export interface SearchPage extends Page<Resource> {
+  grouped?: boolean
+  total?: number
+  snapshot?: string
+  typeCounts?: Record<string, number>
+}
+export function search(word: string, filter: Filter, cursor: string, signal: SearchTask, snapshot?: string) {
   const params = ['keyword=' + encodeURIComponent(word), 'range=' + filter.range, 'sort=' + filter.sort]
   filter.types.forEach((type) => params.push('type=' + encodeURIComponent(type)))
   if (cursor) params.push('cursor=' + encodeURIComponent(cursor))
-  return request<Page<Resource>>('/search?' + params.join('&'), { signal })
+  else {
+    if (!filter.types.length) params.push('group=drive')
+    if (snapshot) params.push('snapshot=' + encodeURIComponent(snapshot))
+    else if (filter.types.length) params.push('supplement=auto')
+  }
+  return request<SearchPage>('/search?' + params.join('&'), { signal })
 }
 const path = (id: string) => '/resource/' + encodeURIComponent(id)
 export const summary = (id: string) => request<ResourceSummary>(path(id))

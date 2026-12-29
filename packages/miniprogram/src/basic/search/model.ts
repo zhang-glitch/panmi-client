@@ -2,6 +2,37 @@ import type { Config } from '@panmi/shared'
 import * as api from '../api'
 import { message, present, type Render } from '../state'
 const defaults = (): api.Filter => ({ types: [], range: 'all', sort: 'latest' })
+const choices = {
+  range: [
+    { value: 'all', label: '全部时间' },
+    { value: 'day', label: '一天内' },
+    { value: 'week', label: '一周内' },
+    { value: 'month', label: '一月内' },
+  ],
+  sort: [
+    { value: 'latest', label: '最新' },
+    { value: 'relevance', label: '相关度' },
+  ],
+}
+type Row = Omit<ReturnType<typeof present>, 'title'> & { parts: string[] }
+type Group = { code: string; label: string; count: number; indexes: number[] }
+
+function shortcuts(drives: Config['panTypes'], selected: string[], counts?: Record<string, number>) {
+  const tabs = drives.map(({ code, label }) => ({
+    code,
+    label: label.replace(/(.+)(网盘|云盘)$/, '$1'),
+    selected: selected.includes(code),
+    count: counts ? (counts[code] ?? 0) : '',
+  }))
+  const index = tabs.findIndex((tab) => tab.selected)
+  return {
+    tabs,
+    anchor: 'drive-' + Math.max(index, 0),
+    allSelected: !selected.length,
+    total: counts ? Object.values(counts).reduce((sum, n) => sum + n, 0) : '',
+  }
+}
+
 export const initial = {
   name: '盘觅',
   slogan: '',
@@ -9,7 +40,13 @@ export const initial = {
   drives: [] as Config['panTypes'],
   word: '',
   query: '',
-  rows: [] as ReturnType<typeof present>[],
+  ...shortcuts([], []),
+  choices,
+  rangeIndex: 0,
+  sortIndex: 0,
+  matches: '' as number | '',
+  groups: [] as Group[],
+  rows: [] as Row[],
   loading: '' as '' | 'search' | 'more',
   homeReady: false,
   error: '',
@@ -19,7 +56,6 @@ export const initial = {
   draft: defaults(),
   checked: {} as Record<string, boolean>,
 }
-type Row = ReturnType<typeof present>
 type Patch = Partial<typeof initial> & Partial<Record<`rows[${number}]`, Row>>
 
 function advance(pages: Set<string>, next?: string) {
@@ -27,6 +63,9 @@ function advance(pages: Set<string>, next?: string) {
 }
 
 export function searchModel(render: Render<Patch>) {
+  let snapshot: string | undefined
+  let counts: api.SearchPage['typeCounts']
+  let pattern: RegExp
   // 索引只对应当前列表，翻页去重不再为每条新结果遍历所有旧记录。
   let positions = new Map<string, number>()
   let state = { ...initial },
@@ -51,7 +90,7 @@ export function searchModel(render: Render<Patch>) {
     const task: api.SearchTask = {}
     pending = task
     try {
-      return await api.search(state.query, filter, next, task)
+      return await api.search(state.query, filter, next, task, snapshot)
     } finally {
       if (pending === task) pending = undefined
     }
@@ -64,6 +103,28 @@ export function searchModel(render: Render<Patch>) {
   function draft(next: api.Filter) {
     paint({ draft: next, checked: Object.fromEntries(next.types.map((t) => [t, true])) })
   }
+  function rowFor(item: api.SearchPage['items'][number]) {
+    const { title, ...row } = present(item, state.drives)
+    return { ...row, parts: title.split(pattern) }
+  }
+  // 只在首屏构建分组。索引指向同一份行数据，续页、登录态变化仍只传变更的行。
+  function summary(page: api.SearchPage, rows: Row[]) {
+    snapshot = page.snapshot
+    counts = page.typeCounts
+    const groups = new Map<string, Group>()
+    if (page.grouped) {
+      rows.forEach(({ type, label }, index) => {
+        const group = groups.get(type) ?? { code: type, label, count: counts?.[type] ?? 0, indexes: [] }
+        group.indexes.push(index)
+        groups.set(type, group)
+      })
+    }
+    return {
+      groups: [...groups.values()],
+      ...shortcuts(state.drives, filter.types, counts),
+      matches: page.total ?? ('' as const),
+    }
+  }
   // 同一页只保留最后一次查询，分页重试沿用该页游标。返回时不重置原生滚动位置。
   async function fetchRows(append: boolean) {
     const id = ++serial
@@ -73,19 +134,21 @@ export function searchModel(render: Render<Patch>) {
       const result = await pageAt(cursor)
       if (id !== serial) return
       const patch: Patch = {}
+      const rows = append ? state.rows : []
       for (const item of result.items) {
         api.remember(item.id, item.isUnlocked)
-        const index = positions.get(item.id) ?? state.rows.length
+        const index = positions.get(item.id) ?? rows.length
         positions.set(item.id, index)
-        const row = present(item, state.drives)
-        state.rows[index] = row
-        patch[`rows[${index}]`] = row
+        const row = rowFor(item)
+        rows[index] = row
+        if (append) patch[`rows[${index}]`] = row
       }
       scope = api.identity()
       loaded.add(cursor)
       cursor = advance(loaded, result.nextCursor)
-      // 仅跨线程发送本页新增或更新的行。首次查询已由 submit 清空旧数据。
+      // 筛选成功后一次性替换展示中的旧列表，续页只发送新增或更新的行。
       const changes = {
+        ...(!append && { rows, ...summary(result, rows) }),
         loading: '' as const,
         more: !!cursor,
       }
@@ -93,10 +156,10 @@ export function searchModel(render: Render<Patch>) {
       render({ ...patch, ...changes })
     } catch (error) {
       if (id !== serial) return
-      if (append && error instanceof api.ApiError && error.code === 'CURSOR_INVALID')
+      if ((append || snapshot) && error instanceof api.ApiError && error.code === 'CURSOR_INVALID')
         return submit(state.query)
       retryPage = append
-      paint({ loading: '', error: message(error) })
+      paint({ loading: '', error: message(error), ...(!append && { groups: [], rows: [] }) })
       updateMarks()
     }
   }
@@ -111,8 +174,13 @@ export function searchModel(render: Render<Patch>) {
     })
     if (Object.keys(patch).length) render(patch)
   }
-  function submit(value: string): Promise<void> {
+  function submit(value: string, refine = false): Promise<void> {
     const word = value.trim()
+    pattern = new RegExp('(' + word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'iu')
+    if (!refine || scope !== api.identity()) {
+      snapshot = undefined
+      counts = undefined
+    }
     cursor = ''
     positions.clear()
     loaded.clear()
@@ -125,7 +193,11 @@ export function searchModel(render: Render<Patch>) {
       query: word,
       panel: false,
       filtered,
-      rows: [],
+      ...shortcuts(state.drives, filter.types, counts),
+      matches: '',
+      rangeIndex: choices.range.findIndex((entry) => entry.value === filter.range),
+      sortIndex: choices.sort.findIndex((entry) => entry.value === filter.sort),
+      ...(!refine && { groups: [], rows: [] }),
       error: '',
       more: false,
       loading: word ? 'search' : '',
@@ -173,18 +245,21 @@ export function searchModel(render: Render<Patch>) {
       }
       // 游客与登录用户的游标签名不同。换号后重取已展示的页数，整体替换，避免清空列表把第 25 项滚回顶部。
       if (scope !== api.identity()) {
+        snapshot = undefined
         const rows: Row[] = []
+        let first: api.SearchPage
         const restored = new Map<string, number>()
         const pages = new Set<string>()
         let next = ''
         do {
           const page = await pageAt(next)
           if (id !== serial) return
+          if (!next) first = page
           for (const item of page.items) {
             api.remember(item.id, item.isUnlocked)
             const index = restored.get(item.id) ?? rows.length
             restored.set(item.id, index)
-            rows[index] = present(item, state.drives)
+            rows[index] = rowFor(item)
           }
           pages.add(next)
           next = advance(pages, page.nextCursor)
@@ -193,7 +268,7 @@ export function searchModel(render: Render<Patch>) {
         cursor = next
         scope = api.identity()
         positions = restored
-        paint({ rows, more: !!cursor })
+        paint({ rows, more: !!cursor, ...summary(first!, rows) })
       } else updateMarks()
     } catch (error) {
       if (id === serial && (state.query || !state.homeReady))
@@ -216,6 +291,22 @@ export function searchModel(render: Render<Patch>) {
     },
     input(word: string) {
       paint({ word })
+    },
+    selectDrive(code: string) {
+      if (
+        !state.query ||
+        (code ? filter.types.length === 1 && filter.types[0] === code : !filter.types.length)
+      )
+        return
+      filter = { ...filter, types: code ? [code] : [] }
+      return submit(state.query, true)
+    },
+    pick(key: keyof typeof choices, index: number) {
+      const choice = choices[key][index]
+      if (!choice || choice.value === filter[key]) return
+      if (key === 'range') counts = undefined
+      filter = { ...filter, [key]: choice.value }
+      return submit(state.query, true)
     },
     next() {
       if (state.more && !syncing && !state.loading && !state.error && !state.panel)
@@ -258,8 +349,9 @@ export function searchModel(render: Render<Patch>) {
         types.every((type) => filter.types.includes(type))
       )
         return paint({ panel: false })
+      if (range !== filter.range) counts = undefined
       filter = state.draft
-      return submit(state.query)
+      return submit(state.query, true)
     },
   }
 }

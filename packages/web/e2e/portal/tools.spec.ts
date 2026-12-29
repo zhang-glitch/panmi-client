@@ -121,6 +121,44 @@ test('关于弹窗公开公告与消息正文一致，查看公告不发已读',
   expect(calls.some((x) => x.startsWith('PUT'))).toBe(false)
 })
 
+test('关于弹窗的公告单行对齐，展开时显示完整标题和时间', async ({ page, calls }) => {
+  const title = '工具库更新，欢迎分享你常用的工具和网站'.repeat(3)
+  await page.route('**/api/notices', (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          { id: 'a', title, body: '更新说明', publishedAt: '2026-12-27T12:20:00Z' },
+          { id: 'b', title: '帮助中心', body: '常见问题' },
+        ],
+      },
+    }),
+  )
+  await page.goto('/tools')
+  await page.getByRole('button', { name: '关于我们' }).click()
+  const rows = page.locator('dialog[open] summary')
+  await expect(rows).toHaveCount(2)
+  const first = rows.first()
+  const heading = first.locator('.note-title')
+  await expect(first.locator('time')).toHaveText('2026/12/27')
+  await expect(heading).toHaveCSS('text-overflow', 'ellipsis')
+  const centers = await first.locator('.note-title, time, svg').evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const rect = node.getBoundingClientRect()
+      return rect.top + rect.height / 2
+    }),
+  )
+  expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(1)
+  expect((await rows.last().boundingBox())!.height).toBe((await first.boundingBox())!.height)
+  await first.press('Enter')
+  await expect(first.locator('time')).toContainText('20:20')
+  await expect(heading).toHaveText(title)
+  expect(await heading.evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true)
+  await rows.last().click()
+  await expect(page.getByText('更新说明', { exact: true })).toBeHidden()
+  await expect(page.locator('dialog[open] details[open] p')).toHaveText('常见问题')
+  expect(calls.some((x) => x.startsWith('PUT'))).toBe(false)
+})
+
 test('手机分类和标签单行横滑，底部面板关闭后保留选中项和导航位置', async ({ page, calls }) => {
   await page.route('**/api/config/public', (route) =>
     route.fulfill({

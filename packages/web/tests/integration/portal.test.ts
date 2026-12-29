@@ -188,6 +188,13 @@ test('精选内容和全部问答一致，按分类和正文筛选，问答随�
 })
 test('页脚指向全部问答，阅读后能直达个人记录和工具库', async () => {
   const { view } = await openPortal()
+  expect(view.get('.footer .signature p').text()).toContain('一次搜索，汇集多个来源的公开资料')
+  expect(view.get('.footer .support p').text()).toContain('推荐工具、反馈问题')
+  expect(view.findAll('.foot-main h3').map((title) => title.text())).toEqual([
+    '探索',
+    '帮助与联系',
+    '支持盘觅',
+  ])
   for (const to of ['/account?tab=unlocked', '/tools', '/account?tab=submissions']) {
     await navigateByClick(() => view.get('.foot-links a[href="/faq"]').trigger('click'))
     await navigateByClick(() => view.get('.topic a[href="' + to + '"]').trigger('click'))

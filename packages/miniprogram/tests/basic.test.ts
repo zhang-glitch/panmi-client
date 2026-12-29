@@ -30,6 +30,8 @@ type Instance<K extends keyof States> = {
   input(e: Input): void
   detail(e: Tap): void
   hot(e: Tap): Promise<void>
+  selectDrive(e: Tap): Promise<void> | undefined
+  pick(e: { currentTarget: { dataset: { key: string } }; detail: { value: number } }): Promise<void>
   choose(e: Tap & { currentTarget: { dataset: { key: string } } }): void
 } & Record<
   | 'dynamicKey'
@@ -299,6 +301,76 @@ it('游客热词、组合筛选草稿、换词重置、20 条续页和返回定�
   await p.clear()
   expect(p.data.query).toBe('')
   p.onUnload()
+})
+it('全部按网盘预览，查看全部复用快照，续页和详情返回保留网盘与计数', async () => {
+  config.panTypes.push({ code: 'b', label: '夸克网盘', enabled: true })
+  const page = await mount('search')
+  await page.onShow()
+  const summary = { snapshot: 's+/=', typeCounts: { a: 2, b: 25 } }
+  const b = { ...row(1), title: '学习 C++ 和 c++', type: 'b' }
+  intercept = (o) => {
+    const params = new URL(o.url).searchParams
+    if (params.has('cursor')) ok(o, { items: [{ ...b, id: '5' }] })
+    else if (params.has('type')) ok(o, { ...summary, items: [b], nextCursor: 'next' })
+    else ok(o, { ...summary, grouped: true, items: [row(2), b, row(3)] })
+    return true
+  }
+  await page.hot(tap('C++'))
+  expect(calls('/search?')[0].url).toContain('group=drive')
+  expect(page.data.groups).toEqual([
+    { code: 'a', label: '云盘', count: 2, indexes: [0, 2] },
+    { code: 'b', label: '夸克网盘', count: 25, indexes: [1] },
+  ])
+  expect(page.data.rows[1].parts).toEqual(['学习 ', 'C++', ' 和 ', 'c++', ''])
+  expect(page.data.total).toBe(27)
+  await page.selectDrive(tap('b'))
+  await page.selectDrive(tap('b'))
+  expect(calls('/search?')).toHaveLength(2)
+  expect(calls('/search?')[1].url).toContain('type=b&snapshot=s%2B%2F%3D')
+  expect(page.data.tabs[1]).toMatchObject({ selected: true, label: '夸克', count: 25 })
+  expect(page.data.groups).toEqual([])
+  await page.onReachBottom()
+  expect(calls('/search?')[2].url).toContain('type=b&cursor=next')
+  expect(calls('/search?')[2].url).not.toContain('snapshot')
+  page.onHide()
+  await page.onShow()
+  expect(page.data.rows).toHaveLength(2)
+  expect(page.data.total).toBe(27)
+  expect(host.pageScrollTo).toHaveBeenCalledTimes(2)
+  await page.selectDrive(tap(''))
+  expect(page.data.groups).toHaveLength(2)
+  expect(page.data.allSelected).toBe(true)
+  expect(calls('/search?')[3].url).toContain('group=drive&snapshot=')
+  await page.pick({ currentTarget: { dataset: { key: 'range' } }, detail: { value: 2 } })
+  await page.pick({ currentTarget: { dataset: { key: 'sort' } }, detail: { value: 1 } })
+  expect(calls('/search?')[5].url).toContain('range=week&sort=relevance&group=drive&snapshot=')
+  page.open()
+  expect(page.data.draft).toEqual({ types: [], range: 'week', sort: 'relevance' })
+})
+it('快速切换网盘忽略旧回包，筛选快照失效按当前条件重新搜索', async () => {
+  const page = await mount('search')
+  await page.onShow()
+  host.request.mockImplementationOnce((o) => {
+    ok(o, { items: [row(2)], snapshot: 'old', typeCounts: { a: 1 } })
+    return { abort: vi.fn() }
+  })
+  await page.hot(tap('星空'))
+  const abort = vi.fn()
+  host.request.mockImplementationOnce(() => ({ abort }))
+  const slow = page.selectDrive(tap('a'))
+  expect(page.data.rows[0].id).toBe('2')
+  expect(page.data.loading).toBe('search')
+  host.request.mockImplementationOnce((o) => {
+    fail(o, 'CURSOR_INVALID')
+    return { abort: vi.fn() }
+  })
+  await page.selectDrive(tap(''))
+  expect(abort).toHaveBeenCalledOnce()
+  expect(calls('/search?')[3].url).not.toContain('snapshot')
+  ok(calls('/search?')[1], { items: [row(55)] })
+  await slow
+  expect(page.data.allSelected).toBe(true)
+  expect(page.data.rows).toHaveLength(20)
 })
 it('续页失败手动重试，重复行合并，游标失效重查首页', async () => {
   const p = await mount('search')

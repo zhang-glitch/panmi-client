@@ -20,14 +20,21 @@ const year = new Date().getFullYear()
             <strong>{{ site.config?.site.siteName || '盘觅' }}</strong>
             <span>PanMi</span>
           </RouterLink>
+          <p>
+            一次搜索，汇集多个来源的公开资料。
+            <br />
+            按网盘和时间筛选，按相关度排序。
+          </p>
         </div>
         <div class="directory">
+          <h3>探索</h3>
           <RouterLink to="/">资料搜索</RouterLink>
           <RouterLink to="/tools">工具库</RouterLink>
           <RouterLink v-if="site.hasBoards" to="/github">GitHub 榜单</RouterLink>
           <RouterLink to="/account">个人中心</RouterLink>
         </div>
         <div class="foot-links">
+          <h3>帮助与联系</h3>
           <AboutDialog />
           <RouterLink to="/faq">全部问答</RouterLink>
           <a v-if="site.feedback" :href="site.feedback" target="_blank" rel="noopener noreferrer">
@@ -36,6 +43,8 @@ const year = new Date().getFullYear()
           </a>
         </div>
         <div class="support">
+          <h3>支持盘觅</h3>
+          <p>推荐工具、反馈问题，都是支持。也欢迎请开发者喝杯咖啡。</p>
           <button aria-haspopup="dialog" @click="supportOpen = true">
             <span class="support-heart" aria-hidden="true">
               <AppIcon name="heart" :size="18" />
@@ -68,23 +77,9 @@ const year = new Date().getFullYear()
 }
 .foot-main {
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  grid-template-areas: 'brand directory support' 'brand links support';
-  align-items: center;
-  gap: 2px 5%;
-  padding: 24px 0;
-}
-.signature {
-  grid-area: brand;
-}
-.directory {
-  grid-area: directory;
-}
-.foot-links {
-  grid-area: links;
-}
-.support {
-  grid-area: support;
+  grid-template-columns: 1.55fr 0.8fr 0.95fr 1.2fr;
+  gap: 4%;
+  padding: 38px 0 30px;
 }
 .signature a {
   display: inline-flex;
@@ -107,11 +102,23 @@ const year = new Date().getFullYear()
   width: 32px;
   height: 34px;
 }
+.signature p,
+.support p {
+  font-size: 14px;
+  line-height: 1.8;
+  margin-top: 10px;
+  text-wrap: pretty;
+}
+.footer h3 {
+  color: var(--ink);
+  font-size: 15px;
+  margin-bottom: 9px;
+}
 .directory,
 .foot-links {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0 22px;
+  flex-direction: column;
+  align-items: flex-start;
 }
 .directory a,
 .foot-links > :is(a, button),
@@ -135,6 +142,7 @@ const year = new Date().getFullYear()
   color: var(--accent);
   font-size: 14px;
   font-weight: 600;
+  margin-top: 15px;
   position: relative;
   isolation: isolate;
   transition:
@@ -259,17 +267,46 @@ const year = new Date().getFullYear()
     display: none;
   }
   .foot-main {
-    grid-template-areas: 'brand links support';
+    grid-template-columns: 1.4fr 1fr 1.2fr;
   }
 }
 @media (max-width: 840px) {
   .foot-main {
+    grid-template-columns: 1fr;
+    gap: 18px;
+    padding: 26px 0;
+  }
+  .foot-links {
+    flex-flow: row wrap;
+    gap: 0 20px;
+    align-items: center;
+  }
+  .foot-links h3 {
+    width: 100%;
+    margin-bottom: 0;
+  }
+  .signature p {
+    margin-top: 3px;
+  }
+  .support {
+    display: grid;
     grid-template-columns: 1fr auto;
-    grid-template-areas: 'brand support' 'links links';
-    gap: 10px;
-    padding: 20px 0 12px;
+    align-items: center;
+    column-gap: 14px;
+    border-top: var(--edge);
+    padding-top: 21px;
+  }
+  .support h3 {
+    margin: 0;
+  }
+  .support p {
+    font-size: 13px;
+    margin-top: 4px;
   }
   .support button {
+    grid-column: 2;
+    grid-row: 1/3;
+    margin: 0;
     min-height: 44px;
     padding: 0 14px;
   }

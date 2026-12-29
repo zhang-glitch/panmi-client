@@ -4,7 +4,7 @@ import { computed, ref, watch } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import AppSwitch from '@/components/AppSwitch.vue'
 import type { Note } from '@/api/messages'
-import { formatDateTime } from '@/utils/format'
+import { formatDate, formatDateTime } from '@/utils/format'
 import BrandLoading from '@/components/BrandLoading.vue'
 import { useSessionStore } from '@/stores/session'
 import { useInbox } from './useInbox'
@@ -20,6 +20,11 @@ const categories = { notice: '系统公告', redeem: '积分兑换', tool: '工�
 const onlyUnread = ref(false)
 // 由面板统一控制展开项，兼容不支持 details 同名分组的浏览器。
 const opened = ref<string>()
+function noteTime(note: Note) {
+  const time = note.createdAt || note.publishedAt
+  if (!time) return ''
+  return props.publicOnly && opened.value !== note.id ? formatDate(time) : formatDateTime(time)
+}
 watch(onlyUnread, () => (opened.value = undefined))
 const visible = computed(() =>
   onlyUnread.value ? notes.value.filter((note) => !note.read || opened.value === note.id) : notes.value,
@@ -39,7 +44,7 @@ function toggle(event: Event, note: Note) {
 }
 </script>
 <template>
-  <section class="inbox">
+  <section class="inbox" :class="{ announcements: publicOnly }">
     <div class="inbox-heading">
       <h3>{{ personal ? '消息通知' : '公告' }}</h3>
       <span class="count" v-if="personal && unread" :aria-label="unread + ' 条未读'">
@@ -72,7 +77,7 @@ function toggle(event: Event, note: Note) {
           <span v-if="personal && !note.read" class="unread-dot" aria-label="未读"></span>
           <span v-if="personal" class="category">{{ categories[note.type || 'notice'] }}</span>
           <time v-if="note.createdAt || note.publishedAt" :datetime="note.createdAt || note.publishedAt">
-            {{ formatDateTime(note.createdAt || note.publishedAt!) }}
+            {{ noteTime(note) }}
           </time>
         </span>
         <span class="note-title">{{ note.title }}</span>
@@ -189,7 +194,7 @@ details {
   scroll-margin-top: 60px;
 }
 @media (hover: hover) and (pointer: fine) {
-  details:not([open]):has(summary:hover) {
+  .inbox:not(.announcements) details:not([open]):has(summary:hover) {
     background: var(--hover-surface);
   }
 }
@@ -312,11 +317,64 @@ details a.link {
   color: var(--error);
   padding: 12px var(--gutter);
 }
-dialog .inbox {
+.announcements.inbox {
   --gutter: 0px;
 }
-dialog .inbox-heading {
+.announcements .inbox-heading {
   position: static;
+  padding-bottom: 8px;
+}
+.announcements details {
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.announcements details + details {
+  border-top: 1px solid var(--line);
+}
+.announcements summary {
+  display: flex;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 0;
+}
+.announcements .note-title {
+  order: -1;
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+.announcements .note-meta,
+.announcements summary svg {
+  flex: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.announcements details[open] summary {
+  display: grid;
+  row-gap: 4px;
+  padding: 12px 0 6px;
+}
+.announcements details[open] .note-meta {
+  grid-area: 2 / 1;
+  justify-self: start;
+}
+.announcements details[open] summary svg {
+  grid-row: 1;
+}
+.announcements details[open] .note-title {
+  color: var(--accent);
+  font-weight: 600;
+  text-wrap: pretty;
+}
+.announcements .note-content {
+  padding: 0 0 14px;
+  background: transparent;
+}
+.announcements .note-content p {
+  color: var(--secondary);
 }
 @media (max-width: 400px) {
   .inbox {

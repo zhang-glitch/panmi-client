@@ -28,6 +28,15 @@ Page({
   hot(e: Tap) {
     return this.model!.submit(e.currentTarget.dataset.value)
   },
+  selectDrive(e: Tap) {
+    return this.model!.selectDrive(e.currentTarget.dataset.value)
+  },
+  pick(e: {
+    currentTarget: { dataset: { key: 'range' | 'sort' } }
+    detail: { value: number | string }
+  }) {
+    return this.model!.pick(e.currentTarget.dataset.key, Number(e.detail.value))
+  },
   onReachBottom() {
     return this.model!.next()
   },

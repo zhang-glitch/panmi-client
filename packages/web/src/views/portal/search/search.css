@@ -190,8 +190,15 @@
   color: var(--accent);
   font-weight: 650;
 }
+.drive-shortcuts button,
+.disk-chip {
+  line-height: 20px;
+}
 .drive-shortcuts small,
 .disk-chip small {
+  /* 数字没有下伸部，按实际字高与网盘名称居中。旧浏览器沿用相同行高。 */
+  text-box: trim-both cap alphabetic;
+  flex: none;
   font-size: 12px;
   color: var(--muted);
   font-weight: 500;
@@ -210,9 +217,6 @@
 }
 .disk-chip > span {
   min-width: 0;
-}
-.disk-chip small {
-  flex: none;
 }
 .drive-shortcuts {
   position: relative;
@@ -616,9 +620,17 @@
   }
 }
 @media (max-width: 720px) {
+  .results.wrap {
+    --result-gutter: 4vw;
+    width: 100%;
+    padding-top: 0;
+    padding-inline: var(--result-gutter);
+  }
   .search-toolbar {
     padding: 9px 8px 2px;
-    margin-bottom: 0;
+    margin-inline: calc(-1 * var(--result-gutter));
+    border-width: 0 0 1px;
+    border-radius: 0;
   }
   .find > .plain {
     width: 40px;

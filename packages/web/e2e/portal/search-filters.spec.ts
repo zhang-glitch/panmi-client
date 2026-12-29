@@ -145,6 +145,13 @@ test('网盘分组与单选复用同一轮搜索', async ({ page, viewport }, in
   const rail = page.locator('.drive-shortcuts')
   const count = page.locator('.result-count')
   await expect(count).toContainText('已找到 128 条')
+  if (mobile) {
+    const toolbar = await page.locator('.search-toolbar').boundingBox()
+    const main = await page.locator('#main').boundingBox()
+    expect(toolbar!.x).toBeCloseTo(0, 0)
+    expect(toolbar!.width).toBeCloseTo(main!.width, 0)
+    expect((await page.locator('.drive-group').first().boundingBox())!.x).toBeGreaterThan(0)
+  }
   await expect(rail.locator('[data-drive=quark]')).toContainText('36')
   expect(
     await rail

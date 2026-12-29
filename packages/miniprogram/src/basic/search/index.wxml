@@ -1,5 +1,19 @@
 <page-meta page-style="{{panel ? 'overflow: hidden;' : ''}}"/>
 <import src="../parts.wxml"/>
+<template name="resource">
+  <button class="result" data-value="{{row.id}}" bindtap="detail">
+    <view class="result-body">
+      <view class="heading"><text wx:for="{{row.parts}}" class="{{index % 2 ? 'match' : ''}}">{{item}}</text></view>
+      <view class="metadata">
+        <text wx:if="{{!grouped}}" class="tag">{{row.label}}</text>
+        <text wx:if="{{row.size}}">{{row.size}}</text>
+        <text wx:if="{{row.source}}" class="origin">{{row.source}}</text>
+        <text wx:if="{{row.date}}" class="date">{{row.date}}</text>
+      </view>
+    </view>
+    <view class="entry-arrow" aria-hidden="true"></view>
+  </button>
+</template>
 <view class="basic">
   <template wx:if="{{!query && !homeReady && !error}}" is="loading" data="{{label:'加载中…'}}"/>
   <block wx:else>
@@ -7,39 +21,59 @@
       <view class="logo"><view class="brand-mark"></view>{{name}}</view>
       <view class="subtitle">{{slogan}}</view>
     </view>
-    <view class="bar {{query?'sticky':''}}">
-      <view class="field">
-        <view class="glass"></view>
-        <input value="{{word}}" bindinput="input" confirm-type="search" bindconfirm="submit" placeholder="搜索网盘资料" maxlength="50"/>
-        <button wx:if="{{word}}" class="clear" aria-label="清空" bindtap="clear">×</button>
-        <button class="primary" bindtap="submit">搜索</button>
+    <view class="{{query?'sticky':''}}">
+      <view class="bar">
+        <button wx:if="{{query}}" class="back" aria-label="返回搜索首页" bindtap="clear"><view class="back-icon"></view></button>
+        <view class="field">
+          <view wx:if="{{!query}}" class="glass"></view>
+          <input value="{{word}}" bindinput="input" confirm-type="search" bindconfirm="submit" placeholder="搜索网盘资料" maxlength="50"/>
+          <button wx:if="{{word}}" class="clear" aria-label="清空" bindtap="clear">×</button>
+          <button class="primary" bindtap="submit">搜索</button>
+        </view>
       </view>
-      <button wx:if="{{query}}" class="filter {{filtered?'active':''}}" bindtap="open">筛选{{filtered?' •':''}}</button>
+      <view wx:if="{{query}}" class="drives">
+        <button class="tab {{allSelected?'selected':''}}" data-value="" bindtap="selectDrive"><text>全部</text><text class="count">{{total}}</text></button>
+        <scroll-view class="rail" scroll-x="{{true}}" scroll-into-view="{{anchor}}" enhanced="{{true}}" show-scrollbar="{{false}}">
+          <button wx:for="{{tabs}}" wx:key="code" id="drive-{{index}}" class="tab {{item.selected?'selected':''}}" data-value="{{item.code}}" aria-label="{{item.label}}" bindtap="selectDrive"><text>{{item.label}}</text><text class="count">{{item.count}}</text></button>
+        </scroll-view>
+        <button class="filter {{filtered?'applied':''}}" bindtap="open" aria-label="筛选网盘、时间和排序"><view class="chevron"></view></button>
+      </view>
     </view>
     <view wx:if="{{!query && hot.length}}" class="hot">
       <view class="heading">热门搜索</view>
       <view class="options"><button wx:for="{{hot}}" wx:key="*this" data-value="{{item}}" bindtap="hot">{{item}}</button></view>
     </view>
-    <view wx:if="{{rows.length}}" class="card list">
-      <button wx:for="{{rows}}" wx:key="id" class="result" data-value="{{item.id}}" bindtap="detail">
-        <view class="result-body">
-          <view class="heading">{{item.title}}</view>
-          <view class="metadata">
-            <text class="tag">{{item.label}}</text>
-            <text wx:if="{{item.size}}">{{item.size}}</text>
-            <text wx:if="{{item.source}}" class="origin">{{item.source}}</text>
-            <text wx:if="{{item.date}}" class="date">{{item.date}}</text>
-          </view>
+    <view wx:if="{{query}}" class="result-options">
+      <text wx:if="{{loading==='search' && rows.length}}">筛选中…</text>
+      <text wx:elif="{{matches!==''}}">已找到 <text class="matches">{{matches}}</text> 条</text>
+      <text wx:else>搜索结果</text>
+      <picker mode="selector" range="{{choices.range}}" range-key="label" value="{{rangeIndex}}" data-key="range" bindchange="pick">
+        <view class="option {{rangeIndex?'chosen':''}}">{{choices.range[rangeIndex].label}}<view class="chevron"></view></view>
+      </picker>
+      <picker mode="selector" range="{{choices.sort}}" range-key="label" value="{{sortIndex}}" data-key="sort" bindchange="pick">
+        <view class="option {{sortIndex?'chosen':''}}">{{choices.sort[sortIndex].label}}<view class="chevron"></view></view>
+      </picker>
+    </view>
+    <block wx:if="{{groups.length}}">
+      <view wx:for="{{groups}}" wx:key="code" wx:for-item="group" class="card list {{loading==='search'?'refreshing':''}}">
+        <view class="drive-heading">
+          <view class="cloud {{group.code}}" aria-hidden="true"></view>
+          <text class="drive-name">{{group.label}}</text>
+          <text class="badge">{{group.count}}</text>
+          <button wx:if="{{group.count > group.indexes.length}}" bindtap="selectDrive" data-value="{{group.code}}" aria-label="查看全部{{group.label}}">查看全部<view class="entry-arrow"></view></button>
         </view>
-        <view class="entry-arrow" aria-hidden="true"></view>
-      </button>
+        <template wx:for="{{group.indexes}}" wx:for-item="pos" wx:key="*this" is="resource" data="{{row:rows[pos],grouped:true}}"/>
+      </view>
+    </block>
+    <view wx:elif="{{rows.length}}" class="card list {{loading==='search'?'refreshing':''}}">
+      <template wx:for="{{rows}}" wx:key="id" is="resource" data="{{row:item,grouped:false}}"/>
     </view>
     <template wx:if="{{error}}" is="failure" data="{{error:error}}"/>
-    <template wx:elif="{{loading==='search'}}" is="loading" data="{{label:'正在搜索…'}}"/>
+    <template wx:elif="{{loading==='search' && !rows.length}}" is="loading" data="{{label:'正在搜索…'}}"/>
     <view wx:elif="{{loading==='more'}}" class="note">正在加载更多…</view>
-    <block wx:elif="{{query}}">
-      <view wx:if="{{rows.length}}" class="note">{{more?'继续上滑加载':'已显示全部结果'}}</view>
-      <view wx:else class="note">没有符合条件的资源<button wx:if="{{filtered}}" class="soft" bindtap="open">调整筛选</button></view>
+    <block wx:elif="{{query && !loading}}">
+      <view wx:if="{{!rows.length}}" class="note">没有符合条件的资源<button wx:if="{{filtered}}" class="soft" bindtap="open">调整筛选</button></view>
+      <view wx:elif="{{!groups.length && !more}}" class="note">没有更多了</view>
     </block>
   </block>
   <block wx:if="{{panel}}">
@@ -54,11 +88,11 @@
         </view>
         <view class="heading">时间范围</view>
         <view class="options">
-          <button wx:for="{{['all','day','week','month']}}" wx:key="*this" class="{{draft.range===item?'active':''}}" data-key="range" data-value="{{item}}" bindtap="choose">{{['全部','一天内','一周内','一月内'][index]}}</button>
+          <button wx:for="{{choices.range}}" wx:key="value" class="{{draft.range===item.value?'active':''}}" data-key="range" data-value="{{item.value}}" bindtap="choose">{{index?item.label:'全部'}}</button>
         </view>
         <view class="heading">排序</view>
         <view class="options sort-options">
-          <button wx:for="{{['latest','relevance']}}" wx:key="*this" class="{{draft.sort===item?'active':''}}" data-key="sort" data-value="{{item}}" bindtap="choose">{{index?'相关度':'最新'}}</button>
+          <button wx:for="{{choices.sort}}" wx:key="value" class="{{draft.sort===item.value?'active':''}}" data-key="sort" data-value="{{item.value}}" bindtap="choose">{{item.label}}</button>
         </view>
       </view>
       <view class="buttons"><button class="soft" bindtap="reset">重置</button><button class="primary" bindtap="apply">确定</button></view>
