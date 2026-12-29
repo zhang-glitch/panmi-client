@@ -62,6 +62,7 @@ const article = ref<Reading>(notes[0])
 const category = ref('NOTEBOOK')
 const { copy, manual, copied, reset } = useCopy()
 const stage = useTemplateRef<HTMLElement>('stage')
+const helloWord = useTemplateRef<SVGSVGElement[]>('helloWord')
 const paused = ref(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
 
 // 五个章节共用一个头部渲染器。加载、暂停或显卡不可用时仍能显示 SVG 角色。
@@ -154,10 +155,9 @@ function swipe(e: TouchEvent) {
   start = null
   if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.35) move(-Math.sign(dx))
 }
-function parallax(e: PointerEvent) {
-  if (e.pointerType !== 'mouse' || paused.value || !stage.value) return
-  stage.value.style.setProperty('--dx', (e.clientX / window.innerWidth - 0.5) * 16 + 'px')
-  stage.value.style.setProperty('--dy', (e.clientY / window.innerHeight - 0.5) * 12 + 'px')
+function parallax(dx: number, dy: number) {
+  const word = helloWord.value?.[0]
+  if (word) word.style.transform = `translate(${-dx}px, calc(-50% - ${dy}px))`
 }
 function read(note: Reading, heading = 'NOTEBOOK') {
   article.value = note
@@ -187,7 +187,6 @@ onUnmounted(() => window.removeEventListener('keydown', keyboard))
     class="studio"
     :class="{ paused }"
     ref="stage"
-    @pointermove="parallax"
     @wheel.passive="wheel"
     @touchstart.passive="touch"
     @touchend.passive="swipe"
@@ -229,6 +228,7 @@ onUnmounted(() => window.removeEventListener('keydown', keyboard))
           :active="!showToy"
           :paused="paused"
           @renderable="portraitReady = $event"
+          @parallax="parallax"
         />
         <section
           v-for="chapter in chapters"
@@ -238,7 +238,7 @@ onUnmounted(() => window.removeEventListener('keydown', keyboard))
           :aria-label="label(chapter.key)"
         >
           <template v-if="chapter.key === 'hello'">
-            <svg class="hello-word" viewBox="0 0 1000 250" aria-hidden="true">
+            <svg ref="helloWord" class="hello-word" viewBox="0 0 1000 250" aria-hidden="true">
               <path
                 d="M4 12h70v85h98V12h70v223h-70v-84H74v84H4zM510 12h67v223h-67zM604 12h67v223h-67z"
               />

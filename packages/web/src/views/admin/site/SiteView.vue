@@ -42,7 +42,7 @@ const groups = computed(() => [
           title: '作者主页',
           icon: 'user',
           meta: '超级管理员',
-          dirty: changed((v) => v.author),
+          dirty: changed((v) => [v.authorEntryEnabled, v.author]),
         },
       ]
     : []),

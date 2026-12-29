@@ -13,6 +13,7 @@ export const resource: ResourceSummary = {
 }
 export const config: Config = {
   site: {
+    authorEntryEnabled: false,
     siteName: '测试站点',
     slogan: '找资料',
     disclaimer: '仅供测试',

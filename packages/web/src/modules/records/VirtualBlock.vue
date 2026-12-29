@@ -20,8 +20,7 @@ import { ref, useTemplateRef, watch } from 'vue'
 const props = defineProps<{
   observer?: IntersectionObserver
   layout: number
-  first: object
-  last: object
+  count: number
 }>()
 const block = useTemplateRef<HTMLDivElement>('block')
 const height = ref(0)
@@ -44,8 +43,10 @@ function update(entry: IntersectionObserverEntry) {
   }
 }
 
+// 删除或撤销收藏会移动后续各块的首尾记录。等占位块靠近视口再渲染最新内容，
+// 只有列宽或条数变化（例如续页补齐末块）才需提前重新测量。
 watch(
-  [block, () => props.observer, () => props.layout, () => props.first, () => props.last],
+  [block, () => props.observer, () => props.layout, () => props.count],
   ([el, observer], _, cleanup) => {
     height.value = 0
     if (!el || !observer) return

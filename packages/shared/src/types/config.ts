@@ -10,6 +10,7 @@ export interface PublicQrEntry {
 export interface Config {
   points?: { signin: number; toolApproved: number; detailUnlockCost: number }
   site: {
+    authorEntryEnabled: boolean
     author?: {
       name: string
       tagline: string

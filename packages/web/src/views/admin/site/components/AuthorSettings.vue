@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import AppInput from '@/components/AppInput.vue'
+import AppSwitch from '@/components/AppSwitch.vue'
 import AppTextarea from '@/components/AppTextarea.vue'
 import type { SiteFields } from '@/api/admin/site'
 import { defaultAuthor } from '@/views/author/profile'
@@ -32,6 +33,17 @@ function update(key: Info | Platform, text: string) {
         <p>{{ author.tagline }}</p>
       </div>
       <a href="/about" target="_blank" rel="noopener">查看当前主页 ↗</a>
+    </div>
+    <div class="entry-setting">
+      <div>
+        <strong>在首页显示「认识作者」</strong>
+        <p>同时控制电脑和手机端。关闭后，访客仍可通过链接访问作者主页。</p>
+      </div>
+      <AppSwitch
+        :model-value="data.authorEntryEnabled"
+        aria-label="在首页显示「认识作者」"
+        @update:model-value="data.authorEntryEnabled = $event"
+      />
     </div>
     <p class="hint">保存后，以下资料将对所有访客公开。微信、简历和社交平台可留空，相应入口会隐藏。</p>
     <div class="inputs">
@@ -102,10 +114,22 @@ function update(key: Info | Platform, text: string) {
   font-size: 19px;
 }
 .intro p,
+.entry-setting p,
 .hint {
   color: var(--secondary);
   font-size: 14px;
   line-height: 1.65;
+}
+.entry-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 0;
+  border-bottom: var(--edge);
+}
+.entry-setting p {
+  margin-top: 4px;
 }
 .intro a {
   color: var(--accent);

@@ -85,6 +85,7 @@ const input = (value: string) => ({ detail: { value } })
 const tap = (value: string, key = '') => ({ currentTarget: { dataset: { value, key } } })
 const cfg = () => ({
   site: {
+    authorEntryEnabled: false,
     siteName: '盘觅',
     slogan: '搜索',
     hotKeywords: ['默认推荐'],

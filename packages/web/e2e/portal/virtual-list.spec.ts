@@ -309,6 +309,36 @@ test('工具长列表双向滚动回收，续页无重复，详情和旋转后�
   expect(starts).toEqual(Array.from({ length: 10 }, (_, i) => 20 * i))
 })
 
+test('取消和撤销首条收藏时保留远端占位，滚动后展示最新记录', async ({ page }) => {
+  await setup(page)
+  await page.route('**/api/tools/favorites', (r) =>
+    r.fulfill({ json: { items: Array.from({ length: 120 }, (_, i) => tool(i)) } }),
+  )
+  await page.route('**/api/tools/*/favorite', (r) => r.fulfill({ json: {} }))
+  await page.goto('/account?tab=favorites')
+  const list = page.locator('.virtual-list')
+  await expect(list).toHaveAttribute('data-count', '120')
+  await expect(list.locator('[data-compact]').first()).toBeAttached()
+  await list.evaluate((el) => {
+    const observer = new MutationObserver(() => {
+      el.setAttribute(
+        'data-peak',
+        String(Math.max(Number(el.getAttribute('data-peak')), el.querySelectorAll('.tool-card').length)),
+      )
+    })
+    observer.observe(el, { childList: true, subtree: true })
+  })
+  await list.locator('.favorite').first().click()
+  await expect(list).toHaveAttribute('data-count', '119')
+  await expect(list.locator('.tool-name').first()).toHaveText('画板 1')
+  await page.getByRole('button', { name: '撤销', exact: true }).click()
+  await expect(list).toHaveAttribute('data-count', '120')
+  await expect(list.locator('.tool-name').first()).toHaveText('画板 0')
+  expect(Number(await list.getAttribute('data-peak'))).toBeLessThan(100)
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  await expect(page.getByTitle('画板 119', { exact: true })).toBeVisible()
+})
+
 test('个人中心四类长列表双向滚动高度不变，展开原因不被回收', async ({ page, calls }) => {
   await setup(page)
   const records: Record<string, [string, (i: number) => unknown]> = {

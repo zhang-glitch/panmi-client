@@ -159,10 +159,31 @@ describe('作者主页', () => {
     expect(router.currentRoute.value.hash).toBe('#notes')
     await view.trigger('touchstart', { touches: [{ clientX: 300, clientY: 15 }] })
     await view.trigger('touchend', { changedTouches: [{ clientX: 300, clientY: 170 }] })
-    await view.trigger('pointermove', { pointerType: 'mouse', clientX: 100, clientY: 150 })
-    expect((view.element as HTMLElement).style.getPropertyValue('--dx')).toContain('px')
+    expect(router.currentRoute.value.hash).toBe('#notes')
+  })
+  test('首页同帧只读取一次脸部位置，人物与 HELLO 字样反向移动，暂停后停止跟随', async () => {
+    vi.useFakeTimers()
+    const { view, click } = await page()
+    await view.get('img.body').trigger('load')
+    await view.get('image').trigger('load')
+    const measure = vi.spyOn(view.get('.head svg').element, 'getBoundingClientRect')
+    const point = (clientX: number) =>
+      window.dispatchEvent(
+        Object.assign(new MouseEvent('pointermove', { clientX, clientY: innerHeight / 2 }), {
+          pointerType: 'mouse',
+        }),
+      )
+    point(0)
+    point(innerWidth * 0.75)
+    expect(measure).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(32)
+    expect(measure).toHaveBeenCalledOnce()
+    expect(view.get('.drift').attributes('style')).toContain('translate(4px')
+    expect(view.get('.hello-word').attributes('style')).toContain('translate(-4px')
     await click('.motion')
-    await view.trigger('pointermove', { pointerType: 'mouse', clientX: 300, clientY: 200 })
+    point(0)
+    await vi.advanceTimersByTimeAsync(32)
+    expect(measure).toHaveBeenCalledOnce()
     expect(view.classes()).toContain('paused')
   })
   test('个人链接缺省时只提供主页分享，站点反馈可用时提供留言', async () => {

@@ -3,6 +3,7 @@ import type { Config } from '@panmi/shared'
 
 export const config: Config = {
   site: {
+    authorEntryEnabled: false,
     siteName: '盘觅',
     slogan: '搜索云端，发现好资料',
     disclaimer: '本站不存储文件',

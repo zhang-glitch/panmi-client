@@ -76,6 +76,7 @@ export function useToolsCatalog() {
   const warning = ref('')
   const revision = ref(0)
   let controller: AbortController
+  let previewRequest: AbortSignal | undefined
   // 同一轮查询增量去重，避免每次续页遍历整张响应式列表。
   const seenIds = new Set<string>()
   const seenCursors = new Set<string>()
@@ -93,7 +94,8 @@ export function useToolsCatalog() {
   )
   // 分类总数与关键词、排序无关，切换筛选时复用在途请求。返回分组或再次发布才取消。
   watch([() => session.catalogRevision, preview], ([version, limit], [previous], cleanup) => {
-    if (limit || version === previous) return
+    // 首次预览尚未返回就进入分类时，原列表请求会被取消，需单独补齐计数。
+    if (limit || (version === previous && (counts.value || !previewRequest))) return
     const request = new AbortController()
     cleanup(() => request.abort())
     counts.value = undefined
@@ -140,6 +142,8 @@ export function useToolsCatalog() {
     const { signal } = controller
     changes.clear()
     const more = !!cursor.value
+    const limit = more ? undefined : preview.value
+    if (limit) previewRequest = signal
     const spinner = showProgress.value
       ? undefined
       : setTimeout(() => {
@@ -155,7 +159,7 @@ export function useToolsCatalog() {
         cursor.value,
         signal,
         sort.value,
-        more ? undefined : preview.value,
+        limit,
       )
       if (signal.aborted) return
       if (!more) {
@@ -197,6 +201,7 @@ export function useToolsCatalog() {
       error.value =
         !more && rows.value.length ? '更新失败，仍显示上次结果。' + errorMessage(e) : errorMessage(e)
     } finally {
+      if (previewRequest === signal) previewRequest = undefined
       clearTimeout(spinner)
       if (!signal.aborted) {
         changes.clear()

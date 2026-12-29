@@ -22,7 +22,8 @@ const head = useTemplateRef<SVGSVGElement>('head')
 const ready = ref(false)
 const failed = ref(false)
 const renderable = computed(() => ready.value && images.value[key.value] === 'ready')
-const emit = defineEmits<{ renderable: [value: boolean] }>()
+const emit = defineEmits<{ renderable: [value: boolean]; parallax: [dx: number, dy: number] }>()
+const offset = ref('')
 watch(renderable, (value) => emit('renderable', value))
 
 // 两片眼睑沿同一条弧线闭合。虹膜始终在眼眶内，镜框不参与眨眼。
@@ -65,6 +66,7 @@ watch(
       leadY = 0
     let nextBlink = performance.now() + 2300 + Math.random() * 2500
     let relax = 0
+    let pointer: PointerEvent | undefined
     const wake = () => {
       clearTimeout(timer)
       if (!raf && !document.hidden) raf = requestAnimationFrame(step)
@@ -75,6 +77,24 @@ watch(
       last = now
       const pose = shot.value
       const movingScene = phase.value < 1 && pose
+      // 每帧只处理最后一个指针位置。先读面部坐标，再单独移动人物和背景字。
+      if (pointer) {
+        const { clientX, clientY, pointerType } = pointer
+        pointer = undefined
+        if (!movingScene) {
+          const r = face.getBoundingClientRect()
+          x = Math.tanh((clientX - r.left - r.width * 0.56) / Math.max(180, innerWidth * 0.27))
+          const targetY = (clientY - r.top - r.height * 0.64) / Math.max(210, innerHeight * 0.45)
+          y = Math.max(-1, Math.min(1, targetY))
+          relax = now + 2400
+        }
+        if (pointerType === 'mouse' && props.chapter === 'hello') {
+          const dx = (clientX / innerWidth - 0.5) * 16
+          const dy = (clientY / innerHeight - 0.5) * 12
+          offset.value = `translate(${dx}px, ${dy}px)`
+          emit('parallax', dx, dy)
+        }
+      }
       if (movingScene) {
         relax = 0
         x = pose.direction * (0.74 * pose.travel)
@@ -112,14 +132,11 @@ watch(
     }
     function point(e: PointerEvent) {
       if (e.pointerType === 'touch') return
-      const r = face.getBoundingClientRect()
-      const limit = (n: number) => Math.max(-1, Math.min(1, n))
-      x = Math.tanh((e.clientX - r.left - r.width * 0.56) / Math.max(180, innerWidth * 0.27))
-      y = limit((e.clientY - r.top - r.height * 0.64) / Math.max(210, innerHeight * 0.45))
-      relax = performance.now() + 2400
+      pointer = e
       wake()
     }
     function reset() {
+      pointer = undefined
       relax = 0
       if (document.hidden) {
         cancelAnimationFrame(raf)
@@ -164,6 +181,7 @@ watch(
         v-show="!fallback"
         class="drift"
         :class="{ home: key === 'hello', still: paused, floating: phase < 1 || laughing(key) }"
+        :style="{ transform: key === 'hello' && !paused ? offset : undefined }"
       >
         <span v-if="shot && shot.radius < 358" class="medallion" />
         <span
@@ -309,9 +327,6 @@ watch(
 .drift.still.home {
   transform: none;
   transition: none;
-}
-.drift.home {
-  transform: translate(var(--dx), var(--dy));
 }
 .front {
   opacity: var(--foreground, 1);

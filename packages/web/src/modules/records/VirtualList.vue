@@ -23,8 +23,7 @@ onBeforeUnmount(() => observer?.disconnect())
       :class="{ grid: cards }"
       :observer="long ? observer : undefined"
       :layout
-      :first="items[(n - 1) * size]"
-      :last="items[Math.min(n * size, items.length) - 1]"
+      :count="Math.min(size, items.length - (n - 1) * size)"
     >
       <slot :batch="items.slice((n - 1) * size, n * size)" />
     </VirtualBlock>

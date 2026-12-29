@@ -29,6 +29,22 @@ async function sitePage(count = 3) {
   }
   return { ...page, submit }
 }
+test('超级管理员可单独开关作者入口，切换时不写入示例资料', async () => {
+  const { view, session, fill, click, writes } = await sitePage()
+  const toggle = '[aria-label="在首页显示「认识作者」"]'
+  expect(view.find(toggle).exists()).toBe(false)
+  session.user!.role = 'super_admin'
+  await flushPromises()
+  expect(view.get(toggle).attributes('aria-checked')).toBe('false')
+  await fill(toggle, true)
+  expect(writes()).toHaveLength(0)
+  await click('保存并生效')
+  expect(writes()[0].body.value.authorEntryEnabled).toBe(true)
+  expect(writes()[0].body.value.author).toBeUndefined()
+  await fill(toggle, false)
+  await click('保存并生效')
+  expect(writes()[1].body.value.authorEntryEnabled).toBe(false)
+})
 test('作者资料仅对超级管理员显示，校验通过后写入站点草稿', async () => {
   const { view, session, fill, click, writes } = await sitePage()
   expect(view.find('.author-settings').exists()).toBe(false)

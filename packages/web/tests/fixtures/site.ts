@@ -25,6 +25,7 @@ export function publicCodes(rows: QrEntry[]): PublicQrEntry[] {
 }
 export const siteConfig: ConfigData & SiteFields = {
   key: 'site_config',
+  authorEntryEnabled: false,
   siteName: '盘觅',
   slogan: '搜索云端，发现好资料',
   firstVisitTip: '可免费搜索，查看链接需要登录并消耗积分',

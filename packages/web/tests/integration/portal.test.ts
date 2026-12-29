@@ -88,6 +88,18 @@ async function openPortal() {
   return { pinia, view, fetchMock }
 }
 
+test('首页只有在站点明确开启时才挂载作者入口', async () => {
+  const { pinia, view } = await openPortal()
+  const site = useSiteStore(pinia)
+  expect(view.find('.meet-author').exists()).toBe(false)
+  site.config = { ...config, site: { ...config.site, authorEntryEnabled: true } }
+  await flushPromises()
+  expect(view.get('.meet-author').attributes('href')).toBe('/about')
+  site.config = { ...config, site: { ...config.site, authorEntryEnabled: false } }
+  await flushPromises()
+  expect(view.find('.meet-author').exists()).toBe(false)
+  expect(view.find('.shortcuts .projects').exists()).toBe(true)
+})
 test('首页问答随积分配置变化，榜单入口与导航同步，搜索示例沿用主搜索', async () => {
   const { pinia, view } = await openPortal()
   const site = useSiteStore(pinia)

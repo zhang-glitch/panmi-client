@@ -8,6 +8,24 @@ import { mountLogic, setupWeb } from '../../../../setup'
 import { mockHttp, pendingResponse } from '../../../../mocks/http'
 
 setupWeb()
+test('首屏预览未返回就进入分类，补取一次计数，迟到的预览不覆盖分类结果', async () => {
+  vi.useFakeTimers()
+  const http = mockHttp()
+  const preview = pendingResponse()
+  http.fetchMock.mockReturnValueOnce(preview.promise)
+  const { state } = mountLogic(useToolsCatalog)
+  await vi.advanceTimersByTimeAsync(1)
+  http.reply({ items: [], groups: [{ category: 'design', total: 7 }] })
+  http.reply({ items: [{ id: 'board' }] })
+  state.category.value = 'design'
+  await vi.advanceTimersByTimeAsync(5)
+  preview.reply({ items: [], groups: [] })
+  await vi.advanceTimersByTimeAsync(1)
+  expect(http.request(1).path).toBe('/api/tools?preview=3')
+  expect(state.navigation.value[0].count).toBe(7)
+  expect(state.rows.value).toEqual([{ id: 'board' }])
+  expect(http.fetchMock).toHaveBeenCalledTimes(3)
+})
 test('发布后快速换词仍能收到分类总数，且不额外重查计数', async () => {
   vi.useFakeTimers()
   const session = useSessionStore()
@@ -101,6 +119,7 @@ test.each([200, 503])(
     expect(fetchMock).toHaveBeenCalledTimes(1)
     state.keyword.value = '图'
     state.category.value = 'pic'
+    reply({ items: [], groups: [{ category: 'pic', total: 2 }] })
     const tool = { id: 'draw', name: '绘图', url: 'https://example.test', description: '测试' }
     reply({ items: [tool], partial: true, nextCursor: 'next' })
     await vi.advanceTimersByTimeAsync(200)
@@ -114,7 +133,7 @@ test.each([200, 503])(
     expect(state.error.value).toBe('请重试')
     reply({ items: [tool, { ...tool, id: 'edit', name: '修图' }] })
     await state.load()
-    expect(request(2).path).toBe(request(3).path)
+    expect(request(3).path).toBe(request(4).path)
     expect(state.rows.value).toHaveLength(2)
     expect(state.warning.value).toBe('仅显示部分结果')
   },

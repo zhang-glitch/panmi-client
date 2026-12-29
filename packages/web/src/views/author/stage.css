@@ -6,8 +6,6 @@
   --accent: #f87508;
   --surface: #fff8ef;
   --ease: cubic-bezier(0.2, 0.82, 0.25, 1);
-  --dx: 0px;
-  --dy: 0px;
   position: fixed;
   inset: 0;
   overflow: hidden auto;
@@ -118,7 +116,7 @@ button {
   width: 102%;
   left: -1.6%;
   top: 50%;
-  transform: translate(calc(-1 * var(--dx)), calc(-50% - var(--dy)));
+  transform: translateY(-50%);
   transition: transform 0.6s var(--ease);
   fill: #100f0e;
   overflow: visible;
@@ -512,10 +510,8 @@ article button {
   animation: none !important;
   transition-property: opacity, color, background-color;
 }
-.paused .portrait,
 .paused .hello-word {
-  --dx: 0px;
-  --dy: 0px;
+  transform: translateY(-50%) !important;
 }
 @media (prefers-reduced-motion: reduce) {
   * {

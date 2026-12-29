@@ -59,7 +59,7 @@ onDeactivated(() => {
         <strong>GitHub 榜单</strong>
         <AppIcon name="arrow" class="entry-arrow" />
       </RouterLink>
-      <AuthorEntrance />
+      <AuthorEntrance v-if="site.config?.site.authorEntryEnabled" />
     </section>
     <section class="faq" aria-labelledby="faq-title">
       <div class="intro">
@@ -360,17 +360,17 @@ onDeactivated(() => {
   }
 }
 @media (min-width: 360px) and (max-width: 840px) {
-  .shortcuts:has(.projects) {
+  .shortcuts:has(> :nth-child(4)) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .shortcuts:has(.projects) > * {
+  .shortcuts:has(> :nth-child(4)) > * {
     gap: 8px;
     padding: 12px 10px;
   }
-  .shortcuts:has(.projects) > * > svg {
+  .shortcuts:has(> :nth-child(4)) > * > svg {
     display: none;
   }
-  .shortcuts:has(.projects) strong {
+  .shortcuts:has(> :nth-child(4)) strong {
     font-size: 15px;
   }
 }

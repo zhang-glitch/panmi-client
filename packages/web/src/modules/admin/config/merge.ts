@@ -40,6 +40,7 @@ const labels: Record<string, string> = {
   hotKeywords: '热门关键词',
   feedbackTarget: '意见反馈',
   author: '作者主页',
+  authorEntryEnabled: '首页作者入口',
   qrCodes: '二维码',
 }
 
