@@ -29,6 +29,35 @@ async function sitePage(count = 3) {
   }
   return { ...page, submit }
 }
+test('作者资料仅对超级管理员显示，校验通过后写入站点草稿', async () => {
+  const { view, session, fill, click, writes } = await sitePage()
+  expect(view.find('.author-settings').exists()).toBe(false)
+  session.user!.role = 'super_admin'
+  await flushPromises()
+  await fill('input[aria-label="昵称"]', '')
+  expect(view.get('.author-settings').text()).toContain('请填写公开资料')
+  await fill('input[aria-label="昵称"]', '灵感盒子')
+  await fill('textarea[aria-label="个人简介"]', '')
+  expect(view.get('.author-settings').text()).toContain('请填写公开资料')
+  await fill('textarea[aria-label="个人简介"]', '写程序，也画画。')
+  await fill('input[aria-label="微信号"]', 'a b')
+  expect(view.get('.author-settings').text()).toContain('空格')
+  await fill('input[aria-label="微信号"]', 'test_demo')
+  await fill('input[aria-label="简历链接"]', 'https://user@site.test')
+  expect(view.get('.admin-save .primary').attributes('disabled')).toBeDefined()
+  await fill('input[aria-label="简历链接"]', 'https://site.test/cv.pdf')
+  await fill('input[aria-label="掘金链接"]', 'javascript:test')
+  expect(view.get('.author-settings').text()).toContain('HTTPS')
+  await fill('input[aria-label="掘金链接"]', 'https://site.test/posts')
+  await click('保存并生效')
+  expect(writes()[0].body.value.author).toMatchObject({
+    name: '灵感盒子',
+    bio: '写程序，也画画。',
+    wechat: 'test_demo',
+    resume: 'https://site.test/cv.pdf',
+    links: { 掘金: 'https://site.test/posts', 知乎: '' },
+  })
+})
 test('站点字段、排序和删除汇入一个草稿，公告编辑不提交站点，撤销还原', async () => {
   const { view, fill, click, writes, go, submit, confirm, session } = await sitePage()
   expect(view.text()).toContain('已下线')

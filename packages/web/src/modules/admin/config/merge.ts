@@ -39,6 +39,7 @@ const labels: Record<string, string> = {
   insufficientPointsText: '积分不足提示',
   hotKeywords: '热门关键词',
   feedbackTarget: '意见反馈',
+  author: '作者主页',
   qrCodes: '二维码',
 }
 
@@ -93,7 +94,7 @@ function describe(value: unknown): string {
   if (value && typeof value === 'object')
     return (
       Object.entries(value)
-        .map(([k, v]) => k + ' = ' + v)
+        .map(([k, v]) => k + ' = ' + (k === 'links' ? describe(v) : v))
         .join(' · ') || '默认'
     )
   return String(value ?? '') || '未填写'

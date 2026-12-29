@@ -10,6 +10,14 @@ export interface PublicQrEntry {
 export interface Config {
   points?: { signin: number; toolApproved: number; detailUnlockCost: number }
   site: {
+    author?: {
+      name: string
+      tagline: string
+      bio: string
+      wechat: string
+      resume: string
+      links: Record<'GitHub' | '掘金' | '公众号' | '知乎', string>
+    }
     siteName: string
     slogan: string
     disclaimer: string

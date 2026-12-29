@@ -1,8 +1,21 @@
 import { expect, test } from 'vitest'
 import { reconcile } from '@/modules/admin/config/merge'
 import type { ConfigData } from '@/api/admin/config'
+import { siteConfig } from '../fixtures/site'
+import { defaultAuthor } from '@/views/author/profile'
+import { pick } from '@/modules/admin/config/fields'
 
 const meta = { updatedAt: '', updatedBy: 'admin' }
+
+test('并发编辑作者资料时，冲突提示显示各自的链接，保留远程站点设置', () => {
+  const mine = { ...pick('site', siteConfig), author: defaultAuthor }
+  const links = { ...defaultAuthor.links, 掘金: 'https://example.test/posts' }
+  const latest = { ...siteConfig, siteName: '新版', author: { ...defaultAuthor, links } }
+  const { rows, merged } = reconcile('site', siteConfig, mine, latest, { author: 'latest' })
+  expect(rows).toHaveLength(1)
+  expect(rows[0].latest).toContain(links.掘金)
+  expect(merged).toMatchObject({ siteName: '新版', author: latest.author })
+})
 
 test('全部恢复默认后发生冲突，隐藏规则也能恢复，保留其他人新加的规则', () => {
   const hidden = 'POST /api/dev/login'

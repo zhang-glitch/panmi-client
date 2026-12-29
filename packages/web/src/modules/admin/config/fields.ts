@@ -23,6 +23,7 @@ const fields: { [S in Section]: (keyof Sections[S])[] } = {
     'insufficientPointsText',
     'hotKeywords',
     'feedbackTarget',
+    'author',
     'qrCodes',
   ],
   rankings: ['githubBoards'],

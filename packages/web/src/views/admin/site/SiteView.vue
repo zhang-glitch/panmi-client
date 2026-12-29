@@ -6,6 +6,9 @@ import SiteInformation from './components/SiteInformation.vue'
 import QrManager from './components/QrManager.vue'
 import NoticeManager from './components/NoticeManager.vue'
 import { siteIssues } from './validation'
+import { useSessionStore } from '@/stores/session'
+import AuthorSettings from './components/AuthorSettings.vue'
+const session = useSessionStore()
 const state = useSection('site')
 const { value, changed } = state
 const issues = computed(() => value.value && siteIssues(value.value))
@@ -32,6 +35,17 @@ const groups = computed(() => [
     meta: (value.value?.qrCodes.length ?? 0) + ' / 20 个',
   },
   { name: 'notices', title: '公告管理', icon: 'announce', meta: noticeCount.value, independent: true },
+  ...(session.user?.role === 'super_admin'
+    ? [
+        {
+          name: 'author',
+          title: '作者主页',
+          icon: 'user',
+          meta: '超级管理员',
+          dirty: changed((v) => v.author),
+        },
+      ]
+    : []),
 ])
 </script>
 <template>
@@ -42,6 +56,9 @@ const groups = computed(() => [
     </template>
     <template #qr><QrManager v-if="value" v-model="value.qrCodes" /></template>
     <template #notices><NoticeManager @count="noticeCount = $event" /></template>
+    <template #author>
+      <AuthorSettings v-if="value && session.user?.role === 'super_admin'" :data="value" />
+    </template>
   </ConfigPanel>
 </template>
 <style>
@@ -77,11 +94,11 @@ const groups = computed(() => [
     background-color 0.15s,
     color 0.15s;
 }
-.config-panels .admin-sheet .site-list button.site-action:is(:hover, :focus-visible) {
+.config-panels .admin-sheet .site-list button.site-action:focus-visible {
   background: var(--tint);
   color: var(--accent);
 }
-.config-panels .admin-sheet .site-list button.site-action.remove:is(:hover, :focus-visible) {
+.config-panels .admin-sheet .site-list button.site-action.remove:focus-visible {
   background: color-mix(in srgb, var(--error) 9%, transparent);
   color: var(--error);
 }
