@@ -1,5 +1,5 @@
 import * as api from '../api'
-import { attempt, copyFeedback, message, present, type Render } from '../state'
+import { attempt, message, present, type Render } from '../state'
 import type { ResourceLink } from '@panmi/shared'
 import { local } from '../../config'
 export const initial = {
@@ -29,15 +29,10 @@ export function detailModel(id: string, render: Render<Partial<typeof initial>>)
   let unsubscribe: (() => void) | undefined
   let serial = 0,
     state = { ...initial }
-  const clipboard = copyFeedback(
-    (copyStatus) => paint({ copyStatus, manual: '' }),
-    (manual) => paint({ manual, copyStatus: '' }),
-  )
   function paint(changes: Partial<typeof initial>) {
     const previous = state
     state = { ...state, ...changes }
     if ('link' in changes) {
-      clipboard.reset()
       if (state.link && state.item) {
         state.link = api.resolveShareLink(state.item.type, state.link)
       }
@@ -68,7 +63,6 @@ export function detailModel(id: string, render: Render<Partial<typeof initial>>)
   }
   // 打开、前台恢复、登录及写入结果不明时一律从摘要复核。只有用户再次按确认才允许写入。
   async function read(notice = '') {
-    clipboard.reset()
     const step = ++serial
     // 登录或解锁后在原卡片内等待复核，离开页面仍立即清除链接和余额。
     if (!state.busy) paint({ busy: true, verifying: true, error: '' })
@@ -149,7 +143,17 @@ export function detailModel(id: string, render: Render<Partial<typeof initial>>)
       const data =
         kind === 'plain' ? state.link.url : kind === 'code' ? state.link.extractionCode : shareText
       if (!data) return
-      clipboard.copy(data, kind === 'share' ? 'success' : kind)
+      const step = ++serial
+      if (state.manual || state.copyStatus) paint({ manual: '', copyStatus: '' })
+      wx.setClipboardData({
+        data,
+        success() {
+          if (step === serial) paint({ copyStatus: kind === 'share' ? 'success' : kind, manual: '' })
+        },
+        fail() {
+          if (step === serial) paint({ manual: data, copyStatus: '' })
+        },
+      })
     },
   }
 }

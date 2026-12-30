@@ -7,33 +7,8 @@ export type Tap = { currentTarget: { dataset: { value: string } } }
 export function message(error: unknown) {
   return error instanceof Error ? error.message : '微信登录失败，请重试'
 }
-// 只显示当前按钮的成功反馈。离页、内容变化或再次复制时，废弃上一次的异步回调。
-export function copyFeedback(show: (key: string) => void, manual?: (data: string) => void) {
-  let revision = 0
-  let timer: ReturnType<typeof setTimeout> | undefined
-  function reset() {
-    ++revision
-    clearTimeout(timer)
-  }
-  function copy(data: string, key = 'success') {
-    reset()
-    const current = revision
-    show('')
-    wx.setClipboardData({
-      data,
-      success() {
-        if (current !== revision) return
-        show(key)
-        timer = setTimeout(() => show(''), 1500)
-      },
-      fail() {
-        if (current !== revision) return
-        if (manual) manual(data)
-        else wx.showToast({ title: '复制失败，请重试', icon: 'none' })
-      },
-    })
-  }
-  return { copy, reset }
+export function copy(data: string) {
+  wx.setClipboardData({ data, fail: () => wx.showToast({ title: '复制失败，请重试', icon: 'none' }) })
 }
 // 只对本会话、同一输入的未决操作复用幂等键。完成后主动清空，避免多次兑换被误认为重试。
 export function attempt() {

@@ -1,4 +1,5 @@
 import { aboutModel, initial } from './model'
+import { copy } from '../state'
 Page({
   data: initial,
   model: undefined as ReturnType<typeof aboutModel> | undefined,
@@ -14,6 +15,6 @@ Page({
     this.model!.hide()
   },
   copy() {
-    this.model!.copy(this.data.target)
+    copy(this.data.target)
   },
 })
