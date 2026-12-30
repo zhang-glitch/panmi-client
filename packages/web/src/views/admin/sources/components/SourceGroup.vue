@@ -121,15 +121,15 @@ function addChannel() {
       :aria-label="'搜索' + groups[group]"
       :placeholder="group === 'panTypes' ? '搜索网盘类型' : '名称、ID 或功能'"
     />
-    <div v-if="group === 'panTypes'" class="drive-states">
+    <div v-if="group === 'panTypes'" class="drive-states tag-choices">
       <button
         v-for="name in ['全部', '参与搜索', '已停用', '不可用']"
         :key="name"
-        class="chip"
+        class="chip tag-choice"
         :aria-pressed="filter === name"
         @click="filter = name"
       >
-        {{ name }}
+        <span>{{ name }}</span>
       </button>
     </div>
     <template v-else>
@@ -413,10 +413,6 @@ function addChannel() {
   text-overflow: ellipsis;
   overflow: hidden;
 }
-.drive-states {
-  display: flex;
-  justify-content: space-between;
-}
 .pending-entry {
   margin: 8px 0 12px;
 }
@@ -534,10 +530,6 @@ function addChannel() {
 }
 .source-pages {
   padding-top: 10px;
-}
-.source-toolbar .chip {
-  font-size: var(--action-font-compact);
-  min-height: var(--action-height);
 }
 .source-toolbar .filter :deep(.el-input__wrapper) {
   border-radius: 10px;

@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { useCopy } from '@/components/useCopy'
-import AppIcon from '@/components/AppIcon.vue'
+import CopyIcon from '@/components/CopyIcon.vue'
 defineProps<{ code: string }>()
 const { copied, copy, manual } = useCopy()
 </script>
 <template>
   <div class="receipt">
     <output aria-label="完整码值">{{ code }}</output>
-    <button class="primary" :class="{ copied }" @click="copy(code)">
-      <AppIcon :name="copied ? 'check' : 'copy'" :size="17" />
-      {{ copied ? '已复制' : '复制兑换码' }}
+    <button class="primary" @click="copy(code)">
+      <CopyIcon :copied="!!copied" :size="17" />
+      <span>{{ copied ? '已复制' : '复制兑换码' }}</span>
     </button>
   </div>
   <p v-if="manual" role="status">请选中兑换码手动复制</p>
@@ -28,9 +28,8 @@ const { copied, copy, manual } = useCopy()
   gap: var(--action-icon-gap);
   border-radius: 12px;
 }
-.receipt .copied {
-  background: var(--tint);
-  color: var(--accent);
+.receipt .primary span {
+  min-width: 5em;
 }
 .receipt output {
   padding: 12px 14px;

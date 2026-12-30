@@ -14,9 +14,9 @@
         <view class="status-dot">已解锁</view>
       </view>
       <view class="share-actions">
-        <button class="primary" bindtap="copy">{{hasShare?'复制口令':'复制链接'}}</button>
-        <button wx:if="{{hasShare}}" class="soft" bindtap="copyUrl">复制链接</button>
-        <button wx:elif="{{link.extractionCode}}" class="soft" bindtap="copyCode">复制密码</button>
+        <button class="primary" bindtap="copy"><template is="copyIcon" data="{{copied:copyStatus==='success'}}"/>{{hasShare?'复制口令':'复制链接'}}</button>
+        <button wx:if="{{hasShare}}" class="soft" bindtap="copyUrl"><template is="copyIcon" data="{{copied:copyStatus==='plain'}}"/>复制链接</button>
+        <button wx:elif="{{link.extractionCode}}" class="soft" bindtap="copyCode"><template is="copyIcon" data="{{copied:copyStatus==='code'}}"/>复制密码</button>
       </view>
       <view class="share-hint">
         <block wx:if="{{manual}}">
@@ -28,7 +28,7 @@
         <view class="note" wx:elif="{{copyStatus === 'plain'}}">在浏览器中粘贴链接</view>
         <view class="note" wx:else>{{pasteHint}}</view>
       </view>
-      <button wx:if="{{hasShare && link.extractionCode}}" class="copy-code" bindtap="copyCode">复制提取码</button>
+      <button wx:if="{{hasShare && link.extractionCode}}" class="copy-code" bindtap="copyCode"><template is="copyIcon" data="{{copied:copyStatus==='code'}}"/>复制提取码</button>
     </block>
     <block wx:else>
       <view class="between row">本次解锁<text>{{cost}} 积分</text></view>

@@ -29,6 +29,10 @@
   --action-icon-size: 18px;
   --action-font-compact: 13px;
   --action-font-small: 12px;
+  --tag-height: 28px;
+  --tag-gap: 6px;
+  --tag-inset: 8px;
+  --tag-radius: 6px;
   /* 实体组按外框计，行操作的文字间距还包含两侧热区留白。 */
   --action-gap: 8px;
   --action-tight-gap: 4px;
@@ -81,6 +85,12 @@
   --placeholder: #99aec9;
 }
 
+@media (max-width: 480px) {
+  :root {
+    --tag-gap: 4px;
+    --tag-inset: 5px;
+  }
+}
 @media (max-width: 720px), (pointer: coarse) {
   :root {
     --control-height: 44px;

@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
+import CopyIcon from '@/components/CopyIcon.vue'
 import { useCopy } from '@/components/useCopy'
 import { useSiteStore } from '@/stores/site'
 import { profile as fallback, projects, notes, sampleResume, sampleChannels } from './profile'
@@ -165,7 +166,7 @@ function read(note: Reading, heading = 'NOTEBOOK') {
   reader.value?.showModal()
 }
 function share() {
-  copy(window.location.origin + '/about')
+  copy(window.location.origin + '/about', 'home')
 }
 watch(
   () => profile.value.name + ' · ' + label(page.value),
@@ -385,9 +386,13 @@ onUnmounted(() => window.removeEventListener('keydown', keyboard))
                     我的微信
                     <AppIcon name="jump" />
                   </button>
-                  <button v-else-if="profile.wechat" class="solid" @click="copy(profile.wechat)">
-                    {{ copied === profile.wechat ? '已复制' : '复制微信号' }}
-                    <AppIcon name="copy" />
+                  <button
+                    v-else-if="profile.wechat"
+                    class="solid"
+                    @click="copy(profile.wechat, 'wechat')"
+                  >
+                    <span class="copy-caption">{{ copied === 'wechat' ? '已复制' : '复制微信号' }}</span>
+                    <CopyIcon :copied="copied === 'wechat'" :size="18" />
                   </button>
                   <a
                     v-else-if="site.feedback"
@@ -400,8 +405,8 @@ onUnmounted(() => window.removeEventListener('keydown', keyboard))
                     <AppIcon name="jump" />
                   </a>
                   <button :class="{ solid: !demo && !profile.wechat && !site.feedback }" @click="share">
-                    {{ copied && copied !== profile.wechat ? '已复制' : '复制主页链接' }}
-                    <AppIcon name="copy" />
+                    <span class="copy-caption">{{ copied === 'home' ? '已复制' : '复制主页链接' }}</span>
+                    <CopyIcon :copied="copied === 'home'" :size="18" />
                   </button>
                 </div>
                 <input v-if="manual" :value="manual" readonly aria-label="手动复制" />

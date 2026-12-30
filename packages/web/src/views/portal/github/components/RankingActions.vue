@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import ActionButton from '@/components/ActionButton.vue'
 import AppIcon from '@/components/AppIcon.vue'
+import CopyIcon from '@/components/CopyIcon.vue'
 import AppTextarea from '@/components/AppTextarea.vue'
 import { useCopy } from '@/components/useCopy'
 import { ref, computed, watch } from 'vue'
@@ -68,7 +69,7 @@ const labels = computed(() => posterLabels(props.data))
       :disabled="data.partial || !data.items.length"
       @click="copy"
     >
-      <AppIcon :name="copied ? 'check' : 'copy'" :size="16" />
+      <CopyIcon :copied="!!copied" :size="16" />
       复制文案
     </button>
   </div>

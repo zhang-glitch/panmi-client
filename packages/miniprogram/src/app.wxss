@@ -14,6 +14,7 @@ page {
   --tint: #e3edff;
   --button: #265caa;
   --action-color: #255d9d;
+  --action-success: #087d68;
   --action-danger: #a42542;
   --action-disabled: #728299;
   --status-success: #16a074;
@@ -41,6 +42,7 @@ page {
     --tint: #203755;
     --button: #306eaf;
     --action-color: #a1d4ff;
+    --action-success: #5adbc6;
     --action-danger: #ffaac0;
     --action-disabled: #889bb6;
     --status-success: #42d6a0;
@@ -341,4 +343,48 @@ page {
 }
 @media (prefers-reduced-motion: reduce) {
   .brand-loading::after,.brand-loading::before { animation:none; }
+}
+
+/* 图标占位不变，深色实心按钮上沿用白色。 */
+.basic .copy-glyph {
+  display: inline-block;
+  position: relative;
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+  vertical-align: -2px;
+}
+.copy-glyph::before,
+.copy-glyph::after {
+  content: '';
+  position: absolute;
+  box-sizing: border-box;
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid currentColor;
+}
+.copy-glyph::before {
+  left: 1px;
+  top: 1px;
+  border-bottom: 0;
+  border-right: 0;
+}
+.copy-glyph::after {
+  left: 5px;
+  top: 5px;
+}
+.copy-glyph.copied::before {
+  display: none;
+}
+.copy-glyph.copied::after {
+  left: 2px;
+  top: 4px;
+  width: 12px;
+  height: 7px;
+  color: var(--action-success);
+  border-width: 0 0 2px 2px;
+  transform: rotate(-45deg);
+}
+.primary .copy-glyph.copied::after {
+  color: inherit;
 }

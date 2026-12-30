@@ -44,15 +44,15 @@ const showInfo = computed(() => !showPoster.value || poster.value?.ready)
           {{ expanded ? '收起' : '全部榜单' }}
           <AppIcon name="down" :size="16" />
         </button>
-        <div class="boards" :class="{ collapsed: boards.length > 3 && !expanded }">
+        <div class="boards tag-choices" :class="{ collapsed: boards.length > 3 && !expanded }">
           <button
-            class="chip"
+            class="chip tag-choice"
             v-for="item in boards"
             :key="item.id"
             :aria-pressed="board.id === item.id"
             @click="selectBoard(item.id)"
           >
-            {{ item.name }}
+            <span>{{ item.name }}</span>
           </button>
         </div>
       </div>
@@ -177,18 +177,10 @@ const showInfo = computed(() => !showPoster.value || poster.value?.ready)
   }
 }
 .boards {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
   padding: 5px 0;
 }
 .all-boards {
   display: none;
-}
-.boards .chip {
-  max-width: 100%;
-  white-space: normal;
-  overflow-wrap: anywhere;
 }
 @media (max-width: 720px) {
   .board-picker {
@@ -211,21 +203,11 @@ const showInfo = computed(() => !showPoster.value || poster.value?.ready)
   .boards {
     flex: 1;
     min-width: 0;
-    gap: 3px;
     padding: 0;
-  }
-  .boards .chip {
-    min-height: 44px;
-    padding: 0 9px;
-    font-size: var(--action-font-compact);
   }
   .boards.collapsed .chip:nth-child(n + 3):not([aria-pressed='true']) {
     display: none;
   }
-}
-.boards .chip[aria-pressed='true'] {
-  color: white;
-  background: var(--button);
 }
 .github :deep(.app-textarea .el-textarea__inner) {
   min-height: 150px;

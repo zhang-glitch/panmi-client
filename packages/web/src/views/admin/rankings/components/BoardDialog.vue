@@ -60,14 +60,16 @@ function preview() {
       <template v-if="draft.source !== 'trending'">
         <details>
           <summary>从预设填写</summary>
-          <button
-            v-for="preset in suggestions"
-            :key="preset.name"
-            class="chip"
-            @click="Object.assign(draft, preset)"
-          >
-            {{ preset.name }}
-          </button>
+          <div class="tag-choices">
+            <button
+              v-for="preset in suggestions"
+              :key="preset.name"
+              class="chip tag-choice"
+              @click="Object.assign(draft, preset)"
+            >
+              <span>{{ preset.name }}</span>
+            </button>
+          </div>
         </details>
         <GuidedField
           topic="rankings"

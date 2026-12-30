@@ -280,6 +280,7 @@ test('库内视图、卡片标签与管理菜单按权限区分', async () => {
   await vi.advanceTimersByTimeAsync(5)
   expect(view.get('.tags').text()).toContain('图像')
   expect(view.get('.tag-list button').attributes('aria-pressed')).toBe('true')
+  expect(view.find('.tag-list button svg').exists()).toBe(false)
   useSiteStore().config = { ...config, tools: { ...config.tools, suggestedTags: ['开源'] } }
   await nextTick()
   expect(view.get('.tags').text()).toContain('图像')

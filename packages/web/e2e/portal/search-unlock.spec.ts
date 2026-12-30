@@ -84,6 +84,7 @@ test('浏览器拒绝异步接口时改用旧接口，链接、口令和提取�
   expect(before.length).toBeGreaterThan(1)
   await copy.click()
   await expect(copy).toContainText('已复制')
+  await expect(copy.locator('svg.copied')).toBeVisible()
   expect(await layout()).toEqual(before)
   expect(await paste()).toContain(url)
   await expect(card.getByRole('textbox')).toHaveCount(0)

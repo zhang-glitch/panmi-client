@@ -518,7 +518,7 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: stretch;
-  gap: var(--action-compact-gap);
+  gap: 0 4px;
 }
 .filter-body .sort-options {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -535,20 +535,25 @@
   text-align: center;
 }
 .filter-body .options button {
-  padding: 16rpx 4rpx;
-  line-height: 1.45;
-  font-size: var(--action-font-compact);
-  font-weight: 450;
+  padding: 0;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 400;
+  background: transparent;
   color: var(--secondary);
-  background: var(--weak);
-  border: 1px solid transparent;
-  border-radius: 18rpx;
 }
-.filter-body .options button.active {
+.filter-body .options button text {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 28px;
+  padding: 5px 2px;
+  border-radius: 6px;
+  background: var(--bg);
+}
+.filter-body .options button.active text {
   color: var(--action-color);
   background: var(--tint);
-  border-color: var(--action-color);
-  font-weight: 600;
+  text-shadow: 0.025em 0 currentColor;
 }
 .filter-sheet .buttons {
   flex: none;
@@ -566,11 +571,6 @@
   color: var(--secondary);
 }
 
-@media (max-width: 350px) {
-  .filter-body .options button {
-    font-size: 12px;
-  }
-}
 @media (min-width: 520px) and (max-height: 500px) {
   .basic .filter-sheet {
     max-height: 96vh;
@@ -592,7 +592,6 @@
   .filter-body .options + .heading {
     margin-top: 16px;
   }
-  .filter-body .options button,
   .filter-sheet .buttons button {
     padding: 6px 4px;
     font-size: var(--action-font-size);

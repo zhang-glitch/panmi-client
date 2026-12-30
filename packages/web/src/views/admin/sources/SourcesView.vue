@@ -4,7 +4,7 @@ import { useRoute } from 'vue-router'
 import SourceSegments from '@/modules/admin/SourceSegments.vue'
 import { useCopy } from '@/components/useCopy'
 import ActionButton from '@/components/ActionButton.vue'
-import AppIcon from '@/components/AppIcon.vue'
+import CopyIcon from '@/components/CopyIcon.vue'
 import BackToTop from '@/components/BackToTop.vue'
 import BrandLoading from '@/components/BrandLoading.vue'
 import { useSection } from '@/modules/admin/config/useDrafts'
@@ -55,8 +55,11 @@ function closeCatalog() {
               @click="copyVersion(preview.currentVersion)"
             >
               {{ preview.currentVersion.slice(0, 8) }}
-              <AppIcon :name="copiedVersion === preview.currentVersion ? 'check' : 'copy'" :size="16" />
+              <CopyIcon :copied="copiedVersion === preview.currentVersion" :size="16" />
             </button>
+            <span class="visually-hidden" role="status">
+              {{ copiedVersion === preview.currentVersion ? '版本号已复制' : '' }}
+            </span>
           </details>
           <span v-else>待同步</span>
           <ActionButton

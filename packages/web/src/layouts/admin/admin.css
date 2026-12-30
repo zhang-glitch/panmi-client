@@ -354,7 +354,7 @@
   }
 }
 @media (max-width: 370px) {
-  .admin-sheet .chip {
+  .admin-sheet .chip:not(.tag-choice) {
     font-size: var(--action-font-small);
     padding: 0 6px;
   }

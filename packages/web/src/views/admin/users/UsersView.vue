@@ -7,6 +7,7 @@ import { computed } from 'vue'
 import GuidedField from '@/modules/admin/config/GuidedField.vue'
 import ConfigHelp from '@/modules/admin/ConfigHelp.vue'
 import AppIcon from '@/components/AppIcon.vue'
+import CopyIcon from '@/components/CopyIcon.vue'
 import { ElDropdown, ElDropdownMenu, ElDropdownItem } from 'element-plus'
 import { useCopy } from '@/components/useCopy'
 import type { Member } from '@/api/admin/users'
@@ -84,8 +85,9 @@ function clear() {
           <strong>{{ row.nickname }}</strong>
           <button class="member-id" :aria-label="'复制用户 ID ' + row.id" @click="copy(row.id)">
             <span>{{ row.id }}</span>
-            <AppIcon :name="copied === row.id ? 'check' : 'copy'" :size="14" />
+            <CopyIcon :copied="copied === row.id" :size="14" />
           </button>
+          <span class="visually-hidden" role="status" v-if="copied === row.id">用户 ID 已复制</span>
           <small v-if="manual === row.id" role="status">请手动复制 {{ row.id }}</small>
         </div>
       </div>

@@ -342,6 +342,13 @@ article button {
   line-height: 1.7;
   text-wrap: balance;
 }
+.actions .copy-caption {
+  display: inline-block;
+  min-width: 5em;
+}
+.actions button:last-child .copy-caption {
+  min-width: 6em;
+}
 .actions {
   gap: var(--action-link-gap);
   font-size: var(--action-font-size);

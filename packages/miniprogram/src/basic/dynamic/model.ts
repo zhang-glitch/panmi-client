@@ -1,7 +1,8 @@
 import * as api from '../api'
-import { copy, message, type Render } from '../state'
+import { copyFeedback, message, type Render } from '../state'
 
 export const initial = {
+  copyStatus: '',
   digits: [] as string[],
   seconds: 0,
   loading: false,
@@ -13,6 +14,7 @@ const checkInterval = 10000
 type Key = { code: string; ticket: string; until: number; identity: number }
 
 export function keyModel(render: Render<Partial<typeof initial>>) {
+  const clipboard = copyFeedback((copyStatus) => render({ copyStatus }))
   let version = 0
   let timer: ReturnType<typeof setInterval> | undefined
   let cached: Key | undefined
@@ -23,6 +25,7 @@ export function keyModel(render: Render<Partial<typeof initial>>) {
   let checking = false
 
   function stop() {
+    clipboard.reset()
     version++
     clearInterval(timer)
     loading = checking = false
@@ -137,7 +140,7 @@ export function keyModel(render: Render<Partial<typeof initial>>) {
         cached.identity === api.identity() &&
         cached.until > Date.now()
       )
-        copy(cached.code)
+        clipboard.copy(cached.code)
     },
   }
 }

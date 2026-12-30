@@ -88,16 +88,16 @@
       <view class="filter-body">
         <view class="heading">网盘类型<text class="multiple">{{draft.types.length?'已选 '+draft.types.length+' 项':'可多选'}}</text></view>
         <view class="options">
-          <button class="{{draft.types.length?'':'active'}}" bindtap="choose" data-key="types" data-value="">全部</button>
-          <button wx:for="{{drives}}" wx:key="code" class="{{checked[item.code]?'active':''}}" data-key="types" data-value="{{item.code}}" bindtap="choose">{{item.label}}</button>
+          <button class="{{draft.types.length?'':'active'}}" bindtap="choose" data-key="types" data-value=""><text>全部</text></button>
+          <button wx:for="{{drives}}" wx:key="code" class="{{checked[item.code]?'active':''}}" data-key="types" data-value="{{item.code}}" bindtap="choose"><text>{{item.label}}</text></button>
         </view>
         <view class="heading">时间范围</view>
         <view class="options">
-          <button wx:for="{{choices.range}}" wx:key="value" class="{{draft.range===item.value?'active':''}}" data-key="range" data-value="{{item.value}}" bindtap="choose">{{index?item.label:'全部'}}</button>
+          <button wx:for="{{choices.range}}" wx:key="value" class="{{draft.range===item.value?'active':''}}" data-key="range" data-value="{{item.value}}" bindtap="choose"><text>{{index?item.label:'全部'}}</text></button>
         </view>
         <view class="heading">排序</view>
         <view class="options sort-options">
-          <button wx:for="{{choices.sort}}" wx:key="value" class="{{draft.sort===item.value?'active':''}}" data-key="sort" data-value="{{item.value}}" bindtap="choose">{{item.label}}</button>
+          <button wx:for="{{choices.sort}}" wx:key="value" class="{{draft.sort===item.value?'active':''}}" data-key="sort" data-value="{{item.value}}" bindtap="choose"><text>{{item.label}}</text></button>
         </view>
       </view>
       <view class="buttons"><button class="soft" bindtap="reset">重置</button><button class="primary" bindtap="apply">确定</button></view>

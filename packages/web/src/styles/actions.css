@@ -75,7 +75,6 @@
       .source-segments,
       .board-picker,
       .theme-panel,
-      .tags,
       .category-options,
       .picker-options
     )
@@ -85,7 +84,8 @@
       [aria-selected='true'],
       .primary,
       .row-action,
-      .icon-action
+      .icon-action,
+      .tag-choice
     ):hover {
     background-color: var(--hover-surface);
     color: var(--action-color);

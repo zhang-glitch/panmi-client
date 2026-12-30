@@ -144,7 +144,6 @@
 }
 @media (hover: hover) {
   .drive-panel header button:hover,
-  .disk-chip:hover,
   .drive-shortcuts button:hover {
     color: var(--accent);
     background: var(--tint);
@@ -157,24 +156,14 @@
 .drive-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--action-compact-gap);
+  gap: 0 var(--tag-gap);
   overflow: auto;
   overscroll-behavior: contain;
   padding: 4px;
 }
-.disk-chip {
-  background: var(--weak);
-  border-radius: 9px;
-  min-height: max(42px, var(--action-height));
-  padding: 6px;
-  font-size: 14px;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.disk-chip.active {
-  background: var(--tint);
-  color: var(--accent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
+.disk-chip > span {
+  width: 100%;
+  gap: var(--action-tight-gap);
 }
 .results .result-options {
   padding: 0 6px;
@@ -215,7 +204,7 @@
 .drive-shortcuts .empty[aria-pressed='false'] svg {
   color: var(--muted);
 }
-.disk-chip > span {
+.disk-chip > span > span {
   min-width: 0;
 }
 .drive-shortcuts {
@@ -576,9 +565,6 @@
   }
   .drive-panel {
     max-height: clamp(210px, 100dvh - 225px, 420px);
-  }
-  .disk-chip {
-    min-height: max(38px, var(--action-height));
   }
 }
 @media (min-width: 721px) and (max-width: 1040px) {

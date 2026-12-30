@@ -49,11 +49,53 @@
   padding: 0 9px;
   border-radius: calc(var(--radius) * 0.7);
 }
-.chip[aria-pressed='true'] {
+.chip:where(:not(.tag-choice))[aria-pressed='true'] {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
   background: var(--tint);
   color: var(--accent);
   text-shadow: 0.025em 0 currentColor;
+}
+/* 过滤栏保留完整的触控高度，只有内层标签着色。选中不改变字号、字重或宽度。 */
+.tag-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--tag-gap);
+}
+button.tag-choice {
+  flex: none;
+  max-width: 100%;
+  min-height: var(--action-height);
+  padding: 0;
+  border-radius: var(--tag-radius);
+  font-size: var(--action-font-small);
+  line-height: 1.5;
+  color: var(--secondary);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+button.tag-choice > span,
+button.tag-suggestion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tag-height);
+  padding: 4px var(--tag-inset);
+  border-radius: var(--tag-radius);
+  background: var(--tag-surface, var(--bg));
+  transition: background-color var(--action-transition);
+}
+button.tag-choice[aria-pressed='true'] > span,
+button.tag-suggestion[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--tint);
+  text-shadow: 0.025em 0 currentColor;
+}
+@media (hover: hover) and (pointer: fine) {
+  button.tag-choice:enabled:not([aria-pressed='true']):hover > span,
+  button.tag-suggestion:enabled[aria-pressed='false']:hover {
+    color: var(--accent);
+    background: var(--hover-surface);
+  }
 }
 .grid {
   display: grid;
@@ -101,7 +143,7 @@
   }
 }
 @media (max-width: 370px) {
-  .chip {
+  .chip:not(.tag-choice) {
     padding: 0 7px;
   }
 }

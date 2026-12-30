@@ -252,6 +252,8 @@ test('网盘分组与单选复用同一轮搜索', async ({ page, viewport }, in
   await shot('selected')
   await page.locator('#diskBtn').click()
   await expect(page.locator('.disk-chip.active')).toContainText('36')
+  await expect(page.locator('.disk-chip.active > span')).toHaveCSS('height', '28px')
+  await expect(page.locator('.disk-chip.active svg')).toHaveCount(0)
   await checkCounts('.disk-chip small')
   await expect(page.locator('.disk-chip.empty')).toHaveCount(2)
   await shot('panel')

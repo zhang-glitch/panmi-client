@@ -13,3 +13,6 @@
     <button class="soft" bindtap="retry">重新加载</button>
   </view>
 </template>
+<template name="copyIcon">
+  <view aria-hidden="true" class="copy-glyph {{copied?'copied':''}}"></view>
+</template>

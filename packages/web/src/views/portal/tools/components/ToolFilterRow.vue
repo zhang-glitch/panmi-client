@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import AppIcon from '@/components/AppIcon.vue'
 import { revealChoice } from './revealChoice'
 
 const props = defineProps<{ items: string[]; selected: string[] }>()
@@ -28,6 +27,7 @@ watch(
 <template>
   <div ref="choices" class="tags" role="group" aria-label="标签，可多选，匹配任一项" @wheel="scrollTags">
     <button
+      class="tag-choice"
       v-for="label in items"
       :key="label"
       :aria-pressed="selected.includes(label)"
@@ -35,9 +35,7 @@ watch(
       :title="label"
       @click="$emit('toggle', label)"
     >
-      <AppIcon v-if="selected.includes(label)" name="check" :size="14" />
-      <span v-else aria-hidden="true">#</span>
-      {{ label }}
+      <span>#{{ label }}</span>
     </button>
   </div>
 </template>
@@ -46,8 +44,7 @@ watch(
   display: flex;
   position: relative;
   min-width: 0;
-  gap: var(--action-compact-gap);
-  font-size: 13px;
+  gap: var(--tag-gap);
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-x: contain;
@@ -57,27 +54,8 @@ watch(
   mask-image: linear-gradient(to right, #000 calc(100% - 14px), transparent);
 }
 .tags button {
-  flex: none;
+  max-width: none;
   white-space: nowrap;
-  padding: 0 9px;
-  border-radius: 10px;
-  gap: var(--action-tight-gap);
-  color: var(--secondary);
-  min-height: 36px;
-}
-.tags button span {
-  width: 14px;
-  color: var(--muted);
-}
-@media (hover: hover) {
-  .tags button:hover {
-    color: var(--accent);
-  }
-}
-.tags button[aria-pressed='true'] {
-  font-weight: 600;
-  background: var(--tint);
-  color: var(--accent);
 }
 @media (min-width: 981px) {
   .tags {
@@ -85,15 +63,8 @@ watch(
   }
 }
 @media (max-width: 980px) {
-  .tags {
-    gap: var(--action-compact-gap);
-  }
   .tags button {
     min-height: 44px;
-    padding-inline: 8px;
-    font-size: var(--action-font-small);
-    border-radius: 8px;
-    gap: 3px;
   }
 }
 </style>

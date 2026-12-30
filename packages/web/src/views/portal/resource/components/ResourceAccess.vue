@@ -2,6 +2,7 @@
 import { computed, nextTick, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import { useCopy } from '@/components/useCopy'
 import AppIcon from '@/components/AppIcon.vue'
+import CopyIcon from '@/components/CopyIcon.vue'
 import {
   drivePasteHint,
   formatDriveShare,
@@ -106,7 +107,7 @@ onScopeDispose(() => narrow?.removeEventListener('change', resize))
         :class="mobile && !webLink ? 'primary' : 'quiet'"
         @click="copy(shareText, 'url')"
       >
-        <AppIcon :name="copied === 'url' ? 'check' : 'copy'" :size="16" />
+        <CopyIcon :copied="copied === 'url'" :size="16" />
         <span class="copy-label">{{ copyLabel }}</span>
       </button>
       <button
@@ -116,19 +117,19 @@ onScopeDispose(() => narrow?.removeEventListener('change', resize))
         v-if="code && (!mobile || !webLink)"
         @click="copy(code, 'code')"
       >
-        <AppIcon :name="copied === 'code' ? 'check' : 'copy'" :size="16" />
+        <CopyIcon :copied="copied === 'code'" :size="16" />
         <span class="copy-label">{{ copied === 'code' ? '已复制' : '复制' + codeName }}</span>
       </button>
     </div>
     <p v-if="mobile && !manual" class="share-guide">{{ guide }}</p>
     <div v-if="combined" class="copy-options">
       <button ref="plainButton" type="button" class="plain-copy" @click="copy(url, 'plain')">
-        <AppIcon v-if="copied === 'plain'" name="check" :size="13" />
-        {{ copied === 'plain' ? '已复制' : '复制链接' }}
+        <CopyIcon :copied="copied === 'plain'" :size="14" />
+        <span>{{ copied === 'plain' ? '已复制' : '复制链接' }}</span>
       </button>
       <button v-if="code" ref="codeButton" type="button" class="pin-copy" @click="copy(code, 'code')">
-        <AppIcon v-if="copied === 'code'" name="check" :size="13" />
-        {{ copied === 'code' ? '已复制' : '复制提取码' }}
+        <CopyIcon :copied="copied === 'code'" :size="14" />
+        <span>{{ copied === 'code' ? '已复制' : '复制提取码' }}</span>
       </button>
     </div>
     <ReportDialog @refresh="$emit('refresh')" :resource-id="resourceId" :status="status" />

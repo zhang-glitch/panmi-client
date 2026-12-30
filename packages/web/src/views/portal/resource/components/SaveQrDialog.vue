@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onScopeDispose, ref, watch } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
+import CopyIcon from '@/components/CopyIcon.vue'
 import { useCopy } from '@/components/useCopy'
 import ManualCopyField from './ManualCopyField.vue'
 import { prepareQr } from '../saveQr'
@@ -196,7 +197,7 @@ onScopeDispose(() => {
           </div>
           <div class="scan-actions">
             <button ref="linkButton" class="primary copy-link" type="button" @click="copy(url, 'url')">
-              <AppIcon :name="copied === 'url' ? 'check' : 'copy'" :size="16" />
+              <CopyIcon :copied="copied === 'url'" :size="16" />
               <span class="copy-label">{{ copied === 'url' ? '已复制链接' : '复制链接' }}</span>
             </button>
             <button
@@ -207,7 +208,7 @@ onScopeDispose(() => {
               :aria-label="copied === 'code' ? '已复制提取码' : '复制提取码'"
               @click="copy(code, 'code')"
             >
-              <AppIcon :name="copied === 'code' ? 'check' : 'copy'" :size="16" />
+              <CopyIcon :copied="copied === 'code'" :size="16" />
               <span class="copy-label">{{ copied === 'code' ? '已复制' : '复制提取码' }}</span>
             </button>
           </div>

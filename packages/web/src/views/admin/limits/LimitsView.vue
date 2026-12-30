@@ -180,15 +180,15 @@ async function restore() {
           仅看自定义 ({{ count }})
         </button>
       </div>
-      <div class="groups" aria-label="接口分类">
+      <div class="groups tag-choices" aria-label="接口分类">
         <button
           v-for="name in ['', ...groups]"
           :key="name"
-          class="chip"
+          class="chip tag-choice"
           :aria-pressed="group === name"
           @click="group = name"
         >
-          {{ name || '全部' }}
+          <span>{{ name || '全部' }}</span>
         </button>
       </div>
       <div class="rules-list">
@@ -416,30 +416,6 @@ async function restore() {
   border-color: var(--accent);
   color: var(--surface);
 }
-.groups {
-  gap: var(--action-compact-gap);
-  flex-wrap: wrap;
-  margin-bottom: 0;
-}
-.groups button.chip {
-  color: var(--secondary);
-  background: none;
-  border: none;
-  min-height: var(--action-height);
-  font-size: var(--action-font-size);
-  border-radius: 9px;
-  padding: 0 13px;
-}
-@media (hover: hover) and (pointer: fine) {
-  .groups button:hover {
-    background: var(--bg);
-  }
-}
-.groups button[aria-pressed='true'] {
-  color: var(--accent);
-  background: var(--tint);
-  font-weight: 600;
-}
 .head {
   position: sticky;
   z-index: 1;
@@ -470,10 +446,6 @@ async function restore() {
     grid-template-columns: minmax(0, 1fr) 121px 121px 76px;
     gap: 12px;
   }
-  .groups button.chip {
-    font-size: var(--action-font-compact);
-    padding: 0 9px;
-  }
 }
 @media (max-width: 720px) {
   .head {
@@ -489,20 +461,6 @@ async function restore() {
   }
   .finder input {
     font-size: 16px;
-  }
-  .groups {
-    display: grid;
-    grid-template-columns: 0.65fr repeat(3, minmax(0, 1fr));
-    gap: 2px;
-    margin: 0;
-  }
-  .groups button.chip {
-    padding: 0;
-    font-size: clamp(12px, 3.5vw, 14px);
-    justify-content: center;
-  }
-  .groups button.chip:nth-child(5) {
-    grid-column: 2;
   }
   .rules-list {
     border-top: var(--edge);

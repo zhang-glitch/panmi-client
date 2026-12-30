@@ -173,33 +173,26 @@ h3 a:focus-visible {
 .tag-list {
   display: flex;
   align-items: center;
-  gap: var(--action-gap);
+  gap: var(--tag-gap);
   min-width: 0;
 }
-.tag-list button,
-.tag-list span {
-  position: relative;
-  min-width: 0;
+.tag-list > span,
+.tag-list button > span {
   display: block;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
   font-size: var(--action-font-small);
-  line-height: 22px;
+  line-height: 20px;
   color: var(--muted);
 }
 .tag-list button {
+  position: relative;
   z-index: 1;
-  min-height: 30px;
-}
-.tag-list button[aria-pressed='true'] {
-  color: var(--accent);
-  font-weight: 650;
-}
-@media (hover: hover) and (pointer: fine) {
-  .tag-list button:hover {
-    color: var(--action-hover);
-  }
+  flex: 0 1 auto;
+  min-width: 0;
+  --tag-surface: transparent;
+  --tag-inset: 4px;
 }
 .category {
   flex: none;
@@ -429,9 +422,6 @@ h3 a:focus-visible {
   .tool-meta:has(.tag-list > :nth-child(2)) .category {
     display: none;
   }
-  .tool-meta .tag-list {
-    gap: 7px;
-  }
 }
 @media (max-width: 480px) {
   .detail-heading {
@@ -469,8 +459,7 @@ h3 a:focus-visible {
   .tool-heading {
     gap: 8px;
   }
-  .tool-meta,
-  .tag-list {
+  .tool-meta {
     gap: 6px;
   }
   .tool-heading .tool-icon {

@@ -12,7 +12,7 @@
         <view class="track"><view style="width: {{seconds / 60 * 100}}%"></view></view>
         <view class="seconds">{{seconds}} 秒后自动刷新</view>
       </block>
-      <button class="primary full" wx:if="{{!note}}" disabled="{{!seconds}}" bindtap="copyKey">复制密钥</button>
+      <button class="primary full" wx:if="{{!note}}" disabled="{{!seconds}}" bindtap="copyKey"><template is="copyIcon" data="{{copied:copyStatus==='success'}}"/>复制密钥</button>
       <button class="primary full" wx:elif="{{retry}}" bindtap="retry">重新获取</button>
     </view>
     <view class="safety">密钥仅限本人登录，请勿截图或转发。</view>

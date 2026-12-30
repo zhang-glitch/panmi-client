@@ -260,25 +260,25 @@ body:has(.resource-retry[role='status']) .session-retry {
     margin-bottom: -6px;
   }
   .copy-options button {
-    gap: 0;
+    gap: var(--action-tight-gap);
     min-height: 44px;
     border-radius: 8px;
     font-size: var(--action-font-compact);
     font-weight: 500;
     color: var(--accent);
   }
-  .copy-options .plain-copy {
+  .copy-options .plain-copy span {
     min-width: 4em;
   }
-  .copy-options .pin-copy {
-    min-width: calc(5em + 21px);
+  .copy-options .pin-copy span {
+    min-width: 5em;
   }
   .copy-options .pin-copy::before {
     content: '';
     height: 13px;
     border-left: var(--edge);
     margin-left: 10px;
-    margin-right: 10px;
+    margin-right: calc(10px - var(--action-tight-gap));
   }
   .shared-link .issue {
     font-size: 13px;

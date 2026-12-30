@@ -1010,8 +1010,15 @@ it('反馈地址严格按配置，失败重试，退出忽略回调', async () =
   expect(host.setClipboardData.mock.lastCall![0].data).toBe('hello@example.test')
   host.setClipboardData.mock.lastCall![0].fail()
   expect(host.showToast).toHaveBeenCalledWith({ title: '复制失败，请重试', icon: 'none' })
+  p.copy()
+  const previous = host.setClipboardData.mock.lastCall![0]
+  p.copy()
+  host.setClipboardData.mock.lastCall![0].success!()
+  previous.success!()
+  expect(p.data.copyStatus).toBe('success')
   config.site.feedbackTarget = 'https://example.test/help'
   await p.retry()
+  expect(p.data.copyStatus).toBe('')
   expect(p.data.target).toBe(config.site.feedbackTarget)
   config.site.feedbackTarget = 'javascript:alert(1)'
   const late = p.retry()
@@ -1209,10 +1216,14 @@ it('动态密钥仅前台刷新，复制后切回重新核对，使用后停止�
     expect(page.data.seconds).toBe(60)
     await page.copyKey()
     expect(host.setClipboardData).toHaveBeenCalledWith(expect.objectContaining({ data: 'ANBKY2' }))
+    host.setClipboardData.mock.lastCall![0].success!()
+    expect(page.data.copyStatus).toBe('success')
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(page.data.copyStatus).toBe('')
     patches.mockClear()
-    await vi.advanceTimersByTimeAsync(59000)
+    await vi.advanceTimersByTimeAsync(57500)
     expect(calls('/dynamic-key/status')).toHaveLength(5)
-    expect(patches).toHaveBeenCalledTimes(59)
+    expect(patches).toHaveBeenCalledTimes(58)
     expect(patches).toHaveBeenLastCalledWith({ seconds: 1 })
     await vi.advanceTimersByTimeAsync(1000)
     expect(patches).toHaveBeenCalledWith(

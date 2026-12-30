@@ -7,6 +7,7 @@ import StatusDot from '@/components/StatusDot.vue'
 import { computed } from 'vue'
 import { ElDropdown, ElDropdownItem, ElDropdownMenu } from 'element-plus'
 import AppIcon from '@/components/AppIcon.vue'
+import CopyIcon from '@/components/CopyIcon.vue'
 import { useCopy } from '@/components/useCopy'
 import type { ReviewItem } from '@/api/admin/review'
 import type { Decision } from '../composables/useDecision'
@@ -54,7 +55,7 @@ const category = computed(
           :aria-label="copied ? '网址已复制' : '复制工具网址'"
           @click="copy(item.url)"
         >
-          <AppIcon :name="copied ? 'check' : 'copy'" :size="15" />
+          <CopyIcon :copied="!!copied" :size="15" />
         </IconButton>
       </div>
       <small v-if="manual" role="status">复制失败，请选中网址手动复制</small>

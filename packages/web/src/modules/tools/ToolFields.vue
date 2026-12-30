@@ -136,7 +136,7 @@ function finishTag(e: KeyboardEvent) {
       <div class="suggestions" v-if="suggestions?.length">
         <button
           type="button"
-          class="chip"
+          class="tag-suggestion"
           v-for="t in suggestions"
           :key="t"
           :aria-pressed="tags.includes(t)"
@@ -190,51 +190,27 @@ function finishTag(e: KeyboardEvent) {
   margin-top: 0;
 }
 .suggestions {
-  --tag-gap: 6px;
   display: flex;
   flex-wrap: wrap;
   gap: 8px var(--tag-gap);
   margin-top: 8px;
 }
-.suggestions button.chip {
+.suggestions button {
   position: relative;
   max-width: 100%;
   white-space: normal;
   overflow-wrap: anywhere;
-  min-height: 28px;
-  padding: 4px 8px;
-  border-radius: 6px;
+  color: var(--secondary);
   font-size: var(--action-font-small);
   line-height: 1.5;
-  box-shadow: none;
 }
 /* 用行间留白扩大点击范围，保留紧凑的标签外观。 */
-.suggestions button.chip::before {
+.suggestions button::before {
   content: '';
   position: absolute;
   inset: -4px calc(var(--tag-gap) / -2);
 }
-.suggestions button[aria-pressed='true'] {
-  color: var(--accent);
-  background: var(--tint);
-}
-.suggestions button[aria-pressed='false'] {
-  color: var(--secondary);
-  background: var(--bg);
-}
-@media (hover: hover) and (pointer: fine) {
-  .suggestions button.chip[aria-pressed='false']:hover {
-    color: var(--accent);
-    background: var(--hover-surface);
-  }
-}
 @media (max-width: 480px) {
-  .suggestions {
-    --tag-gap: 4px;
-  }
-  .suggestions button.chip {
-    padding-inline: 5px;
-  }
   .tool-fields {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;

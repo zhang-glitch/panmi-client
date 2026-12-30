@@ -189,7 +189,7 @@ function apply(code: string) {
             <button
               v-for="drive in [{ code: '', label: '全部' }, ...site.drives]"
               :key="drive.code"
-              class="disk-chip"
+              class="disk-chip tag-choice"
               :class="{
                 active: (query.type[0] || '') === drive.code,
                 empty: drive.code && typeCounts && !typeCounts[drive.code],
@@ -197,10 +197,12 @@ function apply(code: string) {
               :aria-pressed="(query.type[0] || '') === drive.code"
               @click="apply(drive.code)"
             >
-              <span>{{ drive.label }}</span>
-              <small v-if="typeCounts">
-                {{ drive.code ? (typeCounts[drive.code] ?? 0) : allCount }}
-              </small>
+              <span>
+                <span>{{ drive.label }}</span>
+                <small v-if="typeCounts">
+                  {{ drive.code ? (typeCounts[drive.code] ?? 0) : allCount }}
+                </small>
+              </span>
             </button>
           </div>
         </div>

@@ -9,7 +9,7 @@
       <view class="divider"></view>
       <view class="heading">意见反馈</view>
       <view class="box"><text user-select="{{true}}">{{target}}</text></view>
-      <button class="primary full" bindtap="copy">复制反馈地址</button>
+      <button class="primary full" bindtap="copy"><template is="copyIcon" data="{{copied:copyStatus==='success'}}"/>复制反馈地址</button>
     </block>
   </view>
 </view>
