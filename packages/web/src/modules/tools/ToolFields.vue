@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import AppIcon from '@/components/AppIcon.vue'
 import AppInput from '@/components/AppInput.vue'
 import AppTextarea from '@/components/AppTextarea.vue'
 import AppSelect from '@/components/AppSelect.vue'
@@ -143,7 +142,6 @@ function finishTag(e: KeyboardEvent) {
           :aria-pressed="tags.includes(t)"
           @click="toggle(t)"
         >
-          <AppIcon v-if="tags.includes(t)" name="check" :size="13" />
           {{ t }}
         </button>
       </div>
@@ -192,41 +190,51 @@ function finishTag(e: KeyboardEvent) {
   margin-top: 0;
 }
 .suggestions {
-  margin: 5px -3px -3px;
-  text-wrap: balance;
-  font-size: 0;
+  --tag-gap: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px var(--tag-gap);
+  margin-top: 8px;
 }
 .suggestions button.chip {
-  display: inline-flex;
-  vertical-align: middle;
-  max-width: calc(100% - 6px);
-  margin: 3px;
+  position: relative;
+  max-width: 100%;
   white-space: normal;
   overflow-wrap: anywhere;
-  min-height: var(--action-height);
-  padding-inline: 9px;
-  gap: 3px;
-  border-radius: 9px;
-  font-size: var(--action-font-compact);
+  min-height: 28px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: var(--action-font-small);
+  line-height: 1.5;
   box-shadow: none;
+}
+/* 用行间留白扩大点击范围，保留紧凑的标签外观。 */
+.suggestions button.chip::before {
+  content: '';
+  position: absolute;
+  inset: -4px calc(var(--tag-gap) / -2);
 }
 .suggestions button[aria-pressed='true'] {
   color: var(--accent);
   background: var(--tint);
-  font-weight: 600;
-  text-shadow: none;
 }
 .suggestions button[aria-pressed='false'] {
   color: var(--secondary);
   background: var(--bg);
 }
-@media (hover: hover) {
-  .suggestions button.chip:hover {
+@media (hover: hover) and (pointer: fine) {
+  .suggestions button.chip[aria-pressed='false']:hover {
     color: var(--accent);
-    background: var(--tint);
+    background: var(--hover-surface);
   }
 }
 @media (max-width: 480px) {
+  .suggestions {
+    --tag-gap: 4px;
+  }
+  .suggestions button.chip {
+    padding-inline: 5px;
+  }
   .tool-fields {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;

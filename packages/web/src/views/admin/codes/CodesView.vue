@@ -7,7 +7,7 @@ import CreateAction from '@/modules/admin/CreateAction.vue'
 import ConfigHelp from '@/modules/admin/ConfigHelp.vue'
 import { formatDateTime } from '@/utils/format'
 import SuccessFeedback from '@/components/SuccessFeedback.vue'
-import AppIcon from '@/components/AppIcon.vue'
+import CopyIcon from '@/components/CopyIcon.vue'
 import { useConfirm } from '@/components/useConfirm'
 import { ref } from 'vue'
 import { useCopy } from '@/components/useCopy'
@@ -80,14 +80,13 @@ const ask = useConfirm()
           <strong class="masked">{{ row.maskedCode }}</strong>
           <IconButton
             class="copy-code"
-            :class="{ copied: copied === row.id }"
             :disabled="busy"
             :busy="copying === row.id"
             :aria-label="copied === row.id ? '已复制' : '复制码值'"
             :title="copied === row.id ? '已复制' : '复制码值'"
             @click="copyCode(row)"
           >
-            <AppIcon :name="copied === row.id ? 'check' : 'copy'" :size="17" />
+            <CopyIcon :copied="copied === row.id" :size="17" />
           </IconButton>
           <StatusDot class="record-status" :type="status(row) === '可领取' ? 'success' : 'default'">
             {{ status(row) }}
@@ -226,13 +225,6 @@ const ask = useConfirm()
   margin-inline: -6px -4px;
   padding: 0;
   border-radius: 9px;
-}
-.copy-code:focus-visible {
-  background: var(--tint);
-}
-.code-identity .copy-code.copied {
-  color: var(--teal);
-  background: color-mix(in srgb, var(--teal) 10%, transparent);
 }
 @media (max-width: 820px) {
   .code-identity .copy-code {

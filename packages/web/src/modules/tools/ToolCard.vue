@@ -3,6 +3,7 @@ import { ElDialog } from 'element-plus'
 import { useSiteStore } from '@/stores/site'
 import { ref, computed, onDeactivated } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
+import CopyIcon from '@/components/CopyIcon.vue'
 import type { Tool } from '@/api/tools'
 import { useCopy } from '@/components/useCopy'
 import { formatDate } from '@/utils/format'
@@ -126,7 +127,7 @@ onDeactivated(() => {
               @click="copy(tool.url)"
             >
               <span :title="tool.url">{{ domain || tool.url }}</span>
-              <AppIcon name="copy" :size="15" :class="{ copied }" />
+              <CopyIcon :copied="!!copied" :size="15" />
             </button>
             <span class="visually-hidden" role="status">{{ copied ? '链接已复制' : '' }}</span>
           </div>

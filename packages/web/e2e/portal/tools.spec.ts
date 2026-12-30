@@ -1,6 +1,61 @@
 import { selectScan } from '../fixtures/fields'
 import { choose } from '../fixtures/fields'
 import { config, test, expect } from '../fixtures/portal'
+test('工具详情复制后原位显示对勾，域名和按钮位置不变', async ({ page, calls }, info) => {
+  if (page.viewportSize()!.width === 375)
+    await page.addInitScript(() => localStorage.setItem('panmi-theme', 'dark'))
+  await page.goto('/tools')
+  await page.getByRole('button', { name: '查看工具详情 样例工具' }).click()
+  const dialog = page.getByRole('dialog', { name: '工具详情' })
+  const copy = dialog.getByRole('button', { name: '复制链接' })
+  await expect(copy).toBeVisible()
+  await copy.click({ trial: true })
+  const position = await copy.boundingBox()
+  await copy.click()
+  await expect(copy.locator('svg.copied')).toBeVisible()
+  await expect(copy).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  await expect(copy).toHaveText('example.org')
+  expect(await copy.boundingBox()).toEqual(position)
+  await page.screenshot({ path: info.outputPath('tool-copied.png'), animations: 'disabled' })
+  await expect(copy.locator('svg.copied')).toHaveCount(0)
+  expect(calls.filter((x) => x.startsWith('POST'))).toEqual([])
+})
+test('投稿推荐标签按可用宽度紧凑换行，选中只高亮', async ({ page, calls }, info) => {
+  const suggestedTags = ['开源', '免登录', '国内可用', '需梯子', '浏览器插件', 'AI 驱动']
+  await page.route('**/api/config/public', (r) =>
+    r.fulfill({ json: { ...config, tools: { ...config.tools, suggestedTags } } }),
+  )
+  await page.route('**/api/me', (r) =>
+    r.fulfill({ json: { id: 'test-reader', nickname: '读者', role: 'user' } }),
+  )
+  if (page.viewportSize()!.width === 320)
+    await page.addInitScript(() => localStorage.setItem('panmi-theme', 'dark'))
+  await page.goto('/tools')
+  await page.getByRole('button', { name: '提交工具' }).click()
+  const tags = page.locator('.suggestions button')
+  await expect(tags).toHaveText(suggestedTags)
+  const layout = () =>
+    tags.evaluateAll((items) =>
+      items.map((el) => {
+        const { offsetLeft, offsetTop, offsetHeight } = el as HTMLButtonElement
+        return [offsetLeft, offsetTop, offsetHeight]
+      }),
+    )
+  const before = await layout()
+  expect(before[3][1]).toBe(before[0][1])
+  if (page.viewportSize()!.width >= 375) expect(before[5][1]).toBe(before[0][1])
+  expect(before.every(([, , height]) => height === 28)).toBe(true)
+  const tag = tags.nth(1)
+  await tag.click()
+  await expect(tag).toHaveAttribute('aria-pressed', 'true')
+  await expect(tag.locator('svg')).toHaveCount(0)
+  await expect(page.getByPlaceholder('多个标签用逗号分隔')).toHaveValue('免登录')
+  expect(await layout()).toEqual(before)
+  await page.screenshot({ path: info.outputPath('tool-tags.png'), animations: 'disabled' })
+  await tag.click()
+  await expect(tag).toHaveAttribute('aria-pressed', 'false')
+  expect(calls.filter((x) => x.startsWith('POST'))).toEqual([])
+})
 test('配置了反馈地址时从工具详情纠错，不自动发出消息', async ({ page, calls }) => {
   await page.route('**/api/config/public', (r) =>
     r.fulfill({ json: { ...config, site: { ...config.site, feedbackTarget: 'help@example.test' } } }),

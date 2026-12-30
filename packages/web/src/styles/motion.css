@@ -41,10 +41,10 @@ dialog[open]::backdrop {
   > :is(ol, .account-settings, .grid, .sections, .refresh-region),
 :where(.admin-page)
   > :is(.stats, .config-page, .members-head, .codes-list, .review-toolbar, .report-filter),
-:where(.copy-code.copied, .signed) {
+:where(.signed) {
   animation: panmi-fade 155ms ease-out;
 }
-:where(.copy-code.copied, #bottom [aria-current]) > svg {
+:where(#bottom [aria-current]) > svg {
   animation: panmi-check 250ms var(--ease-out);
 }
 .site-dialog.closing {
