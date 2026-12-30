@@ -3,7 +3,16 @@ import AppInput from '@/components/AppInput.vue'
 import ConfigHelp from '@/modules/admin/ConfigHelp.vue'
 import { useSection } from '@/modules/admin/config/useDrafts'
 import ConfigPanel from '@/modules/admin/config/ConfigPanel.vue'
-import WordList from '@/modules/admin/config/WordList.vue'
+const fields = [
+  { key: 'firstSeconds', label: '首屏等待时间（秒）', max: 30, hint: '0–30 秒，填 0 时有结果就展示' },
+  { key: 'backgroundSeconds', label: '后台补齐时间（秒）', max: 30, hint: '0–30 秒，填 0 关闭后台补齐' },
+  {
+    key: 'cacheMinutes',
+    label: '搜索缓存时间（分钟）',
+    max: 1440,
+    hint: '0–1440 分钟，填 0 关闭重复搜索缓存',
+  },
+] as const
 const state = useSection('search')
 const { value } = state
 </script>
@@ -11,44 +20,26 @@ const { value } = state
   <ConfigPanel title="搜索行为" :state>
     <h3>搜索与缓存</h3>
     <div v-if="value" class="admin-grid">
-      <div class="setting">
+      <div v-for="field in fields" :key="field.key" class="setting">
         <div class="guided-heading">
-          <label for="window-ms"><span class="required-label">搜索窗口（毫秒）</span></label>
-          <ConfigHelp topic="search" term="搜索窗口（毫秒）" />
+          <label :for="field.key">
+            <span class="required-label">{{ field.label }}</span>
+          </label>
+          <ConfigHelp topic="search" :term="field.label" />
         </div>
         <AppInput
-          id="window-ms"
-          type="number"
-          required
-          min="1000"
-          max="30000"
-          v-model.number="value.search.windowMs"
-        />
-        <small>1000–30000 毫秒</small>
-      </div>
-      <div class="setting">
-        <div class="guided-heading">
-          <label for="cache-seconds"><span class="required-label">重复搜索缓存（秒）</span></label>
-          <ConfigHelp topic="search" term="重复搜索缓存（秒）" />
-        </div>
-        <AppInput
-          id="cache-seconds"
+          :id="field.key"
           type="number"
           required
           min="0"
-          max="86400"
-          v-model.number="value.search.cacheTTL"
+          step="1"
+          :max="field.max"
+          v-model.number="value.search[field.key]"
         />
-        <small>0–86400 秒，填 0 关闭缓存</small>
+        <small>{{ field.hint }}</small>
       </div>
     </div>
-
-    <h3>关键词过滤</h3>
-    <div v-if="value" class="admin-grid">
-      <WordList topic="search" label="关键词黑名单" v-model="value.search.keywordBlacklist" />
-      <WordList topic="search" label="关键词白名单" v-model="value.search.keywordWhitelist" />
-    </div>
-    <p class="hint">黑名单优先。白名单有内容时，搜索词至少命中其中一项。</p>
+    <p class="hint">保存后对新搜索生效。所有来源提前返回时，搜索会提前结束。</p>
   </ConfigPanel>
 </template>
 <style scoped>

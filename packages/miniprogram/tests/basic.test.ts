@@ -180,7 +180,12 @@ beforeEach(() => {
         balance += 2
         done({ delta: 2 })
       } else if (path === '/resource/25') {
-        done({ ...row(25), cost, isUnlocked: owned, balance: op.header?.Authorization ? balance : undefined })
+        done({
+          ...row(25),
+          cost,
+          isUnlocked: owned,
+          balance: op.header?.Authorization ? balance : undefined,
+        })
       } else if (path.endsWith('/detail')) done({ url: 'https://share.test', extractionCode: pin })
       else if (path.endsWith('/unlock')) {
         owned = true
@@ -423,7 +428,9 @@ it('先改关键词再点网盘、时间或筛选确定，使用新词和选定�
   page.open()
   page.choose(tap('relevance', 'sort'))
   await page.apply()
-  const searches = calls('/search?').slice(1).map((op) => new URL(op.url).searchParams)
+  const searches = calls('/search?')
+    .slice(1)
+    .map((op) => new URL(op.url).searchParams)
   expect(searches.map((params) => params.get('keyword'))).toEqual(['太阳', '月亮', '行星'])
   for (const params of searches) {
     expect(params.get('type')).toBe('a')
@@ -436,7 +443,10 @@ it('重选当前时间和排序时也提交修改过的关键词，词和条件�
   const page = await mount('search')
   await page.onShow()
   await page.hot(tap('星空'))
-  for (const [key, value, word] of [['sort', 'latest', '太阳'], ['range', 'all', '月亮']]) {
+  for (const [key, value, word] of [
+    ['sort', 'latest', '太阳'],
+    ['range', 'all', '月亮'],
+  ]) {
     page.input(input(word))
     page.openChoice(tap(key))
     await page.pick(tap(value))
@@ -445,7 +455,9 @@ it('重选当前时间和排序时也提交修改过的关键词，词和条件�
     await page.pick(tap(value))
   }
   expect(calls('/search?').map((op) => new URL(op.url).searchParams.get('keyword'))).toEqual([
-    '星空', '太阳', '月亮',
+    '星空',
+    '太阳',
+    '月亮',
   ])
   page.onUnload()
 })
@@ -1965,7 +1977,8 @@ it('小程序的口令和单独链接均自动补码，保留查询参数和片�
   owned = true
   const url = 'https://pan.quark.cn/s/example?x=%2F#file'
   intercept = (op) => {
-    if (op.url.endsWith('/resource/25')) ok(op, { ...row(25), type: 'quark', cost, balance, isUnlocked: true })
+    if (op.url.endsWith('/resource/25'))
+      ok(op, { ...row(25), type: 'quark', cost, balance, isUnlocked: true })
     else if (op.url.endsWith('/detail')) ok(op, { url: ' ' + url + ' ', extractionCode: 'Ab12' })
     else return false
     return true
@@ -2044,44 +2057,94 @@ it.each([
   ['115', 'https://115.com/s/demo', '?from=abc?#doc', '?from=abc?&password=B234#doc', 'B234'],
   ['quark', 'https://pan.quark.cn/g/demo', '?%70wd=#doc', '?%70wd=B234#doc', 'B234'],
   ['123', 'https://123912.com/s/demo.html', '?%70wd=A123', '?%70wd=A123', 'A123'],
-])('小程序解锁与复看时口令、链接、访问码一致 %s %s%s', async (type, base, suffix, expected, code, mode?: string) => {
-  balance = 5
-  const link = { url: base + suffix, extractionCode: mode === 'no-api' ? undefined : 'B234' }
-  intercept = (op) => {
-    if (op.url.endsWith('/resource/25')) ok(op, { ...row(25), type, cost, balance, isUnlocked: owned })
-    else if (op.url.endsWith('/unlock')) {
-      owned = true
-      ok(op, { ...link, balance: 4, charged: 1 })
-    } else if (op.url.endsWith('/detail')) ok(op, link)
-    else return false
-    return true
+])(
+  '小程序解锁与复看时口令、链接、访问码一致 %s %s%s',
+  async (type, base, suffix, expected, code, mode?: string) => {
+    balance = 5
+    const link = { url: base + suffix, extractionCode: mode === 'no-api' ? undefined : 'B234' }
+    intercept = (op) => {
+      if (op.url.endsWith('/resource/25')) ok(op, { ...row(25), type, cost, balance, isUnlocked: owned })
+      else if (op.url.endsWith('/unlock')) {
+        owned = true
+        ok(op, { ...link, balance: 4, charged: 1 })
+      } else if (op.url.endsWith('/detail')) ok(op, link)
+      else return false
+      return true
+    }
+    const d = await mount('detail')
+    await d.login()
+    await d.unlock()
+    function checkCopies() {
+      expect(d.data.link).toEqual({ url: base + expected, extractionCode: code })
+      d.copy()
+      expect(host.setClipboardData.mock.lastCall![0].data).toContain(
+        base + expected + (type === '115' ? '\n访问码：' : '\n提取码：') + code,
+      )
+      d.copyUrl()
+      expect(host.setClipboardData.mock.lastCall![0].data).toBe(base + expected)
+      d.copyCode()
+      expect(host.setClipboardData.mock.lastCall![0].data).toBe(code)
+    }
+    checkCopies()
+    d.onHide()
+    await d.onShow()
+    checkCopies()
+    expect(calls('/unlock')).toHaveLength(1)
+  },
+)
+
+it.each([true, false])('翻页先收到终态，同步总数和分类，屏蔽首条 %s', async (hide) => {
+  vi.useFakeTimers()
+  try {
+    const page = await mount('search')
+    await page.onShow()
+    let calls = 0
+    const total = hide ? 23 : 24
+    intercept = (o) => {
+      ++calls
+      ok(
+        o,
+        calls === 1
+          ? {
+              snapshot: 'task',
+              running: true,
+              items: [row(1), row(2), row(3), row(4)],
+              nextCursor: 'more',
+              total: 4,
+              typeCounts: { a: 4 },
+            }
+          : {
+              snapshot: 'task',
+              running: false,
+              items: Array.from({ length: 20 }, (_, i) => row(i + 5)),
+              removed: hide ? [row(1).id] : [],
+              total,
+              typeCounts: { a: total },
+            },
+      )
+      return true
+    }
+    await page.hot(tap('课程'))
+    await page.onReachBottom()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(calls).toBe(2)
+    expect(page.data.running).toBe(false)
+    expect(page.data.matches).toBe(total)
+    expect(page.data.total).toBe(total)
+    expect(page.data.rows).toHaveLength(total)
+    expect(page.data.rows[0].id).toBe(row(hide ? 2 : 1).id)
+    page.onUnload()
+  } finally {
+    vi.useRealTimers()
   }
-  const d = await mount('detail')
-  await d.login()
-  await d.unlock()
-  function checkCopies() {
-    expect(d.data.link).toEqual({ url: base + expected, extractionCode: code })
-    d.copy()
-    expect(host.setClipboardData.mock.lastCall![0].data).toContain(
-      base + expected + (type === '115' ? '\n访问码：' : '\n提取码：') + code,
-    )
-    d.copyUrl()
-    expect(host.setClipboardData.mock.lastCall![0].data).toBe(base + expected)
-    d.copyCode()
-    expect(host.setClipboardData.mock.lastCall![0].data).toBe(code)
-  }
-  checkCopies()
-  d.onHide()
-  await d.onShow()
-  checkCopies()
-  expect(calls('/unlock')).toHaveLength(1)
 })
 
 it('磁力链接和密码分别复制，长链接不重复发送给视图，页面关闭后丢弃回调', async () => {
   owned = true
   const url = 'magnet:?xt=urn:btih:'.padEnd(8192, 'a')
   intercept = (op) => {
-    if (op.url.endsWith('/resource/25')) ok(op, { ...row(25), type: 'magnet', cost, balance, isUnlocked: true })
+    if (op.url.endsWith('/resource/25'))
+      ok(op, { ...row(25), type: 'magnet', cost, balance, isUnlocked: true })
     else if (op.url.endsWith('/detail')) ok(op, { url, extractionCode: pin })
     else return false
     return true
@@ -2123,7 +2186,10 @@ it('确认解锁直接展示本次回执，故障的二次查询不能遮住已�
   await Promise.all([detail.unlock(), detail.unlock()])
   expect(host.request).toHaveBeenCalledTimes(1)
   expect(detail.data).toMatchObject({
-    busy: false, balance: 6, error: '', item: { isUnlocked: true },
+    busy: false,
+    balance: 6,
+    error: '',
+    item: { isUnlocked: true },
     link: { url: 'https://receipt.test', extractionCode: 'ABCD' },
   })
   detail.copy()
@@ -2147,7 +2213,7 @@ it('解锁明确发生幂等冲突时重新报价，下一次手动确认才更�
   expect(calls('/unlock')).toHaveLength(1)
   intercept = () => false
   await detail.unlock()
-  const keys = calls('/unlock').map(op => op.header!['Idempotency-Key'])
+  const keys = calls('/unlock').map((op) => op.header!['Idempotency-Key'])
   expect(keys).toHaveLength(2)
   expect(keys[1]).not.toBe(keys[0])
   expect(detail.data.link?.url).toBe('https://share.test')
@@ -2170,7 +2236,7 @@ it('换号后仅恢复原页数，新列表重叠时不会为了凑行数连续�
   }
   await search.onShow()
   expect(pages).toBe(2)
-  expect(search.data.rows.map(r => r.id)).toEqual(['1', '2', '3'])
+  expect(search.data.rows.map((r) => r.id)).toEqual(['1', '2', '3'])
   expect(search.data.more).toBe(true)
   await search.onReachBottom()
   expect(calls('/search?').slice(-1)[0].url).toContain('cursor=new-2')
@@ -2181,7 +2247,7 @@ it('普通翻页与换号恢复都能终止循环游标，避免反复请求同�
   const search = await mount('search')
   await search.onShow()
   let count = 0
-  intercept = op => {
+  intercept = (op) => {
     if (!op.url.includes('/search?')) return false
     count++
     ok(op, { items: [row(count)], nextCursor: count < 6 ? 'repeated' : '' })
@@ -2204,7 +2270,7 @@ it('免费解锁无提取码时只复制地址，注销后立即清空详情和�
   cost = 0
   const page = await mount('detail')
   await page.login()
-  intercept = op => {
+  intercept = (op) => {
     if (!op.url.endsWith('/unlock')) return false
     ok(op, { url: 'https://free.test', charged: 0, balance: 0 })
     return true
@@ -2225,7 +2291,10 @@ it('解锁断线回调晚于隐藏时不再触发复核，也不会改写页面'
   const page = await mount('detail')
   await page.login()
   let pending!: Request
-  intercept = op => { pending = op; return true }
+  intercept = (op) => {
+    pending = op
+    return true
+  }
   const unlock = page.unlock()
   page.onHide()
   patches.mockClear()
@@ -2242,7 +2311,10 @@ it('返回个人页后旧页面请求才报告失效，立刻关闭表单并清�
   const api = await import('../src/basic/api')
   page.onHide()
   let pending!: Request
-  intercept = op => { pending = op; return true }
+  intercept = (op) => {
+    pending = op
+    return true
+  }
   const check = api.verifySession()
   await page.onShow()
   page.open()
@@ -2250,7 +2322,12 @@ it('返回个人页后旧页面请求才报告失效，立刻关闭表单并清�
   fail(pending, 'EXPIRED', 401)
   await expect(check).rejects.toThrow('EXPIRED')
   expect(page.data).toMatchObject({
-    nickname: '', balance: 0, logged: false, code: '', panel: false, ready: true,
+    nickname: '',
+    balance: 0,
+    logged: false,
+    code: '',
+    panel: false,
+    ready: true,
   })
   expect(page.data.notice).toContain('重新登录')
   page.onUnload()
@@ -2262,7 +2339,9 @@ it('选择头像后压缩期间切换账号，旧账号头像和昵称不能写�
   page.edit()
   page.chooseAvatar({ detail: { avatarUrl: 'wxfile://first' } })
   let compress!: Parameters<typeof wx.compressImage>[0]
-  host.compressImage.mockImplementationOnce(op => { compress = op })
+  host.compressImage.mockImplementationOnce((op) => {
+    compress = op
+  })
   const save = page.save({ detail: { value: { nickname: '上个账号' } } })
   const api = await import('../src/basic/api')
   await api.signIn(() => true)
@@ -2278,7 +2357,9 @@ it('快速重复点退出只弹一次，确认期间换账号不注销新会话'
   const page = await mount('account')
   await page.login()
   let modal!: Parameters<typeof wx.showModal>[0]
-  host.showModal.mockImplementationOnce(op => { modal = op })
+  host.showModal.mockImplementationOnce((op) => {
+    modal = op
+  })
   const first = page.logout()
   await page.logout()
   expect(host.showModal).toHaveBeenCalledTimes(1)
@@ -2287,7 +2368,7 @@ it('快速重复点退出只弹一次，确认期间换账号不注销新会话'
   modal.success({ confirm: true })
   await first
   expect(api.active()).toBe(true)
-  expect(calls('/auth/mini/session').filter(op => op.method === 'DELETE')).toHaveLength(0)
+  expect(calls('/auth/mini/session').filter((op) => op.method === 'DELETE')).toHaveLength(0)
 })
 
 it('以游客身份离开我的，在详情登录后返回直接加载新会话', async () => {
@@ -2335,7 +2416,7 @@ it('搜索列表不保存授权，登录失效后触底不得继续用旧游标'
   me.onHide()
   const page = await mount('search')
   await page.onShow()
-  intercept = op => {
+  intercept = (op) => {
     if (!op.url.includes('/search?')) return false
     ok(op, { items: [{ ...row(25), isUnlocked: true }], nextCursor: 'private' })
     return true
@@ -2360,7 +2441,7 @@ it('解锁成功响应缺少链接时用摘要核实，保留已购授权且不�
   balance = 3
   const detail = await mount('detail')
   await detail.login()
-  intercept = op => {
+  intercept = (op) => {
     if (!op.url.endsWith('/unlock')) return false
     owned = true
     balance--
@@ -2372,4 +2453,121 @@ it('解锁成功响应缺少链接时用摘要核实，保留已购授权且不�
   expect(calls('/unlock')).toHaveLength(1)
   expect(calls('/detail')).toHaveLength(1)
   expect(detail.data).toMatchObject({ link: { url: 'https://share.test' }, balance: 2 })
+})
+
+it('后台补齐期间离页暂停，返回后静默补行，保留现有分组和预览顺序', async () => {
+  vi.useFakeTimers()
+  try {
+    config.panTypes.push({ code: 'b', label: '夸克网盘', enabled: true })
+    const page = await mount('search')
+    await page.onShow()
+    const first = { ...row(1), type: 'b' }
+    const summary = { snapshot: 'task', grouped: true }
+    intercept = (o) => {
+      const poll = o.url.includes('poll=1')
+      ok(
+        o,
+        poll
+          ? {
+              ...summary,
+              items: [row(2), { ...row(3), type: 'b' }, first],
+              typeCounts: { a: 1, b: 5 },
+              total: 6,
+              running: false,
+            }
+          : { ...summary, items: [first], typeCounts: { b: 1 }, running: true },
+      )
+      return true
+    }
+    await page.hot(tap('课程'))
+    page.onHide()
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(calls('/search?')).toHaveLength(1)
+    await page.onShow()
+    await vi.advanceTimersByTimeAsync(2500)
+    expect(calls('/search?')[1].url).toContain('snapshot=task&poll=1')
+    expect(page.data.groups.map((g) => [g.code, g.count])).toEqual([
+      ['b', 5],
+      ['a', 1],
+    ])
+    expect(page.data.rows[0].id).toBe(first.id)
+    expect(page.data.running).toBe(false)
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(calls('/search?')).toHaveLength(2)
+    page.onUnload()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it.each([
+  'empty',
+  'ordinary',
+  'offline',
+  'switch',
+  'cancel',
+  'more',
+  'expired',
+  'unavailable',
+  'replace',
+])('单盘轮询处理空页、下架、超时和换词 %s', async (kind) => {
+  vi.useFakeTimers()
+  try {
+    const page = await mount('search')
+    await page.onShow()
+    let polls = 0
+    let pending!: Request
+    intercept = (o) => {
+      if (o.url.includes('poll=1')) {
+        polls++
+        if (kind === 'switch' || kind === 'cancel') {
+          pending = o
+          return true
+        }
+        if (kind === 'offline') {
+          o.fail?.()
+          return true
+        }
+        if (polls === 1) ok(o, { items: [], running: true })
+        else if (kind === 'expired') fail(o, 'CURSOR_INVALID')
+        else
+          ok(o, {
+            items: [row(2)],
+            removed: kind === 'more' ? [] : [row(1).id],
+            running: false,
+            total: kind === 'more' ? 5 : kind === 'unavailable' ? undefined : 1,
+            typeCounts: { a: 1 },
+            snapshot: 'task',
+          })
+      } else
+        ok(o, {
+          snapshot: 'task',
+          items: kind === 'empty' ? [] : kind === 'replace' ? [row(1)] : [row(1), row(2)],
+          running: true,
+          nextCursor: 'more',
+        })
+      return true
+    }
+    await page.hot(tap('课程'))
+    await vi.advanceTimersByTimeAsync(2500)
+    expect(page.data.running).toBe(true)
+    if (kind === 'switch' || kind === 'cancel') {
+      page.onHide()
+      if (kind === 'cancel') pending.fail?.()
+      else ok(pending, { items: [], running: false })
+      await vi.advanceTimersByTimeAsync(3000)
+      expect(polls).toBe(1)
+    } else {
+      await vi.advanceTimersByTimeAsync(37000)
+      expect(page.data.running).toBe(false)
+      expect(page.data.more).toBe(kind === 'more' || kind === 'offline' || kind === 'expired')
+      if (kind === 'expired') expect(polls).toBe(2)
+      if (kind === 'offline' || kind === 'more' || kind === 'expired')
+        expect(page.data.rows).toHaveLength(2)
+      else expect(page.data.rows.map((item) => item.id)).toEqual([row(2).id])
+    }
+    page.onUnload()
+  } finally {
+    vi.useRealTimers()
+  }
 })

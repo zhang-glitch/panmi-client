@@ -88,12 +88,6 @@ export const quality = [
     under3s: 30,
     under5s: 15,
     over5s: 3,
-    pilot: 10,
-    extraCalls: 10,
-    improved: 3,
-    newUnique: 6,
-    aborted: 1,
-    errors: 1,
     sources: [
       {
         name: '公开索引',
@@ -129,12 +123,6 @@ export const quality = [
     under3s: 9,
     under5s: 0,
     over5s: 0,
-    pilot: 0,
-    extraCalls: 0,
-    improved: 0,
-    newUnique: 0,
-    aborted: 0,
-    errors: 0,
     sources: [
       {
         name: '公开索引',
@@ -161,12 +149,6 @@ export const quality = [
     under3s: 7,
     under5s: 0,
     over5s: 1,
-    pilot: 0,
-    extraCalls: 0,
-    improved: 0,
-    newUnique: 0,
-    aborted: 0,
-    errors: 0,
     sources: [
       {
         name: '测试频道',

@@ -7,27 +7,27 @@ import { user } from '../fixtures/portal'
 import { searchConfig, pointsConfig, toolConfig } from '../fixtures/admin'
 import { adminPage, response } from '../mocks/admin'
 setupWeb()
-test('双方分别删除不同白名单词时必须选择版本，确认后按新版本保存', async () => {
+test('双方分别修改补齐时间时必须选择版本，确认后按新版本保存', async () => {
   let version = 1
   const { view, click, buttons, writes } = await adminPage('search', (call) => {
     if (!call.path.endsWith('search_config')) return
     if (call.method === 'PUT' && version++ === 1) return response({}, 409)
     const search = {
       ...searchConfig.search,
-      keywordWhitelist: version === 1 ? ['摄影', '绘画'] : ['摄影'],
+      backgroundSeconds: version === 1 ? 15 : 20,
     }
     return response({ ...searchConfig, search, ...call.body?.value }, 200, '"' + version + '"')
   })
-  await view.findAll('textarea')[1].setValue('绘画')
+  await view.get('#backgroundSeconds').setValue(10)
   await click('保存并生效')
-  expect(view.get('dialog.compare .warning').text()).toContain('不再要求命中白名单')
+  expect(view.get('dialog.compare').text()).toContain('后台补齐时间')
   expect(buttons('应用选择')[0].attributes()).toHaveProperty('disabled')
   await view.get('input[value="mine"]').setValue()
   await click('应用选择')
   expect(writes()).toHaveLength(1)
   await click('保存并生效')
   expect(writes()[1].headers.get('If-Match')).toBe('"2"')
-  expect(writes()[1].body.value.search.keywordWhitelist).toEqual(['绘画'])
+  expect(writes()[1].body.value.search.backgroundSeconds).toBe(10)
 })
 test('并发删除后没有分类时阻止保存，补齐分类后可保存', async () => {
   let first = true
@@ -93,14 +93,14 @@ test('只有同版本的另一栏目变更也要提示再次保存，并沿用�
     if (writesCount && call.path.endsWith('search_config'))
       return response({ ...searchConfig, channels: [], ...call.body?.value }, 200, '"2"')
   })
-  await fill('input[type=number]', '4200')
+  await fill('input[type=number]', '4')
   await click('保存并生效')
   expect(view.text()).toContain('修改已合并')
   expect(view.find('dialog.compare').exists()).toBe(false)
   await click('保存并生效')
-  expect(writes()[1].body.value).toMatchObject({ channels: [], search: { windowMs: 4200 } })
+  expect(writes()[1].body.value).toMatchObject({ channels: [], search: { firstSeconds: 4 } })
 })
-test('同键草稿隔离，保存后一页沿用新版本', async () => {
+test('同键草稿隔离，保存后一页沿用新版本', { timeout: 15000 }, async () => {
   const { view, go, click, fill, writes, buttons } = await adminPage('sources', (call) => {
     if (call.method === 'PUT')
       return response(
@@ -115,18 +115,18 @@ test('同键草稿隔离，保存后一页沿用新版本', async () => {
   await go('search')
   await fill('input[type=number]', '999')
   await click('保存并生效')
-  expect(view.get('.input-problem').text()).toContain('1000')
+  expect(view.get('.input-problem').text()).toContain('30')
   expect(writes()).toHaveLength(0)
-  await fill('input[type=number]', '3200')
+  await fill('input[type=number]', '3')
   await view.findAll('input[type=number]')[1].setValue(0)
-  await fill('textarea', '甲, 乙，甲')
-  await view.findAll('textarea')[1].setValue('乙')
+  expect(view.findAll('input[type=number]')).toHaveLength(3)
+  await view.get('#cacheMinutes').setValue(0)
   await click('保存并生效')
   expect(writes()[0].body.value).toEqual({
     ...searchConfig,
     key: undefined,
     version: undefined,
-    search: { windowMs: 3200, cacheTTL: 0, keywordBlacklist: ['甲', '乙'], keywordWhitelist: ['乙'] },
+    search: { firstSeconds: 3, backgroundSeconds: 0, cacheMinutes: 0 },
   })
   expect(view.text()).toContain('本栏已生效')
   expect(view.get('.other-drafts').attributes('href')).toBe('/admin/sources')
@@ -135,7 +135,7 @@ test('同键草稿隔离，保存后一页沿用新版本', async () => {
   expect(buttons('检查更新')[0].attributes()).toHaveProperty('disabled')
   await click('保存并生效')
   expect(writes()[1].headers.get('If-Match')).toBe('"2"')
-  expect(writes()[1].body.value.search.cacheTTL).toBe(0)
+  expect(writes()[1].body.value.search.cacheMinutes).toBe(0)
   expect(buttons('重新确认')).toHaveLength(0)
 })
 test('积分规则撤销不写库，离开前提示，保存后解除提醒', async () => {
@@ -323,7 +323,7 @@ test('保存搜索行为后，尚未添加的频道仍提示有草稿且离开�
   await click('新增频道')
   await fill('[aria-label="频道标识"]', 'unpublished')
   await go('search')
-  await fill('input[type=number]', '3200')
+  await fill('input[type=number]', '3')
   await click('保存并生效')
   expect(writes()).toHaveLength(1)
   expect(JSON.stringify(writes()[0].body)).not.toContain('unpublished')

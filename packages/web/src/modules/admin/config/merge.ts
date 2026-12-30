@@ -21,10 +21,9 @@ const labels: Record<string, string> = {
   channels: '搜索频道',
   plugins: '搜索插件',
   panTypes: '网盘类型',
-  windowMs: '搜索窗口（毫秒）',
-  cacheTTL: '重复搜索缓存（秒）',
-  keywordBlacklist: '关键词黑名单',
-  keywordWhitelist: '关键词白名单',
+  firstSeconds: '首屏等待时间（秒）',
+  backgroundSeconds: '后台补齐时间（秒）',
+  cacheMinutes: '搜索缓存时间（分钟）',
   githubBoards: 'GitHub 榜单',
   libraryIntro: '工具库介绍',
   categories: '工具分类',
@@ -300,9 +299,6 @@ function mergeWords(key: string, base: string[], mine: string[], latest: string[
   const kept = new Set(
     [...mine, ...latest].filter((word) => !a.has(word) || (b.has(word) && c.has(word))),
   )
-  // 空白名单会取消搜索范围限制，双方分别删词时不能推断出清空意图。
-  if (key === 'keywordWhitelist' && !kept.size)
-    return choose(key, labels[key], '', base, mine, latest, '删除')
   return arrange(base, mine, latest, kept, choose, key, (id) => id)
 }
 

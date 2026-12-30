@@ -23,12 +23,6 @@ export interface SearchQuality {
   under3s: number
   under5s: number
   over5s: number
-  pilot: number
-  extraCalls: number
-  improved: number
-  newUnique: number
-  aborted: number
-  errors: number
   sources: SourceHealth[]
 }
 export interface Statistics {

@@ -160,7 +160,7 @@ test.each(['inspect', 'resolve'])('切换页面清除核验状态并丢弃迟到
   expect(view.text()).not.toContain(inspected.url)
 })
 
-test('搜索质量沿用管理统计，筛选按版本联动日期，空记录和无补搜可区分', async () => {
+test('搜索质量沿用管理统计，筛选按版本联动日期，区分空记录', async () => {
   let count = 0
   const { view, click, calls } = await adminPage('stats', (call) => {
     if (call.path === '/admin/stats') {
@@ -177,7 +177,6 @@ test('搜索质量沿用管理统计，筛选按版本联动日期，空记录�
   await choose(panel, '2026-12-16', 1)
   expect(panel.text()).toContain('30%')
   await choose(panel, 3)
-  expect(panel.text()).toContain('尚无补搜记录')
   expect(panel.text()).toContain('测试频道')
   expect(panel.text()).not.toContain('公开索引')
   expect(panel.text()).not.toContain('2026-12-16')

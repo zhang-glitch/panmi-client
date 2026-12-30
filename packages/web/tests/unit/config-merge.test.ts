@@ -122,21 +122,13 @@ test('独立恢复默认时只移除相应覆盖值，不丢失并发改动', ()
   expect(reset.merged).toEqual({ overrides: { s: { guest: 15, user: 40 } } })
 })
 test('搜索配置按字段合并，同一字段改成相同值无需重复确认', () => {
-  const search = { windowMs: 3000, cacheTTL: 20, keywordBlacklist: [], keywordWhitelist: ['原词'] }
-  const base: ConfigData = { ...meta, key: 'search_config', search }
-  const result = reconcile(
-    'search',
-    base,
-    { search: { ...search, windowMs: 4000, keywordBlacklist: ['雨'], keywordWhitelist: [] } },
-    {
-      ...base,
-      search: { ...search, cacheTTL: 0, keywordBlacklist: ['雨'], keywordWhitelist: ['花', '茶'] },
-    },
-  )
-  expect(result.rows).toMatchObject([{ label: '关键词白名单', latest: '花、茶', mine: '空列表' }])
-  expect(result.merged).toMatchObject({
-    search: { windowMs: 4000, cacheTTL: 0, keywordBlacklist: ['雨'] },
-  })
+  const search = { firstSeconds:2,backgroundSeconds:15,cacheMinutes:30 }
+  const base: ConfigData = { ...meta, key:'search_config', search }
+  const result = reconcile('search',base,
+    {search:{...search,firstSeconds:4,backgroundSeconds:0}},
+    {...base,search:{...search,backgroundSeconds:0,cacheMinutes:0}})
+  expect(result.rows).toEqual([])
+  expect(result.merged).toMatchObject({search:{firstSeconds:4,backgroundSeconds:0,cacheMinutes:0}})
 })
 test('可选介绍冲突，分类名称和状态分别合并，并保留另一边新增的标签', () => {
   const cat = { code: 'life', label: '生活', order: 1, enabled: true }
@@ -315,4 +307,14 @@ test('渠道和插件沿用无序号结构，双方独立新增，保留原有�
   expect(reconcile('sources', base, { channels: [b] }, { ...base, channels: [a] }).merged).toEqual({
     channels: [a, b],
   })
+})
+
+test('清空推荐标签与另一位管理员新增标签冲突，允许采用远端列表', () => {
+  const before = { ...listBase, suggestedTags: ['原'] }
+  const current = { ...before, suggestedTags: ['原', '新增'] }
+  const draft = { suggestedTags: [] }
+  const { rows } = reconcile('tools', before, draft, current)
+  expect(rows[0]).toMatchObject({ mine: '空列表', latest: '原、新增', kind: '删除' })
+  const result = reconcile('tools', before, draft, current, { [rows[0].id]: 'latest' })
+  expect(result.merged).toMatchObject({ suggestedTags: current.suggestedTags })
 })

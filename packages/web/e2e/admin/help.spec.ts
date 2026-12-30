@@ -28,7 +28,7 @@ test('管理栏目说明、字段对齐与键盘操作', async ({ page, calls },
     rate_limit_config: {
       key: 'rate_limit_config',
       total: { id: 'global', name: '全部接口合计', guest: 240, user: 480 },
-      routes: ['资源搜索', '关键词联想', '翻页与补搜'].map((name, i) => ({
+      routes: ['资源搜索', '关键词联想', '翻页与轮询'].map((name, i) => ({
         id: 'GET /api/search/' + i,
         group: '搜索与资源',
         name,
@@ -174,7 +174,6 @@ test('管理栏目说明、字段对齐与键盘操作', async ({ page, calls },
       await checkHelp('反馈入口', '反馈入口')
     }
     if (tab === 'stats') {
-      await checkHelp('补搜效果', '补搜效果')
       await checkHelp('来源健康度', '来源健康度')
     }
     if (tab === 'users') {

@@ -51,6 +51,7 @@ export const initial = {
   homeReady: false,
   error: '',
   more: false,
+  running: false,
   panel: false as false | 'filters' | keyof typeof choices,
   filtered: false,
   pendingFilter: false,
@@ -90,7 +91,70 @@ export function searchModel(render: Render<Patch>) {
       sortIndex: choices.sort.findIndex((entry) => entry.value === next.sort),
     }
   }
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let polling: api.SearchTask | undefined
+  let until = 0
+  function pause() {
+    clearTimeout(timer)
+    polling?.request?.abort()
+    polling = undefined
+  }
+  function schedule(delay = 2500) {
+    pause()
+    if (!snapshot || !state.running) return
+    timer = setTimeout(async () => {
+      const task: api.SearchTask = {}
+      polling = task
+      try {
+        const page = await api.search(state.query, filter, '', task, snapshot, true)
+        if (polling !== task || scope !== api.identity()) return
+        if (!page.running) {
+          const removed = new Set(page.removed)
+          if (state.rows.every((row) => removed.has(row.id))) {
+            loaded = new Set([''])
+            cursor = page.nextCursor || ''
+            const rows = page.items.map(rowFor)
+            positions = new Map(rows.map((row, i) => [row.id, i]))
+            paint({ running: false, rows, more: !!cursor, ...summary(page, rows) })
+          } else if (state.groups.length) {
+            const rows = state.rows.filter((row) => page.typeCounts?.[row.type] && !removed.has(row.id))
+            for (const item of page.items) {
+              if (
+                !rows.some((row) => row.id === item.id) &&
+                rows.filter((row) => row.type === item.type).length < 3
+              )
+                rows.push(rowFor(item))
+            }
+            paint({ running: false, rows, ...summary(page, rows, true) })
+          } else {
+            counts = page.typeCounts
+            const rows = removed.size ? state.rows.filter((row) => !removed.has(row.id)) : state.rows
+            if (rows !== state.rows) positions = new Map(rows.map((row, i) => [row.id, i]))
+            if ((page.total ?? 0) <= rows.length) cursor = ''
+            paint({
+              running: false,
+              ...(rows !== state.rows && { rows }),
+              more: !!cursor,
+              matches: page.total ?? '',
+              ...controls(pendingFilter ?? filter),
+            })
+          }
+          return
+        }
+      } catch (error) {
+        if (polling === task && error instanceof api.ApiError && error.code === 'CURSOR_INVALID') {
+          paint({ running: false })
+          return
+        }
+        /* 静默保留已展示结果，任务期限内重试 */
+      }
+      if (polling !== task) return
+      if (Date.now() < until) schedule()
+      else paint({ running: false })
+    }, delay)
+  }
   function invalidate() {
+    pause()
     ++serial
     pending?.request?.abort()
     pending = undefined
@@ -118,7 +182,7 @@ export function searchModel(render: Render<Patch>) {
     return { ...row, parts: title.split(pattern) }
   }
   // 只在首屏构建分组。索引指向同一份行数据，续页只传变更的行。
-  function summary(page: api.SearchPage, rows: Row[]) {
+  function summary(page: api.SearchPage, rows: Row[], preserve = false) {
     snapshot = page.snapshot
     counts = page.typeCounts
     const groups = new Map<string, Group>()
@@ -130,7 +194,13 @@ export function searchModel(render: Render<Patch>) {
       })
     }
     return {
-      groups: [...groups.values()],
+      groups: [
+        ...new Set([
+          ...(preserve ? state.groups.map((group) => group.code) : []),
+          ...state.drives.map((d) => d.code),
+          ...groups.keys(),
+        ]),
+      ].flatMap((code) => groups.get(code) ?? []),
       ...controls(pendingFilter ?? filter),
       matches: page.total ?? ('' as const),
     }
@@ -139,34 +209,50 @@ export function searchModel(render: Render<Patch>) {
   async function fetchRows(append: boolean) {
     const id = ++serial
     retryPage = false
-    if (append) paint({ loading: 'more', error: '' })
+    if (append) {
+      // 翻页和轮询只保留一个在途请求。续页可以直接交付最终数量和下架记录。
+      pause()
+      paint({ loading: 'more', error: '' })
+    }
     try {
       const result = await pageAt(cursor)
       if (id !== serial) return
       const patch: Patch = {}
-      const rows = append ? state.rows : []
+      const removed = new Set(result.removed)
+      const rebuild = append && !!removed.size
+      const rows = append
+        ? rebuild
+          ? state.rows.filter((row) => !removed.has(row.id))
+          : state.rows
+        : []
+      if (rebuild) positions = new Map(rows.map((row, i) => [row.id, i]))
       for (const item of result.items) {
         const index = positions.get(item.id) ?? rows.length
         positions.set(item.id, index)
         const row = rowFor(item)
         rows[index] = row
-        if (append) patch[`rows[${index}]`] = row
+        if (append && !rebuild) patch[`rows[${index}]`] = row
       }
       scope = api.identity()
       loaded.add(cursor)
       cursor = advance(loaded, result.nextCursor)
       // 筛选成功后一次性替换展示中的旧列表，续页只发送新增或更新的行。
+      if (!append) until = Date.now() + 35000
       const changes = {
-        ...(!append && { rows, ...summary(result, rows) }),
+        running: !!result.running,
+        ...((!append || rebuild) && { rows }),
+        ...((!append || (!result.running && result.typeCounts)) && summary(result, rows)),
         loading: '' as const,
         more: !!cursor,
       }
       state = { ...state, ...changes }
       render({ ...patch, ...changes })
+      schedule()
     } catch (error) {
       if (id !== serial) return
       if ((append || snapshot) && error instanceof api.ApiError && error.code === 'CURSOR_INVALID')
         return submit(state.query, 'recover')
+      if (append) schedule()
       retryPage = append
       paint({ loading: '', error: message(error), ...(!append && { groups: [], rows: [] }) })
     }
@@ -195,6 +281,7 @@ export function searchModel(render: Render<Patch>) {
     paint({
       // 游标失效时只重取当前结果，不覆盖用户刚输入的新词或关闭筛选面板。
       ...(mode !== 'recover' && { word, panel: false }),
+      running: false,
       query: word,
       pendingFilter: !!pendingFilter,
       ...controls(pendingFilter ?? filter),
@@ -272,14 +359,14 @@ export function searchModel(render: Render<Patch>) {
       if (scope !== api.identity()) {
         snapshot = undefined
         const rows: Row[] = []
-        let first: api.SearchPage
+        let latest: api.SearchPage
         const restored = new Map<string, number>()
         const pages = new Set<string>()
         let next = ''
         do {
           const page = await pageAt(next)
           if (id !== serial) return
-          if (!next) first = page
+          latest = page
           for (const item of page.items) {
             const index = restored.get(item.id) ?? rows.length
             restored.set(item.id, index)
@@ -292,13 +379,16 @@ export function searchModel(render: Render<Patch>) {
         cursor = next
         scope = api.identity()
         positions = restored
-        paint({ rows, more: !!cursor, ...summary(first!, rows) })
+        paint({ rows, running: !!latest!.running, more: !!cursor, ...summary(latest!, rows) })
       }
     } catch (error) {
       if (id === serial && (state.query || !state.homeReady))
         paint({ loading: '', error: message(error) })
     } finally {
-      if (id === serial) syncing = false
+      if (id === serial) {
+        syncing = false
+        schedule(0)
+      }
     }
   }
   return {

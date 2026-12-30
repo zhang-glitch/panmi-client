@@ -4,10 +4,6 @@ type Field = Exclude<keyof SearchQuality, 'date' | 'version' | 'sources'>
 export function rate(n: number, d: number) {
   return d ? Number(((100 * n) / d).toFixed(1)) + '%' : '—'
 }
-function average(n: number, d: number) {
-  return d ? String(Number((n / d).toFixed(2))) : '—'
-}
-
 // 先合并次数再计算比例，避免小样本日期和大流量日期权重相同。零次成功没有空结果率。
 export function qualitySummary(rows: SearchQuality[]) {
   const sum = (key: Field) => rows.reduce((n, row) => n + row[key], 0)
@@ -60,18 +56,5 @@ export function qualitySummary(rows: SearchQuality[]) {
     percent: rate(sum(key), total),
     width: total ? (100 * sum(key)) / total : 0,
   }))
-  const pilot = sum('pilot'),
-    calls = sum('extraCalls'),
-    improved = sum('improved'),
-    added = sum('newUnique')
-  const impact = [
-    ['有新增的补搜', rate(improved, pilot), improved + ' / ' + pilot + ' 次'],
-    ['每次调用新增', average(added, calls), added + ' 条 · ' + calls + ' 次调用'],
-    [
-      '每次改善所需调用',
-      average(calls, improved),
-      '取消 ' + sum('aborted') + ' 次 · 异常 ' + sum('errors') + ' 次',
-    ],
-  ]
-  return { health, metrics, latency, pilot, impact }
+  return { health, metrics, latency }
 }

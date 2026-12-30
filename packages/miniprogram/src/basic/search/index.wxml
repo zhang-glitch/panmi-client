@@ -77,8 +77,9 @@
     <template wx:elif="{{loading==='search' && !rows.length}}" is="loading" data="{{label:'正在搜索…'}}"/>
     <view wx:elif="{{loading==='more'}}" class="note">正在加载更多…</view>
     <block wx:elif="{{query && !loading}}">
-      <view wx:if="{{!rows.length}}" class="note">没有符合条件的资源<button wx:if="{{filtered}}" class="soft" bindtap="open">调整筛选</button></view>
-      <view wx:elif="{{!groups.length && !more}}" class="note">没有更多了</view>
+      <view wx:if="{{!rows.length && !running}}" class="note">没有符合条件的资源<button wx:if="{{filtered}}" class="soft" bindtap="open">调整筛选</button></view>
+      <view wx:elif="{{!groups.length && more && !running && rows.length < 20}}" class="note"><button class="soft" bindtap="onReachBottom">加载更多</button></view>
+      <view wx:elif="{{!groups.length && !more && !running}}" class="note">没有更多了</view>
     </block>
   </block>
   <block wx:if="{{panel}}">

@@ -103,7 +103,7 @@ test('接口限流支持搜索、分类、错误定位、保存和恢复默认',
   const total = { id: 'global', name: '全部接口合计', guest: 240, user: 480 }
   const routes = [
     { id: 'GET /api/search', name: '资源搜索', group: '搜索与资源', guest: 15, user: 30 },
-    { id: 'GET /api/search#follow', name: '翻页与补搜', group: '搜索与资源', guest: 60, user: 120 },
+    { id: 'GET /api/search#follow', name: '翻页与轮询', group: '搜索与资源', guest: 60, user: 120 },
     { id: 'GET /api/search/suggest', name: '关键词联想', group: '搜索与资源', guest: 120, user: 180 },
     {
       id: 'GET /api/github/rankings/:id/results',

@@ -1,17 +1,18 @@
 // @vitest-environment jsdom
-import { mount, enableAutoUnmount, flushPromises } from '@vue/test-utils'
+import { mount, flushPromises } from '@vue/test-utils'
 import { KeepAlive, h, ref } from 'vue'
 import { createPinia } from 'pinia'
 import { createRouter, createMemoryHistory } from 'vue-router'
-import { afterEach, expect, test, vi } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { useSiteStore } from '@/stores/site'
 import { config } from '../fixtures/portal'
 import SearchView from '@/views/portal/search/SearchView.vue'
 import SearchFilters from '@/views/portal/search/components/SearchFilters.vue'
 import { mockHttp, pendingResponse } from '../mocks/http'
 
-enableAutoUnmount(afterEach)
-afterEach(() => localStorage.clear())
+import { setupWeb } from '../setup'
+
+setupWeb()
 
 test('过期返回不清空列表，后台失败可重试，确认更新后才切换首页和游标', async () => {
   vi.stubGlobal('scrollTo', vi.fn())
@@ -180,63 +181,57 @@ test('续页失败保留原结果，重试使用相同的游标和路由筛选',
   expect(view.find('.end button').exists()).toBe(false)
 })
 
-test('先提示后切换，过期时原列表仍能翻页，确认成功后从新首页开始', async () => {
-  const scrollTo = vi.fn()
-  vi.stubGlobal('scrollTo', scrollTo)
-  vi.stubGlobal('IntersectionObserver', undefined)
-  const partial = {
-    items: [{ id: '1', title: '上册', type: 'drive' }],
-    partial: true,
-    nextCursor: 'old',
-    supplement: 'ticket',
-  }
-  const updated = { items: [], added: 1, updateCursor: 'new' }
-  const fetchMock = vi.fn<typeof fetch>()
-  for (const body of [
-    partial,
-    updated,
-    null,
-    { items: [{ id: '2', title: '下册', type: 'drive' }] },
-    partial,
-    updated,
-    { items: [{ id: '3', title: '新版', type: 'drive' }] },
-  ]) {
-    fetchMock.mockResolvedValueOnce(Response.json(body, { status: body ? 200 : 400 }))
-  }
+test('同轮补齐静默更新，新分类追加且无需用户确认', async () => {
+  vi.useFakeTimers()
+  const first = { id: '1', title: '上册', type: 'baidu' }
+  const second = { id: '2', title: '下册', type: 'quark' }
+  const fetchMock = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(
+      Response.json({
+        items: [first],
+        running: true,
+        snapshot: 'id',
+        grouped: true,
+        typeCounts: { baidu: 1 },
+      }),
+    )
+    .mockResolvedValueOnce(
+      Response.json({
+        items: [second, first],
+        running: false,
+        grouped: true,
+        typeCounts: { baidu: 5, quark: 1 },
+        total: 6,
+      }),
+    )
   vi.stubGlobal('fetch', fetchMock)
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [{ path: '/search', name: 'search', component: SearchView }],
   })
-  const path = '/search?keyword=test&range=all&sort=latest'
-  await router.push(path)
+  await router.push('/search?keyword=test')
+  const pinia = createPinia()
+  useSiteStore(pinia).config = {
+    ...config,
+    panTypes: [
+      { code: 'quark', label: '夸克', enabled: true },
+      { code: 'baidu', label: '百度', enabled: true },
+    ],
+  }
   const view = mount(
     { render: () => h(KeepAlive, () => h(SearchView)) },
-    { global: { plugins: [createPinia(), router] } },
+    { global: { plugins: [pinia, router] } },
   )
   await flushPromises()
-  expect(view.get('.search-update').text()).toContain('找到 1 条')
-  expect(view.get('.result h3').text()).toBe('上册')
-  async function click(selector: string) {
-    await view.get(selector + ' button').trigger('click')
-    await flushPromises()
-  }
-  await click('.search-update')
-  expect(view.text()).toContain('保留原结果')
-  await click('.end')
-  expect(view.findAll('.result')).toHaveLength(2)
-  expect(String(fetchMock.mock.calls[3][0])).toContain('cursor=old')
-  expect(view.find('.search-update button').exists()).toBe(false)
-  await view.get('form.query').trigger('submit')
+  await vi.advanceTimersByTimeAsync(2500)
   await flushPromises()
-  await click('.search-update')
-  expect(view.get('.result h3').text()).toBe('新版')
-  expect(scrollTo).toHaveBeenCalledWith(0, 0)
+  expect(view.findAll('.drive-heading small').map((row) => row.text())).toEqual(['5', '1'])
   expect(view.find('.search-update').exists()).toBe(false)
-  expect(router.currentRoute.value.fullPath).toBe(path)
+  expect(view.get('.result h3').text()).toBe('上册')
 })
 
-test('离开缓存页面后，首搜迟到也不启动补搜', async () => {
+test('离开缓存页面后，首搜迟到也不启动轮询', async () => {
   const show = ref(true)
   let reply!: (value: Response) => void
   const fetchMock = vi.fn<typeof fetch>().mockReturnValue(
@@ -256,7 +251,7 @@ test('离开缓存页面后，首搜迟到也不启动补搜', async () => {
   )
   show.value = false
   await flushPromises()
-  reply(Response.json({ items: [], partial: true, supplement: 'ticket' }))
+  reply(Response.json({ items: [], partial: true, running: true, snapshot: 'key' }))
   await flushPromises()
   expect(fetchMock).toHaveBeenCalledTimes(1)
 })

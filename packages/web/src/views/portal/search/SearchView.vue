@@ -24,7 +24,7 @@ const router = useRouter()
 const query = reactive(parseSearchQuery(route.query))
 const highlight = computed(() => titlePattern(query.keyword))
 const sentinel = useTemplateRef<HTMLButtonElement>('sentinel')
-const results = useSearchResults(query, sentinel)
+const results = useSearchResults(query, sentinel, () => site.drives.map(d => d.code))
 const {
   rows,
   pages,
@@ -46,7 +46,7 @@ const layout = useVirtualLayout(useTemplateRef<HTMLElement>('resultArea'), () =>
 // 分组顺序跟随站点配置，组内沿用服务端排序。配置尚未加载时也保留全部结果。
 const sections = computed(() => {
   if (!grouped.value) return pages.value.map((items) => ({ code: '', items }))
-  const groups = new Map<string, typeof rows.value>(site.drives.map((drive) => [drive.code, []]))
+  const groups = new Map<string, typeof rows.value>([...groupOrder.value,...site.drives.map(d => d.code)].map(code => [code, []]))
   for (const row of rows.value) {
     const group = groups.get(row.type)
     if (group) group.push(row)
@@ -54,7 +54,7 @@ const sections = computed(() => {
   }
   return Array.from(groups, ([code, items]) => ({ code, items })).filter((group) => group.items.length)
 })
-const { checking, applying, added, notice, apply } = results.updates
+const { running, groupOrder } = results
 const { state: renewal, apply: showFresh } = results.refresh
 const showNotice = computed(
   () => renewal.value === 'failed' || renewal.value === 'ready' || renewal.value === 'retrying',
@@ -187,20 +187,6 @@ function returnHome() {
         </p>
       </template>
     </SearchFilters>
-    <!-- 单源失败不打断浏览。仅在实际补搜或用户查看更新时显示进度和反馈。 -->
-    <div class="search-update" role="status" v-if="partial && !loading && (added || checking || notice)">
-      <template v-if="added">
-        <span>找到 {{ added }} 条新结果</span>
-        <button class="link" :disabled="loading || applying" @click="apply">
-          <BrandLoading compact v-if="applying">更新中…</BrandLoading>
-          <template v-else>查看更新</template>
-        </button>
-      </template>
-      <span v-else>
-        <BrandLoading compact v-if="checking">正在补搜…</BrandLoading>
-        <template v-else>{{ notice }}</template>
-      </span>
-    </div>
     <div v-if="hasRows" class="refresh-region" :class="{ filtering }" :aria-busy="replacing">
       <BrandLoading class="refresh-progress" v-if="replacing && !filtering" fill>
         {{ slow ? '仍在等待来源返回…' : '正在搜索…' }}
@@ -277,9 +263,9 @@ function returnHome() {
       <button v-else-if="cursor" ref="sentinel" class="link" :disabled="!!renewal" @click="load()">
         加载更多
       </button>
-      <template v-else-if="hasRows && !grouped">没有更多了</template>
+      <template v-else-if="hasRows && !grouped && !running">没有更多了</template>
       <EmptyState
-        v-else-if="!hasRows && !checking && !added"
+        v-else-if="!hasRows && !running"
         :title="partial ? '暂未找到相关资料' : '没有找到相关资料'"
         :detail="partial ? '部分来源暂未返回，可稍后重试。' : undefined"
       >

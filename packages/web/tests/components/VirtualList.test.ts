@@ -175,3 +175,9 @@ test('自动分页暂停或卸载后忽略排队的触底通知', async () => {
   io.notify(el)
   expect(more).toHaveBeenCalledOnce()
 })
+
+test('浏览器不支持 ResizeObserver 时虚拟布局仍能初始化', () => {
+  vi.stubGlobal('ResizeObserver', undefined)
+  const { state } = mountLogic(() => useVirtualLayout(ref(null), () => true))
+  expect(state.value).toBe(0)
+})

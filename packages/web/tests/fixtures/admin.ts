@@ -78,7 +78,7 @@ export const searchConfig = {
     { code: 'a', label: '甲盘', enabled: true, order: 2 },
     { code: 'b', label: '乙盘', enabled: true, order: 1 },
   ],
-  search: { windowMs: 2500, cacheTTL: 60, keywordBlacklist: [], keywordWhitelist: [] },
+  search: { firstSeconds: 2, backgroundSeconds: 15, cacheMinutes: 30 },
 }
 export const catalog = {
   currentVersion: 'old',

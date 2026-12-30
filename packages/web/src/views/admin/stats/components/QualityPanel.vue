@@ -107,7 +107,7 @@ function turn(delta: number) {
     </div>
     <p v-if="!rows.length">{{ period }}暂无搜索质量记录</p>
     <template v-else>
-      <p>按北京时间统计首次聚合，不计缓存命中、翻页和补搜。完整返回包含空结果。</p>
+      <p>按北京时间统计首次聚合，不计缓存命中、翻页和进度查询。完整返回包含空结果。</p>
       <div class="tiles">
         <div v-for="[label, value, detail] in summary.metrics" :key="label">
           {{ label }}
@@ -126,18 +126,6 @@ function turn(delta: number) {
         <div v-for="t in summary.latency" :key="t.label">
           <span>{{ t.label }}</span>
           <b>{{ t.count }} 次 · {{ t.percent }}</b>
-        </div>
-      </div>
-      <div class="guided-heading metric-heading">
-        <h3>补搜效果</h3>
-        <ConfigHelp topic="stats" term="补搜效果" />
-      </div>
-      <p v-if="!summary.pilot">所选范围内尚无补搜记录</p>
-      <div class="tiles impact" v-else>
-        <div v-for="[label, value, detail] in summary.impact" :key="label">
-          {{ label }}
-          <strong>{{ value }}</strong>
-          <small>{{ detail }}</small>
         </div>
       </div>
       <div class="admin-row metric-heading">
@@ -267,9 +255,6 @@ small {
   line-height: 1.55;
   color: var(--accent);
 }
-.impact {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
 .timeline {
   display: flex;
   background: var(--weak);
@@ -334,9 +319,6 @@ small {
   }
   .health b,
   .health > div:last-child,
-  .impact > div:last-child {
-    grid-column: 1/-1;
-  }
   .health > div:last-child {
     display: flex;
     gap: 12px;

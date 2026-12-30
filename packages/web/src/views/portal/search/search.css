@@ -774,21 +774,6 @@
     position: relative;
   }
 }
-.search-update {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  background: var(--tint);
-  border-radius: 14px;
-  padding: 12px 18px;
-  font-size: 14px;
-  margin-bottom: 14px;
-}
-.search-update .link {
-  flex-shrink: 0;
-  font-weight: 600;
-}
 
 .results .end.initial-search {
   display: grid;

@@ -7,10 +7,14 @@ import { snapshotLifetime, useSearchRefresh } from './useSearchRefresh'
 import { useSearchUpdates } from './useSearchUpdates'
 import { errorMessage } from '@/api/http'
 
-// 游标、补搜票据和个人解锁状态都不是搜索内容。只比较首页可见字段和顺序。
+// 游标、任务凭证和个人解锁状态都不是搜索内容。只比较首页可见字段和顺序。
 const fields = ['id', 'title', 'type', 'source', 'sizeBytes', 'publishedAt'] as const
 
-export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTMLElement | null>>) {
+export function useSearchResults(
+  query: SearchQuery,
+  sentinel: Readonly<Ref<HTMLElement | null>>,
+  driveOrder: () => string[] = () => [],
+) {
   // 单条摘要只读，分页时只替换数组，不为每个字段建立响应式代理。
   const pages = shallowRef<Resource[][]>([])
   const rows = computed(() => pages.value.flat())
@@ -25,8 +29,11 @@ export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTML
   const typeCounts = shallowRef<Record<string, number>>()
   const grouped = ref(false)
   const filtering = ref(false)
+  const running = ref(false)
+  const groupOrder = ref<string[]>([])
+  const waiting = ref(false)
   // 只保留当前身份、当前关键词最近 8 种筛选的第一页，最多 160 条摘要。
-  // 同一轮的凭证不会因筛选续期，游标、补搜票据和用户授权不写入 URL 或持久缓存。
+  // 同一轮的凭证不会因筛选续期，游标、任务凭证和用户授权不写入 URL 或持久缓存。
   const memo = new Map<string, { page: SearchPage; at: number }>()
   const key = () => JSON.stringify([query.range, query.sort, query.type[0]])
   let snapshot: string | undefined
@@ -34,6 +41,8 @@ export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTML
   let countRange: SearchQuery['range']
   function forget() {
     memo.clear()
+    updates.stop()
+    running.value = waiting.value = false
     snapshot = undefined
     total.value = typeCounts.value = undefined
   }
@@ -46,7 +55,7 @@ export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTML
       snapshotAt = at
       snapshot = page.snapshot
     }
-    if (snapshot) {
+    if (snapshot && !page.running) {
       memo.set(requested, { page, at })
       if (memo.size > 8) memo.delete(memo.keys().next().value!)
     }
@@ -55,6 +64,11 @@ export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTML
     remember(key(), page, at)
     countRange = query.range
     grouped.value = !!page.grouped
+    groupOrder.value = []
+    running.value = !!page.running
+    waiting.value = false
+    if (page.running && page.snapshot) updates.start(page.snapshot)
+    else updates.stop()
     typeCounts.value = page.typeCounts
     total.value = page.total
     invalidCursor = false
@@ -66,10 +80,45 @@ export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTML
     // 筛选只换了第一页，同一轮快照仍从首次取得时开始计时。
     fetchedAt = snapshotAt
   }
-  const updates = useSearchUpdates(query, (page) => {
-    replace(page)
-    window.scrollTo(0, 0)
-  })
+  function removeHidden(ids?: string[]) {
+    if (!ids?.length) return
+    memo.clear()
+    const removed = new Set(ids)
+    pages.value = pages.value
+      .map((list) => list.filter((row) => !removed.has(row.id)))
+      .filter((list) => list.length)
+  }
+  const updates = useSearchUpdates(
+    query,
+    (page) => {
+      running.value = waiting.value = false
+      memo.clear()
+      partial.value = !!page.partial
+      typeCounts.value = page.typeCounts
+      total.value = page.total
+      if (!rows.value.length) return replace(page)
+      if (!grouped.value) {
+        removeHidden(page.removed)
+        if (!rows.value.length) return replace(page)
+        if ((page.total ?? 0) <= rows.value.length) cursor.value = ''
+        return
+      }
+      // 已浏览的预览不换位。新分类只追加，分组内最多补到三条。
+      const current = rows.value.filter(
+        (row) => page.typeCounts?.[row.type] && !page.removed?.includes(row.id),
+      )
+      const visible = new Set(current.map((row) => row.type))
+      groupOrder.value = [...new Set([...driveOrder(), ...visible])].filter((code) => visible.has(code))
+      for (const item of page.items) {
+        if (current.some((row) => row.id === item.id)) continue
+        if (current.filter((row) => row.type === item.type).length < 3) current.push(item)
+      }
+      pages.value = current.length ? [current] : []
+    },
+    () => {
+      running.value = waiting.value = false
+    },
+  )
   function compare(page: SearchPage, at: number) {
     const [first] = pages.value
     const deep = pages.value.length > 1
@@ -112,7 +161,7 @@ export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTML
       if (!retain || force) forget()
       const cached = memo.get(key())
       const now = Date.now()
-      if (cached && now - cached.at < 30000 && now - snapshotAt < snapshotLifetime) {
+      if (cached && !running.value && now - cached.at < 30000 && now - snapshotAt < snapshotLifetime) {
         loading.value = filtering.value = slow.value = false
         replace(cached.page, cached.at)
         return
@@ -123,7 +172,8 @@ export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTML
       if (!retain) pages.value = []
       cursor.value = ''
       partial.value = false
-    } else if (loading.value || updates.applying.value || refresh.state.value) return
+    } else if (loading.value || refresh.state.value) return
+    if (!reset && running.value) updates.page(true)
     const requested = key()
     const current = new AbortController()
     controller = current
@@ -150,13 +200,7 @@ export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTML
     signal.addEventListener('abort', clearTimers, { once: true })
 
     try {
-      const page = await searchResources(
-        query,
-        cursor.value,
-        signal,
-        'auto',
-        reset ? snapshot : undefined,
-      )
+      const page = await searchResources(query, cursor.value, signal, reset ? snapshot : undefined)
       if (signal.aborted) return
       if (reset) {
         if (requested !== key()) {
@@ -167,12 +211,20 @@ export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTML
           return load(true, true)
         }
         replace(page)
-        if (page.supplement) void updates.check(page.supplement)
       } else {
+        removeHidden(page.removed)
         const items = unique(page.items, false, page.nextCursor)
         if (items.length) pages.value = [...pages.value, items]
         cursor.value = advance(cursor.value, page.nextCursor)
-        partial.value ||= !!page.partial
+        waiting.value = running.value && !items.length && !!page.running
+        if (!page.running) {
+          if (running.value) memo.clear()
+          running.value = false
+          updates.stop()
+          if (page.total !== undefined) total.value = page.total
+          if (page.typeCounts) typeCounts.value = page.typeCounts
+        }
+        partial.value = !!page.partial
       }
     } catch (e) {
       if (!signal.aborted) {
@@ -182,24 +234,27 @@ export function useSearchResults(query: SearchQuery, sentinel: Readonly<Ref<HTML
           // 首屏凭证被拒后，手动重试必须发起新搜索。续页失败仍保留当前列表。
           if (reset) forget()
           else memo.clear()
+          updates.stop()
+          running.value = waiting.value = false
           invalidCursor = true
           cursor.value = ''
         }
       }
     } finally {
       clearTimers()
+      if (controller === current && !reset && running.value) updates.page(false)
       if (!signal.aborted) loading.value = filtering.value = false
     }
   }
   useAutoPage(
     sentinel,
     () => load(),
-    () =>
-      !!refresh.state.value || !cursor.value || !!error.value || loading.value || updates.applying.value,
+    () => !!refresh.state.value || !cursor.value || !!error.value || loading.value || waiting.value,
   )
 
   return {
-    updates,
+    running,
+    groupOrder,
     refresh,
     renew,
     expired,

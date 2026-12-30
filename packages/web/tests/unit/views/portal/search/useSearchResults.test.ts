@@ -72,7 +72,7 @@ test('筛选凭证被拒后，手动重试按当前条件重搜，不再使用�
   expect(http.fetchMock).toHaveBeenCalledTimes(2)
   http.reply({ snapshot: 'new', items: [] })
   await state.load(true, true)
-  expect(http.request(2).path).toContain('type=quark&supplement=auto')
+  expect(http.request(2).path).toContain('type=quark')
   expect(state.error.value).toBe('')
   query.type = []
   http.reply({ snapshot: 'new', items: [] })
@@ -259,62 +259,51 @@ test('超时保留游标，重试后迟到响应不改变列表，五分钟后�
   expect(state.expired()).toBe(true)
 })
 
-test('补搜的迟到结果和失败不改变原列表，切词和卸载取消等待', async () => {
-  const { fetchMock, request, reply } = mockHttp()
-  const { state, unmount } = start()
-  const pending = pendingResponse()
-  const partial = { items: [resource], partial: true, supplement: 'try+one' }
-  reply(partial)
-  fetchMock.mockReturnValueOnce(pending.promise)
-  await state.load(true)
-  expect(state.updates.checking.value).toBe(true)
-  expect(request(1).path).toContain('supplement=try%2Bone')
-  reply(partial)
-  reply({ message: '超时' }, 503)
-  await state.load(true)
-  expect(request(1).signal?.aborted).toBe(true)
-  pending.reply({ added: 5, updateCursor: 'stale' })
-  await flushPromises()
-  expect(state.updates.added.value).toBe(0)
-  expect(state.updates.checking.value).toBe(false)
-  expect(state.error.value).toBe('')
-  reply(partial)
-  reply({ items: [] })
-  await state.load(true)
-  await flushPromises()
-  expect(state.rows.value).toEqual([resource])
-  await state.updates.apply()
-  reply(partial)
-  reply({ updateCursor: 'empty', added: 0 })
-  await state.load(true)
-  await flushPromises()
-  expect(state.updates.added.value).toBe(0)
-  reply(partial)
-  fetchMock.mockReturnValueOnce(pendingResponse().promise)
-  await state.load(true)
-  unmount()
-  expect(request(9).signal?.aborted).toBe(true)
-})
-test.each([200, 503])('切换快照期间拦截重复提交和续页，切词阻止过期提交 %i', async (status) => {
-  const { fetchMock, request, reply } = mockHttp()
+test('同轮静默更新计数、补齐三条，保留已展示预览并追加新分组', async () => {
+  vi.useFakeTimers()
+  const { request, reply, fetchMock } = mockHttp()
   const { state } = start()
-  reply({ items: [resource], partial: true, supplement: 'ticket', nextCursor: 'old' })
-  reply({ added: 1, updateCursor: 'new' })
+  const a = { ...resource, id: 'a', type: 'baidu' }
+  const b = { ...resource, id: 'b', type: 'quark' }
+  reply({ items: [a], running: true, grouped: true, snapshot: 'key', typeCounts: { baidu: 1 } })
   await state.load(true)
-  await flushPromises()
-  const late = pendingResponse()
-  fetchMock.mockReturnValueOnce(late.promise)
-  const changing = state.updates.apply()
-  await state.updates.apply()
-  await state.load()
+  reply({ items: [], running: true })
+  await vi.advanceTimersByTimeAsync(2500)
+  expect(request(1).path).toContain('snapshot=key&poll=1')
+  expect(state.rows.value).toEqual([a])
+  reply({
+    items: [b, a, { ...a, id: '2' }, { ...a, id: '3' }, { ...a, id: '4' }],
+    grouped: true,
+    running: false,
+    typeCounts: { baidu: 5, quark: 1 },
+    total: 6,
+  })
+  await vi.advanceTimersByTimeAsync(2500)
+  expect(state.groupOrder.value).toEqual(['baidu'])
+  expect(state.rows.value.map((r) => r.id)).toEqual(['a', 'b', '2', '3'])
+  expect(state.total.value).toBe(6)
+  await vi.advanceTimersByTimeAsync(3000)
   expect(fetchMock).toHaveBeenCalledTimes(3)
-  expect(request(2).path).toContain('cursor=new')
+})
+
+test('进度查询出错保留原列表，切换搜索取消迟到的进度请求', async () => {
+  vi.useFakeTimers()
+  const { request, reply, fetchMock } = mockHttp()
+  const { state } = start()
+  reply({ items: [resource], running: true, snapshot: 's' })
+  await state.load(true)
+  reply({}, 503)
+  await vi.advanceTimersByTimeAsync(2500)
+  expect(state.error.value).toBe('')
+  const pending = pendingResponse()
+  fetchMock.mockReturnValueOnce(pending.promise)
+  await vi.advanceTimersByTimeAsync(2500)
   reply({ items: [] })
   await state.load(true)
-  late.reply({ items: [resource] }, status)
-  await changing
+  expect(request(2).signal?.aborted).toBe(true)
+  pending.reply({ items: [resource] })
+  await flushPromises()
   expect(state.rows.value).toEqual([])
-  expect(state.updates.notice.value).toBe('')
 })
 
 test.each(['超时', '失败'])('新条件首屏%s后移除上次结果', async (kind) => {
@@ -332,4 +321,125 @@ test.each(['超时', '失败'])('新条件首屏%s后移除上次结果', async 
   await task
   expect(state.rows.value).toEqual([])
   expect(state.error.value).toContain(kind)
+})
+
+test('暂时没有下一页时等待结束，删除下架项，保留续页凭证直到读完', async () => {
+  vi.useFakeTimers()
+  const { reply } = mockHttp()
+  const { state } = start()
+  const other = { ...resource, id: 'other' }
+  reply({ items: [resource, other], running: true, nextCursor: 'cursor', snapshot: 's' })
+  await state.load(true)
+  reply({ items: [], running: true, nextCursor: 'again' })
+  await state.load()
+  reply({ items: [other], running: false, removed: [resource.id], total: 2 })
+  await vi.advanceTimersByTimeAsync(2500)
+  expect(state.rows.value).toEqual([other])
+  expect(state.cursor.value).toBe('again')
+  reply({ items: [{ ...other, id: 'new' }], running: false, total: 2, typeCounts: { drive: 2 } })
+  await state.load()
+  expect(state.cursor.value).toBe('')
+  expect(state.total.value).toBe(2)
+})
+test.each(['empty', 'removed', 'complete'])('结束时单盘列表按可见数据收尾 %s', async (kind) => {
+  vi.useFakeTimers()
+  const { reply } = mockHttp()
+  const { state } = start()
+  reply({ items: kind === 'empty' ? [] : [resource], running: true, nextCursor: 'more', snapshot: 's' })
+  await state.load(true)
+  const item = kind === 'complete' ? resource : { ...resource, id: 'new' }
+  reply({
+    items: [item],
+    snapshot: 's',
+    running: false,
+    removed: kind === 'removed' ? [resource.id] : [],
+    total: 1,
+  })
+  await vi.advanceTimersByTimeAsync(2500)
+  expect(state.rows.value).toEqual([item])
+  expect(state.cursor.value).toBe('')
+})
+test('隐藏时暂停，网络长时间异常停止进度请求，保留原数据', async () => {
+  vi.useFakeTimers()
+  const { reply, fetchMock } = mockHttp()
+  const { state } = start()
+  reply({ items: [resource], running: true, snapshot: 's' })
+  await state.load(true)
+  const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+  document.dispatchEvent(new Event('visibilitychange'))
+  await vi.advanceTimersByTimeAsync(40000)
+  expect(fetchMock).toHaveBeenCalledTimes(1)
+  hidden.mockReturnValue(false)
+  reply({}, 503)
+  document.dispatchEvent(new Event('visibilitychange'))
+  await vi.advanceTimersByTimeAsync(3000)
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+  expect(state.running.value).toBe(false)
+  expect(state.rows.value).toEqual([resource])
+})
+
+test('最终分类全部下架时移除原预览，普通列表缺少总数时安全结束', async () => {
+  vi.useFakeTimers()
+  const { reply } = mockHttp()
+  const { state } = start()
+  for (const grouped of [true, false]) {
+    reply({
+      items: [resource],
+      running: true,
+      grouped,
+      snapshot: 'task',
+      nextCursor: grouped ? undefined : 'cursor',
+    })
+    await state.load(true)
+    reply({ items: [], running: false, typeCounts: {} })
+    await vi.advanceTimersByTimeAsync(2500)
+    expect(state.rows.value).toHaveLength(grouped ? 0 : 1)
+    expect(state.cursor.value).toBe('')
+  }
+})
+test('取消在途进度请求触发网络拒绝后不再安排重试', async () => {
+  vi.useFakeTimers()
+  const { reply, fetchMock } = mockHttp()
+  const { state } = start()
+  reply({ items: [resource], running: true, snapshot: 'task' })
+  await state.load(true)
+  fetchMock.mockImplementationOnce(
+    (_, init) =>
+      new Promise((_, reject) => {
+        init!.signal!.addEventListener('abort', () => reject(new Error('cancelled')))
+      }),
+  )
+  await vi.advanceTimersByTimeAsync(2500)
+  state.forget()
+  await vi.advanceTimersByTimeAsync(5000)
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+})
+
+test('续页先完成时移除已屏蔽项、同步统计并停止轮询', async () => {
+  vi.useFakeTimers()
+  const { reply, fetchMock } = mockHttp()
+  const { state } = start()
+  reply({ items: [resource], running: true, nextCursor: 'cursor', snapshot: 's' })
+  await state.load(true)
+  const added = { ...resource, id: 'added' }
+  reply({ items: [added], running: false, removed: [resource.id], total: 1, typeCounts: { drive: 1 } })
+  await state.load()
+  await vi.advanceTimersByTimeAsync(5000)
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+  expect(state.rows.value).toEqual([added])
+  expect(state.typeCounts.value).toEqual({ drive: 1 })
+  expect(state.running.value).toBe(false)
+})
+
+test('轮询明确返回快照失效时保留已展示行并立即结束', async () => {
+  vi.useFakeTimers()
+  const { reply, fetchMock } = mockHttp()
+  const { state } = start()
+  reply({ items: [resource], running: true, snapshot: 's' })
+  await state.load(true)
+  reply({ code: 'CURSOR_INVALID', message: '已过期' }, 400)
+  await vi.advanceTimersByTimeAsync(8000)
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+  expect(state.rows.value).toEqual([resource])
+  expect(state.running.value).toBe(false)
 })

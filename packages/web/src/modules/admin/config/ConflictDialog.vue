@@ -41,9 +41,6 @@ onMounted(() => dialog.value!.showModal())
           <span v-if="row.kind" class="kind" :data-kind="row.kind">{{ row.kind }}</span>
           <span :title="row.context">{{ row.label }}</span>
         </legend>
-        <div v-if="row.id === 'keywordWhitelist' && row.kind === '删除'" class="warning">
-          清空后，搜索将不再要求命中白名单。请选择要保留的版本。
-        </div>
         <div class="original">
           <span>原值</span>
           <span>{{ row.original }} {{ row.unit }}</span>

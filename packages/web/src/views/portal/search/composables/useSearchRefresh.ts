@@ -4,16 +4,6 @@ import { withCancellation } from '@/api/cancellation'
 
 export const snapshotLifetime = 5 * 60_000
 
-// 补搜凭证寿命短，收到后立即使用。补搜只返回更新游标，需再取对应的第一页。
-async function firstPage(query: SearchQuery, signal: AbortSignal) {
-  const page = await searchResources(query, '', signal)
-  if (!page.supplement) return page
-  return withCancellation([signal], 8000, async (child) => {
-    const extra = await searchResources(query, '', child, page.supplement)
-    return extra.updateCursor ? searchResources(query, extra.updateCursor, child) : page
-  })
-}
-
 // 仅预取首页。自动检查不占用工具栏，用户主动重试时在原位显示进度。
 export function useSearchRefresh(
   query: SearchQuery,
@@ -42,7 +32,7 @@ export function useSearchRefresh(
     controller = current
     state.value = retry ? 'retrying' : 'checking'
     try {
-      const page = await withCancellation([current.signal], 35000, (signal) => firstPage(query, signal))
+      const page = await withCancellation([current.signal], 35000, (signal) => searchResources(query, '', signal))
       if (current.signal.aborted) return
       if (page.partial && !page.items.length) {
         state.value = 'failed'

@@ -16,16 +16,15 @@ export interface SearchPage extends Page<Resource> {
   snapshot?: string
   total?: number
   typeCounts?: Record<string, number>
-  supplement?: string
-  updateCursor?: string
-  added?: number
+  running?: boolean
+  removed?: string[]
 }
 export function searchResources(
   query: SearchQuery,
   cursor: string,
   signal: AbortSignal,
-  supplement = 'auto',
   snapshot?: string,
+  poll = false,
 ) {
   const { keyword, range, sort, type } = query
   const params = new URLSearchParams({ keyword, range, sort })
@@ -33,6 +32,6 @@ export function searchResources(
   type.forEach((code) => params.append('type', code))
   if (cursor) params.set('cursor', cursor)
   else if (snapshot) params.set('snapshot', snapshot)
-  else params.set('supplement', supplement)
+  if (poll) params.set('poll', '1')
   return request<SearchPage>('/search?' + params, { signal })
 }

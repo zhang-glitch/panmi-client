@@ -28,7 +28,7 @@ export interface Sources {
   panTypes: Category[]
 }
 export interface Search {
-  search: { windowMs: number; cacheTTL: number; keywordBlacklist: string[]; keywordWhitelist: string[] }
+  search: { firstSeconds: number; backgroundSeconds: number; cacheMinutes: number }
 }
 export interface Rules {
   rules: { signin: number; toolApproved: number; detailUnlockCost: number }
