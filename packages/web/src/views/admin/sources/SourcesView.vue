@@ -96,7 +96,7 @@ function closeCatalog() {
     </template>
     <template #default>
       <div v-if="value && busy && !preview && !checking" class="catalog-loading">
-        <BrandLoading>正在加载上游目录…</BrandLoading>
+        <BrandLoading fill>正在加载上游目录…</BrandLoading>
       </div>
       <template v-else-if="value && (preview || error)">
         <div class="admin-row source-header">
@@ -153,9 +153,6 @@ function closeCatalog() {
   margin-bottom: 10px;
 }
 .catalog-loading {
-  display: grid;
-  place-items: center;
-  min-height: 220px;
   color: var(--secondary);
 }
 .catalog-info small {
@@ -185,7 +182,7 @@ function closeCatalog() {
 .catalog-version summary {
   list-style: none;
   cursor: pointer;
-  min-height: max(40px, var(--action-height));
+  min-height: 40px;
   display: flex;
   align-items: center;
   color: var(--secondary);

@@ -58,7 +58,7 @@ watch(
         重试
       </button>
     </div>
-    <BrandLoading v-else />
+    <BrandLoading v-else fill />
   </div>
   <article
     v-if="data && geo"

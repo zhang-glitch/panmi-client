@@ -120,7 +120,7 @@ function back() {
         </div>
         <p v-else-if="!error"><BrandLoading compact /></p>
       </template>
-      <p v-else-if="!error"><BrandLoading /></p>
+      <p v-else-if="!error"><BrandLoading fill /></p>
       <div v-if="error && !reconciling" class="resource-retry resource-error" role="alert">
         <span>
           <AppIcon name="info" :size="17" />

@@ -75,16 +75,16 @@ const { rows: loaded, loading, replacing, error: listError, cursor, next } = lis
         <AppInput class="grow" type="search" placeholder="作者或仓库全名" v-model.trim="query" />
         <button class="quiet">查询</button>
       </form>
-      <div class="repo-filters tag-choices">
+      <div class="repo-filters">
         <small>已加载 {{ loaded.length }} 条，仅筛选已加载记录</small>
         <button
           v-for="tab in ['全部', '已改用途', '已屏蔽']"
           :key="tab"
-          class="chip tag-choice"
+          class="chip"
           :aria-pressed="filter === tab"
           @click="filter = tab"
         >
-          <span>{{ tab }}</span>
+          {{ tab }}
         </button>
       </div>
       <div
@@ -130,8 +130,7 @@ const { rows: loaded, loading, replacing, error: listError, cursor, next } = lis
   color: var(--muted);
 }
 .repo-filters small {
-  flex-basis: 100%;
-  margin-bottom: 4px;
+  margin-bottom: 8px;
 }
 .repo-entry .grow {
   overflow-wrap: anywhere;

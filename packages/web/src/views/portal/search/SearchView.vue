@@ -202,7 +202,7 @@ function returnHome() {
       </span>
     </div>
     <div v-if="hasRows" class="refresh-region" :class="{ filtering }" :aria-busy="replacing">
-      <BrandLoading class="refresh-progress" v-if="replacing && !filtering">
+      <BrandLoading class="refresh-progress" v-if="replacing && !filtering" fill>
         {{ slow ? '仍在等待来源返回…' : '正在搜索…' }}
       </BrandLoading>
       <section
@@ -263,7 +263,7 @@ function returnHome() {
         </button>
       </div>
       <template v-else-if="loading">
-        <BrandLoading v-if="!filtering" :compact="hasRows">
+        <BrandLoading v-if="!filtering" :compact="hasRows" :fill="!hasRows">
           {{ slow ? '仍在等待来源返回…' : hasRows ? '加载更多…' : '正在搜索…' }}
         </BrandLoading>
       </template>

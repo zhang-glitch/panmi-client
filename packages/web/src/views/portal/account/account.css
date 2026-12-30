@@ -120,8 +120,8 @@
   width: clamp(70px, 7vw, 96px);
 }
 .account .balance-info .link {
-  font-size: var(--action-font-size);
-  gap: var(--action-icon-gap);
+  font-size: 14px;
+  gap: 5px;
   color: var(--secondary);
   min-height: 30px;
 }
@@ -133,7 +133,7 @@
   overflow-wrap: anywhere;
 }
 .earn-actions {
-  gap: var(--action-gap);
+  gap: 10px;
   flex-wrap: wrap;
 }
 
@@ -241,7 +241,7 @@
   padding: 10px;
 }
 .account .record-footer .empty-state .link {
-  gap: var(--action-icon-gap);
+  gap: 5px;
   padding: 0 14px;
   border-radius: 10px;
   font-weight: 600;
@@ -506,11 +506,11 @@
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: var(--action-gap);
+  gap: 12px;
   min-height: 50px;
   padding: 10px var(--inset);
   border-radius: 11px;
-  font-size: var(--action-font-size);
+  font-size: 15px;
   color: var(--ink);
   text-align: left;
   cursor: pointer;

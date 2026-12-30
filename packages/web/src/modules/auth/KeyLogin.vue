@@ -107,7 +107,7 @@ async function submit() {
 .key-confirm {
   display: grid;
   justify-items: center;
-  gap: var(--action-gap);
+  gap: 12px;
   text-align: center;
   color: var(--secondary);
   font-size: 14px;
@@ -175,12 +175,10 @@ input[aria-invalid='true'] {
   font-size: 13px;
   margin-top: 6px;
 }
-.key-confirm button,
-.key-login .primary {
+.primary {
   width: 100%;
-  font-size: var(--action-font-size);
-}
-.key-login .primary {
-  margin-top: 16px;
+  margin: 16px 0 0;
+  min-height: 46px;
+  font-size: 16px;
 }
 </style>

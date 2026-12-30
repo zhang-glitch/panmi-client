@@ -121,15 +121,15 @@ function addChannel() {
       :aria-label="'搜索' + groups[group]"
       :placeholder="group === 'panTypes' ? '搜索网盘类型' : '名称、ID 或功能'"
     />
-    <div v-if="group === 'panTypes'" class="drive-states tag-choices">
+    <div v-if="group === 'panTypes'" class="drive-states">
       <button
         v-for="name in ['全部', '参与搜索', '已停用', '不可用']"
         :key="name"
-        class="chip tag-choice"
+        class="chip"
         :aria-pressed="filter === name"
         @click="filter = name"
       >
-        <span>{{ name }}</span>
+        {{ name }}
       </button>
     </div>
     <template v-else>
@@ -413,6 +413,10 @@ function addChannel() {
   text-overflow: ellipsis;
   overflow: hidden;
 }
+.drive-states {
+  display: flex;
+  justify-content: space-between;
+}
 .pending-entry {
   margin: 8px 0 12px;
 }
@@ -506,8 +510,9 @@ function addChannel() {
     margin-left: auto;
   }
   .source-summary .bulk button {
+    min-height: 34px;
     padding: 0 7px;
-    font-size: var(--action-font-compact);
+    font-size: 12px;
   }
   .source-summary {
     font-size: 12px;
@@ -531,6 +536,10 @@ function addChannel() {
 .source-pages {
   padding-top: 10px;
 }
+.source-toolbar .chip {
+  font-size: 13px;
+  min-height: 34px;
+}
 .source-toolbar .filter :deep(.el-input__wrapper) {
   border-radius: 10px;
 }
@@ -548,7 +557,7 @@ function addChannel() {
   font-size: var(--action-font-compact);
   padding: 0 10px;
   border-radius: 9px;
-  min-height: max(40px, var(--action-height));
+  min-height: 40px;
 }
 .bulk span {
   font-variant-numeric: tabular-nums;

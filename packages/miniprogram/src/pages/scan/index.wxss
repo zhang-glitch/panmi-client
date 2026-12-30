@@ -1,7 +1,7 @@
 page {
-  color: var(--ink);
+  color: #112941;
   background:
-    radial-gradient(ellipse 88% 37% at 7% 0, var(--glow), transparent), linear-gradient(var(--sky), var(--surface) 57%);
+    radial-gradient(ellipse 88% 37% at 7% 0, #d6f6f4, transparent), linear-gradient(#edf7ff, #fff 57%);
   min-height: 100vh;
 }
 .scan {
@@ -16,9 +16,9 @@ page {
   width: 204rpx;
   height: 142rpx;
   margin: 0 auto 80rpx;
-  border: 6rpx solid var(--button);
+  border: 6rpx solid #306eaf;
   border-radius: 22rpx;
-  background: var(--surface);
+  background: white;
 }
 .screen::before,
 .screen::after {
@@ -27,7 +27,7 @@ page {
   bottom: -29rpx;
   width: 8rpx;
   height: 26rpx;
-  background: var(--button);
+  background: #306eaf;
 }
 .screen::after {
   bottom: -35rpx;
@@ -46,14 +46,13 @@ page {
 .note {
   margin: 18rpx 0 0;
   font-size: 28rpx;
-  color: var(--muted);
+  color: #536984;
   line-height: 1.6;
 }
 .scan button {
-  min-height: var(--action-height);
   width: 80%;
-  line-height: var(--action-height);
-  font-size: var(--action-font-size);
+  line-height: 96rpx;
+  font-size: 32rpx;
   border-radius: 48rpx;
 }
 .scan button::after {
@@ -61,18 +60,18 @@ page {
 }
 .primary {
   margin-top: 64rpx;
-  background: var(--button);
+  background: #306eaf;
   color: white;
 }
 .back {
   margin: 56rpx auto;
   padding: 18rpx;
-  color: var(--action-color);
-  font-size: var(--action-font-size);
+  color: #175ed5;
+  font-size: 30rpx;
 }
 .cancel {
-  margin-top: var(--action-gap);
-  color: var(--muted);
+  margin-top: 20rpx;
+  color: #536984;
   background: transparent;
 }
 

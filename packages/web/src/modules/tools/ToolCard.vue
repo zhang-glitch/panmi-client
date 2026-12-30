@@ -71,7 +71,7 @@ onDeactivated(() => {
         <template v-for="label in tool.tags.slice(0, 2)" :key="label">
           <button
             v-if="selectedTags"
-            class="tag-choice"
+            class="tool-tag-choice"
             :title="label"
             :aria-pressed="selectedTags.includes(label)"
             @click="$emit('tag', label)"

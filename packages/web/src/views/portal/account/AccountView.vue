@@ -144,7 +144,7 @@ function submitted(result: Submission) {
       </div>
       <SubmissionDialog v-if="submitting" @close="submitting = false" @saved="submitted" />
     </template>
-    <section v-else-if="session.identifying" class="guest-account"><BrandLoading /></section>
+    <section v-else-if="session.identifying" class="guest-account"><BrandLoading fill /></section>
     <section v-else class="guest-account">
       <AppIcon name="user" :size="32" />
       <h2>登录后查看你的记录</h2>

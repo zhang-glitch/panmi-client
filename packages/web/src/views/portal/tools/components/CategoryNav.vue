@@ -94,13 +94,13 @@ function choose(code: string) {
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: var(--action-gap);
+  gap: 11px;
   flex: none;
-  min-height: max(42px, var(--action-height));
+  min-height: 42px;
   width: 100%;
   padding: 0 12px;
   text-align: left;
-  font-size: var(--action-font-size);
+  font-size: 15px;
   line-height: 1.45;
   font-weight: 500;
   color: var(--secondary);
@@ -183,8 +183,8 @@ function choose(code: string) {
     max-width: 100%;
     position: relative;
     padding: 0 10px;
-    font-size: var(--action-font-size);
-    min-height: max(42px, var(--action-height));
+    font-size: 14px;
+    min-height: 42px;
   }
   .category-list button:first-child,
   .category-list button:nth-child(2) {

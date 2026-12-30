@@ -294,7 +294,7 @@ async function submit() {
         重试
       </button>
     </div>
-    <p v-else class="end"><BrandLoading>正在加载配置…</BrandLoading></p>
+    <p v-else class="end"><BrandLoading fill>正在加载配置…</BrandLoading></p>
     <div ref="form" @focusin="onFocus">
       <div class="restore-bar" v-if="restore" role="status">
         已撤销本栏修改

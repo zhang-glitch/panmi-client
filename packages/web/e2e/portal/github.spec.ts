@@ -6,6 +6,12 @@ import { repo, sheet } from '../../tests/fixtures/ranking'
 test('榜单操作按钮悬停轻微变暗且没有描边，松开恢复原色', async ({ page, calls }) => {
   await page.goto('/github?view=list')
   await expect.poll(() => calls).toContain('GET /github/rankings/weekly/results')
+  const mobile = page.viewportSize()!.width <= 720
+  const current = page.locator('.boards button[aria-pressed="true"]')
+  await expect(current).toHaveCSS('height', mobile ? '44px' : '40px')
+  await expect(current).toHaveCSS('font-size', mobile ? '13px' : '14px')
+  await expect(current).toHaveCSS('color', 'rgb(255, 255, 255)')
+  await expect(page.locator('.boards')).toHaveCSS('gap', mobile ? '3px' : '8px')
   if (page.viewportSize()!.width <= 900) await page.getByRole('button', { name: '榜单筛选' }).click()
   await page.addStyleTag({ content: 'button { transition: none !important }' })
   for (const name of ['海报', '列表']) {

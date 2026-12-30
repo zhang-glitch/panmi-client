@@ -84,8 +84,7 @@
       [aria-selected='true'],
       .primary,
       .row-action,
-      .icon-action,
-      .tag-choice
+      .icon-action
     ):hover {
     background-color: var(--hover-surface);
     color: var(--action-color);
@@ -123,52 +122,25 @@
 @media (pointer: coarse), (max-width: 720px) {
   :root
     :is(
-      button.plain,
-      button.icon-action,
+      button.icon-action:not(.config-help),
       button.more,
       button.menu-trigger,
-      .login-methods button,
-      .source-segments button,
-      .theme-panel > button,
-      .category-list button,
-      .drive-shortcuts button,
       .tags button,
       .tag-list button,
-      .switcher button,
-      .steps button,
-      .period-picker button,
       .handle,
-      .close-preview,
-      .sign-out,
-      .tool-controls button,
-      .admin-tabs a
+      .tool-controls button
     ) {
     min-height: var(--action-height);
   }
   :root
     :is(
-      button.plain,
-      button.icon-action,
+      button.icon-action:not(.config-help),
       button.more,
       button.menu-trigger,
-      .steps button,
       button.row-action,
-      .tag-list button,
-      .close-preview
+      .tag-list button
     ) {
     min-width: var(--action-height);
-  }
-  :root
-    :is(
-      button.link:not(.records),
-      a.link,
-      .inbox button.more,
-      .issue > button,
-      .login,
-      .panel-toggle,
-      .other-drafts
-    ) {
-    min-height: var(--action-height);
   }
 }
 @media (hover: none) {

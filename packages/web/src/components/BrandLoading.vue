@@ -1,9 +1,32 @@
 <script setup lang="ts">
+import { useTemplateRef, watchPostEffect } from 'vue'
 import BrandMark from './BrandMark.vue'
-defineProps<{ compact?: boolean; iconOnly?: boolean }>()
+const props = defineProps<{ compact?: boolean; iconOnly?: boolean; fill?: boolean }>()
+const root = useTemplateRef<HTMLElement>('root')
+
+// 首屏从当前内容列的实际起点算起。筛选换行、横竖屏切换和底部安全区都会影响可用高度。
+watchPostEffect((cleanup) => {
+  const el = root.value
+  if (!props.fill || !el || el.closest('dialog')) return
+  const nav = document.getElementById('bottom')
+  const measure = () => {
+    const top = el.getBoundingClientRect().top
+    el.style.setProperty('--loading-offset', Math.max(0, top) + (nav?.offsetHeight ?? 0) + 'px')
+  }
+  measure()
+  const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+  observer?.observe(document.body)
+  if (nav) observer?.observe(nav)
+  window.addEventListener('resize', measure)
+  cleanup(() => {
+    observer?.disconnect()
+    window.removeEventListener('resize', measure)
+    el.style.removeProperty('--loading-offset')
+  })
+})
 </script>
 <template>
-  <span class="brand-loading" :class="{ compact }" role="status">
+  <span ref="root" class="brand-loading" :class="{ compact, 'fill-loading': fill }" role="status">
     <span class="seek" aria-hidden="true"><BrandMark /></span>
     <slot v-if="!iconOnly">加载中…</slot>
     <span v-else class="sr-only">加载中…</span>
@@ -19,6 +42,13 @@ defineProps<{ compact?: boolean; iconOnly?: boolean }>()
   font-size: 14px;
   color: var(--secondary);
   padding: 16px 0;
+}
+.fill-loading {
+  --loading-room: max(80px, calc(100dvh - var(--loading-offset, 100dvh)));
+  display: flex;
+  align-self: start;
+  width: 100%;
+  min-height: var(--loading-room);
 }
 .sr-only {
   position: absolute;

@@ -28,7 +28,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: max(38px, var(--action-height));
+  min-height: 38px;
   font-size: 14px;
   color: var(--secondary);
 }
@@ -78,8 +78,7 @@
   padding: 12px;
 }
 .categories button {
-  gap: var(--action-gap);
-  font-size: var(--action-font-size);
+  gap: 10px;
   color: var(--secondary);
   min-height: 48px;
   padding: 0 14px;
@@ -155,10 +154,10 @@
     border-radius: 16px;
   }
   .categories button {
-    gap: var(--action-icon-gap);
+    gap: 6px;
     padding-inline: 6px;
     min-height: 44px;
-    font-size: var(--action-font-size);
+    font-size: 14px;
     border-radius: 10px;
   }
   .categories span {
@@ -221,8 +220,8 @@
     display: none;
   }
   .categories button {
-    font-size: var(--action-font-compact);
-    gap: var(--action-tight-gap);
+    font-size: 13px;
+    gap: 4px;
   }
   .topic {
     padding-inline: 14px;

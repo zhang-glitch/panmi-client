@@ -25,7 +25,7 @@
   min-width: 0;
 }
 .find .bar {
-  height: max(48px, calc(var(--action-height) + 10px));
+  height: 48px;
   gap: 8px;
   background: var(--bg);
   border-radius: 14px;
@@ -53,8 +53,7 @@
   padding: 0 24px;
   aspect-ratio: auto;
   border-radius: 10px;
-  font-size: var(--action-font-size);
-  min-height: var(--action-height);
+  font-size: 15px;
 }
 .find > .plain {
   width: 36px;
@@ -67,7 +66,7 @@
 #diskBtn,
 .results .filters .el-select__wrapper {
   border: 0;
-  min-height: max(42px, var(--action-height));
+  min-height: 42px;
   background: transparent;
   padding-inline: 9px;
   gap: 6px;
@@ -138,36 +137,47 @@
 .reset-filters {
   color: var(--accent);
   border-radius: 8px;
-  min-height: var(--action-height);
+  min-height: 36px;
   padding-inline: 7px;
   font-size: 13px;
 }
 @media (hover: hover) {
   .drive-panel header button:hover,
+  .disk-chip:hover,
   .drive-shortcuts button:hover {
     color: var(--accent);
     background: var(--tint);
   }
 }
 .drive-panel header button {
-  min-height: max(40px, var(--action-height));
+  min-height: 40px;
   padding-inline: 8px;
 }
 .drive-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 var(--tag-gap);
+  gap: 6px;
   overflow: auto;
   overscroll-behavior: contain;
   padding: 4px;
 }
-.disk-chip > span {
-  width: 100%;
-  gap: var(--action-tight-gap);
+.disk-chip {
+  background: var(--weak);
+  border-radius: 9px;
+  min-height: 42px;
+  padding: 6px;
+  font-size: 14px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.disk-chip.active {
+  background: var(--tint);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
 }
 .results .result-options {
   padding: 0 6px;
-  gap: var(--action-compact-gap);
+  gap: 6px;
   margin: 4px 0;
 }
 .result-count {
@@ -204,7 +214,7 @@
 .drive-shortcuts .empty[aria-pressed='false'] svg {
   color: var(--muted);
 }
-.disk-chip > span > span {
+.disk-chip > span {
   min-width: 0;
 }
 .drive-shortcuts {
@@ -245,9 +255,9 @@
 }
 .drive-heading button {
   margin-left: auto;
-  font-size: var(--action-font-compact);
-  min-height: max(40px, var(--action-height));
-  gap: var(--action-tight-gap);
+  font-size: 13px;
+  min-height: 40px;
+  gap: 4px;
   flex: none;
 }
 .drive-heading + .result-page .disk {
@@ -496,11 +506,11 @@
   .drive-shortcuts button {
     min-width: 0;
     white-space: nowrap;
-    gap: var(--action-tight-gap);
+    gap: 4px;
     padding: 0 7px;
-    min-height: var(--action-height);
+    min-height: 36px;
     border-radius: 10px;
-    font-size: var(--action-font-size);
+    font-size: 14px;
     color: var(--secondary);
   }
   .results .search-toolbar #diskBtn {
@@ -536,7 +546,7 @@
   }
   .results .filters #diskBtn,
   .results .filters .el-select__wrapper {
-    min-height: var(--action-height);
+    min-height: 36px;
     font-size: 14px;
     gap: 4px;
   }
@@ -565,6 +575,9 @@
   }
   .drive-panel {
     max-height: clamp(210px, 100dvh - 225px, 420px);
+  }
+  .disk-chip {
+    min-height: 38px;
   }
 }
 @media (min-width: 721px) and (max-width: 1040px) {
@@ -603,6 +616,7 @@
     gap: 3px;
   }
   .find .bar {
+    height: 46px;
     gap: 4px;
     padding-left: 12px;
   }
@@ -634,12 +648,12 @@
   }
   .drive-shortcuts button {
     flex: none;
-    gap: var(--action-tight-gap);
+    gap: 4px;
     position: relative;
     padding: 0 9px;
     color: var(--secondary);
-    font-size: var(--action-font-size);
-    min-height: max(42px, var(--action-height));
+    font-size: 14px;
+    min-height: 42px;
     max-width: 100%;
   }
   .drive-shortcuts button:first-child {
@@ -663,8 +677,8 @@
 
   .results .filters #diskBtn,
   .results .filters .mobile-picker {
-    min-height: max(42px, var(--action-height));
-    font-size: var(--action-font-compact);
+    min-height: 42px;
+    font-size: 13px;
     padding: 0 5px;
     gap: 3px;
     background: transparent;
@@ -744,7 +758,7 @@
   }
   .results .filters #diskBtn,
   .results .filters .mobile-picker {
-    font-size: var(--action-font-compact);
+    font-size: 13px;
     gap: 2px;
   }
   .drive-shortcuts button {

@@ -21,7 +21,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--action-gap);
+  gap: 12px;
   flex-wrap: wrap;
 }
 .period-picker {
@@ -56,7 +56,7 @@
 }
 .guided-heading .config-help {
   flex-shrink: 0;
-  margin-left: calc((var(--action-icon-size) - var(--action-height)) / 2 + var(--action-icon-gap));
+  margin-left: -3px;
   margin-block: -4px;
 }
 .guided-field {
@@ -284,7 +284,7 @@
   color: var(--muted);
 }
 .admin-save .link {
-  margin-left: var(--action-gap);
+  margin-left: 12px;
 }
 .admin-save .grow {
   flex: 1;
@@ -354,8 +354,8 @@
   }
 }
 @media (max-width: 370px) {
-  .admin-sheet .chip:not(.tag-choice) {
-    font-size: var(--action-font-small);
+  .admin-sheet .chip {
+    font-size: 12px;
     padding: 0 6px;
   }
   #bottom a {
@@ -375,7 +375,7 @@
 .admin-shell .record-actions {
   display: flex;
   align-items: center;
-  gap: var(--action-gap);
+  gap: 12px;
   flex-wrap: wrap;
 }
 .admin-dialog .record-reason .el-textarea__inner {
@@ -384,7 +384,7 @@
 }
 @media (max-width: 520px) {
   .admin-shell .record-actions {
-    gap: var(--action-gap);
+    gap: 10px 14px;
   }
 
   .admin-shell .record-actions .quiet {
@@ -441,7 +441,7 @@
   margin-inline: 8px;
 }
 .admin-shell .admin-heading button {
-  min-height: max(40px, var(--action-height));
+  min-height: 40px;
 }
 .admin-shell .pending-entry {
   display: grid;
@@ -573,7 +573,7 @@
   display: flex;
   justify-content: flex-end;
   border-top: var(--edge);
-  gap: var(--action-gap);
+  gap: 10px;
   padding: 12px 0 18px;
 }
 .admin-dialog .dialog-actions .primary {
@@ -720,8 +720,17 @@
   }
 }
 @media (max-width: 720px), (pointer: coarse) {
-  .admin-sheet button:not(.el-button, .el-picker-panel button, .el-select button, .records) {
-    min-height: var(--action-height);
+  .admin-sheet
+    button:not(
+      .el-button,
+      .el-picker-panel button,
+      .el-select button,
+      .records,
+      .row-action,
+      .icon-action,
+      .handle
+    ) {
+    min-height: 40px;
   }
 }
 

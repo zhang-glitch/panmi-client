@@ -161,7 +161,7 @@ body:has(.admin-shell) {
     order: 3;
     justify-content: flex-start;
     padding: 0 14px;
-    gap: var(--action-gap);
+    gap: 12px;
     align-self: stretch;
     min-height: 42px;
   }
@@ -181,7 +181,7 @@ body:has(.admin-shell) {
   .admin-directory .admin-tabs a {
     justify-content: flex-start;
     padding: 0 15px;
-    gap: var(--action-gap);
+    gap: 12px;
     border-radius: 9px;
     color: var(--secondary);
   }
@@ -293,8 +293,8 @@ body:has(.admin-shell) {
     background: none;
   }
   .admin-content .admin-page .source-header .period-picker button {
-    min-height: max(38px, var(--action-height));
-    font-size: var(--action-font-compact);
+    min-height: 38px;
+    font-size: 13px;
   }
   .admin-content .admin-page .overview button {
     background: var(--surface);

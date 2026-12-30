@@ -52,6 +52,7 @@
 .topbar .right {
   display: flex;
   align-items: center;
+  gap: 12px;
 }
 .topbar nav {
   align-self: stretch;
@@ -93,7 +94,7 @@
 }
 .topbar .right {
   margin-left: auto;
-  gap: var(--action-tight-gap);
+  gap: 5px;
 }
 #msgBtn i {
   position: absolute;
@@ -162,8 +163,8 @@
 :root .topbar nav a {
   height: 40px;
   border-radius: 30px;
-  padding-inline: 16px;
-  font-size: var(--action-font-size);
+  padding-inline: 20px;
+  font-size: 14px;
 }
 :root .topbar nav a[aria-current] {
   background: var(--surface);
@@ -171,11 +172,6 @@
 }
 :root .topbar nav a:after {
   display: none;
-}
-@media (pointer: coarse) {
-  :root .topbar nav a {
-    min-height: var(--action-height);
-  }
 }
 @media (max-width: 980px), (pointer: coarse) {
   #panel.theme-panel > button {

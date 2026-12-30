@@ -44,15 +44,15 @@ const showInfo = computed(() => !showPoster.value || poster.value?.ready)
           {{ expanded ? '收起' : '全部榜单' }}
           <AppIcon name="down" :size="16" />
         </button>
-        <div class="boards tag-choices" :class="{ collapsed: boards.length > 3 && !expanded }">
+        <div class="boards" :class="{ collapsed: boards.length > 3 && !expanded }">
           <button
-            class="chip tag-choice"
+            class="chip"
             v-for="item in boards"
             :key="item.id"
             :aria-pressed="board.id === item.id"
             @click="selectBoard(item.id)"
           >
-            <span>{{ item.name }}</span>
+            {{ item.name }}
           </button>
         </div>
       </div>
@@ -84,7 +84,7 @@ const showInfo = computed(() => !showPoster.value || poster.value?.ready)
           <RankingPoster v-if="showPoster" ref="poster" :data="sheet" />
           <RankingList v-else-if="sheet?.items.length" :data="sheet" />
           <div v-else class="end" role="status">
-            <template v-if="loading"><BrandLoading /></template>
+            <template v-if="loading"><BrandLoading fill /></template>
             <div v-else-if="error" class="retry-note" role="alert">
               <span>{{ error }}</span>
               <button class="quiet" @click="retry">
@@ -99,7 +99,7 @@ const showInfo = computed(() => !showPoster.value || poster.value?.ready)
         </div>
       </div>
     </template>
-    <div class="end" v-else-if="!site.config"><BrandLoading v-if="!site.failed" /></div>
+    <div class="end" v-else-if="!site.config"><BrandLoading v-if="!site.failed" fill /></div>
     <EmptyState v-else title="暂无公开榜单">
       <RouterLink to="/" class="link">返回首页</RouterLink>
     </EmptyState>
@@ -127,9 +127,6 @@ const showInfo = computed(() => !showPoster.value || poster.value?.ready)
   grid-area: 1/1;
   min-width: 0;
 }
-.rank-output:has(.brand-loading) {
-  min-height: max(180px, calc(100svh - 200px));
-}
 .rank-controls {
   position: sticky;
   top: 24px;
@@ -145,6 +142,13 @@ const showInfo = computed(() => !showPoster.value || poster.value?.ready)
   grid-template-columns: minmax(0, 1fr);
 }
 @media (min-width: 901px) {
+  /* 列表请求和海报首绘共用整行，失败时仍可切换榜单设置。 */
+  .rank-stage:has(.rank-output .fill-loading) .rank-controls {
+    display: none;
+  }
+  .rank-output:has(.fill-loading) {
+    grid-column: 1 / -1;
+  }
   .rank-controls {
     max-height: calc(100dvh - 48px);
     overflow: auto;
@@ -177,16 +181,24 @@ const showInfo = computed(() => !showPoster.value || poster.value?.ready)
   }
 }
 .boards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   padding: 5px 0;
 }
 .all-boards {
   display: none;
 }
+.boards .chip {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 @media (max-width: 720px) {
   .board-picker {
     display: flex;
     align-items: flex-start;
-    gap: var(--action-tight-gap);
+    gap: 5px;
   }
   .all-boards {
     display: inline-flex;
@@ -203,11 +215,21 @@ const showInfo = computed(() => !showPoster.value || poster.value?.ready)
   .boards {
     flex: 1;
     min-width: 0;
+    gap: 3px;
     padding: 0;
+  }
+  .boards .chip {
+    min-height: 44px;
+    padding: 0 9px;
+    font-size: 13px;
   }
   .boards.collapsed .chip:nth-child(n + 3):not([aria-pressed='true']) {
     display: none;
   }
+}
+.boards .chip[aria-pressed='true'] {
+  color: white;
+  background: var(--button);
 }
 .github :deep(.app-textarea .el-textarea__inner) {
   min-height: 150px;

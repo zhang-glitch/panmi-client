@@ -12,15 +12,15 @@
 .config-actions {
   display: flex;
   align-items: center;
-  gap: var(--action-link-gap);
+  gap: 18px;
   flex-wrap: wrap;
 }
 .config-actions :is(a, button) {
   display: inline-flex;
   align-items: center;
-  gap: var(--action-icon-gap);
-  min-height: max(40px, var(--action-height));
-  font-size: var(--action-font-size);
+  gap: 6px;
+  min-height: 40px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--accent);
 }
@@ -142,7 +142,7 @@
     margin-bottom: 10px;
   }
   .config-actions {
-    gap: var(--action-gap);
+    gap: 12px;
   }
   .config-actions :is(a, button) {
     font-size: var(--action-font-compact);

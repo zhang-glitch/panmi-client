@@ -7,7 +7,7 @@ defineEmits<{ next: [] }>()
 <template>
   <div v-if="loading || error || cursor || empty" class="page-status">
     <p v-if="error" role="alert">{{ error }}</p>
-    <span v-if="loading"><BrandLoading /></span>
+    <BrandLoading v-if="loading" :fill="empty && !cursor" />
     <button
       v-else-if="cursor || error"
       type="button"

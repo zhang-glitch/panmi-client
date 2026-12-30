@@ -150,7 +150,7 @@ dialog.decision-dialog.admin-dialog .dialog-actions {
   border-top: 0;
   padding: 6px 0 20px;
   display: flex;
-  gap: var(--action-gap);
+  gap: 10px;
   justify-content: flex-end;
 }
 .decision-dialog .dialog-actions .quiet {

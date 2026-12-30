@@ -173,7 +173,7 @@ h3 a:focus-visible {
 .tag-list {
   display: flex;
   align-items: center;
-  gap: var(--tag-gap);
+  gap: var(--tool-tag-gap);
   min-width: 0;
 }
 .tag-list > span,
@@ -191,8 +191,8 @@ h3 a:focus-visible {
   z-index: 1;
   flex: 0 1 auto;
   min-width: 0;
-  --tag-surface: transparent;
-  --tag-inset: 4px;
+  --tool-tag-surface: transparent;
+  --tool-tag-inset: 4px;
 }
 .category {
   flex: none;
@@ -380,7 +380,7 @@ h3 a:focus-visible {
   align-items: center;
   justify-content: space-between;
   flex: none;
-  gap: var(--action-gap);
+  gap: 10px;
   margin-inline: var(--preview-pad);
   border-top: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
   padding: 10px 0 12px;

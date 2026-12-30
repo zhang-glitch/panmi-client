@@ -49,8 +49,8 @@
   color: white;
   font-weight: 600;
   border-radius: var(--control-radius);
-  padding: 0 16px;
-  font-size: var(--action-font-size);
+  padding: 0 19px;
+  font-size: 14px;
   min-height: var(--control-height);
 }
 .login {

@@ -1,6 +1,6 @@
 .share-actions {
   display: flex;
-  gap: var(--action-gap);
+  gap: 16rpx;
   margin-top: 28rpx;
 }
 .basic .share-actions button {
@@ -14,8 +14,8 @@
   margin-top: 20rpx;
 }
 .basic button.copy-code {
-  color: var(--action-color);
+  color: #185ebf;
   margin: 4rpx auto -14rpx;
   padding: 18rpx 36rpx;
-  font-size: var(--action-font-compact);
+  font-size: 26rpx;
 }

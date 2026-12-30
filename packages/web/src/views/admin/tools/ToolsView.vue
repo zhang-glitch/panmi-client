@@ -284,7 +284,10 @@ const ask = useConfirm()
   color: var(--muted);
 }
 .category-tools .admin-row button {
-  gap: var(--action-icon-gap);
+  gap: 5px;
+}
+.category-tools .admin-row {
+  gap: var(--action-gap);
 }
 @media (max-width: 550px) {
   .category-tools .admin-row {
@@ -292,7 +295,6 @@ const ask = useConfirm()
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: stretch;
     width: 100%;
-    gap: var(--action-gap);
   }
   .category-tools .admin-row button {
     min-width: 0;

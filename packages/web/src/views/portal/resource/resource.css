@@ -76,10 +76,10 @@
 }
 .provider-name {
   color: var(--drive-fg, var(--accent));
-  background: color-mix(in srgb, var(--drive-bg, var(--tint)) 55%, var(--surface));
-  padding: 5px 9px;
+  background: var(--drive-bg, var(--tint));
+  padding: 6px 12px;
   border-radius: 12px;
-  font-weight: 500;
+  font-weight: 600;
   font-size: 14px;
 }
 .access {
@@ -109,7 +109,7 @@ body:has(.resource-retry[role='status']) .session-retry {
   min-height: 44px;
 }
 .resource-retry .quiet {
-  gap: var(--action-icon-gap);
+  gap: 7px;
   padding-inline: 15px;
   font-size: inherit;
 }
@@ -128,7 +128,7 @@ body:has(.resource-retry[role='status']) .session-retry {
 .resource-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--action-gap);
+  gap: 10px;
   align-items: center;
 }
 .resource-actions > :is(a, button) {
@@ -242,9 +242,9 @@ body:has(.resource-retry[role='status']) .session-retry {
     gap: var(--action-gap);
   }
   .shared-link .resource-actions > :is(a, button) {
-    flex: 1 1 0;
+    flex: 1 1 auto;
     padding-inline: 8px;
-    gap: var(--action-icon-gap);
+    gap: 5px;
   }
   .shared-link .share-guide {
     flex: 0 0 100%;

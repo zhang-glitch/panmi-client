@@ -2,7 +2,6 @@
 .admin-shell {
   --row-height: var(--action-height);
   --action-padding: 15px;
-  --dialog-button-width: 104px;
   --field-border: light-dark(#ced8e5, #405370);
   --focus-ring:
     inset 0 0 0 1px var(--accent), 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
@@ -78,12 +77,14 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--action-gap);
+  gap: 10px;
   flex-wrap: wrap;
 }
 .admin-shell .admin-content .admin-page .dialog-actions > button {
-  min-width: var(--dialog-button-width);
-  padding-inline: 10px;
+  min-width: 76px;
+}
+.admin-shell .admin-content .admin-page .dialog-actions > button.primary {
+  min-width: 104px;
 }
 /* 行操作均为同尺寸的文字按钮。避免重复的实心主按钮在一列争夺注意力。 */
 .admin-shell
@@ -168,16 +169,15 @@
   row-gap: 16px;
 }
 @media (max-width: 520px) {
-  .admin-shell {
-    --dialog-button-width: 80px;
+  .admin-shell .admin-content .admin-page .dialog-actions {
+    gap: 8px;
   }
   .admin-shell .admin-content .admin-page .dialog-actions > button {
     padding-inline: 11px;
+    min-width: 60px;
   }
-  .admin-shell .admin-content .admin-page .dialog-actions:has(> button:first-child + button:last-child) {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: stretch;
+  .admin-shell .admin-content .admin-page .dialog-actions > button.primary {
+    min-width: 80px;
   }
   .admin-shell
     .admin-content

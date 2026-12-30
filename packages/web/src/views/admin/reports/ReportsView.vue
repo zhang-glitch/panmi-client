@@ -21,7 +21,7 @@ const { replacing, rows, cursor, error, loading, next } = list
   <SourceSegments class="report-filter" aria-label="处理状态" v-model="status" :options="tabs" />
   <SuccessFeedback v-model="notice" />
   <div class="refresh-region" :aria-busy="replacing">
-    <BrandLoading v-if="replacing" class="refresh-progress" />
+    <BrandLoading v-if="replacing" class="refresh-progress" fill />
     <article v-for="row in rows" :inert="replacing" :key="row.id" class="admin-entry moderation-row">
       <ReportSummary :report="row" />
       <ActionGroup class="moderation-actions" v-if="row.status === 'pending'">

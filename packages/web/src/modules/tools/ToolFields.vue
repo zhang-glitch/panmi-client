@@ -136,7 +136,7 @@ function finishTag(e: KeyboardEvent) {
       <div class="suggestions" v-if="suggestions?.length">
         <button
           type="button"
-          class="tag-suggestion"
+          class="tool-tag-suggestion"
           v-for="t in suggestions"
           :key="t"
           :aria-pressed="tags.includes(t)"
@@ -192,7 +192,7 @@ function finishTag(e: KeyboardEvent) {
 .suggestions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px var(--tag-gap);
+  gap: 8px var(--tool-tag-gap);
   margin-top: 8px;
 }
 .suggestions button {
@@ -208,7 +208,7 @@ function finishTag(e: KeyboardEvent) {
 .suggestions button::before {
   content: '';
   position: absolute;
-  inset: -4px calc(var(--tag-gap) / -2);
+  inset: -4px calc(var(--tool-tag-gap) / -2);
 }
 @media (max-width: 480px) {
   .tool-fields {

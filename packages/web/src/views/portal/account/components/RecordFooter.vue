@@ -22,7 +22,7 @@ useAutoPage(more, () => emit('next'))
     role="status"
     :class="{ 'initial-load': loading && empty && !cursor, paging: cursor }"
   >
-    <template v-if="loading"><BrandLoading :compact="!!cursor" /></template>
+    <template v-if="loading"><BrandLoading :compact="!!cursor" :fill="empty && !cursor" /></template>
     <div v-else-if="error" class="retry-note" role="alert">
       <span>{{ error }}</span>
       <button class="quiet" @click="emit('next')">

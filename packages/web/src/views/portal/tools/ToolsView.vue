@@ -204,7 +204,7 @@ function saved(result: Submission) {
           </button>
         </div>
         <div class="catalog-results" :aria-busy="loading">
-          <div v-if="replacing" class="catalog-loading"><BrandLoading /></div>
+          <div v-if="replacing" class="catalog-loading"><BrandLoading fill /></div>
           <div class="sections" v-if="rows.length">
             <section v-for="section in sections" :key="section.code" class="category-section">
               <header v-if="section.code" class="group-heading">
@@ -448,10 +448,10 @@ function saved(result: Submission) {
 .manage-link {
   display: inline-flex;
   align-items: center;
-  gap: var(--action-icon-gap);
+  gap: 7px;
   min-height: 46px;
   font-weight: 500;
-  font-size: var(--action-font-size);
+  font-size: 15px;
   color: var(--secondary);
   padding: 0 14px;
   border-bottom: 3px solid transparent;
@@ -480,12 +480,12 @@ function saved(result: Submission) {
   font-variant-numeric: tabular-nums;
 }
 .result-bar button {
-  min-height: max(38px, var(--action-height));
+  min-height: 38px;
   white-space: nowrap;
 }
 @media (max-width: 640px) {
   .library .result-bar :deep(.mobile-picker) {
-    min-height: var(--action-height);
+    min-height: 36px;
     width: auto;
     min-width: 0;
     padding-inline: 6px;
@@ -515,9 +515,9 @@ function saved(result: Submission) {
   border-radius: 14px;
 }
 :global(.tool-options .el-dropdown-menu__item) {
-  min-height: max(38px, var(--action-height));
+  min-height: 38px;
   min-width: 122px;
-  gap: var(--action-gap);
+  gap: 10px;
   padding: 0 13px;
   border-radius: 9px;
   font-size: var(--action-font-size);
@@ -559,7 +559,7 @@ function saved(result: Submission) {
 }
 .catalog-empty .link {
   padding: 0 12px;
-  min-height: max(42px, var(--action-height));
+  min-height: 42px;
 }
 @media (max-width: 640px) {
   .library {
@@ -571,8 +571,8 @@ function saved(result: Submission) {
   }
   .library-tabs button,
   .manage-link {
-    font-size: var(--action-font-size);
-    gap: var(--action-icon-gap);
+    font-size: 14px;
+    gap: 5px;
     padding: 0 4px;
   }
   .library-tabs:has(.manage-link) svg {
@@ -671,9 +671,6 @@ label:focus-within {
   position: relative;
   z-index: 1;
   pointer-events: none;
-  display: grid;
-  place-items: center;
-  min-height: var(--feedback-height);
 }
 .end:has(.catalog-empty),
 .end:empty {

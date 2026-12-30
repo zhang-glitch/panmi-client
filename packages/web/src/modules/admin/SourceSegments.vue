@@ -32,8 +32,8 @@ const model = defineModel<T>({ required: true })
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--action-icon-gap);
-  min-height: var(--action-height);
+  gap: 6px;
+  min-height: 36px;
   padding: 0 15px;
   color: var(--secondary);
   border-radius: 9px;

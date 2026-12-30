@@ -379,7 +379,7 @@ small {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: var(--action-gap);
+  gap: 16px;
   padding-top: 12px;
 }
 h3 {

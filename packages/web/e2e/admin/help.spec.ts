@@ -106,9 +106,14 @@ test('管理栏目说明、字段对齐与键盘操作', async ({ page, calls },
         )
         .evaluateAll((items) =>
           items
-            .filter(
-              (el) => el.getBoundingClientRect().height > 0 && el.getBoundingClientRect().height < 44,
-            )
+            .filter((el) => {
+              const height = el.getBoundingClientRect().height
+              // 分组和标题沿用各自原来的高度，列表操作保持 44px 热区。
+              if (el.matches('.groups button.chip')) return height < 34
+              if (el.matches('.source-segments button')) return height < 36
+              if (el.matches('.admin-heading button, .admin-back, .config-actions a')) return height < 40
+              return height > 0 && height < 44
+            })
             .map((el) => el.textContent?.trim()),
         )
       expect(small, tab).toEqual([])

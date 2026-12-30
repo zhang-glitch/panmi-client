@@ -109,7 +109,7 @@
       </view>
       <view class="choice-list" aria-role="radiogroup">
         <button wx:for="{{choices[panel]}}" wx:key="value" class="choice {{index===(panel==='range'?rangeIndex:sortIndex)?'selected':''}}"
-          data-value="{{item.value}}" bindtap="pick"
+          data-value="{{item.value}}" bindtap="pick" hover-class="none"
           aria-role="radio" aria-checked="{{index===(panel==='range'?rangeIndex:sortIndex)}}">
           {{item.label}}
         </button>

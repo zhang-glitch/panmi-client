@@ -2,7 +2,7 @@
   text-align: center;
 }
 .key-card .hint {
-  color: var(--muted);
+  color: #536b84;
   margin-top: 14rpx;
   font-size: 26rpx;
 }
@@ -14,26 +14,26 @@
 .digits view {
   flex: 1;
   min-width: 0;
-  background: var(--tint);
-  color: var(--action-color);
+  background: #ecf3ff;
+  color: #164d94;
   border-radius: 18rpx;
   font: 600 52rpx/112rpx monospace;
 }
 .track {
   height: 8rpx;
-  background: var(--line);
+  background: #e7eef8;
   border-radius: 6rpx;
   overflow: hidden;
 }
 .track view {
   height: 100%;
-  background: var(--button);
+  background: #306eaf;
   transition: width 0.25s;
 }
 .seconds {
   margin-top: 16rpx;
   font-size: 26rpx;
-  color: var(--action-color);
+  color: #255d9d;
 }
 .key-state {
   display: flex;
@@ -42,7 +42,7 @@
   justify-content: center;
   gap: 22rpx;
   min-height: 268rpx;
-  color: var(--secondary);
+  color: #445e76;
 }
 .key-loading {
   animation: loading-appear 100ms 180ms both;
@@ -50,7 +50,7 @@
 .safety {
   text-align: center;
   padding: 26rpx 0;
-  color: var(--muted);
+  color: #526a81;
   line-height: 1.8;
   font-size: 26rpx;
 }

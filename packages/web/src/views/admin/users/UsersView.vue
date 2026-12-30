@@ -70,7 +70,7 @@ function clear() {
   </div>
   <SuccessFeedback v-model="notice" />
   <div class="refresh-region members" :aria-busy="replacing">
-    <BrandLoading v-if="replacing" class="refresh-progress" />
+    <BrandLoading v-if="replacing" class="refresh-progress" fill />
     <div v-if="rows.length" class="member-row member-head" aria-hidden="true">
       <span>用户信息</span>
       <span>角色</span>
@@ -253,7 +253,7 @@ function clear() {
   margin-bottom: 12px;
 }
 .member-search {
-  gap: var(--action-gap);
+  gap: 10px;
   width: min(365px, 100%);
 }
 .member-search .app-input {

@@ -101,7 +101,6 @@ const year = new Date().getFullYear()
   grid-area: support;
 }
 .signature a {
-  min-height: var(--action-height);
   display: flex;
   width: fit-content;
   align-items: center;
@@ -346,8 +345,8 @@ const year = new Date().getFullYear()
     grid-row: 1/3;
     margin: 0;
     padding: 0 12px;
-    font-size: var(--action-font-compact);
-    gap: var(--action-icon-gap);
+    font-size: 13px;
+    gap: 5px;
   }
   .footnote {
     flex-direction: column-reverse;

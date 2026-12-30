@@ -27,7 +27,7 @@ watch(
 <template>
   <div ref="choices" class="tags" role="group" aria-label="标签，可多选，匹配任一项" @wheel="scrollTags">
     <button
-      class="tag-choice"
+      class="tool-tag-choice"
       v-for="label in items"
       :key="label"
       :aria-pressed="selected.includes(label)"
@@ -44,7 +44,7 @@ watch(
   display: flex;
   position: relative;
   min-width: 0;
-  gap: var(--tag-gap);
+  gap: var(--tool-tag-gap);
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-x: contain;

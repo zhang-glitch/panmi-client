@@ -57,7 +57,6 @@ header nav > * {
   gap: 4px;
 }
 .sign {
-  min-height: var(--action-height);
   font-size: clamp(23px, 2vw, 44px);
   font-weight: 900;
   letter-spacing: -0.04em;
@@ -350,8 +349,7 @@ article button {
   min-width: 6em;
 }
 .actions {
-  gap: var(--action-link-gap);
-  font-size: var(--action-font-size);
+  gap: 1.6em;
   margin-top: 2em;
   flex-wrap: wrap;
 }
@@ -363,7 +361,7 @@ article button {
   padding: 0.88em 1.6em;
 }
 .socials {
-  gap: var(--action-gap);
+  gap: clamp(8px, 1vw, 18px);
   flex-wrap: wrap;
   margin-top: 1.5em;
 }
@@ -373,7 +371,7 @@ article button {
   background: linear-gradient(#fffdf9, #eee4da);
   border: 1px solid #20140a24;
   border-radius: 12px;
-  font-size: var(--action-font-size);
+  font-size: clamp(14px, 1.12vw, 20px);
   min-height: 44px;
   min-width: 4.7em;
   padding: 0 0.5em;
@@ -676,6 +674,9 @@ article button {
   .arrows {
     gap: 6px;
   }
+  .arrows button {
+    height: 40px;
+  }
   footer nav {
     position: static;
     translate: none;
@@ -689,11 +690,14 @@ article button {
   footer nav [aria-current] i {
     width: 27px;
   }
+  .motion {
+    width: 36px;
+  }
 }
 @media (max-width: 389px) {
   .actions {
-    font-size: var(--action-font-compact);
-    gap: var(--action-gap);
+    font-size: 15px;
+    gap: 10px;
   }
   .actions .solid {
     padding: 0.9em 1em;
@@ -755,7 +759,7 @@ article button {
     margin-top: 14px;
   }
   .actions {
-    gap: var(--action-gap);
+    gap: 12px;
   }
   .solid {
     padding: 0.75em 1.15em;

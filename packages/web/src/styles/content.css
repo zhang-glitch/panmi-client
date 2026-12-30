@@ -14,6 +14,9 @@
   text-align: center;
   padding: 34px 0;
 }
+.end:has(> .fill-loading) {
+  padding-block: 0;
+}
 /* 自动续页替换触底按钮时保留同高空间，避免滚到底部后被浏览器向上推。 */
 .end.paging {
   display: grid;
@@ -38,61 +41,61 @@
 }
 .retry-note button.quiet {
   flex: none;
-  gap: var(--action-icon-gap);
-  min-height: var(--action-height);
+  gap: 6px;
+  min-height: 36px;
   padding-inline: 14px;
-  font-size: var(--action-font-compact);
+  font-size: 13px;
+}
+@media (max-width: 720px), (pointer: coarse) {
+  .retry-note button.quiet {
+    min-height: 40px;
+  }
 }
 .chip {
-  min-height: max(40px, var(--action-height));
-  font-size: var(--action-font-size);
+  min-height: 40px;
+  font-size: 14px;
   padding: 0 9px;
   border-radius: calc(var(--radius) * 0.7);
 }
-.chip:where(:not(.tag-choice))[aria-pressed='true'] {
+.chip[aria-pressed='true'] {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
   background: var(--tint);
   color: var(--accent);
   text-shadow: 0.025em 0 currentColor;
 }
-/* 过滤栏保留完整的触控高度，只有内层标签着色。选中不改变字号、字重或宽度。 */
-.tag-choices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--tag-gap);
-}
-button.tag-choice {
+/* 仅工具库的标签使用紧凑外观。筛选栏保留完整的触控高度。 */
+button.tool-tag-choice {
   flex: none;
   max-width: 100%;
   min-height: var(--action-height);
   padding: 0;
-  border-radius: var(--tag-radius);
+  border-radius: var(--tool-tag-radius);
   font-size: var(--action-font-small);
   line-height: 1.5;
   color: var(--secondary);
   white-space: normal;
   overflow-wrap: anywhere;
 }
-button.tag-choice > span,
-button.tag-suggestion {
+button.tool-tag-choice > span,
+button.tool-tag-suggestion {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: var(--tag-height);
-  padding: 4px var(--tag-inset);
-  border-radius: var(--tag-radius);
-  background: var(--tag-surface, var(--bg));
+  min-height: var(--tool-tag-height);
+  padding: 4px var(--tool-tag-inset);
+  border-radius: var(--tool-tag-radius);
+  background: var(--tool-tag-surface, var(--bg));
   transition: background-color var(--action-transition);
 }
-button.tag-choice[aria-pressed='true'] > span,
-button.tag-suggestion[aria-pressed='true'] {
+button.tool-tag-choice[aria-pressed='true'] > span,
+button.tool-tag-suggestion[aria-pressed='true'] {
   color: var(--accent);
   background: var(--tint);
   text-shadow: 0.025em 0 currentColor;
 }
 @media (hover: hover) and (pointer: fine) {
-  button.tag-choice:enabled:not([aria-pressed='true']):hover > span,
-  button.tag-suggestion:enabled[aria-pressed='false']:hover {
+  button.tool-tag-choice:enabled:not([aria-pressed='true']):hover > span,
+  button.tool-tag-suggestion:enabled[aria-pressed='false']:hover {
     color: var(--accent);
     background: var(--hover-surface);
   }
@@ -143,7 +146,7 @@ button.tag-suggestion[aria-pressed='true'] {
   }
 }
 @media (max-width: 370px) {
-  .chip:not(.tag-choice) {
+  .chip {
     padding: 0 7px;
   }
 }
@@ -179,9 +182,10 @@ button.tag-suggestion[aria-pressed='true'] {
 .refresh-region .refresh-progress {
   position: absolute;
   z-index: 1;
-  top: min(80px, 50%);
-  left: 50%;
-  transform: translate(-50%, -50%);
+  top: 0;
+  left: 0;
+  min-height: 0;
+  height: min(100%, var(--loading-room));
   pointer-events: none;
   white-space: nowrap;
 }
@@ -189,11 +193,11 @@ button.tag-suggestion[aria-pressed='true'] {
   .admin-entry summary,
   .rank-info summary,
   .inbox-heading label {
-    min-height: var(--action-height);
-    line-height: var(--action-height);
+    min-height: 40px;
+    line-height: 40px;
   }
   body :is(button.link, a.link, .admin-back, .inbox-heading button, button.reward, .record-footer a) {
-    min-height: var(--action-height);
+    min-height: 40px;
     display: inline-flex;
     align-items: center;
     justify-content: center;

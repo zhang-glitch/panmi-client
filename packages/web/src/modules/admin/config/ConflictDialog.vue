@@ -137,7 +137,7 @@ footer,
 .bulk {
   display: flex;
   align-items: center;
-  gap: var(--action-gap);
+  gap: 12px;
 }
 .symbol {
   color: var(--accent);
@@ -172,7 +172,7 @@ footer span,
 }
 .bulk {
   margin-top: 10px;
-  gap: var(--action-tight-gap);
+  gap: 8px;
 }
 .bulk button {
   color: var(--accent);

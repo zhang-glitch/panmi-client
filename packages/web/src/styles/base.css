@@ -51,7 +51,7 @@ button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--action-icon-gap);
+  gap: 7px;
   white-space: nowrap;
   transition:
     color var(--action-transition),

@@ -48,7 +48,7 @@ function toggleDays(event: Event) {
         </div>
         <RouterLink class="quiet" to="/admin/reports">举报处理 →</RouterLink>
       </div>
-      <p v-if="busy && !data" role="status"><BrandLoading /></p>
+      <p v-if="busy && !data" role="status"><BrandLoading fill /></p>
       <span v-else-if="busy" class="visually-hidden" role="status">加载中</span>
       <p v-if="error" class="retry-note" role="alert">
         {{ error }}
@@ -117,7 +117,7 @@ function toggleDays(event: Event) {
 .overview .admin-row .quiet {
   font-size: var(--action-font-compact);
   padding-inline: 10px;
-  min-height: var(--action-height);
+  min-height: 36px;
 }
 .daily {
   max-height: 310px;
@@ -142,7 +142,6 @@ th:first-child {
   text-align: left;
 }
 summary {
-  min-height: var(--action-height);
   cursor: pointer;
 }
 @media (max-width: 960px) {

@@ -129,7 +129,6 @@ fieldset:disabled :is(.app-select, .app-date, .app-switch, .app-input, .app-text
   --el-button-active-border-color: var(--el-button-border-color);
 }
 .app-confirm .el-button {
-  min-width: 96px;
   min-height: var(--control-height);
   border-radius: var(--control-radius);
   padding-inline: 20px;
@@ -215,13 +214,9 @@ fieldset:disabled :is(.app-select, .app-date, .app-switch, .app-input, .app-text
 
 dialog form .buttonrow {
   justify-content: flex-end;
-  gap: var(--action-gap);
+  gap: 10px;
   padding-top: 14px;
   border-top: var(--edge);
-}
-dialog form .buttonrow > button {
-  font-size: var(--action-font-size);
-  min-width: min(104px, 46%);
 }
 dialog form .buttonrow > button:not(.primary, .quiet) {
   padding-inline: 16px;
@@ -372,7 +367,7 @@ dialog.entry-dialog {
 .app-radio-group.el-radio-group {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--action-gap);
+  gap: 10px;
 }
 .app-radio-group .el-radio.is-bordered {
   display: flex;
@@ -455,7 +450,6 @@ dialog.entry-dialog {
   flex-wrap: wrap;
 }
 .app-confirm .el-message-box__btns button {
-  font-size: var(--action-font-size);
   margin: 0;
   padding-inline: 14px;
 }

@@ -66,7 +66,7 @@ const groups = computed(() => [
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--action-gap);
+  gap: 12px;
   padding-bottom: 14px;
   border-bottom: var(--edge);
 }

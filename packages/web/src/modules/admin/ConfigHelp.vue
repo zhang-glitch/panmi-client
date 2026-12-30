@@ -54,8 +54,8 @@ button.config-help {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  min-height: var(--action-height);
-  min-width: var(--action-height);
+  min-height: 28px;
+  min-width: 28px;
   font-weight: 500;
   font-size: 13px;
   line-height: 1.3;
