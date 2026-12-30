@@ -256,6 +256,7 @@ test('工具发现与快捷管理', async ({ page, viewport }, info) => {
   await choose(page, '工具排序', 'updated')
   await choose(page, '工具排序', 'latest')
   const action = async (label: string) => {
+    await expect(card.locator('.tool-controls button')).toHaveText(['详情', '管理'])
     await card.locator('.menu-trigger').click()
     if (label === '编辑工具') {
       await expect(page.getByRole('menuitem', { name: label })).toBeVisible()
@@ -339,7 +340,9 @@ test('作者快捷修改后进入我的投稿，审核前公开内容和收藏�
   })
   await page.goto('/tools')
   await expect(page.locator('.tool-heading .menu-trigger')).toHaveCount(0)
-  await page.getByRole('button', { name: '编辑工具 在线画板' }).click()
+  const edit = page.getByRole('button', { name: '编辑工具 在线画板' })
+  await expect(edit).toHaveText('编辑')
+  await edit.click()
   await expect(page.getByRole('menuitem')).toHaveCount(0)
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('工具名称').fill('画板新版本')

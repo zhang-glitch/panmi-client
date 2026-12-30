@@ -83,7 +83,7 @@ test('管理栏目说明、字段对齐与键盘操作', async ({ page, calls },
     await expect(button).toBeFocused()
   }
   for (const [tab, selector] of Object.entries({
-    search: '#window-ms',
+    search: '.setting input[type="number"]',
     rules: '.rules input',
     tools: '.ordered-item',
     codes: '.code-card',
@@ -179,7 +179,7 @@ test('管理栏目说明、字段对齐与键盘操作', async ({ page, calls },
     }
     if (tab === 'users') {
       await expectLinkHover(page.locator('.member-actions .adjust').first())
-      await expectLinkHover(page.locator('.member-actions .more-actions').first())
+      await expectLinkHover(page.locator('.member-actions .danger').first())
       await checkHelp('用户管理', '调整积分')
       await page.getByRole('button', { name: '调整积分', exact: true }).first().click()
       await checkHelp('调整积分', '调整积分')

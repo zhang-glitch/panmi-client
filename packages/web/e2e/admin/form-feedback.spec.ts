@@ -182,8 +182,7 @@ for (const tab of [
     let input: Locator
     let confirm = false
     if (tab === 'ban') {
-      await page.getByRole('button', { name: /更多操作/ }).click()
-      await page.getByRole('menuitem', { name: '封禁' }).click()
+      await btn('封禁').click()
       input = dialog.locator('textarea')
       confirm = true
     } else if (tab === 'users') {

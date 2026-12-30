@@ -790,36 +790,6 @@
   white-space: pre-line;
   font-size: 13px;
 }
-.admin-sheet .moderation-actions .more-actions[aria-expanded='true'] {
-  background: var(--weak);
-  color: var(--accent);
-}
-.admin-more-menu {
-  --el-bg-color-overlay: var(--surface);
-  --el-border-color-light: var(--line);
-  --el-border-color-lighter: var(--line);
-  --el-text-color-regular: var(--ink);
-  --el-color-primary-light-9: var(--tint);
-  --el-color-primary: var(--accent);
-  border-radius: 12px;
-}
-.admin-more-menu .el-dropdown-menu {
-  border-radius: 12px;
-  padding: 5px;
-}
-.admin-more-menu .el-dropdown-menu__item {
-  min-height: max(40px, var(--action-height));
-  min-width: 116px;
-  border-radius: 8px;
-  font-size: var(--action-font-size);
-  gap: var(--action-gap);
-}
-.admin-more-menu .el-dropdown-menu__item svg {
-  margin: 0;
-}
-.admin-more-menu .destructive {
-  color: var(--action-danger);
-}
 .admin-dialog .dialog-actions button.primary.destructive {
   background: var(--action-danger-fill);
   color: white;

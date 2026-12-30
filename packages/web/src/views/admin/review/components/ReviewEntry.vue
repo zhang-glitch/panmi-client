@@ -5,7 +5,6 @@ import IconButton from '@/components/IconButton.vue'
 import { submissionTone } from '@/modules/tools/submissionTone'
 import StatusDot from '@/components/StatusDot.vue'
 import { computed } from 'vue'
-import { ElDropdown, ElDropdownItem, ElDropdownMenu } from 'element-plus'
 import AppIcon from '@/components/AppIcon.vue'
 import CopyIcon from '@/components/CopyIcon.vue'
 import { useCopy } from '@/components/useCopy'
@@ -89,41 +88,17 @@ const category = computed(
         <ActionLink danger class="reject-action" @click="$emit('choose', 'reject')">拒绝</ActionLink>
         <ActionLink @click="$emit('choose', 'approve')">通过</ActionLink>
       </template>
-      <ActionLink
-        v-else-if="entry.approved"
-        class="visibility-action"
-        :danger="entry.visible"
-        @click="$emit('choose', visibility)"
-      >
-        {{ entry.visible ? '隐藏' : '恢复展示' }}
-      </ActionLink>
-      <ElDropdown
-        persistent
-        trigger="click"
-        placement="bottom-end"
-        :teleported="false"
-        popper-class="admin-more-menu"
-      >
-        <IconButton class="more-actions" :aria-label="'更多操作 ' + (item?.name || '稿件')">
-          <AppIcon name="more" />
-        </IconButton>
-        <template #dropdown>
-          <ElDropdownMenu>
-            <ElDropdownItem
-              v-if="pending && entry.approved"
-              :class="{ destructive: entry.visible }"
-              @click="$emit('choose', visibility)"
-            >
-              <AppIcon :name="entry.visible ? 'eyeOff' : 'eye'" :size="15" />
-              {{ entry.visible ? '隐藏' : '恢复展示' }}
-            </ElDropdownItem>
-            <ElDropdownItem class="destructive" @click="$emit('choose', 'delete')">
-              <AppIcon name="trash" :size="15" />
-              删除
-            </ElDropdownItem>
-          </ElDropdownMenu>
-        </template>
-      </ElDropdown>
+      <ActionGroup class="publication-actions">
+        <ActionLink
+          v-if="entry.approved"
+          class="visibility-action"
+          :danger="entry.visible"
+          @click="$emit('choose', visibility)"
+        >
+          {{ entry.visible ? '隐藏' : '恢复展示' }}
+        </ActionLink>
+        <ActionLink danger @click="$emit('choose', 'delete')">删除</ActionLink>
+      </ActionGroup>
     </ActionGroup>
     <details v-if="comparing" class="compare">
       <summary>
@@ -248,7 +223,13 @@ const category = computed(
 }
 .review-entry .moderation-actions {
   grid-area: actions;
+  white-space: nowrap;
   justify-content: flex-end;
+  gap: var(--action-tight-gap);
+}
+/* 五项放不下时，展示状态与删除一起换行。 */
+.review-entry .publication-actions {
+  flex-wrap: nowrap;
   gap: var(--action-tight-gap);
 }
 .address a span {

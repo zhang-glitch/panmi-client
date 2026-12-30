@@ -167,7 +167,12 @@ test('管理员一键复制码值，编辑兑换码除码值外的配置', async
   await copy.click()
   await expect(copy).toHaveAccessibleName('已复制')
   await expect(copy).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
-  await expect(copy.locator('svg.copied')).toBeVisible()
+  const check = copy.locator('svg.copied')
+  await expect(check).toBeVisible()
+  const sameColor = await check.evaluate(
+    (icon) => getComputedStyle(icon).color === getComputedStyle(icon.parentElement!).color,
+  )
+  expect(sameColor).toBe(true)
   await expect(page.locator('dialog[open]')).toHaveCount(0)
   await page.screenshot({ path: info.outputPath('code-copied.png'), animations: 'disabled' })
   await expect(page.getByText('G1K23ZX7JQS389YBUH2F9A')).toHaveCount(0)

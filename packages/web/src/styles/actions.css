@@ -46,8 +46,6 @@
 }
 :root
   :is(
-    button.icon-action.more-actions,
-    .tool-controls button.menu-trigger:not([aria-expanded='true']),
     button.icon-action.config-help,
     button.link.auxiliary,
     .resource-wrap .return,
@@ -96,10 +94,6 @@
   }
   .app-switch:not(.is-disabled):hover .el-switch__core {
     box-shadow: 0 0 0 3px var(--hover-surface);
-  }
-  .admin-more-menu .el-dropdown-menu__item.destructive:is(:hover, :focus) {
-    background: color-mix(in srgb, var(--action-danger) 10%, var(--surface));
-    color: var(--action-danger-hover);
   }
   .toolbar .only:enabled:hover span {
     border-color: var(--action-color);

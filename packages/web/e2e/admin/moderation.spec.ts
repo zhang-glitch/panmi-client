@@ -59,6 +59,7 @@ test('从工具库核对两版，编辑判重定位，并发审核刷新后再�
                 status: 'approved',
                 hiddenReason: '暂时下线',
               },
+              { ...item, id: 'new', approved: undefined, visible: false },
             ],
       },
     }),
@@ -82,6 +83,21 @@ test('从工具库核对两版，编辑判重定位，并发审核刷新后再�
   const first = page.locator('.admin-entry').first()
   await expect(first).toContainText(candidate.url)
   await expect(page.locator('.review-toolbar .source-segments span')).toHaveText('1')
+  const actions = first.locator('.moderation-actions')
+  await expect(actions.getByRole('button')).toHaveText(['编辑已发布版', '拒绝', '通过', '隐藏', '删除'])
+  await expect(actions.locator('svg')).toHaveCount(0)
+  expect(await actions.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  const rows = await actions
+    .getByRole('button')
+    .evaluateAll((buttons) => buttons.map((el) => el.getBoundingClientRect().top))
+  expect(rows[3]).toBe(rows[4])
+  if (page.viewportSize()!.width >= 375) expect(new Set(rows).size).toBe(1)
+  const pending = page.locator('.review-entry').last().locator('.moderation-actions button')
+  await expect(pending).toHaveText(['编辑', '拒绝', '通过', '删除'])
+  const tops = await pending.evaluateAll((buttons) =>
+    buttons.map((el) => el.getBoundingClientRect().top),
+  )
+  expect(new Set(tops).size).toBe(1)
   await capture(page, info, 'review')
   const search = page.getByRole('searchbox', { name: '工具名称或网址' })
   const submit = page.getByRole('button', { name: '查询', exact: true })
@@ -93,8 +109,7 @@ test('从工具库核对两版，编辑判重定位，并发审核刷新后再�
   expect(Math.abs(inputBox.y + inputBox.height / 2 - (submitBox.y + submitBox.height / 2))).toBeLessThan(
     1,
   )
-  await first.locator('.more-actions').click()
-  await page.getByRole('menuitem', { name: '删除' }).click()
+  await first.getByRole('button', { name: '删除' }).click()
   await expect(page.getByRole('dialog')).toContainText('删除')
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)

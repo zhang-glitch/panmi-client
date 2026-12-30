@@ -216,7 +216,7 @@ h3 a:focus-visible {
 .tool-controls :deep(.tool-menu::before) {
   content: '';
   position: absolute;
-  left: -3px;
+  left: calc(var(--action-tight-gap) / -2);
   top: 50%;
   translate: 0 -50%;
   width: 1px;
@@ -228,15 +228,10 @@ h3 a:focus-visible {
   min-width: 34px;
   height: 34px;
   background: transparent;
-  color: var(--muted);
-}
-.more {
+  white-space: nowrap;
   padding-inline: 6px;
   font-size: var(--action-font-compact);
   font-weight: 500;
-  color: var(--action-color);
-}
-.tool-controls :deep(.menu-trigger[aria-expanded='true']) {
   color: var(--action-color);
 }
 

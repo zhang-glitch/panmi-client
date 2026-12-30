@@ -260,13 +260,14 @@ function saved(result: Submission) {
                   <button
                     v-else-if="session.user && session.user.id === tool.submittedBy"
                     class="tool-menu menu-trigger"
+                    type="button"
                     title="编辑工具"
                     :aria-label="'编辑工具 ' + tool.name"
                     :disabled="!!fetching"
                     :aria-busy="fetching === tool.id"
                     @click="manage(tool.id, 'edit')"
                   >
-                    <AppIcon name="edit" :size="17" />
+                    编辑
                   </button>
                 </ToolCard>
               </VirtualList>

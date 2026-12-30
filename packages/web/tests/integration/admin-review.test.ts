@@ -36,11 +36,6 @@ test('管理列表可直接发布并按实际回执刷新，旧服务返回待�
   }
   view.unmount()
 })
-async function menu(view: Awaited<ReturnType<typeof adminPage>>['view'], label: string) {
-  const item = view.findAll('[role=menuitem]').find((x) => x.text() === label)!
-  await item.trigger('click')
-  await flushPromises()
-}
 async function openReview() {
   useSiteStore().config = config
   const page = await adminPage('review', (call) =>
@@ -105,12 +100,12 @@ test('确认候选变更后按版本通过，拒绝和隐藏各自写明原因',
   await flushPromises()
   expect(view.find('.success-feedback').exists()).toBe(false)
   for (const label of ['拒绝', '隐藏']) {
+    await click(label)
     if (label === '隐藏') {
-      await menu(view, label)
       expect(view.get('dialog .decision-target').text()).toContain(online.url)
       expect(view.get('dialog').text()).not.toContain(candidate.url)
       expect(view.find('dialog .comparison').exists()).toBe(false)
-    } else await click(label)
+    }
     await fill('textarea', '  ')
     const count = writes().length
     await submit()
@@ -139,13 +134,13 @@ test('只有已发布版本时恢复展示，删除携带 If-Match，版本冲�
   await view.get('dialog form').trigger('submit')
   await flushPromises()
   expect(writes()[0].body).toEqual({ revision: 7, visible: true })
-  await menu(view, '删除')
+  await click('删除')
   await click('关闭')
-  await menu(view, '删除')
+  await click('删除')
   await view.get('dialog form').trigger('submit')
   await flushPromises()
   expect(writes()[1].headers.get('If-Match')).toBe('"7"')
-  await menu(view, '删除')
+  await click('删除')
   vi.mocked(fetch).mockResolvedValueOnce(
     response({ code: 'VERSION_CONFLICT', message: '工具已变更' }, 409),
   )
@@ -240,6 +235,5 @@ test('历史非网页地址只允许复制，待审稿和已发布稿各自显�
   await flushPromises()
   expect(writeText).toHaveBeenCalledWith('legacy:address')
   expect(view.find('[aria-label=网址已复制]').exists()).toBe(true)
-  expect(view.get('.moderation-actions .visibility-action').text()).toBe('隐藏')
-  expect(view.text()).toContain('恢复展示')
+  expect(view.findAll('.visibility-action').map((button) => button.text())).toEqual(['恢复展示', '隐藏'])
 })

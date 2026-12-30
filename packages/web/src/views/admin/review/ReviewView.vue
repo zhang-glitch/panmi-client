@@ -195,6 +195,11 @@ const { replacing, rows, error, cursor, loading, next } = list
 .review-rows {
   --review-grid: minmax(0, 1fr) minmax(132px, 17%) 106px 264px;
 }
+/* 复审时还需管理已发布版本，为五个操作预留同一列宽。 */
+.review-legend:has(+ .review-rows .awaiting .visibility-action),
+.review-rows:has(.awaiting .visibility-action) {
+  --review-grid: minmax(0, 1fr) minmax(132px, 17%) 106px 308px;
+}
 .review-legend {
   display: grid;
   grid-template-columns: var(--review-grid);

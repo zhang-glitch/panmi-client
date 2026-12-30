@@ -1,14 +1,11 @@
 <script setup lang="ts">
 import ActionGroup from '@/components/ActionGroup.vue'
-import IconButton from '@/components/IconButton.vue'
 import ActionLink from '@/components/ActionLink.vue'
 import StatusDot from '@/components/StatusDot.vue'
 import { computed } from 'vue'
 import GuidedField from '@/modules/admin/config/GuidedField.vue'
 import ConfigHelp from '@/modules/admin/ConfigHelp.vue'
-import AppIcon from '@/components/AppIcon.vue'
 import CopyIcon from '@/components/CopyIcon.vue'
-import { ElDropdown, ElDropdownMenu, ElDropdownItem } from 'element-plus'
 import { useCopy } from '@/components/useCopy'
 import type { Member } from '@/api/admin/users'
 import BrandLoading from '@/components/BrandLoading.vue'
@@ -101,35 +98,21 @@ function clear() {
       </strong>
       <ActionGroup class="member-actions">
         <ActionLink class="adjust" @click="open(row, '调整积分')">调整积分</ActionLink>
-        <ElDropdown
-          v-if="canChangeRole(row) || row.role === 'user'"
-          trigger="click"
-          placement="bottom-end"
-          popper-class="admin-more-menu"
-          :teleported="false"
-          :persistent="true"
+        <ActionLink
+          v-if="canChangeRole(row)"
+          class="role-action"
+          :danger="row.role === 'admin'"
+          @click="open(row, row.role === 'user' ? '授予管理员' : '撤销管理员')"
         >
-          <IconButton class="more-actions" :aria-label="'更多操作 ' + row.nickname">
-            <AppIcon name="more" />
-          </IconButton>
-          <template #dropdown>
-            <ElDropdownMenu>
-              <ElDropdownItem
-                v-if="canChangeRole(row)"
-                @click="open(row, row.role === 'user' ? '授予管理员' : '撤销管理员')"
-              >
-                {{ row.role === 'user' ? '授予管理员' : '撤销管理员' }}
-              </ElDropdownItem>
-              <ElDropdownItem
-                v-if="row.role === 'user'"
-                :class="{ destructive: row.status === 'active' }"
-                @click="open(row, row.status === 'active' ? '封禁' : '解封')"
-              >
-                {{ row.status === 'active' ? '封禁' : '解封' }}
-              </ElDropdownItem>
-            </ElDropdownMenu>
-          </template>
-        </ElDropdown>
+          {{ row.role === 'user' ? '授予管理员' : '撤销管理员' }}
+        </ActionLink>
+        <ActionLink
+          v-if="row.role === 'user'"
+          :danger="row.status === 'active'"
+          @click="open(row, row.status === 'active' ? '封禁' : '解封')"
+        >
+          {{ row.status === 'active' ? '封禁' : '解封' }}
+        </ActionLink>
       </ActionGroup>
     </article>
   </div>
@@ -266,7 +249,7 @@ function clear() {
 .member-row {
   display: grid;
   align-items: center;
-  grid-template-columns: minmax(0, 2.2fr) 1fr 1fr 1fr 136px;
+  grid-template-columns: minmax(0, 2.2fr) 1fr 1fr 1fr var(--member-actions-width, 120px);
   gap: 10px;
   padding: 8px 12px;
   border-bottom: var(--edge);
@@ -349,16 +332,17 @@ function clear() {
   font-size: 12px;
   display: none;
 }
-.member-actions .adjust:only-child {
-  margin-right: calc(var(--action-height) + var(--action-tight-gap));
+/* 仅在当前列表有权限操作时增加列宽，所有行沿用同一列起点。 */
+.members:has(.role-action) {
+  --member-actions-width: 208px;
 }
-.member-actions .more-actions {
-  width: 40px;
-  color: var(--secondary);
+.member-actions {
+  white-space: nowrap;
 }
-.member-actions .more-actions[aria-expanded='true'] {
-  background: var(--tint);
-  color: var(--accent);
+@media (min-width: 821px) {
+  .member-row > .member-actions:last-child {
+    justify-self: stretch;
+  }
 }
 @media (max-width: 820px) {
   .members-head {
@@ -393,6 +377,7 @@ function clear() {
   .member-actions {
     grid-area: actions;
     justify-self: end;
+    justify-content: flex-end;
   }
   .member-row {
     padding: 10px;
@@ -404,6 +389,11 @@ function clear() {
   .member-row:last-child {
     border: var(--edge);
     padding-bottom: 10px;
+  }
+}
+@media (max-width: 420px) {
+  .member-row:has(.role-action) {
+    grid-template-areas: 'user user' 'role state' 'points points' 'actions actions';
   }
 }
 </style>

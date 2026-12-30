@@ -17,7 +17,6 @@
   --action-color: var(--accent);
   --action-hover: light-dark(#174a86, #c5e5ff);
   --action-active: light-dark(#123b6c, #e0f2ff);
-  --action-success: light-dark(#087d68, #5adbc6);
   --action-danger: var(--error);
   --action-danger-hover: light-dark(#881b35, #ffc5d4);
   --action-danger-active: light-dark(#70152b, #ffe0e8);

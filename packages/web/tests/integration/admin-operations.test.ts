@@ -24,16 +24,17 @@ test('只有超级管理员可授予或撤销正常账号权限，提交前核�
         ],
       })
   })
-  const menu = (name: string) => view.findAll('[role=menuitem]').filter((item) => item.text() === name)
-  expect(menu('授予管理员')).toHaveLength(0)
+  const actions = (name: string) =>
+    view.findAll('.member-actions button').filter((item) => item.text() === name)
+  expect(actions('授予管理员')).toHaveLength(0)
   session.user!.role = 'super_admin'
   await flushPromises()
   for (const [label, expected] of [
     ['授予管理员', 'admin'],
     ['撤销管理员', 'user'],
   ]) {
-    expect(menu(label)).toHaveLength(1)
-    await menu(label)[0].trigger('click')
+    expect(actions(label)).toHaveLength(1)
+    await actions(label)[0].trigger('click')
     await flushPromises()
     expect(view.get('dialog').text()).toContain('用户 ID · uid')
     expect(view.get('dialog .primary').attributes('disabled')).toBeDefined()
@@ -99,19 +100,11 @@ test('同一原因和金额的调分重试带原键，改金额与身份动作�
   view.getComponent(SuccessFeedback).vm.$emit('update:modelValue', '')
   await flushPromises()
   expect(view.find('.success-feedback').exists()).toBe(false)
-  await view
-    .findAll('[role=menuitem]')
-    .find((item) => item.text() === '封禁')!
-    .trigger('click')
-  await flushPromises()
+  await click('封禁')
   await fill('textarea', '违规')
   await submit()
   expect(writes()[3].body.status).toBe('banned')
-  await view
-    .findAll('[role=menuitem]')
-    .find((item) => item.text() === '解封')!
-    .trigger('click')
-  await flushPromises()
+  await click('解封')
   await fill('textarea', '复核通过')
   await submit()
   expect(writes()[4].body.status).toBe('active')

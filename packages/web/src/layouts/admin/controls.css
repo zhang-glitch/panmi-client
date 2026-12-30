@@ -183,11 +183,11 @@
     .admin-content
     .admin-page
     :is(.board-actions, .code-actions, .moderation-actions, .member-actions, .bulk)
-    button:not(.more-actions) {
+    button {
     font-size: var(--action-font-compact);
     padding-inline: var(--action-inset);
   }
-  .admin-shell .admin-content .admin-page .bulk button:not(.more-actions) {
+  .admin-shell .admin-content .admin-page .bulk button {
     padding-inline: 5px;
   }
   .admin-shell .admin-content .admin-page .admin-save > button {

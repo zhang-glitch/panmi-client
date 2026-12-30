@@ -42,7 +42,7 @@ function closeMenu() {
       @keydown.down="prepare"
       @keydown.esc="closeMenu"
     >
-      <AppIcon name="more" :size="20" />
+      管理
     </button>
     <ElDropdown
       v-if="ready && trigger"
@@ -79,9 +79,6 @@ function closeMenu() {
 <style scoped>
 .tool-menu {
   display: inline-flex;
-}
-.menu-trigger svg {
-  stroke-width: 3.6;
 }
 .menu-trigger[aria-busy='true'] {
   cursor: progress;

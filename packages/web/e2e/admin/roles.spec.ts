@@ -18,12 +18,15 @@ test('超级管理员在用户管理中授予和撤销权限', async ({ page, ca
     return r.fulfill({ json: { id, role } })
   })
   await page.goto('/admin/users')
+  const actions = page.locator('.member-actions')
+  await expect(actions.getByRole('button')).toHaveText(['调整积分', '授予管理员', '封禁'])
+  await expect(actions.locator('svg')).toHaveCount(0)
+  expect(await actions.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
   for (const [action, expected] of [
     ['授予管理员', 'admin'],
     ['撤销管理员', 'user'],
   ]) {
-    await page.getByRole('button', { name: /更多操作/ }).click()
-    await page.getByRole('menuitem', { name: action, exact: true }).click()
+    await page.getByRole('button', { name: action, exact: true }).click()
     const modal = page.getByRole('dialog')
     await expect(modal).toContainText(id)
     await modal.locator('textarea').fill('值班交接')
