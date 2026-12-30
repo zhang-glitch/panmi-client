@@ -8,6 +8,7 @@ import { config } from '../../fixtures/portal'
 import { useSiteStore } from '@/stores/site'
 import { useSessionStore } from '@/stores/session'
 import SubmissionsPanel from '@/views/portal/account/panels/SubmissionsPanel.vue'
+import SubmissionStatus from '@/modules/tools/SubmissionStatus.vue'
 import FavoritesPanel from '@/views/portal/account/panels/FavoritesPanel.vue'
 import RecordFooter from '@/views/portal/account/components/RecordFooter.vue'
 import { tool, entry } from '../../fixtures/tools'
@@ -18,6 +19,41 @@ beforeEach(() => {
   useSiteStore().config = config
 })
 const global = { stubs: { RouterLink: true } }
+
+test('隐藏原因靠近窗口底部时向上展示，关闭、离开缓存页后释放浮层', async () => {
+  const view = mount({
+    components: { SubmissionStatus },
+    data: () => ({ show: true, row: { ...entry, visible: false, hiddenReason: '链接失效' } }),
+    template: `<KeepAlive>
+      <SubmissionStatus v-if="show" :entry="row" name="画板" label="未展示" />
+    </KeepAlive>`,
+  })
+  const trigger = view.get('button')
+  const rect = vi.spyOn(trigger.element, 'getBoundingClientRect')
+  rect.mockReturnValue(new DOMRect(0, innerHeight - 40, 80, 40))
+  await trigger.trigger('click')
+  const panel = document.querySelector<HTMLDialogElement>('.reason-panel')!
+  expect(panel.open).toBe(true)
+  expect(panel.querySelector('h3')!.textContent).toBe('隐藏原因')
+  expect(panel.style.getPropertyValue('--anchor-y')).toBe(innerHeight - 46 + 'px')
+  rect.mockReturnValue(new DOMRect(0, 10, 80, 40))
+  window.dispatchEvent(new Event('resize'))
+  expect(panel.style.getPropertyValue('--anchor-y')).toBe('56px')
+  panel.querySelector('button')!.click()
+  expect(panel.open).toBe(false)
+  panel.dispatchEvent(new Event('close'))
+  await flushPromises()
+  await trigger.trigger('click')
+  document.querySelector<HTMLDialogElement>('.reason-panel')!.click()
+  expect(document.querySelector('.reason-panel[open]')).toBeNull()
+  document.querySelector('.reason-panel')!.dispatchEvent(new Event('close'))
+  await flushPromises()
+  await trigger.trigger('click')
+  expect(document.querySelector('.reason-panel[open]')).not.toBeNull()
+  await view.setData({ show: false })
+  await flushPromises()
+  expect(document.querySelector('.reason-panel')).toBeNull()
+})
 
 test('失败重试、手动翻页和滚动加载均发送 next，离开时停止观察', async () => {
   let callback!: (list: { isIntersecting: boolean }[]) => void
@@ -85,7 +121,14 @@ test('投稿编辑优先回填候选，重审带版本号，删除需确认并�
   })
   const view = mount(SubmissionsPanel, { global })
   await flushPromises()
-  expect(view.text()).toContain('需修改')
+  expect(view.text()).not.toContain('需修改')
+  await view.get('.reason-trigger').trigger('click')
+  const reasons = document.querySelector('.reason-panel')!
+  expect(reasons.textContent).toContain('退回原因需修改')
+  expect(reasons.textContent).toContain('隐藏原因下架')
+  reasons.dispatchEvent(new Event('close'))
+  await flushPromises()
+  expect(document.querySelector('.reason-panel')).toBeNull()
   await view.get('.link').trigger('click')
   expect(view.get('input').element.value).toBe('候选')
   await view.get('.buttonrow button[type=button]').trigger('click')
@@ -127,6 +170,7 @@ test('待审核投稿不重复强调未展示', async () => {
   await flushPromises()
   expect(view.text()).toContain('待审核')
   expect(view.text()).not.toContain('未展示')
+  expect(view.find('.reason-trigger').exists()).toBe(false)
 })
 test('未展示投稿的已停用分类显示原代码', async () => {
   const { reply } = mockHttp()
@@ -148,8 +192,13 @@ test('个人中心删除展示中的投稿会同步工具库，退回候选时�
   const view = mount(SubmissionsPanel, { global })
   await flushPromises()
   expect(view.get('.status').text()).toBe('新版已退回')
-  expect(view.get('.status').attributes('title')).toContain('仍展示上次发布的版本')
-  expect(view.text()).toContain('退回原因')
+  await view.get('.reason-trigger').trigger('click')
+  const panel = document.querySelector('.reason-panel')!
+  expect(panel.textContent).toContain('仍展示上次发布的版本')
+  expect(panel.textContent).toContain('退回原因补充说明')
+  expect(panel.textContent).not.toContain('隐藏原因')
+  panel.dispatchEvent(new Event('close'))
+  await flushPromises()
   mockConfirm().mockReturnValue(true)
   reply({})
   await view.get('.remove-submission').trigger('click')

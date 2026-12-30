@@ -2,8 +2,7 @@
 import ActionGroup from '@/components/ActionGroup.vue'
 import ActionLink from '@/components/ActionLink.vue'
 import IconButton from '@/components/IconButton.vue'
-import { submissionTone } from '@/modules/tools/submissionTone'
-import StatusDot from '@/components/StatusDot.vue'
+import SubmissionStatus from '@/modules/tools/SubmissionStatus.vue'
 import { computed } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import CopyIcon from '@/components/CopyIcon.vue'
@@ -58,14 +57,6 @@ const category = computed(
         </IconButton>
       </div>
       <small v-if="manual" role="status">复制失败，请选中网址手动复制</small>
-      <details class="record-note" v-if="entry.reason || entry.hiddenReason">
-        <summary>
-          查看原因
-          <AppIcon name="down" :size="14" />
-        </summary>
-        <p v-if="entry.reason">拒绝原因 · {{ entry.reason }}</p>
-        <p v-if="entry.hiddenReason">隐藏原因 · {{ entry.hiddenReason }}</p>
-      </details>
     </div>
     <div class="record-meta">
       <span>
@@ -75,9 +66,15 @@ const category = computed(
       <time :datetime="entry.createdAt">{{ formatDateTime(entry.createdAt) }}</time>
     </div>
     <div class="review-state">
-      <StatusDot class="record-status" :type="submissionTone(entry)">
-        {{ entry.status === 'approved' ? (entry.visible ? '已发布' : '已隐藏') : labels[entry.status] }}
-      </StatusDot>
+      <SubmissionStatus
+        admin
+        class="record-status"
+        :entry
+        :name="item?.name || '稿件内容不可用'"
+        :label="
+          entry.status === 'approved' ? (entry.visible ? '已发布' : '已隐藏') : labels[entry.status]
+        "
+      />
       <span v-if="comparing" class="publication">原版{{ entry.visible ? '展示中' : '已隐藏' }}</span>
     </div>
     <ActionGroup class="moderation-actions">
@@ -146,7 +143,6 @@ const category = computed(
 .compare {
   grid-column: 1/-1;
 }
-.record-note summary,
 .compare summary {
   display: flex;
   align-items: center;
@@ -157,7 +153,6 @@ const category = computed(
   min-height: 36px;
   list-style: none;
 }
-.record-note[open] summary svg,
 .compare[open] summary svg {
   transform: rotate(180deg);
 }
@@ -175,17 +170,6 @@ const category = computed(
 }
 .review-entry .record-title h3 {
   font-size: 16px;
-}
-.review-entry .record-note {
-  margin: 0;
-  padding: 0;
-  background: none;
-  color: var(--secondary);
-  overflow-wrap: anywhere;
-}
-.review-entry .record-note summary {
-  min-height: 28px;
-  color: var(--accent);
 }
 .review-kind {
   font-size: 12px;
@@ -276,7 +260,6 @@ const category = computed(
   }
   .record-description,
   .address,
-  .record-note,
   .record-info small {
     grid-column: 1/-1;
   }
@@ -290,9 +273,6 @@ const category = computed(
   .review-entry .address .copy-url {
     width: 44px;
     min-height: 44px;
-  }
-  .review-entry .record-note {
-    margin: 0;
   }
   .review-entry .review-state {
     flex-direction: row;
@@ -309,7 +289,6 @@ const category = computed(
 }
 @media (max-width: 720px), (pointer: coarse) {
   .review-entry .address a,
-  .review-entry .record-note summary,
   .review-entry .compare summary {
     min-height: var(--action-height);
   }

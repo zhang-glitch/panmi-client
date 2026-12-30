@@ -23,9 +23,7 @@
     .resource-wrap .return,
     .copy-options button,
     .admin-back,
-    .compare summary,
-    .record-note summary,
-    .reason summary
+    .compare summary
   ) {
   --rest: var(--action-color);
   --over: var(--action-hover);

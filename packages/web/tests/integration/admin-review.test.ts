@@ -76,8 +76,13 @@ test('审核分页沿用查询条件，切换展示状态从头查，旧分类�
     '/admin/tools?status=pending&visible=false&keyword=a%2Bb&cursor=abc%2B',
   )
   expect(view.text()).toContain('稿件内容不可用')
-  expect(view.text()).toContain('拒绝原因')
-  expect(view.text()).toContain('隐藏原因')
+  expect(view.text()).not.toContain('内容不符')
+  await view.get('.reason-trigger').trigger('click')
+  const panel = document.querySelector('.reason-panel')!
+  expect(panel.textContent).toContain('拒绝原因内容不符')
+  expect(panel.textContent).toContain('隐藏原因已下线')
+  panel.dispatchEvent(new Event('close'))
+  await flushPromises()
   await view.get('form').trigger('submit')
   await flushPromises()
   expect(decodeURIComponent(calls.at(-1)!.path)).toContain('keyword=新输入')

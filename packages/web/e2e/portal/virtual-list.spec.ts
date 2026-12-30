@@ -339,7 +339,7 @@ test('取消和撤销首条收藏时保留远端占位，滚动后展示最新�
   await expect(page.getByTitle('画板 119', { exact: true })).toBeVisible()
 })
 
-test('个人中心四类长列表双向滚动高度不变，展开原因不被回收', async ({ page, calls }) => {
+test('个人中心四类长列表双向滚动高度不变，查看原因不改变行高', async ({ page, calls }) => {
   await setup(page)
   const records: Record<string, [string, (i: number) => unknown]> = {
     unlocked: [
@@ -374,7 +374,8 @@ test('个人中心四类长列表双向滚动高度不变，展开原因不被�
         visible: false,
         status: 'rejected',
         createdAt,
-        reason: '请核对网址。'.repeat(12),
+        reason: '请核对网址。'.repeat(150),
+        hiddenReason: '原版链接失效。',
       }),
     ],
   }
@@ -384,7 +385,23 @@ test('个人中心四类长列表双向滚动高度不变，展开原因不被�
     )
     await page.goto('/account?tab=' + tab)
     await expect(page.locator('.virtual-list')).toHaveAttribute('data-count', '160')
-    if (tab === 'submissions') await page.locator('.reason summary').first().click()
+    if (tab === 'submissions') {
+      const row = page.locator('.submission').first()
+      const height = await row.evaluate((el) => el.clientHeight)
+      await row.locator('.reason-trigger').click()
+      const panel = page.locator('.reason-panel')
+      await expect(panel).toBeInViewport({ ratio: 1 })
+      await expect(panel.locator('h3')).toHaveText(['退回原因', '隐藏原因'])
+      expect(
+        await panel.locator('.reason-body').evaluate((el) => el.scrollHeight > el.clientHeight),
+      ).toBe(true)
+      expect(await row.evaluate((el) => el.clientHeight)).toBe(height)
+      await panel.locator('p').last().scrollIntoViewIfNeeded()
+      await expect(panel.locator('p').last()).toBeInViewport()
+      await expect(panel.getByRole('button', { name: '关闭' })).toBeInViewport()
+      await panel.getByRole('button', { name: '关闭' }).click()
+      await expect(panel).toHaveCount(0)
+    }
     const selector = tab === 'favorites' ? '.tool-card' : '.account-row'
     await checkScroll(page, selector)
     expect(await page.locator(selector).count()).toBeLessThan(120)
@@ -408,6 +425,8 @@ test('个人中心四类长列表双向滚动高度不变，展开原因不被�
       await expect.poll(async () => Math.abs((await y()) - before)).toBeLessThanOrEqual(1)
     }
     await page.evaluate(() => scrollTo(0, 0))
-    if (tab === 'submissions') await expect(page.locator('.reason').first()).toHaveAttribute('open', '')
+    if (tab === 'submissions') {
+      await expect(page.locator('.reason-trigger').first()).toHaveAttribute('aria-expanded', 'false')
+    }
   }
 })

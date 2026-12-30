@@ -102,12 +102,61 @@ test('长列表与我的投稿', async ({ page, viewport }, info) => {
   await expect(pending).toHaveText('新版待审核')
   await expect(pending).toHaveAttribute('title', /仍展示上次发布的版本/)
   await expect(page.locator('.submission').nth(1).locator('.status')).toHaveText('新版已退回')
-  await expect(page.locator('.submission').last()).toContainText('隐藏原因')
+  await expect(page.locator('.submission').first().locator('.reason-trigger')).toHaveCount(0)
   await shot('mine')
-  const reason = page.locator('.submission').last().locator('.reason')
-  await expect(reason.locator('p')).toBeHidden()
-  await reason.locator('summary').click()
+  const reason = page.locator('.reason-panel')
+  const rows = page.locator('.submission')
+  const layout = () =>
+    rows.evaluateAll((els) => els.map((el) => [el.getBoundingClientRect().top, el.clientHeight]))
+  const toggle = rows.nth(1).locator('.reason-trigger')
+  await toggle.scrollIntoViewIfNeeded()
+  const before = await layout()
+  expect(new Set(before.map(([, height]) => height)).size).toBe(1)
+  await toggle.focus()
+  await page.keyboard.press('Enter')
+  await expect(reason).toBeVisible()
+  const close = reason.getByRole('button', { name: '关闭' })
+  await expect(close).toHaveText('')
+  await expect(close.locator('svg')).toBeVisible()
+  if (width <= 720) {
+    const hit = (await close.boundingBox())!
+    expect(Math.min(hit.width, hit.height)).toBeGreaterThanOrEqual(44)
+  }
+  await expect(reason.locator('p')).toHaveText('请补充使用条件和实际用途')
+  await expect(reason).toContainText('仍展示上次发布的版本')
+  await expect(reason).toBeInViewport({ ratio: 1 })
+  expect(await layout()).toEqual(before)
+  const box = (await reason.boundingBox())!
+  if (width <= 720) {
+    expect(Math.abs(box.y + box.height - page.viewportSize()!.height)).toBeLessThan(1)
+  } else {
+    const anchor = (await toggle.boundingBox())!
+    expect(Math.abs(box.x + box.width / 2 - anchor.x - anchor.width / 2)).toBeLessThan(2)
+  }
+  await shot('rejected')
+  await page.keyboard.press('Escape')
+  await expect(reason).toHaveCount(0)
+  await expect(toggle).toBeFocused()
+  expect(await layout()).toEqual(before)
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await rows.last().locator('.reason-trigger').click()
+  await expect(reason.locator('h3')).toHaveText('隐藏原因')
   await expect(reason.locator('p')).toHaveText('链接失效，请更新网址')
+  await shot('hidden-dark')
+  if (width === 375) {
+    // 面板未关闭时旋转设备，跨过断点后仍展示同一记录。
+    for (const w of [721, 720, 375]) {
+      await page.setViewportSize({ width: w, height: 730 })
+      const panelWidth = w > 720 ? 330 : await page.evaluate(() => document.body.clientWidth)
+      await expect(reason).toHaveCSS('width', panelWidth + 'px')
+      await expect(reason).toBeInViewport({ ratio: 1 })
+      await expect(reason.locator('p')).toHaveText('链接失效，请更新网址')
+    }
+  }
+  await page.mouse.click(3, 3)
+  await expect(reason).toHaveCount(0)
+  await page.emulateMedia({ colorScheme: 'light' })
   if (width > 720) {
     for (const selector of ['.submission-category', 'time', '.status', '.submission-actions']) {
       const lefts = await page

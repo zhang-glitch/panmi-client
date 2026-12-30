@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import ActionGroup from '@/components/ActionGroup.vue'
 import ActionLink from '@/components/ActionLink.vue'
-import { submissionTone } from '@/modules/tools/submissionTone'
-import StatusDot from '@/components/StatusDot.vue'
+import SubmissionStatus from '@/modules/tools/SubmissionStatus.vue'
 import { watch } from 'vue'
 import ToolIcon from '@/modules/tools/ToolIcon.vue'
 import { useSiteStore } from '@/stores/site'
@@ -68,26 +67,6 @@ watch(() => props.revision, refilter)
           />
           <div>
             <strong class="record-text" :title="toolName(entry)">{{ toolName(entry) }}</strong>
-            <details v-if="entry.reason || entry.hiddenReason" class="reason">
-              <summary>
-                {{
-                  entry.reason && entry.hiddenReason
-                    ? '查看原因'
-                    : entry.reason
-                      ? '退回原因'
-                      : '隐藏原因'
-                }}
-                <AppIcon name="down" :size="14" />
-              </summary>
-              <p v-if="entry.reason">
-                <span v-if="entry.hiddenReason">退回原因 ·</span>
-                {{ entry.reason }}
-              </p>
-              <p v-if="entry.hiddenReason">
-                <span v-if="entry.reason">隐藏原因 ·</span>
-                {{ entry.hiddenReason }}
-              </p>
-            </details>
           </div>
         </div>
         <div class="submission-meta">
@@ -97,9 +76,13 @@ watch(() => props.revision, refilter)
           <time :datetime="entry.createdAt">{{ formatDate(entry.createdAt) }}</time>
         </div>
         <div class="submission-state">
-          <StatusDot class="status" :title="statusHint(entry)" :type="submissionTone(entry)">
-            {{ statusLabel(entry) }}
-          </StatusDot>
+          <SubmissionStatus
+            class="status"
+            :entry
+            :name="toolName(entry)"
+            :label="statusLabel(entry)"
+            :hint="statusHint(entry)"
+          />
         </div>
         <ActionGroup class="submission-actions">
           <ActionLink class="link" :disabled="!!deleting" @click="editing = entry">
@@ -153,28 +136,9 @@ watch(() => props.revision, refilter)
 .submission-category {
   color: var(--secondary);
 }
-.reason {
-  font-size: 13px;
-  color: var(--secondary);
-}
-.reason summary {
+.submission-state {
   display: flex;
   align-items: center;
-  gap: 3px;
-  list-style: none;
-  width: fit-content;
-  color: var(--accent);
-  min-height: 26px;
-}
-.reason summary::-webkit-details-marker {
-  display: none;
-}
-.reason[open] svg {
-  transform: rotate(180deg);
-}
-.reason p {
-  margin-block: 4px;
-  white-space: pre-line;
 }
 .submission .submission-actions {
   display: flex;
@@ -220,22 +184,12 @@ watch(() => props.revision, refilter)
     min-height: var(--action-height);
     font-size: var(--action-font-compact);
   }
-  .reason summary {
-    min-height: 36px;
-  }
   .submission-tool,
   .submission-tool > div {
     display: contents;
   }
   .submission-tool strong {
     grid-area: tool;
-  }
-  .submission .reason {
-    grid-column: 1/-1;
-    overflow-wrap: anywhere;
-  }
-  .reason p {
-    margin: 0 0 8px;
   }
 }
 @container (max-width: 300px) {
