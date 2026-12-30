@@ -32,8 +32,8 @@ const model = defineModel<T>({ required: true })
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 36px;
+  gap: var(--action-icon-gap);
+  min-height: var(--action-height);
   padding: 0 15px;
   color: var(--secondary);
   border-radius: 9px;
@@ -65,8 +65,8 @@ const model = defineModel<T>({ required: true })
   }
   .source-segments button[aria-pressed] {
     flex: 1;
-    gap: 4px;
-    font-size: 13px;
+    gap: var(--action-tight-gap);
+    font-size: var(--action-font-compact);
     padding: 0 6px;
   }
   .source-segments:has(button:nth-child(4) span) button {

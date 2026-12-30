@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionGroup from '@/components/ActionGroup.vue'
 import GuidedField from '@/modules/admin/config/GuidedField.vue'
 import ActionButton from '@/components/ActionButton.vue'
 import { ref } from 'vue'
@@ -71,18 +72,27 @@ const { draft, dirty, busy, error, stale, valid, label, submit } = useNoticeEdit
                 : '仅管理员可见。'
           }}
         </small>
-        <div v-if="!stale" class="dialog-actions">
+        <ActionGroup v-if="!stale" class="dialog-actions">
           <button type="button" class="quiet" @click="cancelDialog">取消</button>
           <button type="button" class="quiet" :disabled="!valid" @click="preview = !preview">
             {{ preview ? '返回编辑' : '预览' }}
           </button>
-          <ActionButton :busy class="primary" :disabled="!valid || !dirty">{{ label }}</ActionButton>
-        </div>
+          <ActionButton
+            :busy
+            class="primary"
+            :class="{ destructive: entry?.published && !draft.published }"
+            :disabled="!valid || !dirty"
+          >
+            {{ label }}
+          </ActionButton>
+        </ActionGroup>
       </fieldset>
     </form>
-    <div v-if="stale" class="dialog-actions">
-      <button class="primary" @click="emit('reload', '请核对最新公告')">放弃本次输入并刷新公告</button>
-    </div>
+    <ActionGroup v-if="stale" class="dialog-actions">
+      <button class="primary destructive" @click="emit('reload', '请核对最新公告')">
+        放弃本次输入并刷新公告
+      </button>
+    </ActionGroup>
   </FormDialog>
 </template>
 <style scoped>

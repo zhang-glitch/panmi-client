@@ -102,11 +102,7 @@ function turn(delta: number) {
           @change="date = ''"
           :options="versionOptions"
         />
-        <AppSelect
-          aria-label="统计日期"
-          v-model="date"
-          :options="dateOptions"
-        />
+        <AppSelect aria-label="统计日期" v-model="date" :options="dateOptions" />
       </template>
     </div>
     <p v-if="!rows.length">{{ period }}暂无搜索质量记录</p>
@@ -227,7 +223,7 @@ function turn(delta: number) {
 .quality-head .link {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--action-tight-gap);
 }
 .metric-heading {
   margin-block: 16px 8px;
@@ -356,7 +352,7 @@ small {
   }
   .quality-head .link {
     justify-self: end;
-    font-size: 13px;
+    font-size: var(--action-font-compact);
   }
   .quality-head .app-select {
     grid-row: 2;
@@ -383,7 +379,7 @@ small {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 16px;
+  gap: var(--action-gap);
   padding-top: 12px;
 }
 h3 {

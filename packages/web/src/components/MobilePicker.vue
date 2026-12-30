@@ -82,11 +82,11 @@ onDeactivated(close)
 
 <style scoped>
 .mobile-picker {
-  gap: 6px;
+  gap: var(--action-icon-gap);
   min-width: 0;
   border-radius: 10px;
   min-height: 44px;
-  font-size: 14px;
+  font-size: var(--action-font-size);
 }
 .mobile-picker span {
   overflow: hidden;

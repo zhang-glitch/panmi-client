@@ -113,7 +113,7 @@ const labels = computed(() => posterLabels(props.data))
 .exports {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--action-gap);
 }
 .exports button {
   padding: 0 6px;
@@ -133,7 +133,7 @@ summary,
   display: flex;
   align-items: center;
   gap: 7px;
-  min-height: 40px;
+  min-height: max(40px, var(--action-height));
 }
 summary {
   list-style: none;
@@ -163,7 +163,7 @@ dd {
 }
 .source-links {
   flex-wrap: wrap;
-  gap: 0 18px;
+  gap: 0 var(--action-link-gap);
 }
 .source-links a {
   gap: 4px;
@@ -175,9 +175,6 @@ dd {
   .source {
     padding-top: 0;
     margin-bottom: -6px;
-  }
-  .exports button {
-    min-height: 40px;
   }
 }
 </style>

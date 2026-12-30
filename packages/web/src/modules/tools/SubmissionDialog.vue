@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionGroup from '@/components/ActionGroup.vue'
 import { openEditor } from '@/components/formViewport'
 import AppIcon from '@/components/AppIcon.vue'
 import ActionButton from '@/components/ActionButton.vue'
@@ -71,7 +72,7 @@ async function cancel() {
           <AppIcon name="info" :size="16" />
           {{ error }}
         </p>
-        <div class="buttonrow">
+        <ActionGroup class="buttonrow">
           <small v-if="!entry && !session.isAdmin && site.config?.points?.toolApproved" class="bonus">
             <AppIcon name="points" :size="16" />
             首次采纳 +{{ site.config.points.toolApproved }} 积分
@@ -94,7 +95,7 @@ async function cancel() {
                   : '提交审核'
             }}
           </ActionButton>
-        </div>
+        </ActionGroup>
       </footer>
     </form>
   </dialog>
@@ -154,22 +155,26 @@ footer [role='alert'] svg {
   .bonus {
     font-size: 12px;
     gap: 3px;
-    flex: 1;
-    min-width: 86px;
+    min-width: 0;
+    text-wrap: balance;
   }
-  .tool-editor form .buttonrow .primary {
-    min-width: 82px;
+  .tool-editor form .buttonrow {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--action-gap);
+  }
+  .tool-editor form .buttonrow:has(.bonus) {
+    grid-template-columns: minmax(0, 1fr) repeat(2, clamp(82px, 24vw, 104px));
   }
   .tool-editor form .buttonrow > button {
-    padding-inline: 14px;
+    width: 100%;
+    min-width: 0;
+    padding-inline: 6px;
   }
 }
 @media (max-width: 350px) {
   .bonus svg {
     display: none;
-  }
-  .tool-editor form .buttonrow > button {
-    padding-inline: 10px;
   }
 }
 section {

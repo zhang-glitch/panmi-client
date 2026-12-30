@@ -101,13 +101,13 @@ test('无权用户直接访问管理地址不展示管理导航，不请求配�
   await prepare(page, 'user')
   await page.goto('/admin')
   await expect(page.getByRole('alert')).toContainText('没有管理权限')
-  await expect(page.getByRole('button', { name: '管理', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: '管理', exact: true })).toHaveCount(0)
   expect(calls).toContain('GET /config/public')
 })
 test('管理员从门户进入，跨页保存仅提交本页，键盘与序号排序共享版本', async ({ page, calls }, info) => {
   const writes = await prepare(page)
   await page.goto('/')
-  await page.getByRole('button', { name: '管理', exact: true }).click()
+  await page.getByRole('link', { name: '管理', exact: true }).click()
   await expect(page.getByText('搜索来源', { exact: true })).toBeVisible()
   const main = page.getByRole('switch', { name: 'main', exact: true })
   await expect(page.locator('.app-switch').filter({ has: main })).toBeVisible()
@@ -681,9 +681,85 @@ test('不同管理页共享新增、查询和行操作样式', async ({ page, ca
   ]) {
     await page.goto('/admin/' + path)
     expect(await style(name)).toEqual(create)
+    if (path === 'tools') {
+      const group = page.locator('.category-tools .admin-row')
+      await expect(group).toHaveCSS('column-gap', '8px')
+      const [settings, add] = await group
+        .locator('button')
+        .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()))
+      expect(settings.height).toBe(add.height)
+      if (page.viewportSize()!.width <= 520) expect(Math.abs(settings.width - add.width)).toBeLessThan(1)
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   }
   const edit = await style('编辑')
   expect(edit[4]).toBe('rgba(0, 0, 0, 0)')
   expect(edit[6]).toBe('none')
+})
+
+test('行操作按后果变色，状态仅圆点着色，键盘焦点和热区可辨', async ({ page, calls }) => {
+  await prepare(page)
+  await page.goto('/admin/codes')
+  const edit = page.locator('.code-actions .row-action').first()
+  const stop = page.locator('.code-actions .danger')
+  const state = page.locator('.code-identity .status-dot')
+  await expect(state).toHaveText('可领取')
+  await expect(state).toHaveCSS('font-size', '14px')
+  await expect(state).toHaveCSS('column-gap', '8px')
+  await expect(edit).toHaveCSS('font-size', page.viewportSize()!.width <= 520 ? '13px' : '14px')
+  await expect(page.locator('.code-actions')).toHaveCSS('column-gap', '4px')
+  // 量文字边界而非只看 flex 的 gap，覆盖按钮内边距和最小触控宽度。
+  const distance = await page.locator('.code-actions button').evaluateAll((buttons) => {
+    const [first, second] = buttons.map((button) => {
+      const range = document.createRange()
+      range.selectNodeContents(button)
+      return range.getBoundingClientRect()
+    })
+    return second.left - first.right
+  })
+  expect(distance).toBeGreaterThanOrEqual(15)
+  expect(distance).toBeLessThanOrEqual(23)
+  await expect(state).toHaveAttribute('data-tone', 'success')
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme })
+    await expect(page.locator('html')).toHaveAttribute('data-theme', scheme)
+    const dark = scheme === 'dark'
+    await expect(state).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await expect(state).toHaveCSS('color', dark ? 'rgb(198, 211, 229)' : 'rgb(67, 83, 105)')
+    await expect(state).toHaveCSS('width', '6px', { pseudo: 'before' })
+    await expect(state).toHaveCSS('background-color', dark ? 'rgb(66, 214, 160)' : 'rgb(22, 160, 116)', {
+      pseudo: 'before',
+    })
+    for (const [button, rest, over] of [
+      [
+        edit,
+        dark ? 'rgb(161, 212, 255)' : 'rgb(37, 93, 157)',
+        dark ? 'rgb(197, 229, 255)' : 'rgb(23, 74, 134)',
+      ],
+      [
+        stop,
+        dark ? 'rgb(255, 170, 192)' : 'rgb(164, 37, 66)',
+        dark ? 'rgb(255, 197, 212)' : 'rgb(136, 27, 53)',
+      ],
+    ] as const) {
+      await page.mouse.move(0, 0)
+      await expect(button).toHaveCSS('color', rest)
+      await button.scrollIntoViewIfNeeded()
+      const before = await button.boundingBox()
+      if (page.viewportSize()!.width <= 720) {
+        expect(before!.height).toBeGreaterThanOrEqual(44)
+        expect(before!.width).toBeGreaterThanOrEqual(44)
+      }
+      await button.hover()
+      await expect(button).toHaveCSS('color', over)
+      await expect(button).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+      expect(await button.boundingBox()).toEqual(before)
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
+  await edit.focus()
+  await page.keyboard.press('Tab')
+  await expect(stop).toBeFocused()
+  await expect(stop).not.toHaveCSS('box-shadow', 'none')
+  expect(calls).toContain('GET /config/public')
 })

@@ -230,9 +230,19 @@ test('历史加载异常可重试，离线仍可查阅配置，缺少时间范�
   expect(view.text()).toContain('状态未知')
   expect(view.find('.trend').exists()).toBe(false)
 })
+test('下架来源保留上次运行结果，同时只提示一次已跳过', async () => {
+  const state = structuredClone(sourceStatus)
+  state.runtime.sources[0].id = 'lost'
+  const { view } = await adminPage('sources', (c) => {
+    if (c.path === '/admin/search-sources') return response(state)
+  })
+  const row = view.findAll('.source-row').find((el) => el.find('[aria-label=lost]').exists())!
+  expect(row.get('.runtime').text()).toContain('有结果')
+  expect(row.text().match(/已跳过/g)).toHaveLength(1)
+})
 test('下架项可停不可启，过滤与批量修改范围一致，自定义标识去重且可删除', async () => {
   const { view, click, confirm, fill, writes } = await adminPage('sources')
-  expect(view.text()).toContain('已跳过')
+  expect(view.text().match(/已跳过/g)).toHaveLength(1)
   await choose(view, '不可用', '来源状态')
   const channels = view.get('[data-panel=channels]')
   const batch = () => channels.get('.bulk button')

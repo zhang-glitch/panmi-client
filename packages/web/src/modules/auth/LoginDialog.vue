@@ -76,7 +76,7 @@ const method = ref<InstanceType<typeof ScanLogin | typeof KeyLogin>>()
 }
 .login-methods {
   display: flex;
-  gap: 4px;
+  gap: var(--action-tight-gap);
   padding: 4px;
   background: var(--weak);
   border-radius: 14px;
@@ -85,10 +85,10 @@ const method = ref<InstanceType<typeof ScanLogin | typeof KeyLogin>>()
 .login-methods button {
   flex: 1;
   min-height: 42px;
-  gap: 6px;
+  gap: var(--action-icon-gap);
   border-radius: 11px;
   color: var(--secondary);
-  font-size: 14px;
+  font-size: var(--action-font-size);
 }
 .login-methods button[aria-pressed='true'] {
   background: var(--surface);
@@ -101,7 +101,7 @@ const method = ref<InstanceType<typeof ScanLogin | typeof KeyLogin>>()
     padding: 20px 16px;
   }
   .login-methods button {
-    gap: 4px;
+    gap: var(--action-tight-gap);
   }
 }
 </style>

@@ -46,7 +46,7 @@ watch(
   display: flex;
   position: relative;
   min-width: 0;
-  gap: 7px;
+  gap: var(--action-compact-gap);
   font-size: 13px;
   overflow-x: auto;
   overflow-y: hidden;
@@ -61,7 +61,7 @@ watch(
   white-space: nowrap;
   padding: 0 9px;
   border-radius: 10px;
-  gap: 4px;
+  gap: var(--action-tight-gap);
   color: var(--secondary);
   min-height: 36px;
 }
@@ -86,13 +86,12 @@ watch(
 }
 @media (max-width: 980px) {
   .tags {
-    gap: 6px;
+    gap: var(--action-compact-gap);
   }
   .tags button {
-    height: 30px;
-    min-height: 30px;
+    min-height: 44px;
     padding-inline: 8px;
-    font-size: 12px;
+    font-size: var(--action-font-small);
     border-radius: 8px;
     gap: 3px;
   }

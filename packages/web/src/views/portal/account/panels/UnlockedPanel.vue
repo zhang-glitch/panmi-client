@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import StatusDot from '@/components/StatusDot.vue'
 import BrandLoading from '@/components/BrandLoading.vue'
 import { computed, watch } from 'vue'
 import AppInput from '@/components/AppInput.vue'
-import { useRouter } from 'vue-router'
+import { RouterLink } from 'vue-router'
 import { useSiteStore } from '@/stores/site'
 import { formatDate } from '@/utils/format'
 import AppIcon from '@/components/AppIcon.vue'
@@ -11,7 +12,6 @@ import RecordFooter from '../components/RecordFooter.vue'
 import VirtualList from '@/modules/records/VirtualList.vue'
 
 const site = useSiteStore()
-const router = useRouter()
 const { replacing, rows, loading, error, cursor, next, keyword } = useUnlocked()
 // 有解锁记录或带关键词进入时才展示。开始筛选后即使清空输入或请求失败，也保留焦点。
 const showSearch = computed<boolean>((visible) => visible || !!keyword.value || rows.value.length > 0)
@@ -54,17 +54,17 @@ watch(keyword, (value) => emit('keyword', value), { immediate: true, flush: 'syn
           {{ formatDate(item.unlockedAt) }}
           <span class="compact-label">解锁</span>
         </time>
-        <button
+        <RouterLink
           class="open-resource"
           :title="item.title + ' · ' + site.driveLabel(item.type) + ' · ' + item.source"
           aria-label="查看详情"
           v-if="item.available"
-          @click="router.push('/resource/' + encodeURIComponent(item.id))"
+          :to="'/resource/' + encodeURIComponent(item.id)"
         >
           <span>查看详情</span>
           <AppIcon name="arrow" class="entry-arrow" />
-        </button>
-        <span v-else class="unavailable">已不可用</span>
+        </RouterLink>
+        <StatusDot v-else type="default" class="unavailable">已不可用</StatusDot>
       </article>
     </VirtualList>
   </div>

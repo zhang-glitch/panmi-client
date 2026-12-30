@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionGroup from '@/components/ActionGroup.vue'
 import GuidedField from '@/modules/admin/config/GuidedField.vue'
 import { computed, ref } from 'vue'
 import type { Tools } from '@/api/admin/config'
@@ -46,10 +47,10 @@ function apply() {
         <WordList topic="tools" :problem="invalid" label="建议标签" v-model="draft.suggestedTags" />
         <WordList topic="tools" label="网址黑名单" v-model="draft.urlBlacklist" />
         <small class="hint">应用后需在工具库页面保存，与分类修改一起生效。</small>
-        <div class="dialog-actions">
+        <ActionGroup class="dialog-actions">
           <button type="button" class="quiet" @click="close">取消</button>
           <button type="submit" class="primary" :disabled="!!invalid || !dirty">应用到草稿</button>
-        </div>
+        </ActionGroup>
       </fieldset>
     </form>
   </FormDialog>

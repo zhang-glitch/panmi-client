@@ -3,6 +3,8 @@ body:has(.admin-shell) {
   background: light-dark(#f5f7fa, #0c1422);
 }
 .admin-shell {
+  --action-muted: var(--muted);
+  --status-text: var(--secondary);
   --ink: light-dark(#182437, #edf3fe);
   --secondary: light-dark(#435369, #c6d3e5);
   --muted: light-dark(#607087, #a2b3cb);
@@ -32,20 +34,6 @@ body:has(.admin-shell) {
     0 6px 30px #081f471f,
     0 1px 4px #081f470f;
   padding-block: 10px;
-}
-.admin-shell .admin-save .save-state {
-  color: var(--ink);
-  font-weight: 600;
-}
-.admin-shell .admin-save .save-state:not(.applied)::before {
-  display: inline-block;
-  content: '';
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  margin-right: 8px;
-  background: var(--accent);
-  vertical-align: 2px;
 }
 .admin-content .config-panels.el-collapse {
   background: none;
@@ -120,7 +108,7 @@ body:has(.admin-shell) {
 .admin-content .admin-page .code-facts {
   margin-bottom: 0;
 }
-.admin-content .admin-page :is(.record-status, .member-role) {
+.admin-content .admin-page .member-role {
   border-radius: 6px;
   font-weight: 500;
 }
@@ -173,7 +161,7 @@ body:has(.admin-shell) {
     order: 3;
     justify-content: flex-start;
     padding: 0 14px;
-    gap: 12px;
+    gap: var(--action-gap);
     align-self: stretch;
     min-height: 42px;
   }
@@ -193,7 +181,7 @@ body:has(.admin-shell) {
   .admin-directory .admin-tabs a {
     justify-content: flex-start;
     padding: 0 15px;
-    gap: 12px;
+    gap: var(--action-gap);
     border-radius: 9px;
     color: var(--secondary);
   }
@@ -245,11 +233,6 @@ body:has(.admin-shell) {
   }
   .admin-content .admin-dialog {
     border-radius: 15px;
-  }
-}
-@media (max-width: 360px) {
-  .admin-shell .admin-save .save-state:not(.applied)::before {
-    display: none;
   }
 }
 
@@ -310,8 +293,8 @@ body:has(.admin-shell) {
     background: none;
   }
   .admin-content .admin-page .source-header .period-picker button {
-    min-height: 38px;
-    font-size: 13px;
+    min-height: max(38px, var(--action-height));
+    font-size: var(--action-font-compact);
   }
   .admin-content .admin-page .overview button {
     background: var(--surface);
@@ -327,7 +310,7 @@ body:has(.admin-shell) {
     width: 100%;
   }
   .admin-content .config-page .catalog-info button {
-    font-size: 13px;
+    font-size: var(--action-font-compact);
   }
 }
 

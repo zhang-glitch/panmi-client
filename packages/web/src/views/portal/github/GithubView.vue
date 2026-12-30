@@ -194,7 +194,7 @@ const showInfo = computed(() => !showPoster.value || poster.value?.ready)
   .board-picker {
     display: flex;
     align-items: flex-start;
-    gap: 5px;
+    gap: var(--action-tight-gap);
   }
   .all-boards {
     display: inline-flex;
@@ -217,7 +217,7 @@ const showInfo = computed(() => !showPoster.value || poster.value?.ready)
   .boards .chip {
     min-height: 44px;
     padding: 0 9px;
-    font-size: 13px;
+    font-size: var(--action-font-compact);
   }
   .boards.collapsed .chip:nth-child(n + 3):not([aria-pressed='true']) {
     display: none;

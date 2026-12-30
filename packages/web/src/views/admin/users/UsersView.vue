@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import ActionGroup from '@/components/ActionGroup.vue'
+import IconButton from '@/components/IconButton.vue'
+import ActionLink from '@/components/ActionLink.vue'
+import StatusDot from '@/components/StatusDot.vue'
 import { computed } from 'vue'
 import GuidedField from '@/modules/admin/config/GuidedField.vue'
 import ConfigHelp from '@/modules/admin/ConfigHelp.vue'
@@ -86,15 +90,15 @@ function clear() {
         </div>
       </div>
       <span class="member-role" :class="{ privileged: row.role !== 'user' }">{{ roles[row.role] }}</span>
-      <span class="member-state" :class="{ banned: row.status !== 'active' }">
+      <StatusDot class="member-state" :type="row.status === 'active' ? 'success' : 'error'">
         {{ row.status === 'active' ? '正常' : '已封禁' }}
-      </span>
+      </StatusDot>
       <strong class="member-points">
         {{ row.balance.toLocaleString('zh-CN') }}
         <small>积分</small>
       </strong>
-      <div class="member-actions">
-        <button class="adjust row-action" @click="open(row, '调整积分')">调整积分</button>
+      <ActionGroup class="member-actions">
+        <ActionLink class="adjust" @click="open(row, '调整积分')">调整积分</ActionLink>
         <ElDropdown
           v-if="canChangeRole(row) || row.role === 'user'"
           trigger="click"
@@ -103,9 +107,9 @@ function clear() {
           :teleported="false"
           :persistent="true"
         >
-          <button class="more-actions" type="button" :aria-label="'更多操作 ' + row.nickname">
+          <IconButton class="more-actions" :aria-label="'更多操作 ' + row.nickname">
             <AppIcon name="more" />
-          </button>
+          </IconButton>
           <template #dropdown>
             <ElDropdownMenu>
               <ElDropdownItem
@@ -124,7 +128,7 @@ function clear() {
             </ElDropdownMenu>
           </template>
         </ElDropdown>
-      </div>
+      </ActionGroup>
     </article>
   </div>
   <PageStatus v-if="!replacing" :loading :cursor :error="listError" :empty="!rows.length" @next="next">
@@ -188,11 +192,12 @@ function clear() {
             :maxlength="changingRole ? 200 : undefined"
           />
         </label>
-        <div class="dialog-actions">
+        <ActionGroup class="dialog-actions">
           <button type="button" class="quiet" @click="cancelDialog">取消</button>
           <ActionButton
             :busy
             class="primary"
+            :class="{ destructive: action === '封禁' }"
             :disabled="
               !reason ||
               (action === '调整积分' &&
@@ -204,7 +209,7 @@ function clear() {
           >
             确认{{ action }}
           </ActionButton>
-        </div>
+        </ActionGroup>
       </fieldset>
     </form>
   </FormDialog>
@@ -246,7 +251,7 @@ function clear() {
   margin-bottom: 12px;
 }
 .member-search {
-  gap: 10px;
+  gap: var(--action-gap);
   width: min(365px, 100%);
 }
 .member-search .app-input {
@@ -315,7 +320,7 @@ function clear() {
   align-items: center;
   gap: 4px;
   max-width: 100%;
-  min-height: 32px;
+  min-height: var(--action-height);
   color: var(--muted);
   font-size: 12px;
   justify-content: flex-start;
@@ -331,24 +336,6 @@ function clear() {
 .privileged {
   color: var(--accent);
 }
-.member-state {
-  gap: 7px;
-  color: var(--secondary);
-  font-size: 13px;
-}
-.member-state::before {
-  content: '';
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #20af85;
-}
-.member-state.banned {
-  color: var(--error);
-}
-.member-state.banned::before {
-  background: currentColor;
-}
 .member-points {
   font-weight: 600;
   font-size: 16px;
@@ -360,13 +347,8 @@ function clear() {
   font-size: 12px;
   display: none;
 }
-.member-actions {
-  gap: 6px;
-}
-@media (min-width: 821px) {
-  .member-actions .adjust:only-child {
-    margin-right: 46px;
-  }
+.member-actions .adjust:only-child {
+  margin-right: calc(var(--action-height) + var(--action-tight-gap));
 }
 .member-actions .more-actions {
   width: 40px;
@@ -409,9 +391,6 @@ function clear() {
   .member-actions {
     grid-area: actions;
     justify-self: end;
-  }
-  .members .person .member-id {
-    min-height: 34px;
   }
   .member-row {
     padding: 10px;

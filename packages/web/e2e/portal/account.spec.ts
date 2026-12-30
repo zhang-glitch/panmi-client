@@ -10,7 +10,7 @@ test('余额不足去签到、兑换并返回，单击解锁后从个人中心�
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   await button('登录后查看链接').click()
   await selectScan(page)
-  await button('去赚积分').click()
+  await page.getByRole('link', { name: '去赚积分', exact: true }).click()
   await expect(page.locator('.balance-value')).toHaveText('0')
   await expect(page.locator('.account')).not.toContainText('用户 ID')
   await expect(page.locator('.account')).not.toContainText('test-reader')
@@ -89,7 +89,7 @@ test('余额不足去签到、兑换并返回，单击解锁后从个人中心�
   if (page.viewportSize()!.width <= 720) {
     await page.locator('.unlocked-row').click({ position: { x: 24, y: 24 } })
   } else {
-    await button('查看详情').click()
+    await page.getByRole('link', { name: '查看详情', exact: true }).click()
   }
   await expect(page.getByRole('link', { name: /^打开(测试)?网盘$/ })).toHaveAttribute(
     'href',
@@ -229,7 +229,7 @@ test('键盘平移后兑换弹窗完整可见，取消后签到回执不被草�
   await page.goto('/resource/low')
   await page.getByRole('button', { name: '登录后查看链接' }).click()
   await selectScan(page)
-  await page.getByRole('button', { name: '去赚积分' }).click()
+  await page.getByRole('link', { name: '去赚积分' }).click()
   const redeem = page.getByRole('button', { name: '输入兑换码' })
   await redeem.click()
   const dialog = page.getByRole('dialog', { name: '输入兑换码' })
@@ -392,6 +392,10 @@ test('个人中心四类记录高亮均有留白，长内容不改变行宽', as
         )
       }
       if (tab !== 'transactions') expect((await longRow.boundingBox())!.height).toBe(before!.height)
+    }
+    if (tab === 'transactions') {
+      await expect(row).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+      await expect(row.locator('button, a')).toHaveCount(0)
     }
     if (tab === 'favorites') {
       const title = page.locator('.account-content .tool-name').nth(1)

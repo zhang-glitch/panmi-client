@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StatusDot from '@/components/StatusDot.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import type { Code } from '@/api/admin/codes'
 import { status } from '../code'
@@ -8,7 +9,9 @@ defineProps<{ row: Code }>()
   <div class="code-summary">
     <AppIcon name="codes" :size="22" />
     <strong>{{ row.maskedCode }}</strong>
-    <span class="record-status" :class="{ done: status(row) === '可领取' }">{{ status(row) }}</span>
+    <StatusDot class="record-status" :type="status(row) === '可领取' ? 'success' : 'default'">
+      {{ status(row) }}
+    </StatusDot>
     <span class="amount">{{ row.points }} 积分 / 次</span>
   </div>
 </template>

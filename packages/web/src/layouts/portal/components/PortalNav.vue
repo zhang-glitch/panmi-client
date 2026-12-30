@@ -1,21 +1,20 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { computed, ref, watch } from 'vue'
+import { useRoute, RouterLink } from 'vue-router'
 import { useSiteStore } from '@/stores/site'
 import { useSessionStore } from '@/stores/session'
 import AppIcon from '@/components/AppIcon.vue'
 
 defineProps<{ mobile?: boolean }>()
 const route = useRoute()
-const router = useRouter()
 const session = useSessionStore()
 const site = useSiteStore()
 // 榜单导航沿用上次筛选。个人中心的直接入口始终打开已解锁资源。
-let lastGithub = '/github'
+const lastGithub = ref('/github')
 watch(
   () => route.fullPath,
   (path) => {
-    if (route.name === 'github') lastGithub = path
+    if (route.name === 'github') lastGithub.value = path
   },
   { immediate: true },
 )
@@ -36,14 +35,14 @@ const active = computed(() =>
 </script>
 <template>
   <nav :id="mobile ? 'bottom' : undefined" :aria-label="mobile ? '移动端导航' : '主导航'">
-    <button
+    <RouterLink
       v-for="link in links"
       :key="link.url"
       :aria-current="link.url === active ? 'page' : undefined"
-      @click="router.push(link.url === '/github' ? lastGithub : link.url)"
+      :to="link.url === '/github' ? lastGithub : link.url"
     >
       <AppIcon :name="link.icon" :size="mobile ? 20 : 18" />
       {{ link.label }}
-    </button>
+    </RouterLink>
   </nav>
 </template>

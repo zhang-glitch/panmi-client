@@ -36,7 +36,7 @@ test('过期返回不清空列表，后台失败可重试，确认更新后才�
   }
   await flushPromises()
   expect(view.get('mark').text()).toBe('Python')
-  const title = view.get<HTMLButtonElement>('.result-title').element
+  const title = view.get<HTMLAnchorElement>('.result-title').element
   title.focus()
   expect(document.activeElement).toBe(title)
   title.blur()

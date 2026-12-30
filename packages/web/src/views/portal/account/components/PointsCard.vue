@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import StatusDot from '@/components/StatusDot.vue'
+import ActionGroup from '@/components/ActionGroup.vue'
 import SuccessFeedback from '@/components/SuccessFeedback.vue'
 import ActionButton from '@/components/ActionButton.vue'
 import AppInput from '@/components/AppInput.vue'
@@ -50,7 +52,7 @@ watch(revision, () => {
     <div class="balance-info">
       <BalanceArt />
       <div>
-        <button class="link" aria-label="如何赚积分" @click="guide?.showModal()">
+        <button class="link auxiliary" aria-label="如何赚积分" @click="guide?.showModal()">
           当前积分
           <AppIcon name="info" :size="15" />
         </button>
@@ -59,10 +61,9 @@ watch(revision, () => {
     </div>
     <div class="earn-actions">
       <template v-if="points">
-        <span class="signed" role="status" v-if="points.signedToday">
-          <AppIcon name="check" :size="16" />
+        <StatusDot v-if="points.signedToday" class="signed" role="status" type="success">
           今日已签到
-        </span>
+        </StatusDot>
         <ActionButton
           v-else
           class="primary"
@@ -144,10 +145,10 @@ watch(revision, () => {
         />
         <p id="redeem-error" class="input-problem" role="alert" v-if="codeError">{{ codeError }}</p>
       </div>
-      <div class="buttonrow">
+      <ActionGroup class="buttonrow">
         <button type="button" :disabled="busy" @click="redeemDialog?.close()">取消</button>
         <ActionButton class="primary" busy-text="兑换中" :busy="busy">兑换积分</ActionButton>
-      </div>
+      </ActionGroup>
     </form>
   </dialog>
 </template>

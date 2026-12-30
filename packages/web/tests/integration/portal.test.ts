@@ -302,7 +302,7 @@ test('热词进入搜索，切换排序后复看详情，返回保留列表', as
 
 test('移动导航直达工具、榜单和个人中心', async () => {
   const { view } = await openPortal()
-  await navigateByClick(() => view.findAll('#bottom button')[1].trigger('click'))
+  await navigateByClick(() => view.findAll('#bottom a')[1].trigger('click'))
   await vi.waitFor(() => expect(view.find('.content-card').exists()).toBe(true))
   expect(view.get('.content-card').text()).toContain('图像工具')
   await view.get('.chip:last-child').trigger('click')
@@ -726,7 +726,7 @@ test('从主导航重回 GitHub 榜沿用视图和筛选，不因其他路由参
   const card = view.get('.content-card').element
   await router.push('/account?tab=settings')
   await flushPromises()
-  await navigateByClick(() => view.findAll('#bottom button')[2].trigger('click'))
+  await navigateByClick(() => view.findAll('#bottom a')[2].trigger('click'))
   expect(router.currentRoute.value.fullPath).toBe('/github?board=new&view=list')
   expect(view.get('.content-card').element).toBe(card)
   expect(fetchMock.mock.calls.filter(([url]) => String(url).includes('/github/rankings/'))).toHaveLength(

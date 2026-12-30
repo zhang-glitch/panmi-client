@@ -66,7 +66,7 @@ const groups = computed(() => [
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 12px;
+  gap: var(--action-gap);
   padding-bottom: 14px;
   border-bottom: var(--edge);
 }
@@ -75,24 +75,13 @@ const groups = computed(() => [
   padding-bottom: 0;
 }
 .config-panels .site-toolbar .primary {
-  gap: 6px;
+  gap: var(--action-icon-gap);
   flex: none;
-  font-size: 14px;
+  font-size: var(--action-font-size);
   min-height: 36px;
   border-radius: 9px;
   padding-inline: 13px;
   font-weight: 500;
-}
-.config-panels .admin-sheet .site-list button.site-action {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  color: var(--secondary);
-  border-radius: 10px;
-  transition:
-    background-color 0.15s,
-    color 0.15s;
 }
 .config-panels .admin-sheet .site-list button.site-action:focus-visible {
   background: var(--tint);
@@ -103,10 +92,6 @@ const groups = computed(() => [
   color: var(--error);
 }
 @media (max-width: 720px) {
-  .config-panels .admin-sheet .site-list button.site-action {
-    width: 40px;
-    height: 40px;
-  }
   .config-panels .site-toolbar .primary {
     min-height: 40px;
     padding-inline: 10px;

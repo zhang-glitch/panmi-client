@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionLink from '@/components/ActionLink.vue'
 import { computed, useId } from 'vue'
 import type { Limit, LimitRoute } from '@/api/admin/config'
 import AppIcon from '@/components/AppIcon.vue'
@@ -72,15 +73,9 @@ function reset() {
       <small class="capped" v-else-if="cap && current[key] > cap[key]">实际最多 {{ cap[key] }}</small>
     </label>
     <div class="limit-actions">
-      <button
-        class="row-action"
-        v-if="item"
-        :disabled="locked"
-        @click="reset"
-        :aria-label="'恢复默认 · ' + row.name"
-      >
+      <ActionLink v-if="item" :disabled="locked" @click="reset" :aria-label="'恢复默认 · ' + row.name">
         恢复默认
-      </button>
+      </ActionLink>
     </div>
   </div>
 </template>

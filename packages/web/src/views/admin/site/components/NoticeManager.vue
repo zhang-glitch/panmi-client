@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import IconButton from '@/components/IconButton.vue'
+import StatusDot from '@/components/StatusDot.vue'
 import CreateAction from '@/modules/admin/CreateAction.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import SuccessFeedback from '@/components/SuccessFeedback.vue'
@@ -38,7 +40,9 @@ function expandable(row: AdminNotice) {
         <component :is="expandable(row) ? 'summary' : 'div'" class="notice-summary">
           <span class="notice-title">
             <strong>{{ row.title }}</strong>
-            <span class="publication" :class="{ live: row.published }">{{ label(row) }}</span>
+            <StatusDot class="publication" :type="row.published ? 'success' : 'default'">
+              {{ label(row) }}
+            </StatusDot>
             <time v-if="row.publishedAt" :datetime="row.publishedAt">
               {{ formatDateTime(row.publishedAt) }}
             </time>
@@ -50,14 +54,14 @@ function expandable(row: AdminNotice) {
         </component>
         <p v-if="expandable(row)">{{ row.body }}</p>
       </component>
-      <button
+      <IconButton
         class="site-action"
         :aria-label="'编辑公告 ' + row.title"
         title="编辑公告"
         @click="editing = { entry: row }"
       >
         <AppIcon name="edit" :size="17" />
-      </button>
+      </IconButton>
     </article>
     <PageStatus :cursor :error :loading :empty="!rows.length" @next="next" />
     <NoticeEditor v-if="editing" :entry="editing.entry" @close="editing = undefined" @reload="reload" />
@@ -102,24 +106,6 @@ function expandable(row: AdminNotice) {
   font-size: 16px;
   color: var(--ink);
   overflow-wrap: anywhere;
-}
-.publication {
-  font-size: 13px;
-  color: var(--muted);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
-}
-.publication::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
-.live {
-  color: light-dark(#087962, #55cfb8);
 }
 .notice-title time {
   margin-left: auto;

@@ -48,21 +48,7 @@
   line-height: 1.4;
 }
 .resource-heading > .status {
-  font-weight: 600;
-  display: inline-flex;
-  gap: 5px;
-  align-items: center;
-  color: #0e685c;
-  background: #dff8f3;
-  border-radius: 30px;
-  font-size: 13px;
-  padding: 5px 12px;
-  white-space: nowrap;
   margin-top: 4px;
-}
-[data-theme='dark'] .resource-heading > .status {
-  background: #123e45;
-  color: #90ebdd;
 }
 .resource-meta {
   display: flex;
@@ -90,10 +76,10 @@
 }
 .provider-name {
   color: var(--drive-fg, var(--accent));
-  background: var(--drive-bg, var(--tint));
-  padding: 6px 12px;
+  background: color-mix(in srgb, var(--drive-bg, var(--tint)) 55%, var(--surface));
+  padding: 5px 9px;
   border-radius: 12px;
-  font-weight: 600;
+  font-weight: 500;
   font-size: 14px;
 }
 .access {
@@ -123,7 +109,7 @@ body:has(.resource-retry[role='status']) .session-retry {
   min-height: 44px;
 }
 .resource-retry .quiet {
-  gap: 7px;
+  gap: var(--action-icon-gap);
   padding-inline: 15px;
   font-size: inherit;
 }
@@ -142,7 +128,7 @@ body:has(.resource-retry[role='status']) .session-retry {
 .resource-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--action-gap);
   align-items: center;
 }
 .resource-actions > :is(a, button) {
@@ -151,7 +137,7 @@ body:has(.resource-retry[role='status']) .session-retry {
   padding-inline: 18px;
   border-radius: 12px;
   min-width: 0;
-  font-size: 14px;
+  font-size: var(--action-font-size);
   font-weight: 600;
 }
 .gate .resource-actions {
@@ -253,12 +239,12 @@ body:has(.resource-retry[role='status']) .session-retry {
   }
   .shared-link .resource-actions {
     flex-basis: 100%;
-    gap: 8px;
+    gap: var(--action-gap);
   }
   .shared-link .resource-actions > :is(a, button) {
-    flex: 1 1 auto;
+    flex: 1 1 0;
     padding-inline: 8px;
-    gap: 5px;
+    gap: var(--action-icon-gap);
   }
   .shared-link .share-guide {
     flex: 0 0 100%;
@@ -277,7 +263,7 @@ body:has(.resource-retry[role='status']) .session-retry {
     gap: 0;
     min-height: 44px;
     border-radius: 8px;
-    font-size: 13px;
+    font-size: var(--action-font-compact);
     font-weight: 500;
     color: var(--accent);
   }
@@ -313,8 +299,6 @@ body:has(.resource-retry[role='status']) .session-retry {
     line-height: 1.45;
   }
   .resource-heading > .status {
-    font-size: 12px;
-    padding: 3px 9px;
     margin: 0;
   }
   .resource-meta {
@@ -353,13 +337,15 @@ body:has(.resource-retry[role='status']) .session-retry {
     gap: 7px;
   }
   .shared-link .resource-actions > :is(a, button) {
-    font-size: 13px;
-    gap: 4px;
+    font-size: var(--action-font-compact);
+    gap: var(--action-tight-gap);
     padding-inline: 3px;
   }
 }
 
 .balance-link {
+  display: inline-flex;
+  align-items: center;
   font-weight: 600;
   text-decoration: underline dotted;
   text-underline-offset: 4px;

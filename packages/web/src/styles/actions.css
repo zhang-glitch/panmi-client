@@ -1,0 +1,178 @@
+/* 行操作和轻量文字操作共用交互色。局部页面只负责占位和排列。 */
+:root button.row-action {
+  gap: var(--action-tight-gap);
+  padding-inline: var(--action-inset);
+  min-height: var(--action-height);
+  font-size: var(--action-font-size);
+  font-weight: 500;
+  line-height: 1.4;
+  border-radius: 6px;
+}
+:root
+  :is(
+    button.row-action,
+    button.icon-action,
+    button.link,
+    a.link,
+    button.more,
+    .tool-controls button.menu-trigger,
+    .reset-filters,
+    .panel-toggle,
+    .other-drafts,
+    .member-id,
+    .resource-wrap .return,
+    .copy-options button,
+    .admin-back,
+    .compare summary,
+    .record-note summary,
+    .reason summary
+  ) {
+  --rest: var(--action-color);
+  --over: var(--action-hover);
+  --pressed: var(--action-active);
+  color: var(--rest);
+  background: transparent;
+  transition: color var(--action-transition);
+  &:not(:disabled, [aria-disabled='true']) {
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        color: var(--over);
+      }
+    }
+    &:active {
+      color: var(--pressed);
+    }
+  }
+}
+:root
+  :is(
+    button.icon-action.more-actions,
+    .tool-controls button.menu-trigger:not([aria-expanded='true']),
+    button.icon-action.config-help,
+    button.link.auxiliary,
+    .resource-wrap .return,
+    .reset-filters,
+    .member-id
+  ) {
+  --rest: var(--action-muted);
+  --over: var(--action-color);
+}
+:root button.icon-action svg {
+  flex: none;
+  width: var(--action-icon-size);
+  height: var(--action-icon-size);
+}
+:root :is(button.row-action, button.icon-action, button.link).danger {
+  --rest: var(--action-danger);
+  --over: var(--action-danger-hover);
+  --pressed: var(--action-danger-active);
+}
+@media (hover: hover) and (pointer: fine) {
+  :root
+    :is(
+      .login-methods,
+      .switcher,
+      .source-segments,
+      .board-picker,
+      .theme-panel,
+      .tags,
+      .category-options,
+      .picker-options
+    )
+    button:not(
+      :disabled,
+      [aria-pressed='true'],
+      [aria-selected='true'],
+      .primary,
+      .row-action,
+      .icon-action
+    ):hover {
+    background-color: var(--hover-surface);
+    color: var(--action-color);
+  }
+  .admin-shell button.handle:enabled:hover {
+    background: var(--weak);
+    color: var(--action-color);
+    cursor: grab;
+  }
+  .app-switch:not(.is-disabled):hover .el-switch__core {
+    box-shadow: 0 0 0 3px var(--hover-surface);
+  }
+  .admin-more-menu .el-dropdown-menu__item.destructive:is(:hover, :focus) {
+    background: color-mix(in srgb, var(--action-danger) 10%, var(--surface));
+    color: var(--action-danger-hover);
+  }
+  .toolbar .only:enabled:hover span {
+    border-color: var(--action-color);
+  }
+}
+:root
+  :is(button.row-action, button.icon-action, button.link):is(:disabled, [aria-disabled='true']):not(
+    [aria-busy='true']
+  ) {
+  color: var(--action-disabled);
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+:root
+  :is(.admin-shell, .buttonrow, .pagination, .pages, .resource-actions, .scan-actions)
+  :is(button.primary, button.quiet, a.primary):not(:disabled):active {
+  filter: brightness(0.9);
+}
+@media (pointer: coarse), (max-width: 720px) {
+  :root
+    :is(
+      button.plain,
+      button.icon-action,
+      button.more,
+      button.menu-trigger,
+      .login-methods button,
+      .source-segments button,
+      .theme-panel > button,
+      .category-list button,
+      .drive-shortcuts button,
+      .tags button,
+      .tag-list button,
+      .switcher button,
+      .steps button,
+      .period-picker button,
+      .handle,
+      .close-preview,
+      .sign-out,
+      .tool-controls button,
+      .admin-tabs a
+    ) {
+    min-height: var(--action-height);
+  }
+  :root
+    :is(
+      button.plain,
+      button.icon-action,
+      button.more,
+      button.menu-trigger,
+      .steps button,
+      button.row-action,
+      .tag-list button,
+      .close-preview
+    ) {
+    min-width: var(--action-height);
+  }
+  :root
+    :is(
+      button.link:not(.records),
+      a.link,
+      .inbox button.more,
+      .issue > button,
+      .login,
+      .panel-toggle,
+      .other-drafts
+    ) {
+    min-height: var(--action-height);
+  }
+}
+@media (hover: none) {
+  :is(button:enabled, a, summary):active {
+    opacity: 0.78;
+  }
+}

@@ -280,7 +280,7 @@ p {
 .scan-placeholder .primary {
   margin-top: 18px;
   min-height: 40px;
-  font-size: 14px;
+  font-size: var(--action-font-size);
 }
 .generating {
   gap: 14px;
@@ -363,14 +363,14 @@ h3 {
 .scan-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--action-gap);
   margin-top: 14px;
-  font-size: 14px;
+  font-size: var(--action-font-size);
 }
 .scan-actions > * {
   min-height: 44px;
   border-radius: 12px;
-  flex: auto;
+  flex: 1 1 0;
 }
 .copy-link {
   padding-inline: 12px;
@@ -476,7 +476,7 @@ h3 {
   }
   .wide .scan-actions {
     margin-top: 6px;
-    gap: 6px;
+    gap: var(--action-compact-gap);
   }
   .wide .scan-actions > * {
     min-height: 40px;

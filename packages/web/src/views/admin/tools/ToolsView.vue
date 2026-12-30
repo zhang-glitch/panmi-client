@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ActionGroup from '@/components/ActionGroup.vue'
+import IconButton from '@/components/IconButton.vue'
 import CreateAction from '@/modules/admin/CreateAction.vue'
 import AppInput from '@/components/AppInput.vue'
 import AppSwitch from '@/components/AppSwitch.vue'
@@ -149,8 +151,10 @@ const ask = useConfirm()
           <div class="admin-row">
             <button class="quiet" @click="settings = true">
               <AppIcon name="admin" :size="16" />
-              投稿设置
-              <span v-if="submissionDirty">· 未保存</span>
+              <span>
+                投稿设置
+                <template v-if="submissionDirty">· 未保存</template>
+              </span>
             </button>
             <CreateAction v-if="!adding" @click="startAdd">新增分类</CreateAction>
           </div>
@@ -218,37 +222,36 @@ const ask = useConfirm()
               <code>{{ row.code }}</code>
             </div>
             <AppSwitch v-model="row.enabled" :aria-label="'启用分类 ' + row.label" />
-            <div class="category-actions">
+            <ActionGroup class="category-actions">
               <template v-if="editing === row.code">
-                <button type="button" aria-label="完成编辑" title="完成编辑" @click="finish(row)">
+                <IconButton aria-label="完成编辑" title="完成编辑" @click="finish(row)">
                   <AppIcon name="check" :size="18" />
-                </button>
-                <button type="button" aria-label="取消编辑" title="取消编辑" @click="finish(row, true)">
+                </IconButton>
+                <IconButton aria-label="取消编辑" title="取消编辑" @click="finish(row, true)">
                   <AppIcon name="close" :size="17" />
-                </button>
+                </IconButton>
               </template>
               <template v-else>
-                <button
+                <IconButton
                   class="rename-start"
-                  type="button"
                   :aria-label="'编辑 ' + row.label"
                   title="编辑名称"
                   @click="rename(row)"
                 >
                   <AppIcon name="edit" :size="17" />
-                </button>
-                <button
+                </IconButton>
+                <IconButton
+                  danger
                   class="remove-category"
-                  type="button"
                   :aria-label="'删除 ' + row.label"
                   title="删除分类"
                   :disabled="value.categories.length === 1"
                   @click="remove(row)"
                 >
                   <AppIcon name="trash" :size="17" />
-                </button>
+                </IconButton>
               </template>
-            </div>
+            </ActionGroup>
           </template>
         </OrderedList>
       </div>
@@ -281,17 +284,21 @@ const ask = useConfirm()
   color: var(--muted);
 }
 .category-tools .admin-row button {
-  gap: 5px;
+  gap: var(--action-icon-gap);
 }
 @media (max-width: 550px) {
   .category-tools .admin-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
     width: 100%;
-    gap: 8px;
+    gap: var(--action-gap);
   }
   .category-tools .admin-row button {
-    flex: 1;
+    min-width: 0;
+    white-space: normal;
     padding: 0 6px;
-    font-size: 13px;
+    font-size: var(--action-font-compact);
   }
 }
 
@@ -356,7 +363,7 @@ const ask = useConfirm()
 }
 .category-actions {
   display: flex;
-  gap: 8px;
+  gap: var(--action-tight-gap);
   justify-content: center;
 }
 .category-actions button {
@@ -389,7 +396,7 @@ const ask = useConfirm()
 
   .category-tools .primary {
     padding: 0 8px;
-    font-size: 13px;
+    font-size: var(--action-font-compact);
   }
   .categories :deep(.ordered-item:has(.rename)) {
     grid-template-columns: 28px 42px 1fr var(--actions);

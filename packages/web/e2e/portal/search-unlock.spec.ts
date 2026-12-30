@@ -346,7 +346,7 @@ test('搜索续页、单击解锁、举报及返回列表', async ({ page, calls
   await expect(page.getByText('夜景实拍')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 
-  const details = page.getByRole('button', { name: '查看详情' }).first()
+  const details = page.getByRole('link', { name: '查看详情' }).first()
   await details.click()
   await page.getByRole('button', { name: '登录后查看' }).click()
   await selectScan(page)

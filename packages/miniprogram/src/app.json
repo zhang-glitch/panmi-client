@@ -9,15 +9,15 @@
   ],
   "window": {
     "navigationBarTitleText": "盘觅",
-    "navigationBarBackgroundColor": "#edf7ff",
-    "backgroundColor": "#f6f8fc",
-    "navigationBarTextStyle": "black"
+    "navigationBarBackgroundColor": "@sky",
+    "backgroundColor": "@bg",
+    "navigationBarTextStyle": "@navText"
   },
   "tabBar": {
-    "color": "#68778e",
-    "selectedColor": "#1864de",
-    "backgroundColor": "#ffffff",
-    "borderStyle": "white",
+    "color": "@muted",
+    "selectedColor": "@action",
+    "backgroundColor": "@surface",
+    "borderStyle": "@border",
     "list": [
       {
         "pagePath": "basic/search/index",
@@ -33,5 +33,7 @@
       }
     ]
   },
-  "style": "v2"
+  "style": "v2",
+  "darkmode": true,
+  "themeLocation": "theme.json"
 }

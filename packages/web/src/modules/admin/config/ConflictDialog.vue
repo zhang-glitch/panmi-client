@@ -137,7 +137,7 @@ footer,
 .bulk {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--action-gap);
 }
 .symbol {
   color: var(--accent);
@@ -172,11 +172,11 @@ footer span,
 }
 .bulk {
   margin-top: 10px;
-  gap: 8px;
+  gap: var(--action-tight-gap);
 }
 .bulk button {
   color: var(--accent);
-  font-size: 13px;
+  font-size: var(--action-font-compact);
   min-height: 36px;
   padding: 0 10px;
   border-radius: 10px;
@@ -395,7 +395,7 @@ footer button {
   .bulk button {
     flex: 1;
     padding: 0 4px;
-    font-size: 12px;
+    font-size: var(--action-font-small);
   }
 }
 @media (max-height: 450px) and (min-width: 541px) {

@@ -14,14 +14,14 @@ defineEmits<{ details: [id: string] }>()
 <template>
   <article class="result" :class="{ viewed }">
     <h3>
-      <button
-        type="button"
+      <a
+        :href="'/resource/' + encodeURIComponent(resource.id)"
         :id="'search-result-' + resource.id"
         class="result-title detail"
         :aria-label="'查看详情 · ' + resource.title"
         :title="resource.title"
         :data-resource="resource.id"
-        @click="$emit('details', resource.id)"
+        @click.exact.prevent="$emit('details', resource.id)"
       >
         <span class="title-lines">
           <template v-if="highlight">
@@ -32,7 +32,7 @@ defineEmits<{ details: [id: string] }>()
           </template>
           <template v-else>{{ resource.title }}</template>
         </span>
-      </button>
+      </a>
     </h3>
     <div class="meta">
       <span class="disk" :class="'drive-' + resource.type" :data-drive="resource.type" :title="drive">

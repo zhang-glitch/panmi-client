@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionGroup from '@/components/ActionGroup.vue'
 import ActionButton from '@/components/ActionButton.vue'
 import AppTextarea from '@/components/AppTextarea.vue'
 import { computed, useTemplateRef } from 'vue'
@@ -81,24 +82,27 @@ const title = computed(() => {
             :placeholder="action === 'reject' ? '需要修改的内容' : '例如，工具链接已失效'"
           />
         </label>
-        <div v-if="!stale" class="dialog-actions">
+        <ActionGroup v-if="!stale" class="dialog-actions">
           <button type="button" class="quiet" @click="cancelDialog">取消</button>
           <ActionButton
             :busy
             class="primary"
-            :class="{ destructive: action === 'delete' || action === 'reject' }"
+            :class="{ destructive: action === 'hide' || action === 'delete' || action === 'reject' }"
             :disabled="(requiresReason && !reason) || (action === 'edit' && !dirty)"
           >
             {{ action === 'edit' ? '保存修改' : '确认' + actions[action] }}
           </ActionButton>
-        </div>
+        </ActionGroup>
       </fieldset>
     </form>
-    <div v-if="stale" class="dialog-actions">
-      <button class="primary" @click="emit('reload', '已刷新列表，请核对最新版本后重新操作')">
+    <ActionGroup v-if="stale" class="dialog-actions">
+      <button
+        class="primary destructive"
+        @click="emit('reload', '已刷新列表，请核对最新版本后重新操作')"
+      >
         放弃本次输入并刷新列表
       </button>
-    </div>
+    </ActionGroup>
   </FormDialog>
 </template>
 
@@ -146,7 +150,7 @@ dialog.decision-dialog.admin-dialog .dialog-actions {
   border-top: 0;
   padding: 6px 0 20px;
   display: flex;
-  gap: 10px;
+  gap: var(--action-gap);
   justify-content: flex-end;
 }
 .decision-dialog .dialog-actions .quiet {
@@ -160,7 +164,7 @@ dialog.decision-dialog.admin-dialog .dialog-actions {
   }
 }
 .decision-dialog .destructive:enabled {
-  background: #b63642;
+  background: var(--action-danger-fill);
   color: white;
 }
 .decision-dialog .dialog-actions .primary {

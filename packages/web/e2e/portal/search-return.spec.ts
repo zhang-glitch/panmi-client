@@ -73,7 +73,7 @@ test('长标题按已提交的关键词高亮，输入草稿不改变当前结�
     route.fulfill({ json: { items: [{ id: 'alpha', title, type: 'drive', source: '样本' }] } }),
   )
   await page.goto('/search?keyword=合集')
-  const button = page.getByRole('button', { name: '查看详情 · ' + title })
+  const button = page.getByRole('link', { name: '查看详情 · ' + title })
   await expect(button).toHaveText(title)
   await page.getByRole('combobox', { name: '搜索资料' }).fill('摄影')
   await expect(button.locator('mark')).toHaveText(['合集', '合集'])
@@ -113,9 +113,9 @@ test('相同标题逐条展示，直接打开对应详情并返回原位置', as
     .locator('time')
     .evaluateAll((dates) => dates.map((el) => el.getBoundingClientRect().right))
   expect(new Set(rightEdges).size).toBe(1)
-  await expect(page.locator('#resultArea button')).toHaveCount(3)
+  await expect(page.locator('#resultArea a[href^="/resource/"]')).toHaveCount(3)
   await expect(page.locator('#resultArea')).not.toContainText('同名')
-  const entry = rows.nth(1).getByRole('button', { name: '查看详情 · 资料合集', exact: true })
+  const entry = rows.nth(1).getByRole('link', { name: '查看详情 · 资料合集', exact: true })
   if (test.info().project.use.hasTouch) {
     await entry.tap()
   } else {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionLink from '@/components/ActionLink.vue'
 import ConfigHelp from '@/modules/admin/ConfigHelp.vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import type { Limit } from '@/api/admin/config'
@@ -100,6 +101,7 @@ async function restore() {
       <button
         v-if="value && (failureChanged || Object.keys(value.overrides).length)"
         :disabled="busy || !!state.conflict.value"
+        class="link"
         @click="restore"
       >
         全部恢复默认
@@ -146,15 +148,14 @@ async function restore() {
             限 1–10000 的整数
           </span>
         </div>
-        <button
+        <ActionLink
           v-if="failureChanged"
-          class="row-action"
           :disabled="!!conflict"
           aria-label="恢复默认 · 动态密钥输错上限"
           @click="value.dynamicKeyFailuresPerIp = failureDefault"
         >
           恢复默认
-        </button>
+        </ActionLink>
       </div>
       <div
         ref="toolbar"
@@ -213,7 +214,7 @@ async function restore() {
         <div class="empty" v-if="!visible.length">
           <AppIcon name="search" :size="26" />
           <p>{{ customOnly && !count ? '所有接口均使用默认频率' : '没有符合条件的接口' }}</p>
-          <button @click="clearFilters">清除筛选</button>
+          <button class="link" @click="clearFilters">清除筛选</button>
         </div>
       </div>
       <nav class="admin-row pages" v-if="pages > 1" aria-label="接口规则分页">
@@ -340,7 +341,7 @@ async function restore() {
 }
 .toolbar {
   flex-wrap: wrap;
-  gap: 12px;
+  gap: var(--action-gap);
   margin: 6px 0 0;
 }
 .warning {
@@ -416,7 +417,7 @@ async function restore() {
   color: var(--surface);
 }
 .groups {
-  gap: 6px;
+  gap: var(--action-compact-gap);
   flex-wrap: wrap;
   margin-bottom: 0;
 }
@@ -424,8 +425,8 @@ async function restore() {
   color: var(--secondary);
   background: none;
   border: none;
-  min-height: 34px;
-  font-size: 14px;
+  min-height: var(--action-height);
+  font-size: var(--action-font-size);
   border-radius: 9px;
   padding: 0 13px;
 }
@@ -470,7 +471,7 @@ async function restore() {
     gap: 12px;
   }
   .groups button.chip {
-    font-size: 13px;
+    font-size: var(--action-font-compact);
     padding: 0 9px;
   }
 }
@@ -480,7 +481,7 @@ async function restore() {
   }
   .toolbar {
     margin: 5px 0 0;
-    gap: 8px;
+    gap: var(--action-gap);
   }
   .finder {
     order: 3;

@@ -208,7 +208,7 @@ test('手机分类和标签单行横滑，底部面板关闭后保留选中项�
   await button('# 免费').click()
   await expect(tags.locator('[aria-pressed=true]')).toHaveCount(2)
   expect(
-    await tags.evaluate((el) => el.scrollHeight === el.clientHeight && el.clientHeight <= 32),
+    await tags.evaluate((el) => el.scrollHeight === el.clientHeight && el.clientHeight === 44),
   ).toBeTruthy()
   await button('# 免费').click()
   await expect(tags.locator('[aria-pressed=true]')).toHaveCount(1)
@@ -241,6 +241,17 @@ test('短屏投稿保留重复网址提示，网络错误和重试按钮同时�
   const dialog = page.locator('dialog.tool-editor')
   const name = dialog.getByLabel('工具名称')
   if (width > 768) await expect(name).toBeFocused()
+  if (width <= 720) {
+    const buttons = dialog.locator('.buttonrow > button')
+    await expect(buttons).toHaveCount(2)
+    const [cancel, submit] = await buttons.evaluateAll((items) =>
+      items.map((el) => el.getBoundingClientRect()),
+    )
+    expect(cancel.width).toBe(submit.width)
+    expect(cancel.top).toBe(submit.top)
+    expect(submit.left - cancel.right).toBe(8)
+    expect(Math.min(cancel.height, submit.height)).toBeGreaterThanOrEqual(44)
+  }
   await name.fill('画板')
   await choose(page, '分类', 'design')
   const url = dialog.getByLabel('工具网址')

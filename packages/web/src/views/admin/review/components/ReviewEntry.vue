@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import ActionGroup from '@/components/ActionGroup.vue'
+import ActionLink from '@/components/ActionLink.vue'
+import IconButton from '@/components/IconButton.vue'
+import { submissionTone } from '@/modules/tools/submissionTone'
+import StatusDot from '@/components/StatusDot.vue'
 import { computed } from 'vue'
 import { ElDropdown, ElDropdownItem, ElDropdownMenu } from 'element-plus'
 import AppIcon from '@/components/AppIcon.vue'
@@ -44,13 +49,13 @@ const category = computed(
           <AppIcon name="jump" :size="14" />
         </a>
         <span v-else>{{ item.url }}</span>
-        <button
+        <IconButton
           class="copy-url"
           :aria-label="copied ? '网址已复制' : '复制工具网址'"
           @click="copy(item.url)"
         >
           <AppIcon :name="copied ? 'check' : 'copy'" :size="15" />
-        </button>
+        </IconButton>
       </div>
       <small v-if="manual" role="status">复制失败，请选中网址手动复制</small>
       <details class="record-note" v-if="entry.reason || entry.hiddenReason">
@@ -70,33 +75,27 @@ const category = computed(
       <time :datetime="entry.createdAt">{{ formatDateTime(entry.createdAt) }}</time>
     </div>
     <div class="review-state">
-      <span
-        class="record-status"
-        :class="{
-          pending: entry.status === 'pending',
-          done: entry.status === 'approved' && entry.visible,
-          denied: entry.status === 'rejected',
-        }"
-      >
+      <StatusDot class="record-status" :type="submissionTone(entry)">
         {{ entry.status === 'approved' ? (entry.visible ? '已发布' : '已隐藏') : labels[entry.status] }}
-      </span>
+      </StatusDot>
       <span v-if="comparing" class="publication">原版{{ entry.visible ? '展示中' : '已隐藏' }}</span>
     </div>
-    <div class="moderation-actions">
-      <button v-if="item" class="edit-action row-action" @click="$emit('choose', 'edit')">
+    <ActionGroup class="moderation-actions">
+      <ActionLink v-if="item" class="edit-action" @click="$emit('choose', 'edit')">
         {{ comparing ? '编辑已发布版' : '编辑' }}
-      </button>
+      </ActionLink>
       <template v-if="pending">
-        <button class="reject-action row-action" @click="$emit('choose', 'reject')">拒绝</button>
-        <button class="row-action" @click="$emit('choose', 'approve')">通过</button>
+        <ActionLink danger class="reject-action" @click="$emit('choose', 'reject')">拒绝</ActionLink>
+        <ActionLink @click="$emit('choose', 'approve')">通过</ActionLink>
       </template>
-      <button
+      <ActionLink
         v-else-if="entry.approved"
-        class="row-action visibility-action"
+        class="visibility-action"
+        :danger="entry.visible"
         @click="$emit('choose', visibility)"
       >
         {{ entry.visible ? '隐藏' : '恢复展示' }}
-      </button>
+      </ActionLink>
       <ElDropdown
         persistent
         trigger="click"
@@ -104,12 +103,16 @@ const category = computed(
         :teleported="false"
         popper-class="admin-more-menu"
       >
-        <button type="button" class="more-actions" :aria-label="'更多操作 ' + (item?.name || '稿件')">
+        <IconButton class="more-actions" :aria-label="'更多操作 ' + (item?.name || '稿件')">
           <AppIcon name="more" />
-        </button>
+        </IconButton>
         <template #dropdown>
           <ElDropdownMenu>
-            <ElDropdownItem v-if="pending && entry.approved" @click="$emit('choose', visibility)">
+            <ElDropdownItem
+              v-if="pending && entry.approved"
+              :class="{ destructive: entry.visible }"
+              @click="$emit('choose', visibility)"
+            >
               <AppIcon :name="entry.visible ? 'eyeOff' : 'eye'" :size="15" />
               {{ entry.visible ? '隐藏' : '恢复展示' }}
             </ElDropdownItem>
@@ -120,7 +123,7 @@ const category = computed(
           </ElDropdownMenu>
         </template>
       </ElDropdown>
-    </div>
+    </ActionGroup>
     <details v-if="comparing" class="compare">
       <summary>
         对比已发布与候选版本
@@ -245,7 +248,7 @@ const category = computed(
 .review-entry .moderation-actions {
   grid-area: actions;
   justify-content: flex-end;
-  gap: 6px;
+  gap: var(--action-tight-gap);
 }
 .address a span {
   white-space: nowrap;
@@ -267,7 +270,7 @@ const category = computed(
   .review-entry .record-meta {
     flex-direction: row;
     align-items: center;
-    gap: 5px 12px;
+    gap: 5px var(--action-link-gap);
   }
 }
 @media (max-width: 720px) {
@@ -277,20 +280,7 @@ const category = computed(
     row-gap: 6px;
   }
   .review-entry .moderation-actions {
-    gap: 4px;
     padding-top: 4px;
-  }
-  .review-entry .moderation-actions button {
-    min-height: 44px;
-  }
-  .review-entry .moderation-actions .edit-action {
-    padding-inline: 2px;
-  }
-  .review-entry .moderation-actions .more-actions {
-    width: 44px;
-  }
-  .review-entry .moderation-actions .primary {
-    padding-inline: 10px;
   }
   .review-entry .record-title {
     gap: 5px;
@@ -307,10 +297,6 @@ const category = computed(
   .record-note,
   .record-info small {
     grid-column: 1/-1;
-  }
-  .review-entry:not(.awaiting) .moderation-actions .edit-action {
-    margin-right: 0;
-    padding-inline: 10px;
   }
   .address a span {
     white-space: normal;
@@ -329,17 +315,21 @@ const category = computed(
   .review-entry .review-state {
     flex-direction: row;
     flex-wrap: wrap;
-    gap: 3px;
+    gap: 3px var(--action-icon-gap);
     justify-content: flex-end;
     align-items: center;
-  }
-  .review-entry .review-state .publication {
-    font-size: 11px;
   }
 
   .review-entry .record-meta,
   .review-entry .moderation-actions {
     grid-area: auto / 1 / auto / -1;
+  }
+}
+@media (max-width: 720px), (pointer: coarse) {
+  .review-entry .address a,
+  .review-entry .record-note summary,
+  .review-entry .compare summary {
+    min-height: var(--action-height);
   }
 }
 </style>

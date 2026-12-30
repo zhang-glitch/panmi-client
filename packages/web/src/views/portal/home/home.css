@@ -102,7 +102,7 @@
   padding: 0 38px;
 }
 .space .hot {
-  --tag-gap: 10px;
+  --tag-gap: var(--action-gap);
   max-width: 540px;
   margin: 35px auto 0;
 }
@@ -135,7 +135,7 @@
   background: color-mix(in srgb, var(--surface) 59%, transparent);
   border: 1px solid #ffffff60;
   border-radius: 40px;
-  font-size: 14px;
+  font-size: var(--action-font-size);
   min-width: 0;
 }
 .space .words button span {
@@ -180,12 +180,12 @@
     font-size: 15px;
   }
   .space .hot {
-    --tag-gap: 8px;
+    --tag-gap: var(--action-compact-gap);
     max-width: 350px;
     margin-top: 30px;
   }
   .space .words button {
-    font-size: 13px;
+    font-size: var(--action-font-compact);
     padding-inline: 14px;
     min-height: 44px;
   }

@@ -131,7 +131,7 @@ function step(offset: number) {
 #rank-settings {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 18px;
+  gap: var(--action-link-gap);
 }
 .show-settings {
   display: none;
@@ -145,13 +145,13 @@ function step(offset: number) {
 .theme-picker {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--action-gap);
 }
 .switcher {
   background: var(--weak);
   border-radius: 12px;
   padding: 4px;
-  gap: 4px;
+  gap: var(--action-tight-gap);
 }
 .switcher .quiet {
   min-height: 36px;
@@ -184,7 +184,7 @@ function step(offset: number) {
 }
 .theme-picker {
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px;
+  gap: var(--action-gap);
 }
 .ranking-controls :deep(.mobile-picker) {
   justify-content: space-between;
@@ -260,12 +260,12 @@ function step(offset: number) {
     display: grid;
     align-items: center;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 12px;
+    gap: var(--action-gap);
   }
   .switcher .quiet {
     min-height: 44px;
     padding: 0 4px;
-    gap: 5px;
+    gap: var(--action-icon-gap);
   }
   .show-settings {
     display: flex;
@@ -282,7 +282,7 @@ function step(offset: number) {
   }
   .ranking-controls,
   #rank-settings {
-    gap: 10px;
+    gap: var(--action-gap);
   }
   .filters span,
   .theme-label {

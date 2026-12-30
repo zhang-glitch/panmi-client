@@ -172,7 +172,7 @@ h3 {
 }
 label,
 .inbox-heading button {
-  font-size: 12px;
+  font-size: var(--action-font-small);
   min-height: 32px;
 }
 label {

@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import ActionGroup from '@/components/ActionGroup.vue'
+import ActionLink from '@/components/ActionLink.vue'
+import { submissionTone } from '@/modules/tools/submissionTone'
+import StatusDot from '@/components/StatusDot.vue'
 import { watch } from 'vue'
 import ToolIcon from '@/modules/tools/ToolIcon.vue'
-import ActionButton from '@/components/ActionButton.vue'
 import { useSiteStore } from '@/stores/site'
 import AppIcon from '@/components/AppIcon.vue'
 import type { Submission } from '@/api/tools'
@@ -94,21 +97,17 @@ watch(() => props.revision, refilter)
           <time :datetime="entry.createdAt">{{ formatDate(entry.createdAt) }}</time>
         </div>
         <div class="submission-state">
-          <span
-            class="status"
-            :data-status="entry.status"
-            :class="{ offline: !entry.visible }"
-            :title="statusHint(entry)"
-          >
+          <StatusDot class="status" :title="statusHint(entry)" :type="submissionTone(entry)">
             {{ statusLabel(entry) }}
-          </span>
+          </StatusDot>
         </div>
-        <div class="submission-actions">
-          <button class="link" :disabled="!!deleting" @click="editing = entry">
+        <ActionGroup class="submission-actions">
+          <ActionLink class="link" :disabled="!!deleting" @click="editing = entry">
             <AppIcon name="edit" :size="15" />
             编辑
-          </button>
-          <ActionButton
+          </ActionLink>
+          <ActionLink
+            danger
             class="remove-submission"
             :busy="deleting === entry.id"
             :disabled="!!deleting"
@@ -116,8 +115,8 @@ watch(() => props.revision, refilter)
           >
             <AppIcon name="trash" :size="15" />
             删除
-          </ActionButton>
-        </div>
+          </ActionLink>
+        </ActionGroup>
       </article>
     </VirtualList>
   </div>
@@ -154,31 +153,6 @@ watch(() => props.revision, refilter)
 .submission-category {
   color: var(--secondary);
 }
-.status {
-  display: inline-flex;
-  white-space: nowrap;
-  align-items: center;
-  gap: 7px;
-  font-size: 13px;
-  font-weight: 500;
-  color: light-dark(#94600a, #f4c16a);
-}
-.status::before {
-  content: '';
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
-}
-.status.offline[data-status='approved'] {
-  color: var(--muted);
-}
-.status[data-status='approved'] {
-  color: light-dark(#097662, #65d3c0);
-}
-.status[data-status='rejected'] {
-  color: var(--error);
-}
 .reason {
   font-size: 13px;
   color: var(--secondary);
@@ -206,27 +180,8 @@ watch(() => props.revision, refilter)
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  margin-right: -6px;
-  gap: 6px;
-}
-.submission-actions button {
-  font-size: 14px;
-  min-height: 40px;
-  gap: 5px;
-  padding-inline: 6px;
-  border-radius: 6px;
-}
-.remove-submission {
-  color: var(--muted);
-}
-.remove-submission:is(:hover, :focus-visible) {
-  color: var(--error);
-}
-@media (hover: hover) {
-  .submission .link:enabled:hover,
-  .reason summary:hover {
-    color: var(--ink);
-  }
+  margin-right: calc(-1 * var(--action-inset));
+  gap: var(--action-tight-gap);
 }
 @container (max-width: 640px) {
   .submission {
@@ -262,8 +217,8 @@ watch(() => props.revision, refilter)
     grid-area: actions;
   }
   .submission-actions button {
-    min-height: 44px;
-    font-size: 13px;
+    min-height: var(--action-height);
+    font-size: var(--action-font-compact);
   }
   .reason summary {
     min-height: 36px;

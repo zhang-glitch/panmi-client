@@ -57,6 +57,7 @@ header nav > * {
   gap: 4px;
 }
 .sign {
+  min-height: var(--action-height);
   font-size: clamp(23px, 2vw, 44px);
   font-weight: 900;
   letter-spacing: -0.04em;
@@ -342,7 +343,8 @@ article button {
   text-wrap: balance;
 }
 .actions {
-  gap: 1.6em;
+  gap: var(--action-link-gap);
+  font-size: var(--action-font-size);
   margin-top: 2em;
   flex-wrap: wrap;
 }
@@ -354,7 +356,7 @@ article button {
   padding: 0.88em 1.6em;
 }
 .socials {
-  gap: clamp(8px, 1vw, 18px);
+  gap: var(--action-gap);
   flex-wrap: wrap;
   margin-top: 1.5em;
 }
@@ -364,7 +366,7 @@ article button {
   background: linear-gradient(#fffdf9, #eee4da);
   border: 1px solid #20140a24;
   border-radius: 12px;
-  font-size: clamp(14px, 1.12vw, 20px);
+  font-size: var(--action-font-size);
   min-height: 44px;
   min-width: 4.7em;
   padding: 0 0.5em;
@@ -424,7 +426,7 @@ article button {
   top: 13px;
   right: 14px;
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   button:hover,
   a:hover {
     color: #c95500;
@@ -667,11 +669,12 @@ article button {
   .arrows {
     gap: 6px;
   }
-  .arrows button {
-    height: 40px;
-  }
   footer nav {
-    left: 45%;
+    position: static;
+    translate: none;
+  }
+  footer nav button {
+    min-width: clamp(24px, calc(18vw - 30px), 44px);
   }
   footer nav i {
     width: 14px;
@@ -679,14 +682,11 @@ article button {
   footer nav [aria-current] i {
     width: 27px;
   }
-  .motion {
-    width: 36px;
-  }
 }
 @media (max-width: 389px) {
   .actions {
-    font-size: 15px;
-    gap: 10px;
+    font-size: var(--action-font-compact);
+    gap: var(--action-gap);
   }
   .actions .solid {
     padding: 0.9em 1em;
@@ -726,9 +726,6 @@ article button {
   footer nav button {
     padding: 0 4px;
   }
-  footer nav {
-    left: 43%;
-  }
 }
 @media (min-width: 621px) and (max-height: 540px) {
   .set {
@@ -751,7 +748,7 @@ article button {
     margin-top: 14px;
   }
   .actions {
-    gap: 12px;
+    gap: var(--action-gap);
   }
   .solid {
     padding: 0.75em 1.15em;

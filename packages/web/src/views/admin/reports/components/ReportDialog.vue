@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionGroup from '@/components/ActionGroup.vue'
 import GuidedField from '@/modules/admin/config/GuidedField.vue'
 import { ref } from 'vue'
 import ActionButton from '@/components/ActionButton.vue'
@@ -74,24 +75,24 @@ async function checkLink() {
             required
           />
         </label>
-        <div v-if="!stale" class="dialog-actions">
+        <ActionGroup v-if="!stale" class="dialog-actions">
           <button type="button" class="quiet" @click="cancelDialog">取消</button>
           <ActionButton
             :busy="busy && !inspecting"
             class="primary"
-            :class="{ destructive: action === 'delete' }"
+            :class="{ destructive: action === 'hide' || action === 'delete' }"
             :disabled="!action || !reason"
           >
             {{ action ? '确认' + actions[action] : '确认处理' }}
           </ActionButton>
-        </div>
+        </ActionGroup>
       </fieldset>
     </form>
-    <div v-if="stale" class="dialog-actions">
-      <button class="primary" @click="emit('reload', '请核对最新举报状态')">
+    <ActionGroup v-if="stale" class="dialog-actions">
+      <button class="primary destructive" @click="emit('reload', '请核对最新举报状态')">
         放弃本次输入并刷新列表
       </button>
-    </div>
+    </ActionGroup>
   </FormDialog>
 </template>
 <style scoped>

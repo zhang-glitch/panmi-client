@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionLink from '@/components/ActionLink.vue'
 import CreateAction from '@/modules/admin/CreateAction.vue'
 import AppInput from '@/components/AppInput.vue'
 import AppIcon from '@/components/AppIcon.vue'
@@ -182,16 +183,15 @@ function addChannel() {
       <button v-if="filtered" class="link" @click="clearFilters">清除筛选</button>
     </div>
     <div v-if="batchActions.length" class="admin-row bulk">
-      <button
+      <ActionLink
         v-for="enabled in batchActions"
         :key="String(enabled)"
-        class="row-action"
-        :class="{ danger: !enabled }"
+        :danger="!enabled"
         @click="batch(enabled)"
       >
         {{ enabled ? '批量启用' : '批量停用' }}
         <span>{{ targetsFor(enabled).length }}</span>
-      </button>
+      </ActionLink>
     </div>
   </div>
   <OrderedList
@@ -379,7 +379,7 @@ function addChannel() {
   grid-template-columns: minmax(0, 1fr) 148px 168px auto;
   grid-auto-columns: auto;
   grid-auto-flow: column;
-  gap: 8px;
+  gap: var(--action-gap);
   position: sticky;
   top: 0;
   z-index: 3;
@@ -510,15 +510,14 @@ function addChannel() {
     margin-left: auto;
   }
   .source-summary .bulk button {
-    min-height: 34px;
     padding: 0 7px;
-    font-size: 12px;
+    font-size: var(--action-font-compact);
   }
   .source-summary {
     font-size: 12px;
   }
   .source-toolbar {
-    gap: 6px;
+    gap: var(--action-compact-gap);
   }
 }
 @container (max-width: 300px) {
@@ -537,8 +536,8 @@ function addChannel() {
   padding-top: 10px;
 }
 .source-toolbar .chip {
-  font-size: 13px;
-  min-height: 34px;
+  font-size: var(--action-font-compact);
+  min-height: var(--action-height);
 }
 .source-toolbar .filter :deep(.el-input__wrapper) {
   border-radius: 10px;
@@ -553,11 +552,11 @@ function addChannel() {
 .bulk button {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 13px;
+  gap: var(--action-icon-gap);
+  font-size: var(--action-font-compact);
   padding: 0 10px;
   border-radius: 9px;
-  min-height: 40px;
+  min-height: max(40px, var(--action-height));
 }
 .bulk span {
   font-variant-numeric: tabular-nums;

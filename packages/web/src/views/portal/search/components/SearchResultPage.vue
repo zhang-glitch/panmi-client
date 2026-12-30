@@ -66,18 +66,18 @@ watch([block, () => props.long, () => props.items, () => props.layout], ([el, lo
     :style="height ? { height: height + 'px' } : undefined"
   >
     <template v-if="height">
-      <button
+      <a
         v-for="row in items"
         :key="row.id"
-        type="button"
+        :href="'/resource/' + encodeURIComponent(row.id)"
         class="result result-title detail"
         :id="'search-result-' + row.id"
         :data-resource="row.id"
         :aria-label="'查看详情 · ' + row.title"
-        @click="$emit('details', row.id)"
+        @click.exact.prevent="$emit('details', row.id)"
       >
         {{ row.title }}
-      </button>
+      </a>
     </template>
     <template v-else>
       <SearchResultItem

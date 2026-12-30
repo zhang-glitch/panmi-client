@@ -25,7 +25,7 @@ const { copied, copy, manual } = useCopy()
 .receipt .primary {
   min-width: 132px;
   min-height: 46px;
-  gap: 7px;
+  gap: var(--action-icon-gap);
   border-radius: 12px;
 }
 .receipt .copied {

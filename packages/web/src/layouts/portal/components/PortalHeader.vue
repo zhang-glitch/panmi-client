@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute, RouterLink } from 'vue-router'
 import { useUnreadCount } from '../composables/useUnreadCount'
 import AppIcon from '@/components/AppIcon.vue'
 import InboxPanel from '@/modules/messages/InboxPanel.vue'
@@ -18,7 +18,6 @@ const site = useSiteStore()
 const session = useSessionStore()
 const theme = useThemeStore()
 const route = useRoute()
-const router = useRouter()
 const vFocus = { mounted: (el: HTMLElement) => el.focus({ preventScroll: true }) }
 const modes = { light: '亮色', dark: '暗色', system: '跟随系统' }
 const popup = ref<HTMLElement>()
@@ -95,13 +94,13 @@ watch([() => route.fullPath, () => session.user?.id], () => (panel.value = ''))
 <template>
   <header id="top">
     <div class="topbar">
-      <button class="logo" @click="router.push('/')" aria-label="盘觅首页">
+      <RouterLink class="logo" to="/" aria-label="盘觅首页">
         <BrandMark />
         <b class="site-name" :title="site.config?.site.siteName">
           {{ site.config?.site.siteName || '盘觅' }}
         </b>
         <span>PanMi</span>
-      </button>
+      </RouterLink>
       <PortalNav />
       <div class="right">
         <button

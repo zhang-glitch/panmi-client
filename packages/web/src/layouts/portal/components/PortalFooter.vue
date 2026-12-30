@@ -101,6 +101,7 @@ const year = new Date().getFullYear()
   grid-area: support;
 }
 .signature a {
+  min-height: var(--action-height);
   display: flex;
   width: fit-content;
   align-items: center;
@@ -165,7 +166,7 @@ const year = new Date().getFullYear()
   border-radius: 24px;
   background: var(--tint);
   color: var(--accent);
-  font-size: 14px;
+  font-size: var(--action-font-size);
   font-weight: 600;
   margin-top: 12px;
   position: relative;
@@ -345,8 +346,8 @@ const year = new Date().getFullYear()
     grid-row: 1/3;
     margin: 0;
     padding: 0 12px;
-    font-size: 13px;
-    gap: 5px;
+    font-size: var(--action-font-compact);
+    gap: var(--action-icon-gap);
   }
   .footnote {
     flex-direction: column-reverse;

@@ -26,15 +26,15 @@ const needsPoints = computed(
       <template v-if="cost === 0">本次解锁不扣积分，可在个人中心复看。</template>
       <template v-else>
         <span v-if="balance !== undefined && !insufficient">
-          <button
+          <a
             v-if="!needsPoints"
-            type="button"
+            href="/account"
             class="link balance-link"
             aria-label="查看积分"
-            @click="emit('points')"
+            @click.exact.prevent="emit('points')"
           >
             当前 {{ balance }} 积分
-          </button>
+          </a>
           <template v-else>当前 {{ balance }} 积分</template>
           ，
         </span>
@@ -50,7 +50,9 @@ const needsPoints = computed(
         <AppIcon name="user" :size="18" />
         登录后查看链接
       </button>
-      <button v-else-if="needsPoints" class="primary" @click="emit('points')">去赚积分</button>
+      <a href="/account" v-else-if="needsPoints" class="primary" @click.exact.prevent="emit('points')">
+        去赚积分
+      </a>
       <template v-else>
         <ActionButton
           class="primary"

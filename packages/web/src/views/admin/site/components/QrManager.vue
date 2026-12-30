@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ActionGroup from '@/components/ActionGroup.vue'
+import IconButton from '@/components/IconButton.vue'
 import CreateAction from '@/modules/admin/CreateAction.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import AppSwitch from '@/components/AppSwitch.vue'
@@ -61,12 +63,11 @@ const ask = useConfirm()
             <strong>{{ row.name }}</strong>
             <small v-if="row.description">{{ row.description }}</small>
           </div>
-          <div class="qr-actions">
+          <ActionGroup class="qr-actions">
             <label class="switch">
               <AppSwitch v-model="row.enabled" :aria-label="'启用 ' + row.name" />
             </label>
-            <button
-              type="button"
+            <IconButton
               class="site-action"
               title="编辑二维码"
               :aria-label="'编辑二维码 ' + row.name"
@@ -74,9 +75,9 @@ const ask = useConfirm()
             >
               <AppIcon name="edit" :size="17" />
               <span class="visually-hidden">编辑</span>
-            </button>
-            <button
-              type="button"
+            </IconButton>
+            <IconButton
+              danger
               class="site-action remove"
               title="删除二维码"
               :aria-label="'删除二维码 ' + row.name"
@@ -84,8 +85,8 @@ const ask = useConfirm()
             >
               <AppIcon name="trash" :size="17" />
               <span class="visually-hidden">删除</span>
-            </button>
-          </div>
+            </IconButton>
+          </ActionGroup>
         </div>
       </template>
     </OrderedList>
@@ -197,7 +198,7 @@ const ask = useConfirm()
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 4px;
+  gap: var(--action-tight-gap);
 }
 .qr-actions .switch {
   margin: 0 16px 0 0;

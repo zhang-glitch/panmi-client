@@ -203,11 +203,11 @@ function finishTag(e: KeyboardEvent) {
   margin: 3px;
   white-space: normal;
   overflow-wrap: anywhere;
-  min-height: 30px;
+  min-height: var(--action-height);
   padding-inline: 9px;
   gap: 3px;
   border-radius: 9px;
-  font-size: 13px;
+  font-size: var(--action-font-compact);
   box-shadow: none;
 }
 .suggestions button[aria-pressed='true'] {

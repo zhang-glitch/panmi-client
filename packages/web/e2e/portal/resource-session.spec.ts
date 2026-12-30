@@ -31,7 +31,7 @@ test('同账号跨端到账、免费解锁、换人和过期时只读当前账�
   const resume = () => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
   const card = page.locator('.resource-card')
   await page.goto('/resource/alpha')
-  await expect(card.getByRole('button', { name: '去赚积分' })).toBeVisible()
+  await expect(card.getByRole('link', { name: '去赚积分' })).toBeVisible()
   profile.balance = 3
   await resume()
   await expect(card.getByRole('button', { name: '解锁 · 1 积分' })).toBeEnabled()

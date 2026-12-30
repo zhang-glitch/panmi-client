@@ -77,7 +77,7 @@ details[open] summary svg {
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 18px;
+  gap: 0 var(--action-link-gap);
 }
 details a {
   display: inline-flex;

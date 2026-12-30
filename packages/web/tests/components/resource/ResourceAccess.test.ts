@@ -509,18 +509,19 @@ test('举报失败保留键，换原因后更新键，忙碌和成功时禁止�
   await flushPromises()
   await form.trigger('submit')
   expect(fetchMock).toHaveBeenCalledTimes(3)
-  expect(view.get('small').text()).toContain('待处理')
+  expect(view.get('.status-dot').text()).toContain('待处理')
 })
 
 test.each(['pending', 'resolved', 'ignored'] as const)('已有举报 %s 隐藏入口', (status) => {
   const view = mount(ReportDialog, { props: { resourceId: 'file', status } })
-  expect(view.get('small').text()).toBe(status === 'pending' ? '已举报，待处理' : '举报已处理')
+  expect(view.get('.status-dot').attributes('data-tone')).toBe(status === 'pending' ? 'warning' : 'success')
+  expect(view.get('.status-dot').text()).toBe(status === 'pending' ? '已举报，待处理' : '举报已处理')
 })
 
 test('余额不足只能赚分，零分报价点击一次直接解锁', async () => {
   const view = mount(UnlockGate, { props: { signedIn: true, summaryBalance: 0, cost: 1, busy: false, changed: false } })
   expect(view.get('.resource-actions').text()).toBe('去赚积分')
-  await view.get('.resource-actions button').trigger('click')
+  await view.get('.resource-actions a[href="/account"]').trigger('click')
   expect(view.emitted('points')).toHaveLength(1)
   await view.setProps({ cost: 0 })
   expect(view.text()).toContain('本次解锁不扣积分')

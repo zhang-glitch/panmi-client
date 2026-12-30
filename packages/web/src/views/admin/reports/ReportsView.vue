@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ActionGroup from '@/components/ActionGroup.vue'
+import ActionLink from '@/components/ActionLink.vue'
 import SourceSegments from '@/modules/admin/SourceSegments.vue'
 import BrandLoading from '@/components/BrandLoading.vue'
 import SuccessFeedback from '@/components/SuccessFeedback.vue'
@@ -22,9 +24,9 @@ const { replacing, rows, cursor, error, loading, next } = list
     <BrandLoading v-if="replacing" class="refresh-progress" />
     <article v-for="row in rows" :inert="replacing" :key="row.id" class="admin-entry moderation-row">
       <ReportSummary :report="row" />
-      <div class="moderation-actions" v-if="row.status === 'pending'">
-        <button class="row-action" @click="selected = row">处理</button>
-      </div>
+      <ActionGroup class="moderation-actions" v-if="row.status === 'pending'">
+        <ActionLink @click="selected = row">处理</ActionLink>
+      </ActionGroup>
     </article>
   </div>
   <PageStatus

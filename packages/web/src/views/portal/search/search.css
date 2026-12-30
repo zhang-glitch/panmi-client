@@ -25,7 +25,7 @@
   min-width: 0;
 }
 .find .bar {
-  height: 48px;
+  height: max(48px, calc(var(--action-height) + 10px));
   gap: 8px;
   background: var(--bg);
   border-radius: 14px;
@@ -53,7 +53,8 @@
   padding: 0 24px;
   aspect-ratio: auto;
   border-radius: 10px;
-  font-size: 15px;
+  font-size: var(--action-font-size);
+  min-height: var(--action-height);
 }
 .find > .plain {
   width: 36px;
@@ -66,7 +67,7 @@
 #diskBtn,
 .results .filters .el-select__wrapper {
   border: 0;
-  min-height: 42px;
+  min-height: max(42px, var(--action-height));
   background: transparent;
   padding-inline: 9px;
   gap: 6px;
@@ -137,7 +138,7 @@
 .reset-filters {
   color: var(--accent);
   border-radius: 8px;
-  min-height: 36px;
+  min-height: var(--action-height);
   padding-inline: 7px;
   font-size: 13px;
 }
@@ -150,13 +151,13 @@
   }
 }
 .drive-panel header button {
-  min-height: 40px;
+  min-height: max(40px, var(--action-height));
   padding-inline: 8px;
 }
 .drive-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+  gap: var(--action-compact-gap);
   overflow: auto;
   overscroll-behavior: contain;
   padding: 4px;
@@ -164,7 +165,7 @@
 .disk-chip {
   background: var(--weak);
   border-radius: 9px;
-  min-height: 42px;
+  min-height: max(42px, var(--action-height));
   padding: 6px;
   font-size: 14px;
   white-space: normal;
@@ -177,7 +178,7 @@
 }
 .results .result-options {
   padding: 0 6px;
-  gap: 6px;
+  gap: var(--action-compact-gap);
   margin: 4px 0;
 }
 .result-count {
@@ -255,9 +256,9 @@
 }
 .drive-heading button {
   margin-left: auto;
-  font-size: 13px;
-  min-height: 40px;
-  gap: 4px;
+  font-size: var(--action-font-compact);
+  min-height: max(40px, var(--action-height));
+  gap: var(--action-tight-gap);
   flex: none;
 }
 .drive-heading + .result-page .disk {
@@ -506,11 +507,11 @@
   .drive-shortcuts button {
     min-width: 0;
     white-space: nowrap;
-    gap: 4px;
+    gap: var(--action-tight-gap);
     padding: 0 7px;
-    min-height: 36px;
+    min-height: var(--action-height);
     border-radius: 10px;
-    font-size: 14px;
+    font-size: var(--action-font-size);
     color: var(--secondary);
   }
   .results .search-toolbar #diskBtn {
@@ -546,7 +547,7 @@
   }
   .results .filters #diskBtn,
   .results .filters .el-select__wrapper {
-    min-height: 36px;
+    min-height: var(--action-height);
     font-size: 14px;
     gap: 4px;
   }
@@ -577,7 +578,7 @@
     max-height: clamp(210px, 100dvh - 225px, 420px);
   }
   .disk-chip {
-    min-height: 38px;
+    min-height: max(38px, var(--action-height));
   }
 }
 @media (min-width: 721px) and (max-width: 1040px) {
@@ -616,7 +617,6 @@
     gap: 3px;
   }
   .find .bar {
-    height: 46px;
     gap: 4px;
     padding-left: 12px;
   }
@@ -648,12 +648,12 @@
   }
   .drive-shortcuts button {
     flex: none;
-    gap: 4px;
+    gap: var(--action-tight-gap);
     position: relative;
     padding: 0 9px;
     color: var(--secondary);
-    font-size: 14px;
-    min-height: 42px;
+    font-size: var(--action-font-size);
+    min-height: max(42px, var(--action-height));
     max-width: 100%;
   }
   .drive-shortcuts button:first-child {
@@ -677,8 +677,8 @@
 
   .results .filters #diskBtn,
   .results .filters .mobile-picker {
-    min-height: 42px;
-    font-size: 13px;
+    min-height: max(42px, var(--action-height));
+    font-size: var(--action-font-compact);
     padding: 0 5px;
     gap: 3px;
     background: transparent;
@@ -758,7 +758,7 @@
   }
   .results .filters #diskBtn,
   .results .filters .mobile-picker {
-    font-size: 13px;
+    font-size: var(--action-font-compact);
     gap: 2px;
   }
   .drive-shortcuts button {

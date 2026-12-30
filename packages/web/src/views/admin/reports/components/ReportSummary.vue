@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StatusDot from '@/components/StatusDot.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import type { Report } from '@/api/admin/reports'
 import { formatDateTime } from '@/utils/format'
@@ -9,12 +10,14 @@ const reasons = { invalid: '链接失效', password: '提取码错误', mismatch
   <div class="record-info">
     <div class="record-title">
       <h3>{{ report.title }}</h3>
-      <span
+      <StatusDot
         class="record-status"
-        :class="{ pending: report.status === 'pending', done: report.status === 'resolved' }"
+        :type="
+          report.status === 'pending' ? 'warning' : report.status === 'resolved' ? 'success' : 'default'
+        "
       >
         {{ { pending: '待处理', resolved: '已处理', ignored: '已忽略' }[report.status] }}
-      </span>
+      </StatusDot>
     </div>
     <p v-if="report.description" class="record-description">{{ report.description }}</p>
     <div class="record-meta">

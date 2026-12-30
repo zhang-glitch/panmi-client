@@ -21,7 +21,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--action-gap);
   flex-wrap: wrap;
 }
 .period-picker {
@@ -36,7 +36,7 @@
   min-height: 34px;
   padding-inline: 10px;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--action-font-compact);
   color: var(--secondary);
 }
 .period-picker button[aria-pressed='true'] {
@@ -56,7 +56,7 @@
 }
 .guided-heading .config-help {
   flex-shrink: 0;
-  margin-left: -3px;
+  margin-left: calc((var(--action-icon-size) - var(--action-height)) / 2 + var(--action-icon-gap));
   margin-block: -4px;
 }
 .guided-field {
@@ -204,7 +204,18 @@
   min-height: 40px;
   padding: 0 15px;
 }
-.admin-sheet button:not(.el-button, .el-picker-panel button, .quiet, .primary, .chip) {
+.admin-sheet
+  button:not(
+    .el-button,
+    .el-picker-panel button,
+    .quiet,
+    .primary,
+    .chip,
+    .row-action,
+    .icon-action,
+    .link,
+    .handle
+  ) {
   min-height: 32px;
   color: var(--accent);
 }
@@ -238,6 +249,7 @@
   word-break: break-all;
 }
 .admin-sheet summary {
+  min-height: var(--action-height);
   padding: 10px 0;
   cursor: pointer;
   color: var(--accent);
@@ -265,22 +277,6 @@
 }
 .admin-save .save-state {
   margin-right: 10px;
-  font-size: 13px;
-}
-.admin-save .applied {
-  display: inline-block;
-  padding: 5px 11px;
-  border-radius: 18px;
-  color: #096759;
-  background: #ddf6ef;
-}
-.admin-save .applied:before {
-  content: '✓ ';
-  font-weight: bold;
-}
-[data-theme='dark'] .admin-save .applied {
-  color: #8ce6cf;
-  background: #143f42;
 }
 .admin-save .primary:disabled {
   opacity: 1;
@@ -288,7 +284,7 @@
   color: var(--muted);
 }
 .admin-save .link {
-  margin-left: 12px;
+  margin-left: var(--action-gap);
 }
 .admin-save .grow {
   flex: 1;
@@ -323,7 +319,7 @@
   }
   .admin-row,
   .admin-save {
-    gap: 8px;
+    gap: var(--action-gap);
   }
   .admin-save {
     padding: 10px 12px;
@@ -354,15 +350,15 @@
   }
   .admin-save .primary {
     padding: 0 10px;
-    font-size: 13px;
+    font-size: var(--action-font-compact);
   }
 }
 @media (max-width: 370px) {
   .admin-sheet .chip {
-    font-size: 12px;
+    font-size: var(--action-font-small);
     padding: 0 6px;
   }
-  #bottom button {
+  #bottom a {
     font-size: 11px;
     min-width: 0;
   }
@@ -373,41 +369,13 @@
   align-items: center;
   gap: 6px;
   color: var(--accent);
-  min-height: 40px;
+  min-height: max(40px, var(--action-height));
 }
-.admin-shell .record-status {
-  font-size: 12px;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 9px;
-  border-radius: 20px;
-  background: var(--weak);
-  color: var(--muted);
-}
-.admin-shell .record-status.pending {
-  background: #fff1d0;
-  color: #845206;
-}
-.admin-shell .record-status.done {
-  background: #dff8f3;
-  color: #115f57;
-}
-[data-theme='dark'] .admin-shell .record-status.pending {
-  background: #49371f;
-  color: #ffd581;
-}
-[data-theme='dark'] .admin-shell .record-status.done {
-  background: #143f42;
-  color: #8ce6cf;
-}
-.admin-shell .admin-sheet button.danger:enabled {
-  color: var(--error);
-}
+
 .admin-shell .record-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--action-gap);
   flex-wrap: wrap;
 }
 .admin-dialog .record-reason .el-textarea__inner {
@@ -416,7 +384,7 @@
 }
 @media (max-width: 520px) {
   .admin-shell .record-actions {
-    gap: 10px 14px;
+    gap: var(--action-gap);
   }
 
   .admin-shell .record-actions .quiet {
@@ -463,13 +431,6 @@
   font-size: 12px;
   margin-bottom: 10px;
 }
-.config-status .applied {
-  color: var(--accent);
-}
-.config-status .applied::before {
-  content: '✓ ';
-  font-weight: 700;
-}
 .config-status .grow {
   display: flex;
   align-items: center;
@@ -480,7 +441,7 @@
   margin-inline: 8px;
 }
 .admin-shell .admin-heading button {
-  min-height: 40px;
+  min-height: max(40px, var(--action-height));
 }
 .admin-shell .pending-entry {
   display: grid;
@@ -612,7 +573,7 @@
   display: flex;
   justify-content: flex-end;
   border-top: var(--edge);
-  gap: 10px;
+  gap: var(--action-gap);
   padding: 12px 0 18px;
 }
 .admin-dialog .dialog-actions .primary {
@@ -671,11 +632,11 @@
 .admin-shell .admin-dialog .switch {
   flex-direction: row;
 }
-.admin-shell :is(.record-actions, .moderation-actions, .code-actions) button:is(.quiet, .danger) {
+.admin-shell :is(.record-actions, .moderation-actions, .code-actions) button.quiet {
   min-height: 36px;
   border-radius: 9px;
   padding: 0 12px;
-  font-size: 13px;
+  font-size: var(--action-font-compact);
   font-weight: 500;
 }
 .admin-shell :is(.catalog-info, .config-actions) button.link,
@@ -684,9 +645,6 @@
   padding-inline: 8px;
 }
 @media (max-width: 520px) {
-  .admin-shell .admin-dialog .dialog-actions {
-    gap: 6px;
-  }
   .admin-shell .admin-dialog .dialog-actions > button {
     padding-inline: 10px;
     min-width: 0;
@@ -694,7 +652,7 @@
   .admin-shell .admin-dialog .dialog-actions .primary {
     min-width: 0;
   }
-  .admin-shell :is(.record-actions, .moderation-actions, .code-actions) button:is(.quiet, .danger) {
+  .admin-shell :is(.record-actions, .moderation-actions, .code-actions) button.quiet {
     min-height: 40px;
     padding-inline: 9px;
   }
@@ -762,8 +720,8 @@
   }
 }
 @media (max-width: 720px), (pointer: coarse) {
-  .admin-sheet button:not(.el-button, .el-picker-panel button, .el-select button) {
-    min-height: 40px;
+  .admin-sheet button:not(.el-button, .el-picker-panel button, .el-select button, .records) {
+    min-height: var(--action-height);
   }
 }
 
@@ -784,8 +742,7 @@
 }
 .record-title,
 .record-meta,
-.record-meta span,
-.moderation-actions {
+.record-meta span {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -804,11 +761,17 @@
 .record-meta {
   font-size: 13px;
   color: var(--muted);
-  gap: 3px 16px;
+  gap: 4px var(--action-link-gap);
   margin-top: 7px;
 }
+.record-meta time {
+  white-space: nowrap;
+}
 .record-meta span {
-  gap: 5px;
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  gap: var(--action-icon-gap);
 }
 .record-note {
   background: var(--bg);
@@ -817,32 +780,6 @@
   margin-top: 8px;
   white-space: pre-line;
   font-size: 13px;
-}
-.record-status.denied {
-  background: color-mix(in srgb, var(--error) 9%, var(--surface));
-  color: var(--error);
-}
-.moderation-actions {
-  gap: 8px;
-}
-.moderation-actions button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-}
-.admin-sheet .moderation-actions button {
-  min-height: 40px;
-  border-radius: 10px;
-  font-size: 14px;
-}
-.admin-sheet .moderation-actions .edit-action {
-  color: var(--secondary);
-  padding-inline: 10px;
-}
-.admin-sheet .moderation-actions .more-actions {
-  width: 40px;
-  color: var(--muted);
 }
 .admin-sheet .moderation-actions .more-actions[aria-expanded='true'] {
   background: var(--weak);
@@ -862,16 +799,20 @@
   padding: 5px;
 }
 .admin-more-menu .el-dropdown-menu__item {
-  min-height: 40px;
+  min-height: max(40px, var(--action-height));
   min-width: 116px;
   border-radius: 8px;
-  gap: 6px;
+  font-size: var(--action-font-size);
+  gap: var(--action-gap);
+}
+.admin-more-menu .el-dropdown-menu__item svg {
+  margin: 0;
 }
 .admin-more-menu .destructive {
-  color: var(--error);
+  color: var(--action-danger);
 }
 .admin-dialog .dialog-actions button.primary.destructive {
-  background: #b63642;
+  background: var(--action-danger-fill);
   color: white;
 }
 .admin-dialog .context-note {
@@ -890,10 +831,7 @@
   }
   .moderation-actions {
     justify-content: flex-end;
-    gap: 6px;
-  }
-  .moderation-actions .edit-action {
-    margin-right: auto;
+    gap: var(--action-tight-gap);
   }
   .record-title h3 {
     font-size: 16px;
@@ -912,9 +850,6 @@
   }
   .admin-sheet .moderation-actions .primary {
     padding: 0 11px;
-  }
-  .admin-sheet .moderation-actions .more-actions {
-    width: 34px;
   }
 }
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionGroup from '@/components/ActionGroup.vue'
 import GuidedField from '@/modules/admin/config/GuidedField.vue'
 import AppInput from '@/components/AppInput.vue'
 import AppSelect from '@/components/AppSelect.vue'
@@ -118,10 +119,10 @@ function preview() {
         <p v-if="sheet.partial">上游结果不完整</p>
         <p v-else-if="!sheet.items.length">暂无匹配仓库</p>
       </template>
-      <div class="dialog-actions">
+      <ActionGroup class="dialog-actions">
         <button class="quiet" @click="close">取消</button>
         <button class="primary" :disabled="!!invalid" @click="emit('apply', draft)">应用到草稿</button>
-      </div>
+      </ActionGroup>
     </fieldset>
   </FormDialog>
 </template>

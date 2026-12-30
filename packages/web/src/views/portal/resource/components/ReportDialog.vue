@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ActionGroup from '@/components/ActionGroup.vue'
+import StatusDot from '@/components/StatusDot.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import ActionButton from '@/components/ActionButton.vue'
 import AppTextarea from '@/components/AppTextarea.vue'
@@ -21,9 +23,11 @@ function openReport() {
 </script>
 <template>
   <div class="issue">
-    <small v-if="sent || status === 'pending'">已举报，待处理</small>
-    <small v-else-if="status === 'resolved' || status === 'ignored'">举报已处理</small>
-    <button v-else type="button" aria-haspopup="dialog" @click="openReport">
+    <StatusDot v-if="sent || status === 'pending'" type="warning">已举报，待处理</StatusDot>
+    <StatusDot v-else-if="status === 'resolved' || status === 'ignored'" type="success">
+      举报已处理
+    </StatusDot>
+    <button v-else class="link auxiliary" type="button" aria-haspopup="dialog" @click="openReport">
       <AppIcon name="feedback" :size="16" />
       举报问题
     </button>
@@ -66,7 +70,7 @@ function openReport() {
         />
       </label>
       <p v-if="error" role="alert">{{ error }}</p>
-      <div class="buttonrow">
+      <ActionGroup class="buttonrow">
         <button type="button" :disabled="busy" @click="modal?.close()">取消</button>
         <ActionButton
           class="primary"
@@ -76,7 +80,7 @@ function openReport() {
         >
           提交举报
         </ActionButton>
-      </div>
+      </ActionGroup>
     </form>
   </dialog>
 </template>

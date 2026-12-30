@@ -1,9 +1,12 @@
 <script setup lang="ts">
+import ActionGroup from '@/components/ActionGroup.vue'
+import ActionLink from '@/components/ActionLink.vue'
+import IconButton from '@/components/IconButton.vue'
+import StatusDot from '@/components/StatusDot.vue'
 import CreateAction from '@/modules/admin/CreateAction.vue'
 import ConfigHelp from '@/modules/admin/ConfigHelp.vue'
 import { formatDateTime } from '@/utils/format'
 import SuccessFeedback from '@/components/SuccessFeedback.vue'
-import ActionButton from '@/components/ActionButton.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { useConfirm } from '@/components/useConfirm'
 import { ref } from 'vue'
@@ -75,7 +78,7 @@ const ask = useConfirm()
       <div class="code-main">
         <div class="code-identity">
           <strong class="masked">{{ row.maskedCode }}</strong>
-          <ActionButton
+          <IconButton
             class="copy-code"
             :class="{ copied: copied === row.id }"
             :disabled="busy"
@@ -85,23 +88,23 @@ const ask = useConfirm()
             @click="copyCode(row)"
           >
             <AppIcon :name="copied === row.id ? 'check' : 'copy'" :size="17" />
-          </ActionButton>
-          <span class="record-status" :class="{ done: status(row) === '可领取' }">
+          </IconButton>
+          <StatusDot class="record-status" :type="status(row) === '可领取' ? 'success' : 'default'">
             {{ status(row) }}
-          </span>
+          </StatusDot>
         </div>
-        <div class="code-actions">
-          <button class="row-action" :disabled="busy" @click="editing = row">编辑</button>
-          <ActionButton
+        <ActionGroup class="code-actions">
+          <ActionLink :disabled="busy" @click="editing = row">编辑</ActionLink>
+          <ActionLink
+            danger
             v-if="status(row) === '可领取'"
-            class="row-action danger"
             :busy="stopping === row.id"
             :disabled="busy"
             @click="stop(row.id)"
           >
             停用
-          </ActionButton>
-        </div>
+          </ActionLink>
+        </ActionGroup>
       </div>
       <dl class="code-facts">
         <div>
@@ -112,7 +115,7 @@ const ask = useConfirm()
           </dd>
         </div>
         <div>
-          <dt>领取次数</dt>
+          <dt>领取上限</dt>
           <dd>
             {{ row.maxUses ? row.maxUses + ' 次' : '不限次数' }}
             <template v-if="row.perUser !== row.maxUses">· 每人 {{ row.perUser }} 次</template>
@@ -168,10 +171,6 @@ const ask = useConfirm()
   gap: 8px;
   flex-wrap: wrap;
 }
-.code-identity small {
-  color: var(--muted);
-  font-size: 12px;
-}
 .masked {
   font:
     600 16px/1.4 Consolas,
@@ -210,7 +209,7 @@ const ask = useConfirm()
   content: '';
   position: absolute;
   inset: -6px -8px;
-  min-height: 40px;
+  min-height: var(--action-height);
   border-radius: 6px;
 }
 .records::after {
@@ -226,8 +225,6 @@ const ask = useConfirm()
   height: 34px;
   margin-inline: -6px -4px;
   padding: 0;
-  color: var(--accent);
-  background: transparent;
   border-radius: 9px;
 }
 .copy-code:focus-visible {

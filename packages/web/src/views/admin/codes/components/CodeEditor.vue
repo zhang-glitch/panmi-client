@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionGroup from '@/components/ActionGroup.vue'
 import GuidedField from '@/modules/admin/config/GuidedField.vue'
 import CodeValue from './CodeValue.vue'
 import ActionButton from '@/components/ActionButton.vue'
@@ -129,7 +130,9 @@ function submit() {
         </div>
         <small>
           <span v-if="row?.used" class="used-note">已领取 {{ row.used }} 次。</span>
-          {{ uses === '' ? '不限总次数，同一账号也可重复领取。' : '所有账号共用总次数，留空可无限领取。' }}
+          {{
+            uses === '' ? '不限总次数，同一账号也可重复领取。' : '所有账号共用总次数，留空可无限领取。'
+          }}
         </small>
         <label>
           <span class="required-label">过期时间（含当日，北京时间）</span>
@@ -142,12 +145,12 @@ function submit() {
             :disabled-date="past"
           />
         </label>
-        <div class="dialog-actions">
+        <ActionGroup class="dialog-actions">
           <button type="button" class="quiet" @click="cancelDialog">取消</button>
           <ActionButton :busy class="primary" :disabled="!!row && !dirty">
             {{ row ? '保存修改' : '确认创建' }}
           </ActionButton>
-        </div>
+        </ActionGroup>
       </fieldset>
     </form>
   </FormDialog>

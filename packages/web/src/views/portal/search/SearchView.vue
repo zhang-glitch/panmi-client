@@ -274,7 +274,9 @@ function returnHome() {
           重试
         </button>
       </div>
-      <button v-else-if="cursor" ref="sentinel" :disabled="!!renewal" @click="load()">加载更多</button>
+      <button v-else-if="cursor" ref="sentinel" class="link" :disabled="!!renewal" @click="load()">
+        加载更多
+      </button>
       <template v-else-if="hasRows && !grouped">没有更多了</template>
       <EmptyState
         v-else-if="!hasRows && !checking && !added"

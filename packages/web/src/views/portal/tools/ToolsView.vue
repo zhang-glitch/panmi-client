@@ -364,11 +364,11 @@ function saved(result: Submission) {
 .group-heading button {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--action-icon-gap);
   margin-left: auto;
   min-height: 36px;
   padding-inline: 10px;
-  font-size: 14px;
+  font-size: var(--action-font-size);
   font-weight: 500;
   white-space: nowrap;
   border-radius: 10px;
@@ -425,7 +425,7 @@ function saved(result: Submission) {
     font-size: 17px;
   }
   .group-heading button {
-    font-size: 13px;
+    font-size: var(--action-font-compact);
   }
   .category-section {
     gap: 8px;
@@ -448,10 +448,10 @@ function saved(result: Submission) {
 .manage-link {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--action-icon-gap);
   min-height: 46px;
   font-weight: 500;
-  font-size: 15px;
+  font-size: var(--action-font-size);
   color: var(--secondary);
   padding: 0 14px;
   border-bottom: 3px solid transparent;
@@ -468,7 +468,7 @@ function saved(result: Submission) {
 .manage-link {
   margin-left: auto;
   white-space: nowrap;
-  font-size: 14px;
+  font-size: var(--action-font-size);
 }
 .result-bar {
   font-size: 14px;
@@ -480,12 +480,12 @@ function saved(result: Submission) {
   font-variant-numeric: tabular-nums;
 }
 .result-bar button {
-  min-height: 38px;
+  min-height: max(38px, var(--action-height));
   white-space: nowrap;
 }
 @media (max-width: 640px) {
   .library .result-bar :deep(.mobile-picker) {
-    min-height: 36px;
+    min-height: var(--action-height);
     width: auto;
     min-width: 0;
     padding-inline: 6px;
@@ -515,12 +515,12 @@ function saved(result: Submission) {
   border-radius: 14px;
 }
 :global(.tool-options .el-dropdown-menu__item) {
-  min-height: 38px;
+  min-height: max(38px, var(--action-height));
   min-width: 122px;
-  gap: 10px;
+  gap: var(--action-gap);
   padding: 0 13px;
   border-radius: 9px;
-  font-size: 14px;
+  font-size: var(--action-font-size);
   font-weight: 500;
   color: var(--ink);
 }
@@ -541,10 +541,11 @@ function saved(result: Submission) {
 }
 :global(.tool-options .el-dropdown-menu__item.danger-text),
 :global(.tool-options .el-dropdown-menu__item.danger-text svg) {
-  color: var(--error);
+  color: var(--action-danger);
 }
 :global(.tool-options .el-dropdown-menu__item.danger-text:is(:hover, :focus, .is-focus)) {
-  background: color-mix(in srgb, var(--error) 8%, var(--surface));
+  color: var(--action-danger-hover);
+  background: color-mix(in srgb, var(--action-danger) 10%, var(--surface));
 }
 @media (max-width: 720px), (pointer: coarse) {
   :global(.tool-options .el-dropdown-menu__item) {
@@ -558,7 +559,7 @@ function saved(result: Submission) {
 }
 .catalog-empty .link {
   padding: 0 12px;
-  min-height: 42px;
+  min-height: max(42px, var(--action-height));
 }
 @media (max-width: 640px) {
   .library {
@@ -570,8 +571,8 @@ function saved(result: Submission) {
   }
   .library-tabs button,
   .manage-link {
-    font-size: 14px;
-    gap: 5px;
+    font-size: var(--action-font-size);
+    gap: var(--action-icon-gap);
     padding: 0 4px;
   }
   .library-tabs:has(.manage-link) svg {
@@ -591,7 +592,7 @@ function saved(result: Submission) {
 @media (max-width: 360px) {
   .library-tabs button,
   .manage-link {
-    font-size: 13px;
+    font-size: var(--action-font-compact);
   }
   .library-tabs svg {
     display: none;

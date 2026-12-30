@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ActionGroup from '@/components/ActionGroup.vue'
+import ActionLink from '@/components/ActionLink.vue'
 import CreateAction from '@/modules/admin/CreateAction.vue'
 import AppSwitch from '@/components/AppSwitch.vue'
 import { useConfirm } from '@/components/useConfirm'
@@ -72,25 +74,18 @@ const ask = useConfirm()
             <label class="switch">
               <AppSwitch v-model="row.enabled" :aria-label="'显示榜单 ' + row.name" />
             </label>
-            <div class="board-actions">
-              <button class="row-action" :aria-invalid="issue?.id === row.id" @click="editing = row">
-                编辑
-              </button>
-              <button
-                class="row-action"
+            <ActionGroup class="board-actions">
+              <ActionLink :aria-invalid="issue?.id === row.id" @click="editing = row">编辑</ActionLink>
+              <ActionLink
                 :disabled="!current!.data.githubBoards?.some((b) => b.id === row.id)"
                 @click="content = row.id"
               >
                 内容维护
-              </button>
-              <button
-                class="remove row-action danger"
-                v-if="row.source !== 'trending'"
-                @click="remove(row.id)"
-              >
+              </ActionLink>
+              <ActionLink danger class="remove" v-if="row.source !== 'trending'" @click="remove(row.id)">
                 删除
-              </button>
-            </div>
+              </ActionLink>
+            </ActionGroup>
           </template>
         </OrderedList>
         <BoardDialog
@@ -122,20 +117,10 @@ const ask = useConfirm()
 .board-title small {
   color: var(--muted);
 }
-.board-actions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.boards .board-actions button {
-  min-height: 36px;
-  padding-inline: 11px;
-  font-size: 13px;
-  font-weight: 500;
-  border-radius: 9px;
-}
-.board-actions .remove:enabled {
-  color: var(--error);
+/* 内置榜单没有删除操作，保留该列的位置。 */
+.board-actions:has(> button:nth-child(2):last-child)::after {
+  content: '';
+  width: max(var(--action-height), calc(2 * var(--action-font-size) + 2 * var(--action-inset)));
 }
 @media (max-width: 768px) {
   .boards :deep(.ordered-item) {
@@ -164,20 +149,6 @@ const ask = useConfirm()
     grid-area: 2/3/3/-1;
     display: flex;
     justify-content: flex-end;
-    gap: 5px;
-  }
-  .boards .board-actions button {
-    min-height: 40px;
-    padding-inline: 7px;
-  }
-}
-@media (max-width: 355px) {
-  .board-actions {
-    gap: 3px;
-  }
-  .boards .board-actions button {
-    padding-inline: 4px;
-    font-size: 12px;
   }
 }
 </style>

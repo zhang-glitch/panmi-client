@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconButton from '@/components/IconButton.vue'
 import { computed, ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import FormDialog from './FormDialog.vue'
@@ -12,8 +13,7 @@ const terms = computed(() =>
 const open = ref(false)
 </script>
 <template>
-  <button
-    type="button"
+  <IconButton
     class="config-help"
     aria-haspopup="dialog"
     :aria-label="(term || guide.title) + '说明'"
@@ -21,7 +21,7 @@ const open = ref(false)
   >
     <AppIcon name="info" :size="16" />
     <span v-if="label">{{ label }}</span>
-  </button>
+  </IconButton>
   <FormDialog v-if="open" :title="guide.title + '说明'" class="config-guide" @close="open = false">
     <slot />
     <figure>
@@ -54,9 +54,8 @@ button.config-help {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  min-height: 28px;
-  min-width: 28px;
-  color: var(--accent);
+  min-height: var(--action-height);
+  min-width: var(--action-height);
   font-weight: 500;
   font-size: 13px;
   line-height: 1.3;

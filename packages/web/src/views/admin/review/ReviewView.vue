@@ -123,7 +123,7 @@ const { replacing, rows, error, cursor, loading, next } = list
   display: grid;
   grid-template-columns: minmax(max-content, 1fr) 146px minmax(252px, 330px) auto;
   align-items: center;
-  gap: 12px;
+  gap: var(--action-gap);
   margin-bottom: 17px;
 }
 .review-toolbar .source-segments {
@@ -156,7 +156,7 @@ const { replacing, rows, error, cursor, loading, next } = list
 @media (max-width: 645px) {
   .review-toolbar {
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 9px;
+    gap: var(--action-gap);
   }
   .review-toolbar .source-segments {
     width: 100%;

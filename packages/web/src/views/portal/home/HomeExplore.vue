@@ -201,7 +201,7 @@ onDeactivated(() => {
   font-size: 14px;
   font-weight: 600;
   padding: 0 16px;
-  min-height: 42px;
+  min-height: max(42px, var(--action-height));
   margin-top: 16px;
 }
 @media (hover: hover) and (pointer: fine) {
@@ -259,8 +259,8 @@ onDeactivated(() => {
 }
 .topics button {
   flex: 1;
-  font-size: 14px;
-  min-height: 40px;
+  font-size: var(--action-font-size);
+  min-height: max(40px, var(--action-height));
   padding: 0;
   border-radius: 10px;
   color: var(--secondary);

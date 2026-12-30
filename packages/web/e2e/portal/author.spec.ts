@@ -27,6 +27,13 @@ test('章节原画失败时使用静态头像，不遮挡作品内容，暂停�
   await expect(fallback).toBeVisible()
   await expect(page.locator('.head canvas')).toHaveCount(0)
   await expect(page.locator('.chapter.work .story')).toBeVisible()
+  const controls = await page
+    .locator('footer button')
+    .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().toJSON()))
+  for (const [i, rect] of controls.entries()) {
+    expect(rect.height).toBeGreaterThanOrEqual(44)
+    if (i) expect(rect.left).toBeGreaterThanOrEqual(controls[i - 1].right - 1)
+  }
   await page.locator('.motion').click()
   await expect(fallback).toBeVisible()
   await page.screenshot({ path: info.outputPath('fallback.png'), animations: 'disabled' })

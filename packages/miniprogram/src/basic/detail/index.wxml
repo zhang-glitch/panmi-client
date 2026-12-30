@@ -11,7 +11,7 @@
     <block wx:elif="{{link}}">
       <view class="between">
         <view class="heading">{{webLink?'分享内容':'磁力链接'}}</view>
-        <text class="tag owned">已解锁</text>
+        <view class="status-dot">已解锁</view>
       </view>
       <view class="share-actions">
         <button class="primary" bindtap="copy">{{hasShare?'复制口令':'复制链接'}}</button>

@@ -235,7 +235,9 @@ test('工具发现与快捷管理', async ({ page, viewport }, info) => {
   const rail = page.locator('.tags')
   expect(await rail.evaluate((el) => el.scrollHeight === el.clientHeight)).toBeTruthy()
   if (width <= 980) {
-    expect(await rail.evaluate((el) => el.clientHeight)).toBeLessThanOrEqual(32)
+    expect(await rail.evaluate((el) => el.clientHeight)).toBe(44)
+    await expect(firstTag).toHaveCSS('min-height', '44px')
+    await expect(card.locator('.more')).toHaveCSS('min-height', '44px')
   } else {
     await rail.hover()
     await page.mouse.wheel(0, 1000)

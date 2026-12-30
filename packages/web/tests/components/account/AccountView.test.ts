@@ -153,7 +153,7 @@ test('切换到已解锁默认页，搜索防抖，清除空结果，隐藏资�
   await view.get('.account-tabs button').trigger('click')
   await flushPromises()
   expect(view.get('.account-row').text()).toContain('已不可用')
-  expect(view.find('.account-row button').exists()).toBe(false)
+  expect(view.find('.account-row :is(button,a)').exists()).toBe(false)
   vi.useFakeTimers()
   const input = view.get('input[type=search]')
   reply({ items: [] })
@@ -171,7 +171,7 @@ test('切换到已解锁默认页，搜索防抖，清除空结果，隐藏资�
   await vi.advanceTimersByTimeAsync(250)
   expect(view.get('.account-row').text()).toContain('甲盘')
   const push = vi.spyOn(router, 'push').mockResolvedValue(undefined)
-  await view.get('.account-row button').trigger('click')
+  await view.get('.account-row a').trigger('click')
   expect(push).toHaveBeenCalledWith('/resource/a%2Fb')
 })
 

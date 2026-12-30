@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionGroup from '@/components/ActionGroup.vue'
 import BrandLoading from '@/components/BrandLoading.vue'
 import ActionButton from '@/components/ActionButton.vue'
 import AppInput from '@/components/AppInput.vue'
@@ -65,12 +66,12 @@ const { draft, pending, src, busy, checking, dirty, error, valid, clear, select,
           </span>
           <AppInput v-model.trim="draft.description" placeholder="例如 扫码加入交流群" maxlength="50" />
         </label>
-        <div class="dialog-actions">
+        <ActionGroup class="dialog-actions">
           <button type="button" class="quiet" @click="cancelDialog">取消</button>
           <ActionButton :busy="busy && !checking" class="primary" :disabled="!dirty || !valid">
             应用到草稿
           </ActionButton>
-        </div>
+        </ActionGroup>
       </fieldset>
     </form>
   </FormDialog>

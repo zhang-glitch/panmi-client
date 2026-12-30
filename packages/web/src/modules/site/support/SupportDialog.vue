@@ -58,7 +58,7 @@ dialog.support-dialog {
   flex: 1;
   min-height: 40px;
   border-radius: 10px;
-  font-size: 14px;
+  font-size: var(--action-font-size);
   color: var(--secondary);
 }
 .methods button:hover {

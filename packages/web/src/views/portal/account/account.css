@@ -120,8 +120,8 @@
   width: clamp(70px, 7vw, 96px);
 }
 .account .balance-info .link {
-  font-size: 14px;
-  gap: 5px;
+  font-size: var(--action-font-size);
+  gap: var(--action-icon-gap);
   color: var(--secondary);
   min-height: 30px;
 }
@@ -133,28 +133,19 @@
   overflow-wrap: anywhere;
 }
 .earn-actions {
-  gap: 10px;
+  gap: var(--action-gap);
   flex-wrap: wrap;
 }
 
 .earn-actions .signed {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-right: 8px;
-  color: var(--secondary);
-  font-size: 13px;
   white-space: nowrap;
-}
-.signed svg {
-  color: light-dark(#008275, #58d9c7);
 }
 .earn-actions button {
   min-height: 44px;
   padding: 0 15px;
-  font-size: 14px;
+  font-size: var(--action-font-size);
   font-weight: 600;
-  gap: 6px;
+  gap: var(--action-icon-gap);
   display: inline-flex;
   justify-content: center;
   align-items: center;
@@ -171,7 +162,7 @@
   }
 }
 .account .link {
-  font-size: 14px;
+  font-size: var(--action-font-size);
 }
 .account-wallet > [role='status']:not(.success-feedback),
 .account [role='alert'] {
@@ -250,7 +241,7 @@
   padding: 10px;
 }
 .account .record-footer .empty-state .link {
-  gap: 5px;
+  gap: var(--action-icon-gap);
   padding: 0 14px;
   border-radius: 10px;
   font-weight: 600;
@@ -333,7 +324,7 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.account-row > button {
+.account-row > :is(button, .open-resource) {
   min-height: 40px;
   white-space: nowrap;
   flex-shrink: 0;
@@ -367,8 +358,7 @@
 .record-item small {
   margin-top: 2px;
 }
-.account-row time,
-.unavailable {
+.account-row time {
   font-size: 13px;
   color: var(--muted);
 }
@@ -423,9 +413,8 @@
   transition: background-color 150ms;
 }
 .open-resource {
-  color: var(--accent);
-  font-size: 14px;
-  gap: 2px;
+  color: var(--action-color);
+  font-size: var(--action-font-size);
 }
 .open-resource::after {
   content: '';
@@ -481,7 +470,7 @@
   gap: 6px;
 }
 @media (hover: hover) and (pointer: fine) {
-  .record-list .account-row:not([inert]):hover {
+  .record-list .unlocked-row:not([inert]):has(.open-resource):hover {
     background-color: var(--hover-surface);
   }
 }
@@ -517,11 +506,11 @@
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 12px;
+  gap: var(--action-gap);
   min-height: 50px;
   padding: 10px var(--inset);
   border-radius: 11px;
-  font-size: 15px;
+  font-size: var(--action-font-size);
   color: var(--ink);
   text-align: left;
   cursor: pointer;
@@ -704,7 +693,7 @@
     font-size: 25px;
   }
   .earn-actions {
-    gap: 8px;
+    gap: var(--action-gap);
   }
   .earn-actions button {
     padding-inline: 10px;
@@ -732,11 +721,11 @@
   }
   .earn-actions {
     width: 100%;
-    gap: 6px;
+    gap: var(--action-compact-gap);
     flex-wrap: nowrap;
   }
   .earn-actions button {
-    font-size: 13px;
+    font-size: var(--action-font-compact);
     padding: 0 10px;
     min-height: 44px;
     gap: 3px;
@@ -752,7 +741,7 @@
     flex: 1 0 0;
   }
   .earn-actions .signed {
-    margin-right: 4px;
+    font-size: var(--action-font-compact);
   }
   .account-tabs {
     margin-top: 12px;
@@ -857,10 +846,6 @@
   }
 }
 @media (max-width: 359px) {
-  .earn-actions .signed {
-    font-size: 12px;
-    margin-right: 0;
-  }
   .earn-actions:has(.primary) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -869,6 +854,6 @@
     grid-column: 1/-1;
   }
   .earn-actions button {
-    font-size: 12px;
+    font-size: var(--action-font-small);
   }
 }

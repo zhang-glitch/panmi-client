@@ -87,7 +87,7 @@ h2 {
   padding: 10px 4px;
   border-radius: 14px;
   background: var(--weak);
-  font-size: 14px;
+  font-size: var(--action-font-size);
   font-weight: 550;
   line-height: 1.45;
   white-space: normal;
@@ -136,7 +136,7 @@ small {
     gap: 6px;
   }
   .category-options button {
-    font-size: 13px;
+    font-size: var(--action-font-compact);
   }
 }
 @media (min-width: 520px) {

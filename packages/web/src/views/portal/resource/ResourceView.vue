@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StatusDot from '@/components/StatusDot.vue'
 import BrandLoading from '@/components/BrandLoading.vue'
 import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -53,7 +54,9 @@ function back() {
       <template v-if="preview">
         <div class="resource-heading">
           <h1>{{ preview.title }}</h1>
-          <span v-if="session.user && item?.isUnlocked" class="status">已解锁</span>
+          <StatusDot v-if="session.user && item?.isUnlocked" class="status" type="success">
+            已解锁
+          </StatusDot>
         </div>
         <div class="resource-meta">
           <span>

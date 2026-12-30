@@ -13,6 +13,38 @@
   --tint: #e3edff;
   --soft: 0 4px 18px #1447770a;
   --radius: 16px;
+  /* 操作色表达点击后果，记录色只用于状态圆点。 */
+  --action-color: var(--accent);
+  --action-hover: light-dark(#174a86, #c5e5ff);
+  --action-active: light-dark(#123b6c, #e0f2ff);
+  --action-danger: var(--error);
+  --action-danger-hover: light-dark(#881b35, #ffc5d4);
+  --action-danger-active: light-dark(#70152b, #ffe0e8);
+  --action-danger-fill: #b83646;
+  --action-muted: var(--muted);
+  --action-disabled: light-dark(#9aa9bc, #647895);
+  --action-font-size: 14px;
+  --action-height: 36px;
+  --action-icon-size: 18px;
+  --action-font-compact: 13px;
+  --action-font-small: 12px;
+  /* 实体组按外框计，行操作的文字间距还包含两侧热区留白。 */
+  --action-gap: 8px;
+  --action-tight-gap: 4px;
+  --action-compact-gap: 6px;
+  --action-icon-gap: 6px;
+  --action-link-gap: 12px;
+  --action-inset: 6px;
+  --action-transition: 150ms;
+  --status-success: light-dark(#16a074, #42d6a0);
+  --status-processing: light-dark(#3478d4, #72adff);
+  --status-warning: light-dark(#d98916, #f5b94e);
+  --status-error: light-dark(#dc4558, #ff8195);
+  --status-default: light-dark(#94a3b8, #8295af);
+  --status-text: var(--secondary);
+  --status-dot-size: 6px;
+  --status-gap: 8px;
+  --status-font-size: 14px;
   --control-radius: 10px;
   --control-height: 42px;
   --focus-ring:
@@ -51,5 +83,6 @@
 @media (max-width: 720px), (pointer: coarse) {
   :root {
     --control-height: 44px;
+    --action-height: 44px;
   }
 }

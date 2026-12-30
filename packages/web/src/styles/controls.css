@@ -26,7 +26,8 @@
 .buttonrow {
   display: flex;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: var(--action-gap);
 }
 .plain {
   position: relative;
@@ -48,8 +49,8 @@
   color: white;
   font-weight: 600;
   border-radius: var(--control-radius);
-  padding: 0 19px;
-  font-size: 14px;
+  padding: 0 16px;
+  font-size: var(--action-font-size);
   min-height: var(--control-height);
 }
 .login {
@@ -80,7 +81,20 @@
     &:hover {
       filter: brightness(0.95);
       @media (prefers-reduced-motion: no-preference) {
-        translate: 0 -1px;
+        /* 并列操作和密集工作区在原位反馈，保持鼠标目标稳定。 */
+        &:not(
+          .danger,
+          .destructive,
+          .app-confirm *,
+          .admin-shell *,
+          .buttonrow *,
+          .resource-actions *,
+          .scan-actions *,
+          .pagination *,
+          .pages *
+        ) {
+          translate: 0 -1px;
+        }
       }
     }
     &:active {
@@ -129,11 +143,6 @@ dialog {
 .dialoghead {
   justify-content: space-between;
 }
-.buttonrow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
 dialog {
   padding: 28px;
   width: min(440px, 92vw);
@@ -174,7 +183,7 @@ dialog label {
 }
 @media (max-width: 720px) {
   .login {
-    font-size: 13px;
+    font-size: var(--action-font-compact);
     min-height: 36px;
     padding: 0 15px;
     margin-left: 4px;

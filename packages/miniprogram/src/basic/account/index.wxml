@@ -14,9 +14,10 @@
     <template wx:if="{{error}}" is="failure" data="{{error:error}}"/>
     <view wx:elif="{{logged}}" class="between card">
       <view>积分余额<view class="amount">{{balance}}</view></view>
-      <button class="primary" bindtap="sign" disabled="{{busy || signedToday}}">{{signedToday?'今日已签到':signing?'签到中…':'签到 +'+points}}</button>
+      <view wx:if="{{signedToday}}" class="status-dot">今日已签到</view>
+      <button wx:else class="primary" bindtap="sign" disabled="{{busy}}">{{signing?'签到中…':'签到 +'+points}}</button>
     </view>
-    <button wx:else class="primary full login" bindtap="login" disabled="{{busy}}" hover-class="none">
+    <button wx:else class="primary full login" bindtap="login" disabled="{{busy}}">
       <view wx:if="{{busy}}" class="login-spinner" aria-hidden="true"></view>
       <text>{{busy?'登录中…':loginLabel}}</text>
     </button>
@@ -29,7 +30,7 @@
       <button class="between" bindtap="about">关于我们<view class="chevron" aria-hidden="true"></view></button>
     </view>
     <button wx:if="{{resume}}" class="soft full" bindtap="resume" disabled="{{busy}}">返回资源详情</button>
-    <button wx:if="{{logged}}" class="quiet full" bindtap="logout" disabled="{{busy}}">退出登录</button>
+    <button wx:if="{{logged}}" class="quiet full danger" bindtap="logout" disabled="{{busy}}">退出登录</button>
     <block wx:if="{{editing}}">
       <view class="mask" catchtouchmove="true" bindtap="close"></view>
       <form class="sheet" bindsubmit="save">

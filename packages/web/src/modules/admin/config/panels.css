@@ -12,27 +12,27 @@
 .config-actions {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: var(--action-link-gap);
   flex-wrap: wrap;
 }
 .config-actions :is(a, button) {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 40px;
-  font-size: 14px;
+  gap: var(--action-icon-gap);
+  min-height: max(40px, var(--action-height));
+  font-size: var(--action-font-size);
   font-weight: 500;
   color: var(--accent);
 }
 .config-actions .panel-toggle {
   color: var(--secondary);
-  font-size: 13px;
+  font-size: var(--action-font-compact);
 }
 .config-actions .flipped {
   transform: rotate(180deg);
 }
 .config-actions a:hover {
-  color: var(--accent);
+  color: var(--action-hover);
 }
 .config-panels.el-collapse {
   border: 0;
@@ -142,10 +142,10 @@
     margin-bottom: 10px;
   }
   .config-actions {
-    gap: 12px;
+    gap: var(--action-gap);
   }
   .config-actions :is(a, button) {
-    font-size: 13px;
+    font-size: var(--action-font-compact);
     gap: 3px;
   }
   .config-panels .el-collapse-item.admin-sheet {

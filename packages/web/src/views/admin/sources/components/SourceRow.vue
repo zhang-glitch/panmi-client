@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ActionLink from '@/components/ActionLink.vue'
+import StatusDot from '@/components/StatusDot.vue'
 import { computed, ref, watch, nextTick } from 'vue'
 import AppSwitch from '@/components/AppSwitch.vue'
 import AppIcon from '@/components/AppIcon.vue'
@@ -41,6 +43,13 @@ const runtime = computed(() => {
   if (!previous.value.enabled) return ''
   if (missing.value) return '已跳过'
   return health.runtime ? '未加载' : '状态未知'
+})
+const runtimeTone = computed(() => {
+  const { live, cooling } = props.stats
+  if (live?.circuit === 'half_open') return 'processing'
+  if (cooling || missing.value || live?.lastStatus === 'failed' || live?.lastStatus === 'timeout')
+    return 'error'
+  return live?.lastStatus === 'ok' ? 'success' : 'default'
 })
 const disabledReason = computed(() =>
   missing.value ? '上游已移除该来源。' : !previous.value ? '请先保存新增的频道。' : '',
@@ -91,16 +100,8 @@ const disabledReason = computed(() =>
         </div>
       </div>
       <div class="runtime">
-        <span
-          v-if="runtime"
-          :class="{
-            bad: stats.cooling || stats.live?.consecutiveFailures,
-            good: stats.live?.lastStatus === 'ok',
-          }"
-        >
-          {{ runtime }}
-        </span>
-        <button class="inspect" :aria-expanded="open" @click="$emit('toggle')">
+        <StatusDot v-if="runtime" :type="runtimeTone">{{ runtime }}</StatusDot>
+        <button class="inspect link" :aria-expanded="open" @click="$emit('toggle')">
           <AppIcon :name="open ? 'down' : 'search'" :size="14" />
           {{ open ? '收起' : '详情与试搜' }}
         </button>
@@ -108,7 +109,9 @@ const disabledReason = computed(() =>
       <div class="controls">
         <label class="switch">
           <AppSwitch :aria-label="row.id" :disabled="missing && !row.enabled" v-model="row.enabled" />
-          <span v-if="missing">{{ row.enabled ? '已跳过' : '不可用' }}</span>
+          <StatusDot v-if="missing && (!row.enabled || runtime !== '已跳过')" type="error">
+            {{ row.enabled ? '已跳过' : '不可用' }}
+          </StatusDot>
         </label>
         <span
           v-if="previous && previous.enabled !== row.enabled"
@@ -117,13 +120,9 @@ const disabledReason = computed(() =>
           :aria-label="row.enabled ? '将启用，尚未保存' : '将停用，尚未保存'"
           :title="row.enabled ? '保存后启用' : '保存后停用'"
         />
-        <button
-          class="row-action danger"
-          v-if="group === 'channels' && custom(row)"
-          @click="remove(row)"
-        >
+        <ActionLink danger v-if="group === 'channels' && custom(row)" @click="remove(row)">
           删除
-        </button>
+        </ActionLink>
       </div>
     </div>
     <PluginOptions
@@ -267,26 +266,6 @@ const disabledReason = computed(() =>
 .bad {
   color: var(--error);
 }
-.good {
-  color: color-mix(in srgb, #0a997a 82%, var(--ink));
-}
-.runtime > span {
-  display: inline-flex;
-  padding: 2px 8px;
-  font-size: 12px;
-  line-height: 18px;
-  border-radius: 8px;
-  background: var(--weak);
-  gap: 5px;
-  align-items: center;
-  font-weight: 600;
-}
-.runtime > span.bad {
-  background: color-mix(in srgb, var(--error) 9%, var(--surface));
-}
-.runtime > span.good {
-  background: color-mix(in srgb, #0b9976 10%, var(--surface));
-}
 .runtime {
   display: flex;
   flex-direction: column;
@@ -307,16 +286,9 @@ const disabledReason = computed(() =>
 .admin-entry:focus-within .name strong {
   color: var(--accent);
 }
-.runtime > span:before {
-  content: '';
-  height: 7px;
-  width: 7px;
-  border-radius: 50%;
-  background: currentColor;
-}
 .runtime button,
 .controls button {
-  font-size: 12px;
+  font-size: var(--action-font-small);
 }
 /* 标注具体改动，不加文字行，切换前后开关位置保持不变。 */
 .source-row.modified {
@@ -364,7 +336,7 @@ const disabledReason = computed(() =>
 }
 @container (max-width:776px) {
   .admin-entry {
-    padding-block: 8px;
+    padding-block: 6px;
   }
   .summary {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -396,7 +368,6 @@ const disabledReason = computed(() =>
     border-radius: 9px;
     background: var(--weak);
     padding: 6px 0;
-    margin-top: 3px;
   }
   .metric {
     padding-inline: 3px;

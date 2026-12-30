@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from '@/components/AppIcon.vue'
 import { ref } from 'vue'
 import type { Ranking } from '@/api/github'
 import { count, detail, posterLabels } from '@/modules/github/ranking'
@@ -21,6 +22,7 @@ const failed = ref(new Set<string>())
         <b v-else>{{ repo.owner[0].toUpperCase() }}</b>
         <div>
           {{ repo.owner }}/{{ repo.name }}
+          <AppIcon name="jump" class="outbound" :size="14" />
           <small>{{ detail(repo) }}</small>
         </div>
         <div>
@@ -33,6 +35,11 @@ const failed = ref(new Set<string>())
   </ol>
 </template>
 <style scoped>
+.outbound {
+  display: inline;
+  vertical-align: middle;
+  color: var(--action-muted);
+}
 ol {
   margin: 0;
   padding: 0;

@@ -112,12 +112,12 @@ function toggleDays(event: Event) {
   min-width: 0;
 }
 .overview .admin-row {
-  gap: 8px;
+  gap: var(--action-gap);
 }
 .overview .admin-row .quiet {
-  font-size: 13px;
+  font-size: var(--action-font-compact);
   padding-inline: 10px;
-  min-height: 36px;
+  min-height: var(--action-height);
 }
 .daily {
   max-height: 310px;
@@ -142,6 +142,7 @@ th:first-child {
   text-align: left;
 }
 summary {
+  min-height: var(--action-height);
   cursor: pointer;
 }
 @media (max-width: 960px) {
@@ -160,7 +161,7 @@ summary {
   .periods button {
     flex: 1;
     padding-inline: 2px;
-    font-size: 12px;
+    font-size: var(--action-font-small);
   }
   .overview .admin-row .quiet {
     padding-inline: 6px;

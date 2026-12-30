@@ -99,6 +99,29 @@ test('管理栏目说明、字段对齐与键盘操作', async ({ page, calls },
     await expect(page.locator(selector).first()).toBeVisible()
     await page.locator('.admin-nav').evaluate((el) => el.scrollIntoView({ block: 'start' }))
     await capture(tab)
+    if (page.viewportSize()!.width <= 720) {
+      const small = await page
+        .locator(
+          '.admin-heading button, .admin-back, .source-segments button, .member-id, .groups button.chip, .compare summary, .review-entry .address a, .config-actions a',
+        )
+        .evaluateAll((items) =>
+          items
+            .filter(
+              (el) => el.getBoundingClientRect().height > 0 && el.getBoundingClientRect().height < 44,
+            )
+            .map((el) => el.textContent?.trim()),
+        )
+      expect(small, tab).toEqual([])
+    }
+    if (tab === 'review' || tab === 'reports') {
+      const meta = page.locator('.record-meta').first()
+      await expect(meta).toHaveCSS('display', 'flex')
+      await expect(meta).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+      await expect(meta.locator('span:has(svg)')).toHaveCSS('align-items', 'center')
+      expect(
+        await meta.evaluate((el) => parseFloat(getComputedStyle(el).columnGap)),
+      ).toBeGreaterThanOrEqual(5)
+    }
     const insets = await page
       .locator(
         '.admin-page :is(.admin-entry, .ordered-item, .limit-row, article.member-row, .code-card):visible',
@@ -163,6 +186,11 @@ test('管理栏目说明、字段对齐与键盘操作', async ({ page, calls },
     }
     if (tab === 'rankings') {
       await page.getByRole('button', { name: '编辑', exact: true }).last().click()
+      if (page.viewportSize()!.width <= 720) {
+        const preset = page.locator('dialog[open] summary').filter({ hasText: '从预设填写' })
+        await expect(preset).toBeVisible()
+        expect((await preset.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+      }
       await checkHelp('显示与模板', '显示与模板')
       await checkHelp('搜索与趋势', '搜索与趋势')
     }

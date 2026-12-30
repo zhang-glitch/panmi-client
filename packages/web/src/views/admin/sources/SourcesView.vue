@@ -165,7 +165,7 @@ function closeCatalog() {
 .catalog-info .link {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--action-tight-gap);
   min-height: 36px;
 }
 @media (max-width: 580px) {
@@ -182,7 +182,7 @@ function closeCatalog() {
 .catalog-version summary {
   list-style: none;
   cursor: pointer;
-  min-height: 40px;
+  min-height: max(40px, var(--action-height));
   display: flex;
   align-items: center;
   color: var(--secondary);

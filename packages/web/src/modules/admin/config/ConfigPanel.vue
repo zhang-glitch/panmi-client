@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StatusDot from '@/components/StatusDot.vue'
 import { ElCollapse, ElCollapseItem } from 'element-plus'
 import { useConfirm } from '@/components/useConfirm'
 import AppIcon from '@/components/AppIcon.vue'
@@ -224,11 +225,21 @@ async function submit() {
           <button v-if="conflict" ref="reopen" class="link" @click="comparing = true">
             处理版本冲突（{{ conflict.rows.length }}）
           </button>
-          <span
+          <StatusDot
             v-else
             class="save-state"
-            :class="{ applied: current.applied && !dirty && !busy }"
             role="status"
+            :type="
+              busy && dirty
+                ? 'processing'
+                : failed
+                  ? 'error'
+                  : dirty || pending
+                    ? 'warning'
+                    : current.applied
+                      ? 'success'
+                      : 'default'
+            "
           >
             <button v-if="pending" type="button" class="link" @click="returnToEntry">
               {{ pending }} · 去添加
@@ -244,7 +255,7 @@ async function submit() {
                   : (otherDrafts.length ? '本栏' : '') + (current.applied ? '已生效' : '已保存')
               }}
             </template>
-          </span>
+          </StatusDot>
           <RouterLink v-if="otherDrafts.length" class="other-drafts" :to="'/admin/' + otherDrafts[0]">
             另有 {{ otherDrafts.length }} 处草稿 →
           </RouterLink>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ActionGroup from '@/components/ActionGroup.vue'
+import ActionLink from '@/components/ActionLink.vue'
 import GuidedField from '@/modules/admin/config/GuidedField.vue'
 import ActionButton from '@/components/ActionButton.vue'
 import AppInput from '@/components/AppInput.vue'
@@ -61,12 +63,12 @@ const { rows: loaded, loading, replacing, error: listError, cursor, next } = lis
         <button class="quiet" @click="resolve(false)">载入最新</button>
         <button class="quiet" @click="resolve(true)">保留输入</button>
       </div>
-      <div class="dialog-actions">
+      <ActionGroup class="dialog-actions">
         <button class="quiet" :disabled="busy" @click="draft = undefined">取消</button>
         <ActionButton :busy class="primary" :disabled="busy || !!latest" @click="save">
           独立保存
         </ActionButton>
-      </div>
+      </ActionGroup>
     </template>
     <template v-else>
       <form class="admin-row" @submit.prevent="search">
@@ -95,8 +97,10 @@ const { rows: loaded, loading, replacing, error: listError, cursor, next } = lis
           {{ row.fullName }}
           <small>{{ row.usage }}</small>
         </div>
-        <button class="row-action" @click="edit(row)">改用途</button>
-        <button class="row-action" @click="toggle(row)">{{ row.hidden ? '恢复' : '屏蔽' }}</button>
+        <ActionLink @click="edit(row)">改用途</ActionLink>
+        <ActionLink :danger="!row.hidden" @click="toggle(row)">
+          {{ row.hidden ? '恢复' : '屏蔽' }}
+        </ActionLink>
       </div>
       <PageStatus :loading :error="listError" :cursor :empty="!rows.length" @next="next" />
     </template>

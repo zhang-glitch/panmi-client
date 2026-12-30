@@ -51,11 +51,11 @@ button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: var(--action-icon-gap);
   white-space: nowrap;
   transition:
-    color 0.16s,
-    background-color 0.16s,
+    color var(--action-transition),
+    background-color var(--action-transition),
     box-shadow 0.16s,
     filter 0.16s,
     translate 0.16s,

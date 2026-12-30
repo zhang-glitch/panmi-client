@@ -62,7 +62,7 @@ function closeMenu() {
             <AppIcon name="edit" :size="16" />
             编辑工具
           </ElDropdownItem>
-          <ElDropdownItem @click="$emit('select', 'hide')">
+          <ElDropdownItem class="danger-text" @click="$emit('select', 'hide')">
             <AppIcon name="eyeOff" :size="16" />
             隐藏工具
           </ElDropdownItem>

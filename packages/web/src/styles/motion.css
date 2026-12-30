@@ -44,7 +44,7 @@ dialog[open]::backdrop {
 :where(.copy-code.copied, .signed) {
   animation: panmi-fade 155ms ease-out;
 }
-:where(.signed, .copy-code.copied, #bottom [aria-current]) > svg {
+:where(.copy-code.copied, #bottom [aria-current]) > svg {
   animation: panmi-check 250ms var(--ease-out);
 }
 .site-dialog.closing {
@@ -60,32 +60,40 @@ dialog[open]::backdrop {
   .site-dialog.closing::backdrop {
     animation: panmi-dismiss 130ms ease-in forwards;
   }
-  :where(.primary, .quiet, .go, .plain, .chip, .copy-code, .admin-tabs a, #bottom button) {
+  :where(.primary, .quiet, .go, .plain, .chip, .copy-code, .admin-tabs a, #bottom a) {
     transition:
-      color 150ms,
-      background-color 150ms,
-      box-shadow 150ms,
+      color var(--action-transition),
+      background-color var(--action-transition),
+      box-shadow var(--action-transition),
       translate 160ms var(--ease-out),
-      filter 150ms,
+      filter var(--action-transition),
       scale 155ms var(--ease-out);
   }
   :is(button:enabled, a):is(
       .primary,
       .quiet,
       .go,
-      .topbar nav button,
+      .topbar nav a,
       .plain,
       .chip,
-      .copy-code,
       .admin-tabs a,
-      #bottom button
+      #bottom a
+    ):not(
+      .chip,
+      [aria-pressed],
+      .admin-shell *,
+      .buttonrow *,
+      .resource-actions *,
+      .scan-actions *,
+      .pagination *,
+      .pages *
     ):active {
     scale: 0.97;
     transition-duration: 80ms;
   }
 }
 @media (hover: hover) and (pointer: fine) {
-  :is(.topbar nav button:not([aria-current]), .period-picker button[aria-pressed='false']):hover {
+  :is(.topbar nav a:not([aria-current]), .period-picker button[aria-pressed='false']):hover {
     background-color: var(--hover-surface);
     color: var(--accent);
   }
@@ -107,14 +115,5 @@ dialog[open]::backdrop {
     .notice-body[open] p
   ) {
     animation: panmi-fade 140ms ease-out !important;
-  }
-}
-
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .admin-tabs a svg {
-    transition: transform 0.3s var(--ease-out);
-  }
-  .admin-tabs a:hover svg {
-    transform: translateY(-2px) scale(1.08);
   }
 }

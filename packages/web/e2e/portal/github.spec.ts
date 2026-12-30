@@ -111,6 +111,7 @@ test('趋势与搜索按模式展示，视图和个人模板共享结果，下�
   }
   await choose(page, '编程语言', 'go')
   await expect(page).toHaveURL(/language=go/)
+  await expect(page.locator('nav a[href^="/github"]:visible')).toHaveAttribute('href', /language=go/)
   await expect(page.getByText('查询 API')).toHaveCount(0)
   if (!(await button('开发工具榜').isVisible()))
     await page.getByRole('button', { name: /全部榜单/ }).click()
@@ -265,7 +266,7 @@ test('缺图时保留预览和下载，跨页面返回复用画布和榜单请�
   const bytes = await readFile(await (await download).path())
   expect(bytes.readUInt32BE(16)).toBe(1620)
   expect(artRequests).toBe(count)
-  await page.getByRole('button', { name: '工具库', exact: true }).first().click()
+  await page.getByRole('link', { name: '工具库', exact: true }).first().click()
   await expect(page).toHaveURL(/tools/)
   await page.goBack()
   await expect(canvas).toBeVisible()

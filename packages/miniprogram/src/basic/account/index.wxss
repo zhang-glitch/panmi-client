@@ -18,7 +18,7 @@
 }
 .basic button.login[disabled] {
   color: white;
-  background: #1d62d7;
+  background: var(--button);
   box-shadow: none;
 }
 .basic .list button[disabled] {
@@ -40,8 +40,8 @@
 }
 .profile button.edit,
 .sheet button.pick {
-  color: #225fa4;
-  font-size: 26rpx;
+  color: var(--action-color);
+  font-size: var(--action-font-compact);
   padding: 18rpx 8rpx;
   flex: none;
 }
@@ -86,19 +86,19 @@
 .amount {
   font-size: 68rpx;
   font-weight: 700;
-  color: #1a65d2;
+  color: var(--action-color);
   line-height: 1.3;
   margin-top: 12rpx;
 }
 .list .chevron {
-  color: #8192a5;
+  color: var(--muted);
 }
 
 .key-entry {
   display: flex;
   align-items: center;
   gap: 12rpx;
-  color: #255d9d;
+  color: var(--action-color);
   font-size: 26rpx;
   font-weight: 400;
 }
