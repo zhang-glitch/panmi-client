@@ -97,14 +97,6 @@ body:has(.admin-shell) {
 .admin-content .members .member-row:not(.member-head) {
   padding-block: 13px;
 }
-.admin-content .admin-page .code-card {
-  padding: 16px;
-  border: var(--edge);
-  border-radius: 12px;
-}
-.admin-content .admin-page .code-facts {
-  margin-bottom: 0;
-}
 .admin-content .admin-page .member-role {
   border-radius: 6px;
   font-weight: 500;
@@ -225,9 +217,6 @@ body:has(.admin-shell) {
   .admin-content .config-panels .el-collapse-item__content {
     padding-block: 14px 18px;
   }
-  .admin-content .admin-page .code-card {
-    padding: 12px;
-  }
   .admin-content .admin-dialog {
     border-radius: 15px;
   }
@@ -246,8 +235,7 @@ body:has(.admin-shell) {
 .admin-content :is(.members-head, .codes-head) h2 {
   font-size: clamp(17px, 1.7vw, 23px);
 }
-.admin-content .members:has(> .member-row),
-.admin-content .code-card {
+.admin-content .members:has(> .member-row) {
   border: var(--edge);
   border-radius: var(--radius);
   background: var(--surface);

@@ -153,9 +153,9 @@
   .admin-content .admin-page .review-toolbar {
     gap: 6px 8px;
   }
-  .admin-content .admin-page :is(.moderation-row, .review-entry) {
+  .admin-content .admin-page .report-entry {
     padding-block: 10px 4px;
-    row-gap: 4px;
+    row-gap: 0;
   }
   .admin-content .admin-page .boards .ordered-item,
   .admin-content .categories .ordered-item {
@@ -167,8 +167,7 @@
   }
   .admin-page .code-card .code-facts {
     padding: 10px 12px;
-    gap: 14px;
-    margin-top: 6px;
+    gap: 8px 14px;
   }
   .admin-page .code-card .code-facts > div:nth-child(3) {
     grid-area: 1 / 2;

@@ -256,6 +256,28 @@ test('资源搜索连续跨页换向，首帧还原完整条目且长短标题�
     return route.fulfill({ json: { items, nextCursor: start < 100 ? String(start + 20) : undefined } })
   })
   await page.goto('/search?keyword=python')
+  const results = page.locator('article.result')
+  await expect(results.first()).toBeVisible()
+  const [long, short] = await results.evaluateAll((els) =>
+    els.slice(0, 2).map((el) => {
+      const title = el.querySelector('.title-lines')!
+      const rect = title.getBoundingClientRect()
+      const line = parseFloat(getComputedStyle(title).lineHeight)
+      return {
+        lines: Math.round(rect.height / line),
+        gap: el.querySelector('.meta')!.getBoundingClientRect().top - rect.bottom,
+        height: el.getBoundingClientRect().height,
+        line,
+        fullText: title.parentElement!.title === title.textContent,
+      }
+    }),
+  )
+  expect([short.lines, long.lines]).toEqual([1, 2])
+  expect(long.fullText).toBe(true)
+  expect(long.height - short.height).toBeCloseTo(short.line, 0)
+  expect(short.gap).toBeGreaterThan(0)
+  expect(short.gap).toBeLessThanOrEqual(8)
+  expect(long.gap).toBeCloseTo(short.gap, 0)
   for (let count = 20; count <= 120; count += 20) {
     await expect(page.locator('.result')).toHaveCount(count)
     if (count < 120) await page.locator('.end').scrollIntoViewIfNeeded()
@@ -282,6 +304,28 @@ test('工具长列表双向滚动回收，续页无重复，详情和旋转后�
   await page.goto('/tools')
   await page.getByLabel('搜索工具').fill('画板')
   const list = page.locator('.virtual-list')
+  await expect(list).toHaveAttribute('data-count', '20')
+  const [long, short] = await list.locator('.tool-card').evaluateAll((els) =>
+    els.slice(0, 2).map((el) => {
+      const description = el.querySelector('p')!
+      const text = description.getBoundingClientRect()
+      const meta = el.querySelector('.tool-meta')!.getBoundingClientRect()
+      return {
+        lines: Math.round(text.height / parseFloat(getComputedStyle(description).lineHeight)),
+        height: el.getBoundingClientRect().height,
+        gap: meta.top - text.bottom,
+        actions: meta.top,
+      }
+    }),
+  )
+  if (page.viewportSize()!.width <= 720) {
+    expect([long.lines, short.lines]).toEqual([2, 1])
+    expect(short.height).toBeLessThan(long.height)
+    expect(short.gap).toBeLessThanOrEqual(8)
+  } else {
+    expect(short.height).toBe(long.height)
+    expect(short.actions).toBe(long.actions)
+  }
   for (let pageIndex = 1; pageIndex <= 10; pageIndex++) {
     if (pageIndex > 1) await page.locator('.end .page-trigger').scrollIntoViewIfNeeded()
     await expect(list).toHaveAttribute('data-count', String(pageIndex * 20))

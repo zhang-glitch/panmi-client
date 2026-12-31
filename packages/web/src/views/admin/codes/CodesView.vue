@@ -153,8 +153,10 @@ const ask = useConfirm()
   gap: 10px;
 }
 .code-card {
-  padding: 18px 0;
-  border-top: var(--edge);
+  padding: 10px clamp(14px, 1.5vw, 22px) 12px;
+  border: var(--edge);
+  border-radius: var(--radius);
+  background: var(--surface);
 }
 .code-main {
   display: flex;
@@ -180,8 +182,8 @@ const ask = useConfirm()
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px 14px;
-  margin: 12px 0 0;
-  padding: 12px 16px;
+  margin: 6px 0 0;
+  padding: 10px 16px;
   background: var(--bg);
   border-radius: 10px;
 }
@@ -230,9 +232,6 @@ const ask = useConfirm()
   .code-identity .copy-code {
     width: 40px;
     height: 40px;
-  }
-  .code-card {
-    padding: 12px 0;
   }
   .code-facts {
     grid-template-columns: repeat(2, minmax(0, 1fr));

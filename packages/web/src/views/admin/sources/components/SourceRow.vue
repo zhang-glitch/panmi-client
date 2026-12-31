@@ -368,10 +368,7 @@ const disabledReason = computed(() =>
     gap: 8px;
     border-radius: 9px;
     background: var(--weak);
-  }
-  .summary .no-stats,
-  .metrics {
-    min-height: 85px;
+    padding: 8px 0;
   }
   .controls {
     flex-direction: row;
@@ -386,7 +383,6 @@ const disabledReason = computed(() =>
   }
   .identity small {
     font-size: 12px;
-    min-height: 2lh;
   }
   .source-row:not(.expanded) .identity small {
     display: -webkit-box;

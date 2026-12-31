@@ -33,8 +33,8 @@ const { rows, reset, error, loading, cursor, paged, next } = useRecords((cursor,
     <AppSelect v-model="key" aria-label="记录类型" @change="reset" :options="categories" />
     <details v-for="row in rows" :key="row.id">
       <summary>
-        <strong>{{ categories[row.key] || row.key }}</strong>
-        <span>{{ actions[row.action] || row.action }}</span>
+        <strong :title="categories[row.key] || row.key">{{ categories[row.key] || row.key }}</strong>
+        <span :title="actions[row.action] || row.action">{{ actions[row.action] || row.action }}</span>
         <time :datetime="row.createdAt">{{ formatDateTime(row.createdAt) }}</time>
         <AppIcon name="down" :size="16" />
       </summary>
@@ -70,7 +70,7 @@ details:first-of-type {
 }
 summary {
   display: grid;
-  grid-template-columns: auto 1fr auto 16px;
+  grid-template-columns: fit-content(40%) minmax(0, 1fr) auto 16px;
   align-items: center;
   gap: 10px;
   min-height: 56px;
@@ -79,6 +79,14 @@ summary {
 }
 summary:hover strong {
   color: var(--accent);
+}
+details:not([open]) summary :is(strong, span) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+details[open] summary :is(strong, span) {
+  overflow-wrap: anywhere;
 }
 summary span,
 time,
@@ -112,9 +120,9 @@ section pre {
 }
 @media (max-width: 600px) {
   summary {
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: fit-content(45%) minmax(0, 1fr) auto;
     padding: 12px 0;
-    gap: 6px 10px;
+    gap: 3px 10px;
   }
   time {
     grid-area: 2/1/3/3;

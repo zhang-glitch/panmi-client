@@ -105,7 +105,14 @@ test('双位排名保持单行，长简介不挤偏头像与仓库名', async ({
   expect(ten.overflow).toBe(false)
   expect(ten.avatar).toBe(nine.avatar)
   expect(ten.title).toBe(nine.title)
-  expect(ten.height).toBe(nine.height)
+  const lines = await rows.locator('.repo-summary').evaluateAll((els) =>
+    els.slice(-2).map((el) => {
+      const line = parseFloat(getComputedStyle(el).lineHeight)
+      return Math.round(el.getBoundingClientRect().height / line)
+    }),
+  )
+  expect(lines).toEqual([1, 2])
+  expect(ten.height).toBeGreaterThan(nine.height)
   await expect(rows.last().locator('.repo-name')).toHaveAttribute(
     'title',
     repo.owner + '/' + items[9].name,

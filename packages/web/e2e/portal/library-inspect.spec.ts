@@ -72,7 +72,9 @@ test('长列表与我的投稿', async ({ page, viewport }, info) => {
     const heights = await titles.evaluateAll((els) =>
       els.slice(0, 2).map((el) => [el.clientHeight, el.closest('article')!.clientHeight]),
     )
-    expect(heights[0]).toEqual(heights[1])
+    expect(heights[0][0]).toBe(heights[1][0])
+    if (width <= 720) expect(heights[0][1]).toBeGreaterThan(heights[1][1])
+    else expect(heights[0][1]).toBe(heights[1][1])
   }
   await checkTitles()
   await shot('main')
@@ -106,9 +108,9 @@ test('长列表与我的投稿', async ({ page, viewport }, info) => {
   if (width <= 720) {
     const actions = page.locator('.submission-actions').first()
     await expect(actions.getByRole('button')).toHaveText(['编辑', '删除'])
-    const tops = await actions.locator('button').evaluateAll((buttons) =>
-      buttons.map((button) => button.getBoundingClientRect().top),
-    )
+    const tops = await actions
+      .locator('button')
+      .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().top))
     expect(tops[0]).toBe(tops[1])
   }
   await shot('mine')

@@ -195,7 +195,6 @@ summary:hover .notice-toggle {
   .notice-body:not([open]) .notice-title {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: auto 19px;
   }
   .notice-title {
     gap: 4px 9px;

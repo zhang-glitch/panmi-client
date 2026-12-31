@@ -157,11 +157,14 @@ h3 a:focus-visible {
   font-size: 14px;
   color: var(--secondary);
   line-height: 1.6;
-  min-height: 2lh;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+/* 单列按实际行数排版，多列由同排卡片共同撑开简介区域。 */
+.tool-card p:empty {
+  display: none;
 }
 .tool-meta {
   container-type: inline-size;
@@ -438,7 +441,7 @@ h3 a:focus-visible {
   }
   .tool-card {
     padding: 16px 16px 10px;
-    gap: 10px;
+    gap: 6px;
   }
 }
 @media (max-width: 380px) {
@@ -469,10 +472,9 @@ h3 a:focus-visible {
   }
 }
 
-/* 窄屏保留两行简介。避免地址栏伸缩跨过高度断点，改变整列卡片高度。 */
+/* 仅按宽度收紧边距，地址栏伸缩不应改变滚动位置。 */
 @media (max-width: 370px) {
   .tool-card {
-    gap: 6px;
     padding-block: 12px 6px;
   }
   .tool-card p {

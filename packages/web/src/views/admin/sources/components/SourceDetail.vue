@@ -138,7 +138,9 @@ function test() {
         </strong>
         <p>{{ hints[result.status] }}</p>
         <ol v-if="result.titles.length">
-          <li v-for="(title, i) in result.titles" :key="i">{{ title }}</li>
+          <li v-for="(title, i) in result.titles" :key="i">
+            <span :title="title">{{ title }}</span>
+          </li>
         </ol>
       </div>
       <p v-else>仅请求该来源，最多预览 3 个标题。不会启用来源、扣分或计入主搜统计。</p>
@@ -235,6 +237,13 @@ form .primary {
 ol {
   margin: 4px 0;
   padding-left: 18px;
+}
+li span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 @media (max-width: 850px) {
   .diagnosis {

@@ -249,6 +249,9 @@
 .drive-heading + .result-page .disk {
   display: none;
 }
+.drive-heading + .result-page .meta:has(.disk:only-child) {
+  display: none;
+}
 .drive-heading + .result-page .result {
   padding-block: 12px;
 }
@@ -405,8 +408,6 @@
   grid-area: 1 / 2 / 3 / 3;
 }
 .result .title-lines {
-  min-height: 2lh;
-  text-wrap: balance;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;

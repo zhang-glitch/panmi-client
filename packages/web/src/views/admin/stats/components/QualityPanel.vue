@@ -172,11 +172,12 @@ function turn(delta: number) {
           <RouterLink
             v-if="src.kind !== 'unknown'"
             class="link"
+            :title="src.name"
             :to="{ path: '/admin/sources', query: { kind: src.kind, id: src.name } }"
           >
             {{ src.name }}
           </RouterLink>
-          <template v-else>{{ src.name }}</template>
+          <span v-else :title="src.name">{{ src.name }}</span>
           <small v-if="kind === 'all'">{{ labels[src.kind] }}</small>
         </b>
         <div>
@@ -305,6 +306,25 @@ small {
 .health strong {
   color: var(--accent);
 }
+.health b {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+}
+.health b :is(a, span) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 链接用块级文本省略，避免触屏的居中 flex 同时裁掉首尾。 */
+.health b a.link {
+  display: block;
+  align-content: center;
+  min-height: var(--action-height);
+  text-align: left;
+}
 @media (max-width: 900px) {
   .tiles,
   .legend,
@@ -317,13 +337,19 @@ small {
   .tiles strong {
     font-size: 21px;
   }
+  .health {
+    gap: 4px 10px;
+  }
   .health b,
-  .health > div:last-child,
   .health > div:last-child {
-    display: flex;
-    gap: 12px;
+    grid-column: 1 / -1;
     color: var(--muted);
     font-size: 13px;
+  }
+  .health > div:last-child {
+    display: flex;
+    align-items: center;
+    gap: 12px;
   }
 }
 @media (max-width: 720px) {
@@ -368,11 +394,10 @@ h3 {
   scroll-margin-top: 20px;
 }
 .health b small {
+  flex: none;
   font-weight: 400;
   font-size: 12px;
-  display: inline-block;
   color: var(--muted);
-  margin-left: 5px;
 }
 .health-filters :deep(.app-select) {
   width: 100%;

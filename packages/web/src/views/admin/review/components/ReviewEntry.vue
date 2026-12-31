@@ -83,48 +83,50 @@ const category = computed(
       />
       <span v-if="comparing" class="publication">原版{{ entry.visible ? '展示中' : '已隐藏' }}</span>
     </div>
-    <ActionGroup class="moderation-actions">
-      <ActionLink v-if="item" class="edit-action" @click="$emit('choose', 'edit')">
-        {{ comparing ? '编辑已发布版' : '编辑' }}
-      </ActionLink>
-      <template v-if="pending">
-        <ActionLink danger class="reject-action" @click="$emit('choose', 'reject')">拒绝</ActionLink>
-        <ActionLink @click="$emit('choose', 'approve')">通过</ActionLink>
-      </template>
-      <ActionLink
-        v-if="pending && entry.approved"
-        class="more-review"
-        aria-haspopup="dialog"
-        :aria-expanded="more"
-        @click="more = true"
-      >
-        更多
-      </ActionLink>
-      <component
-        :is="more ? PhoneSheet : 'div'"
-        :title="more ? '更多操作' : undefined"
-        @close="more = false"
-      >
-        <ActionGroup class="publication-actions">
-          <ActionLink
-            v-if="entry.approved"
-            class="visibility-action"
-            :danger="entry.visible"
-            @click="choosePublication(visibility)"
-          >
-            {{ entry.visible ? '隐藏' : '恢复展示' }}
-          </ActionLink>
-          <ActionLink danger @click="choosePublication('delete')">删除</ActionLink>
-        </ActionGroup>
-      </component>
-    </ActionGroup>
-    <details class="compare">
-      <summary>
-        {{ comparing ? '对比已发布与候选版本' : '查看稿件详情' }}
-        <AppIcon name="down" :size="15" />
-      </summary>
-      <ToolComparison :entry />
-    </details>
+    <div class="review-footer">
+      <ActionGroup class="moderation-actions">
+        <ActionLink v-if="item" class="edit-action" @click="$emit('choose', 'edit')">
+          {{ comparing ? '编辑已发布版' : '编辑' }}
+        </ActionLink>
+        <template v-if="pending">
+          <ActionLink danger class="reject-action" @click="$emit('choose', 'reject')">拒绝</ActionLink>
+          <ActionLink @click="$emit('choose', 'approve')">通过</ActionLink>
+        </template>
+        <ActionLink
+          v-if="pending && entry.approved"
+          class="more-review"
+          aria-haspopup="dialog"
+          :aria-expanded="more"
+          @click="more = true"
+        >
+          更多
+        </ActionLink>
+        <component
+          :is="more ? PhoneSheet : 'div'"
+          :title="more ? '更多操作' : undefined"
+          @close="more = false"
+        >
+          <ActionGroup class="publication-actions">
+            <ActionLink
+              v-if="entry.approved"
+              class="visibility-action"
+              :danger="entry.visible"
+              @click="choosePublication(visibility)"
+            >
+              {{ entry.visible ? '隐藏' : '恢复展示' }}
+            </ActionLink>
+            <ActionLink danger @click="choosePublication('delete')">删除</ActionLink>
+          </ActionGroup>
+        </component>
+      </ActionGroup>
+      <details class="compare">
+        <summary>
+          {{ comparing ? '对比已发布与候选版本' : '查看稿件详情' }}
+          <AppIcon name="down" :size="15" />
+        </summary>
+        <ToolComparison :entry />
+      </details>
+    </div>
   </article>
 </template>
 <style scoped>
@@ -161,6 +163,9 @@ const category = computed(
   font-size: 12px;
   color: var(--muted);
 }
+.review-footer {
+  display: contents;
+}
 .compare {
   grid-column: 1/-1;
 }
@@ -180,8 +185,8 @@ const category = computed(
 .admin-sheet .admin-entry.review-entry {
   grid-template-columns: var(--review-grid);
   grid-template-areas: 'tool author status actions';
-  padding: 13px 16px;
-  gap: 10px 16px;
+  padding: 12px 16px 6px;
+  gap: 2px 16px;
 }
 .review-entry:first-child {
   border-top-color: transparent;
@@ -264,41 +269,39 @@ const category = computed(
 }
 @media (max-width: 1000px) {
   .admin-sheet .admin-entry.review-entry {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: 'tool status' 'author actions';
-    padding: 16px 10px;
-    gap: 8px 12px;
+    /* 上排的内容可用到状态列前，避免为下排的整组操作留白。 */
+    grid-template-columns: minmax(0, 1fr) auto 88px;
+    grid-template-areas: 'tool tool status' 'author actions actions';
+    padding: 12px 10px 6px;
+    gap: 2px 12px;
   }
   .review-state {
     justify-self: end;
     align-self: start;
     align-items: flex-end;
-    max-width: 112px;
+    max-width: 88px;
   }
   .review-entry .record-meta {
     flex-direction: row;
     align-items: center;
     gap: 5px var(--action-link-gap);
   }
-  .review-entry .record-meta time {
-    margin-left: auto;
-  }
-}
-@media (min-width: 721px) and (max-width: 1000px) {
-  .admin-sheet .admin-entry.review-entry {
-    grid-template-columns: minmax(0, 1fr) 308px;
-  }
 }
 @media (max-width: 720px) {
   .admin-sheet .admin-entry.review-entry {
+    grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: 'tool status';
-    padding: 14px 2px;
-    row-gap: 6px;
+    padding-block: 10px 4px;
+    gap: 0 8px;
   }
   .review-entry .record-title {
     grid-area: tool;
     align-self: center;
-    gap: 5px;
+    gap: 4px;
+  }
+  .review-kind {
+    max-width: max(56px, 40%);
+    padding-inline: 4px;
   }
   .review-entry .record-info {
     display: contents;
@@ -309,7 +312,7 @@ const category = computed(
     grid-column: 1/-1;
   }
   .review-entry .record-description {
-    margin-top: 0;
+    margin-top: 4px;
   }
   .review-entry .address .copy-url {
     width: 44px;
@@ -320,17 +323,37 @@ const category = computed(
     min-height: 0;
   }
   .review-entry .review-state {
+    max-width: none;
     align-self: center;
     flex-direction: row;
-    flex-wrap: wrap;
-    gap: 3px var(--action-icon-gap);
+    gap: var(--action-icon-gap);
     justify-content: flex-end;
     align-items: center;
   }
 
   .review-entry .record-meta,
-  .review-entry .moderation-actions {
+  .review-entry .review-footer {
     grid-area: auto / 1 / auto / -1;
+  }
+  .review-entry .record-meta {
+    margin-block: 1px 3px;
+  }
+  /* 能并排时左侧查看详情、右侧操作。空间不足时整组换行，展开后正文独占整行。 */
+  .review-footer {
+    display: flex;
+    flex-flow: row-reverse wrap;
+    align-items: center;
+    column-gap: 8px;
+  }
+  .review-footer .compare {
+    margin-right: auto;
+    min-width: 0;
+  }
+  .review-footer .compare[open] {
+    flex-basis: 100%;
+  }
+  .review-footer summary {
+    white-space: nowrap;
   }
 }
 @media (max-width: 720px), (pointer: coarse) {

@@ -12,8 +12,8 @@ const { rows, loading, error, cursor, paged, next } = useRecords(records(props.i
   <FormDialog title="领取记录" @close="$emit('close')">
     <div v-for="(row, i) in rows" :key="i" class="redemption">
       <div>
-        <strong>{{ row.nickname }}</strong>
-        <small>用户 ID · {{ row.userId }}</small>
+        <strong :title="row.nickname">{{ row.nickname }}</strong>
+        <small :title="`用户 ID · ${row.userId}`">用户 ID · {{ row.userId }}</small>
       </div>
       <div>
         <b>+{{ row.points }} 积分</b>
@@ -30,19 +30,25 @@ const { rows, loading, error, cursor, paged, next } = useRecords(records(props.i
   align-items: center;
   gap: 12px;
   font-size: 14px;
-  padding-bottom: 14px;
+  padding-bottom: 10px;
 }
 .redemption + .redemption {
   border-top: var(--edge);
-  padding-top: 14px;
+  padding-top: 10px;
   margin-top: 0;
+}
+.redemption > div:first-child > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .redemption div + div {
   text-align: right;
 }
 .redemption small {
   display: block;
-  margin-top: 6px;
+  margin-top: 3px;
   color: var(--muted);
   font-size: 12px;
 }

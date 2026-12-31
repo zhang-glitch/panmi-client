@@ -191,13 +191,15 @@ const ask = useConfirm()
   color: var(--ink);
 }
 .qr-info small {
-  min-height: 2lh;
   font-size: 14px;
   color: var(--secondary);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+.qr-info small:empty {
+  display: none;
 }
 .qr-actions {
   display: flex;
