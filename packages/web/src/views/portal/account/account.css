@@ -165,7 +165,7 @@
   font-size: var(--action-font-size);
 }
 .account-wallet > [role='status']:not(.success-feedback),
-.account [role='alert'] {
+.account [role='alert']:not(.retry-note > span) {
   margin-top: 12px;
   color: var(--secondary);
 }
@@ -217,7 +217,7 @@
 .account-content > :first-child {
   margin-top: 0;
 }
-.account-content .record-footer:has(> .empty-state, > .brand-loading) {
+.account-content .record-footer:has(> .empty-state, > .brand-loading, > .fill-retry) {
   display: grid;
   place-items: center;
   min-height: 184px;
@@ -565,7 +565,7 @@
     background: color-mix(in srgb, var(--error) 8%, transparent);
   }
 }
-.account .record-footer:not(.record-list > *):has(> .empty-state, > .brand-loading) {
+.account .record-footer:not(.record-list > *):has(> .empty-state, > .brand-loading, > .fill-retry) {
   border: var(--edge);
   box-shadow: var(--soft);
   padding: 12px;
@@ -766,7 +766,7 @@
     font-size: 12px;
   }
 
-  .earn-actions > button.quiet svg {
+  .account-detail .earn-actions > button.quiet svg {
     display: none;
   }
   .account-settings {
@@ -781,6 +781,9 @@
     border: 0;
     border-top: var(--edge);
     padding: 18px 0 0;
+  }
+  .account-settings .dialoghead h2 {
+    margin: 0;
   }
   .account-settings h2 {
     font-size: 16px;
@@ -827,7 +830,7 @@
   .earn-actions button {
     padding-inline: 8px;
   }
-  .earn-actions .reward svg {
+  .account-detail .earn-actions .reward svg {
     display: none;
   }
 }
@@ -841,5 +844,222 @@
   }
   .earn-actions button {
     font-size: var(--action-font-small);
+  }
+}
+
+@media (max-width: 720px) {
+  .account-dashboard.overview .account-tabs {
+    flex-direction: column;
+    gap: 0;
+    padding: 4px 14px;
+  }
+  .overview .account-tabs .account-tab {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    font-size: 15px;
+    min-height: 48px;
+    color: var(--ink);
+    border-radius: 0;
+  }
+  .overview .account-tab + .account-tab {
+    border-top: var(--edge);
+  }
+  .overview .tab-short,
+  .account-detail .account-side,
+  .account-detail .reward {
+    display: none;
+  }
+  .overview .tab-long,
+  .overview .tab-chevron {
+    display: block;
+    opacity: 1;
+  }
+  .overview .tab-chevron {
+    color: var(--muted);
+  }
+  .overview .account-tab > svg:first-child {
+    color: var(--accent);
+  }
+  .account-heading {
+    grid-row: 1;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    background: var(--bg);
+    border-radius: 14px;
+    padding: 2px 8px;
+  }
+  .account-heading h2 {
+    font-size: 17px;
+  }
+  .account-heading :is(button, a) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 44px;
+    gap: 3px;
+    justify-self: start;
+    font-size: 14px;
+  }
+  .account-heading .link {
+    justify-self: end;
+    padding-inline: 4px;
+  }
+  .account-detail .balance-card {
+    margin-top: 12px;
+    border-radius: 16px;
+  }
+  .account-detail .account-content {
+    padding-top: 12px;
+  }
+  .account-detail .unlocked-search {
+    top: 54px;
+  }
+  .account-detail .unlocked {
+    scroll-margin-top: 56px;
+  }
+  .account-detail :is(button, a, input) {
+    scroll-margin-block: 64px 86px;
+  }
+  .account-detail .balance-value {
+    text-box: trim-both cap alphabetic;
+  }
+  .account-detail .transaction .amount b {
+    font-size: 18px;
+  }
+  .account-detail .settings-links :is(a, button, summary) {
+    min-height: 46px;
+  }
+}
+
+@media (max-width: 720px) {
+  .overview .account-wallet {
+    grid-row: 1;
+  }
+  .overview .account-tabs {
+    grid-row: 2;
+  }
+  .overview .balance-card {
+    display: block;
+    padding: 0;
+    overflow: hidden;
+    border: none;
+    background: var(--surface);
+    border-radius: 20px;
+    box-shadow: 0 5px 22px #234d8110;
+  }
+  .overview .account-identity {
+    border: 0;
+    background: linear-gradient(115deg, light-dark(#e5f2ff, #1c3553), light-dark(#d5f2ff, #1c4561));
+    padding: 18px 18px 14px;
+    min-height: 96px;
+    gap: 14px;
+    border-radius: 0;
+  }
+  .overview .account-identity .profile-landscape {
+    width: min(63%, 292px);
+    border-radius: 0;
+    mask-image: linear-gradient(to right, transparent 25%, black 78%);
+  }
+  .overview .account-identity > div {
+    max-width: calc(80% - 68px);
+  }
+  .overview .account-identity strong {
+    font-size: 19px;
+    line-height: 1.4;
+    letter-spacing: 0.01em;
+  }
+  .overview .account-identity :is(img, .account-placeholder) {
+    width: 54px;
+    height: 54px;
+    box-shadow:
+      0 0 0 3px var(--surface),
+      0 4px 14px #204f8721;
+  }
+  .profile-points {
+    position: relative;
+    display: flex;
+    align-items: center;
+    padding: 0;
+    min-height: 32px;
+    gap: 4px;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--secondary);
+    max-width: 100%;
+  }
+  .profile-points::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+  }
+  .profile-points svg:first-child {
+    color: light-dark(#ac6811, #ffd782);
+    fill: light-dark(#ffe3a1, #85532b);
+  }
+  .profile-points .balance-value {
+    /* 按数字字面高度居中，避免字体基线下方的留白影响对齐。 */
+    text-box: trim-both cap alphabetic;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--ink);
+    white-space: normal;
+    min-width: 0;
+  }
+  .overview .earn-actions {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    padding: 8px 6px;
+    gap: 0;
+  }
+  .overview .earn-actions :is(.signed, button) {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-height: 66px;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 500;
+    background: transparent;
+    box-shadow: none;
+    border: 0;
+    padding: 4px;
+    text-align: center;
+  }
+  .overview .earn-actions :is(button, .signed) svg {
+    display: block;
+    color: var(--accent);
+  }
+  .overview .earn-actions .signed {
+    color: var(--secondary);
+  }
+  .overview .earn-actions .signed svg {
+    color: var(--status-success);
+    border: 1.8px solid currentColor;
+    border-radius: 50%;
+    padding: 2px;
+  }
+  .overview .earn-actions button:active {
+    background: var(--weak);
+  }
+  .overview .earn-actions .profile-sign {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .overview .earn-actions .profile-sign span {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .overview .earn-actions .reward {
+    min-width: 0;
   }
 }

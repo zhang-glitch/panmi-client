@@ -146,6 +146,8 @@ for (const tab of ['search', 'rules', 'site', 'limits', 'tools', 'sources', 'ran
       await save.click()
       const toast = page.locator('.admin-error-message')
       await expect(toast).toContainText('保存失败')
+      await expect(page.getByText(/保存失败/)).toHaveCount(1)
+      await expect(page.locator('.success-feedback')).toHaveCount(0)
       await shot(tab + '-retry')
       await toast.locator('.el-message__closeBtn').click()
       await expect(page.locator('.failed-save')).toContainText('修改已保留')

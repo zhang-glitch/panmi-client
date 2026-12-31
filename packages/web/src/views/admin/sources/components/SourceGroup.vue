@@ -98,12 +98,8 @@ function addChannel() {
         </strong>
       </button>
     </div>
-    <div class="monitor">
-      <span v-if="health.error" role="alert">
-        {{ health.error }} · 数据未更新
-        <button class="link" :disabled="health.busy" @click="health.refresh()">重试</button>
-      </span>
-      <span v-else-if="!health.runtime">
+    <div v-if="!health.error && !catalog.error.value" class="monitor">
+      <span v-if="!health.runtime">
         {{ health.busy ? '正在读取运行状态…' : '运行状态暂不可用' }}
       </span>
       <span v-else-if="health.runtime.version !== health.version" class="warn">

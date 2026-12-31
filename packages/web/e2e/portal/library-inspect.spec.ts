@@ -103,6 +103,14 @@ test('长列表与我的投稿', async ({ page, viewport }, info) => {
   await expect(pending).toHaveAttribute('title', /仍展示上次发布的版本/)
   await expect(page.locator('.submission').nth(1).locator('.status')).toHaveText('新版已退回')
   await expect(page.locator('.submission').first().locator('.reason-trigger')).toHaveCount(0)
+  if (width <= 720) {
+    const actions = page.locator('.submission-actions').first()
+    await expect(actions.getByRole('button')).toHaveText(['编辑', '删除'])
+    const tops = await actions.locator('button').evaluateAll((buttons) =>
+      buttons.map((button) => button.getBoundingClientRect().top),
+    )
+    expect(tops[0]).toBe(tops[1])
+  }
   await shot('mine')
   const reason = page.locator('.reason-panel')
   const rows = page.locator('.submission')
@@ -122,6 +130,7 @@ test('长列表与我的投稿', async ({ page, viewport }, info) => {
   await expect(heading).toHaveText('退回原因')
   if (width <= 720) {
     await expect(reason.locator('h2')).toHaveText('AI 图像增强（新版）')
+    await expect(reason.locator('h2')).toHaveCSS('overflow-y', 'visible')
     await expect(close).toHaveText('')
     await expect(close.locator('svg')).toBeVisible()
     await expect(page.locator('dialog.reason-panel[open]')).toBeVisible()
@@ -201,5 +210,6 @@ test('长列表与我的投稿', async ({ page, viewport }, info) => {
   await expect(page.locator('.result-bar')).toContainText('清空筛选')
   await shot('tag')
   await expect(page.locator('.result-bar')).toBeInViewport({ ratio: 1 })
-  await expect(page.locator('.tags [aria-pressed=true]')).toContainText('部分免费')
+  const selected = width <= 720 ? '.active-options button' : '.tags [aria-pressed=true]'
+  await expect(page.locator(selected)).toContainText('部分免费')
 })

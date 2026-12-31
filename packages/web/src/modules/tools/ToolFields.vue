@@ -210,10 +210,17 @@ function finishTag(e: KeyboardEvent) {
   position: absolute;
   inset: -4px calc(var(--tool-tag-gap) / -2);
 }
+@media (max-width: 720px) {
+  .tool-fields {
+    row-gap: 9px;
+  }
+  .tool-field label {
+    row-gap: 4px;
+  }
+}
 @media (max-width: 480px) {
   .tool-fields {
     grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
   }
 }
 </style>

@@ -3,7 +3,8 @@ test('首页探索、问答、赞助原图与搜索示例', async ({ page, calls
   const width = viewport!.width
   const photos: string[] = []
   page.on('request', (req) => {
-    if (/(wechat|alipay).*\.jpg/.test(req.url())) photos.push(req.url())
+    if (req.resourceType() === 'image' && /(wechat|alipay).*\.jpg/.test(req.url()))
+      photos.push(req.url())
   })
   await page.route('**/api/config/public', (r) =>
     r.fulfill({

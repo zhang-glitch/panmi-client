@@ -178,4 +178,24 @@ dd {
     margin-bottom: -6px;
   }
 }
+@media (max-width: 720px) {
+  .exports {
+    padding-block: 4px;
+  }
+  .exports button {
+    position: relative;
+    min-height: 36px;
+    font-size: 13px;
+    border-radius: 9px;
+  }
+  .exports button::after {
+    content: '';
+    position: absolute;
+    inset: -4px 0;
+  }
+  summary,
+  .source-links a {
+    min-height: 44px;
+  }
+}
 </style>

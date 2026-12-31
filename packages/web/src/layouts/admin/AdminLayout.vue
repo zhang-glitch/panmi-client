@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { usePhone } from '@/components/usePhone'
 import { useTemplateRef } from 'vue'
 
 import { useSessionStore } from '@/stores/session'
 import PortalHeader from '../portal/components/PortalHeader.vue'
 import PortalNav from '../portal/components/PortalNav.vue'
 import AdminWorkspace from './components/AdminWorkspace.vue'
+const phone = usePhone()
 const session = useSessionStore()
 const workspace = useTemplateRef<InstanceType<typeof AdminWorkspace>>('workspace')
 async function beforeSwitch() {
@@ -23,10 +25,11 @@ async function beforeSwitch() {
       <RouterLink to="/">返回首页</RouterLink>
     </section>
   </main>
-  <PortalNav mobile />
+  <PortalNav mobile :admin-menu="phone && !!workspace" @menu="workspace?.showMenu()" />
 </template>
 <style>
 @import './admin.css';
 @import './workspace.css';
 @import './controls.css';
+@import './phone.css';
 </style>

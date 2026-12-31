@@ -165,14 +165,18 @@ test('上传与排序写入站点草稿，单独发布公告，保存后门户�
 })
 
 test('浏览器返回时取消离开，保留公告草稿和焦点所在页面', async ({ page, calls }) => {
-  await page.route('**/api/admin/users*', (r) => r.fulfill({ json: { items: [] } }))
+  await page.route('/api/admin/users*', (r) => r.fulfill({ json: { items: [] } }))
   const { admin, state } = await fixture(page, 1)
   await admin()
   await page.goto('/admin/site')
   const button = (name: string) => page.getByRole('button', { name, exact: true })
-  await page.locator('#admin-links a[href="/admin/users"]').evaluate((el: HTMLElement) => el.click())
-  await expect(page).toHaveURL('/admin/users')
-  await page.locator('#admin-links a[href="/admin/site"]').evaluate((el: HTMLElement) => el.click())
+  const goTo = async (tab: string) => {
+    if (page.viewportSize()!.width <= 720) await button('管理栏目').click()
+    await page.locator(`#admin-links a[href="/admin/${tab}"]`).click()
+    await expect(page).toHaveURL('/admin/' + tab)
+  }
+  await goTo('users')
+  await goTo('site')
   await page.getByRole('button', { name: /公告管理/ }).click()
   await button('新增公告').click()
   const title = page.getByLabel('公告标题')

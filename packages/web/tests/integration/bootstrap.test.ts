@@ -51,3 +51,14 @@ test('从真实入口启动，热词接口不可用时回退到配置，游客�
   )
   expect(fetchMock.mock.calls.map(([url]) => url)).not.toContain('/api/messages/unread-count')
 })
+
+test('手机个人中心跨栏目定位到页首，浏览器返回仍恢复保存的位置', () => {
+  const route = { ...router.currentRoute.value, name: 'account', path: '/account', query: {} }
+  const details = { ...route, query: { tab: 'submissions' } }
+  vi.stubGlobal('matchMedia', () => ({ matches: true }))
+  const scroll = router.options.scrollBehavior!
+  expect(scroll(details, route, null)).toEqual({ top: 0 })
+  expect(scroll(route, details, { top: 150, left: 0 })).toEqual({ top: 150, left: 0 })
+  vi.stubGlobal('matchMedia', () => ({ matches: false }))
+  expect(scroll(details, route, null)).toBe(false)
+})

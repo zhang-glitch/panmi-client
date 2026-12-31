@@ -196,7 +196,7 @@
   align-items: center;
   font-size: 13px;
 }
-.admin-sheet :is(.quiet, .primary) {
+.admin-sheet :is(.quiet:not(.page-retry), .primary) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -724,6 +724,7 @@
       .el-button,
       .el-picker-panel button,
       .el-select button,
+      .page-retry,
       .records,
       .row-action,
       .icon-action,
@@ -843,8 +844,8 @@
 .admin-shell .brand-loading .seek {
   margin-bottom: 0;
 }
-.admin-shell .page-status:has(> .brand-loading),
-.admin-shell .stats > .admin-sheet > p[role='status'] {
+.admin-shell .page-status:has(> .brand-loading, > .fill-retry),
+.admin-shell .stats > .admin-sheet > :is(div[role='status'], .fill-retry) {
   display: flex;
   align-items: center;
   justify-content: center;

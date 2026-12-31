@@ -84,6 +84,7 @@ test('从工具库核对两版，编辑判重定位，并发审核刷新后再�
   await expect(first).toContainText(candidate.url)
   await expect(page.locator('.review-toolbar .source-segments span')).toHaveText('1')
   const actions = first.locator('.moderation-actions')
+  const phone = page.viewportSize()!.width <= 720
   await expect(actions.getByRole('button')).toHaveText(['编辑已发布版', '拒绝', '通过', '隐藏', '删除'])
   await expect(actions.locator('svg')).toHaveCount(0)
   expect(await actions.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
@@ -94,6 +95,41 @@ test('从工具库核对两版，编辑判重定位，并发审核刷新后再�
   if (page.viewportSize()!.width >= 375) expect(new Set(rows).size).toBe(1)
   const pending = page.locator('.review-entry').last().locator('.moderation-actions button')
   await expect(pending).toHaveText(['编辑', '拒绝', '通过', '删除'])
+  if (phone) {
+    const offsets = await page.locator('.review-entry').evaluateAll((entries) =>
+      entries.map((entry) => {
+        const center = (selector: string) => {
+          const rect = entry.querySelector(selector)!.getBoundingClientRect()
+          return rect.top + rect.height / 2
+        }
+        return Math.abs(center('.record-title') - center('.review-state'))
+      }),
+    )
+    for (const offset of offsets) expect(offset).toBeLessThan(1)
+    const styles = await pending.evaluateAll((nodes) =>
+      nodes.map((el) => {
+        const { backgroundColor, borderWidth, boxShadow, fontSize, fontWeight, lineHeight } =
+          getComputedStyle(el)
+        return {
+          backgroundColor,
+          borderWidth,
+          boxShadow,
+          fontSize,
+          fontWeight,
+          lineHeight,
+          height: el.getBoundingClientRect().height,
+        }
+      }),
+    )
+    expect(styles[0].height).toBeGreaterThanOrEqual(44)
+    expect(styles[0]).toMatchObject({
+      backgroundColor: 'rgba(0, 0, 0, 0)',
+      borderWidth: '0px',
+      boxShadow: 'none',
+      fontSize: '13px',
+    })
+    for (const style of styles) expect(style).toEqual(styles[0])
+  }
   const tops = await pending.evaluateAll((buttons) =>
     buttons.map((el) => el.getBoundingClientRect().top),
   )

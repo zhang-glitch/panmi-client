@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { usePhone } from '@/components/usePhone'
+import PhoneSheet from '@/components/PhoneSheet.vue'
 import { useConfirm } from '@/components/useConfirm'
 import { watch, provide, ref, onScopeDispose } from 'vue'
 import { useRoute, onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
@@ -8,8 +10,14 @@ import ConfigHelp from '@/modules/admin/ConfigHelp.vue'
 import AuditDialog from './AuditDialog.vue'
 import { useSessionStore } from '@/stores/session'
 import type { Section } from '@/api/admin/config'
-// 顺序按「搜索配置与效果 → 内容与激励 → 账号与系统」分组：
-// 手机分两行，极窄屏改用三列，全部入口始终可见。
+const phone = usePhone()
+const menu = ref(false)
+defineExpose({
+  canLeave,
+  showMenu: () => {
+    menu.value = true
+  },
+})
 const tabs = [
   ['sources', '来源', 'layers'],
   ['search', '搜索行为', 'search'],
@@ -53,18 +61,58 @@ async function canLeave() {
   )
 }
 onBeforeRouteLeave(canLeave)
-defineExpose({ canLeave })
+const tab = (name: string) => tabs.find(([path]) => path === name)!
+const sections = [
+  {
+    label: '搜索与数据',
+    items: [tab('sources'), tab('search'), tab('stats'), ['reports', '举报处理', 'shield']],
+  },
+  {
+    label: '工具与内容',
+    items: [
+      tab('tools'),
+      ['review', '工具管理', 'list'],
+      ['rankings', 'GitHub 榜单', 'github'],
+      tab('site'),
+    ],
+  },
+  { label: '账号与系统', items: [tab('users'), tab('rules'), tab('codes'), tab('limits')] },
+]
+watch([phone, () => route.path], () => (menu.value = false))
 </script>
 <template>
   <aside class="admin-directory">
     <div class="admin-row admin-heading">
-      <h1>管理专区</h1>
+      <button v-if="phone" class="open-directory" aria-haspopup="dialog" @click="menu = true">
+        <AppIcon name="layers" :size="18" />
+        管理栏目
+        <AppIcon name="down" :size="15" />
+        <i v-if="changed" class="dirty-dot" role="img" aria-label="有未保存修改" />
+      </button>
+      <h1 v-else>管理专区</h1>
       <button @click="audit = true">
         <AppIcon name="historyRank" :size="16" />
         改动记录
       </button>
     </div>
-    <div class="admin-nav">
+    <PhoneSheet v-if="phone && menu" title="管理专区" @close="menu = false">
+      <nav class="admin-sections" id="admin-links" aria-label="管理栏目">
+        <section v-for="section in sections" :key="section.label">
+          <h3>{{ section.label }}</h3>
+          <RouterLink
+            v-for="[path, label, icon] in section.items"
+            :key="path"
+            :to="'/admin/' + path"
+            @click="menu = false"
+          >
+            <AppIcon :name="icon" :size="18" />
+            {{ label }}
+            <i v-if="pending(path)" class="dirty-dot" role="img" aria-label="有未保存修改" />
+          </RouterLink>
+        </section>
+      </nav>
+    </PhoneSheet>
+    <div v-if="!phone" class="admin-nav">
       <nav class="admin-tabs" id="admin-links" aria-label="管理栏目">
         <template v-for="[path, label, icon] in tabs" :key="path">
           <RouterLink

@@ -1,0 +1,300 @@
+@media (max-width: 720px) {
+  .admin-shell {
+    width: min(94%, 620px);
+    margin-top: 0;
+    padding-bottom: 24px;
+  }
+  .admin-shell:has(.admin-save) {
+    padding-bottom: 155px;
+  }
+  .admin-shell .admin-heading {
+    margin-bottom: 0;
+    min-height: 46px;
+  }
+  .admin-shell .admin-heading button {
+    min-height: 44px;
+  }
+  .admin-heading .open-directory {
+    position: relative;
+    font-size: 15px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .admin-sections section {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 6px;
+    margin-bottom: 8px;
+  }
+  .admin-sections section:last-child {
+    margin-bottom: 0;
+  }
+  .admin-sections h3 {
+    grid-column: 1/-1;
+    font-size: 13px;
+    color: var(--muted);
+    padding: 0 4px 2px;
+  }
+  .admin-sections a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    background: var(--weak);
+    border-radius: 12px;
+    padding: 0 10px;
+    gap: 8px;
+    font-size: 14px;
+    position: relative;
+  }
+  .admin-sections .router-link-active {
+    background: var(--tint);
+    color: var(--accent);
+    font-weight: 650;
+  }
+  .admin-sections .dirty-dot {
+    right: 6px;
+    top: 6px;
+  }
+  .admin-content :is(.config-head, .moderation-heading, .codes-head, .members-head) {
+    padding-inline: 4px;
+    gap: 4px 8px;
+  }
+  .admin-shell .admin-content .admin-page :is(.members-head, .codes-head) {
+    margin-bottom: 8px;
+  }
+  .admin-content :is(.config-head, .moderation-heading, .codes-head, .members-head) h2 {
+    font-size: 19px;
+  }
+  .admin-content .config-actions:empty {
+    display: none;
+  }
+  .admin-content .admin-save {
+    bottom: calc(68px + env(safe-area-inset-bottom));
+    max-height: 38dvh;
+  }
+  .admin-content
+    :is(.admin-save, .board-actions, .member-actions, .moderation-actions, .config-actions)
+    :is(button, a) {
+    min-height: 44px;
+  }
+  .admin-content .admin-page .members:has(> .member-row) {
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    border: none;
+  }
+  .admin-content .members article.member-row {
+    grid-template-areas: 'user user' 'role state' 'points actions';
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 10px 12px 4px;
+    gap: 2px 8px;
+    margin: 0 0 8px;
+  }
+  .admin-content .members .person {
+    min-width: 0;
+  }
+  .admin-content .members:has(.role-action) .member-actions {
+    display: grid;
+    grid-template-columns: max-content calc(5em + 2 * var(--action-inset)) 44px;
+    font-size: var(--action-font-compact);
+  }
+  .admin-content .members .member-actions > button:last-child:not(.adjust, .role-action) {
+    grid-column: 3;
+  }
+  .admin-content .member-points {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    line-height: 20px;
+    overflow-wrap: anywhere;
+  }
+  .admin-content .member-points small {
+    flex: none;
+    line-height: inherit;
+  }
+  .admin-content .member-id span {
+    line-height: 20px;
+  }
+  .admin-page .review-toolbar .source-segments,
+  .admin-page .report-filter {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+  /* 选中底色与手指可点击范围分开，避免压缩行操作和表单的热区。 */
+  .admin-content .admin-page :is(.report-filter, .source-segments, .period-picker) {
+    padding: 4px 3px;
+  }
+  .admin-content .admin-page :is(.report-filter, .source-segments, .period-picker) button {
+    position: relative;
+    min-height: 36px;
+    font-size: var(--action-font-compact);
+  }
+  .admin-content .admin-page :is(.report-filter, .source-segments, .period-picker) button::after {
+    content: '';
+    position: absolute;
+    inset: -4px 0;
+  }
+  .admin-content .admin-page .source-header .period-picker {
+    padding-block: 4px;
+  }
+  .admin-content .admin-page .source-header .period-picker button {
+    min-height: 36px;
+  }
+  .admin-content .admin-page .source-header {
+    gap: 0;
+    margin-bottom: 2px;
+  }
+  .admin-content .admin-page .overview > button {
+    padding-block: 3px;
+    gap: 0;
+    min-height: 44px;
+  }
+  .admin-content .admin-page .review-toolbar {
+    gap: 6px 8px;
+  }
+  .admin-content .admin-page :is(.moderation-row, .review-entry) {
+    padding-block: 10px 4px;
+    row-gap: 4px;
+  }
+  .admin-content .admin-page .boards .ordered-item,
+  .admin-content .categories .ordered-item {
+    padding-block: 8px 4px;
+    row-gap: 0;
+  }
+  .admin-content .code-main .code-actions {
+    margin-left: auto;
+  }
+  .admin-page .code-card .code-facts {
+    padding: 10px 12px;
+    gap: 14px;
+    margin-top: 6px;
+  }
+  .admin-page .code-card .code-facts > div:nth-child(3) {
+    grid-area: 1 / 2;
+  }
+  .admin-page .code-card .code-facts dd {
+    font-size: 14px;
+  }
+  .admin-page .source-row .runtime .inspect {
+    min-height: 44px;
+  }
+  .admin-page .source-row .summary .identity .name {
+    min-height: 44px;
+  }
+  .admin-page .source-row .summary .identity {
+    align-self: center;
+  }
+  .admin-page .source-summary .bulk button {
+    min-height: 44px;
+  }
+  .admin-page .categories .intro-field {
+    margin-bottom: 14px;
+  }
+  .admin-shell .admin-content .admin-page .categories .category-tools {
+    padding-top: 0;
+    margin-top: 0;
+    border: none;
+  }
+  .admin-page .categories .category-info strong,
+  .admin-page .boards .board-title strong {
+    font-size: 15px;
+  }
+
+  .admin-shell .admin-page .config-head:has(a[href='/admin/rankings']) .config-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .admin-page .members .person strong {
+    text-wrap: balance;
+  }
+
+  .admin-page .members .member-state {
+    justify-self: end;
+  }
+  .admin-shell .admin-page .boards .board-title {
+    grid-column: 3;
+    display: grid;
+    gap: 0;
+    overflow-wrap: anywhere;
+  }
+  .admin-shell .admin-page .boards .board-title small {
+    margin-top: 0;
+  }
+  .admin-shell .admin-content .admin-page .boards .board-actions {
+    grid-column: 1/-1;
+  }
+  /* 用户和兑换码已由每条记录提供内边距，外层保持通栏。 */
+  .admin-content .admin-sheet:not(.el-collapse-item, .admin-gate, :has(> .members-head, > .codes-head)) {
+    padding: 10px 12px;
+  }
+  .admin-content .config-panels .el-collapse-item__header {
+    min-height: 46px;
+  }
+  .admin-content .config-panels .el-collapse-item__content {
+    padding-block: 10px 12px;
+  }
+  .admin-content .admin-page .site-fields.words {
+    margin-top: 10px;
+  }
+  .admin-content .admin-page .limit-row:not(.overall) {
+    padding-block: 10px;
+  }
+  /* 弹窗保留可滚动正文、键盘避让和固定操作栏，短屏减少头尾占用。 */
+  .admin-shell .admin-dialog {
+    padding: 0 14px calc(8px + env(safe-area-inset-bottom));
+    scroll-padding-block: 58px 72px;
+  }
+  .admin-shell .admin-dialog > .admin-row:first-child {
+    padding-block: 4px;
+  }
+  .admin-shell .admin-dialog > .admin-row:first-child h2 {
+    font-size: 17px;
+  }
+  .admin-shell .admin-dialog > .admin-row:first-child .plain {
+    min-width: 44px;
+    height: 44px;
+  }
+  .admin-shell .admin-dialog > .admin-row:first-child + * {
+    margin-top: 10px;
+  }
+  .admin-shell .admin-content .admin-page .admin-dialog :is(fieldset, .admin-grid) {
+    row-gap: 10px;
+  }
+  .admin-shell
+    .admin-content
+    .admin-page
+    :is(.admin-dialog, .pending-entry)
+    label:not(.switch, .el-radio, .el-checkbox) {
+    row-gap: 4px;
+  }
+  .admin-shell .admin-dialog .dialog-actions {
+    bottom: calc(-8px - env(safe-area-inset-bottom));
+    padding-block: 6px calc(8px + env(safe-area-inset-bottom));
+    margin-top: 0;
+  }
+  .admin-shell .admin-dialog .context-note {
+    padding: 8px 10px;
+  }
+}
+@media (min-width: 521px) and (max-width: 720px) {
+  .admin-content .members:has(.role-action) .member-actions {
+    font-size: var(--action-font-size);
+  }
+}
+@media (max-width: 379px) {
+  .admin-content .members:has(.role-action) article.member-row {
+    grid-template-areas: 'user user user' 'role points state' 'actions actions actions';
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .members:has(.role-action) .member-row .member-points {
+    justify-content: center;
+  }
+}
+@media (max-width: 359px) {
+  .admin-page .boards .ordered-item {
+    column-gap: 3px;
+  }
+}

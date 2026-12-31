@@ -327,7 +327,14 @@
   flex: none;
   font-weight: 600;
 }
-.search-renew .link[aria-disabled='true'] {
+.search-renew .quiet {
+  flex: none;
+  background: var(--surface);
+  padding: 0 12px;
+  min-height: 36px;
+  font-size: 13px;
+}
+.search-renew .quiet[aria-disabled='true'] {
   color: var(--secondary);
   cursor: progress;
 }

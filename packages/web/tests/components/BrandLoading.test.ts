@@ -80,3 +80,24 @@ test('没有 ResizeObserver 时仍响应窗口变化', () => {
   window.dispatchEvent(new Event('resize'))
   expect(root.style.getPropertyValue('--loading-offset')).toBe('90px')
 })
+
+test('工具库可视窗口中线不再叠加筛选高度，短屏和底部导航保留可用空间', async () => {
+  const viewport = Object.assign(new EventTarget(), { height: 920 })
+  vi.stubGlobal('visualViewport', viewport)
+  const view = mount(BrandLoading, { props: { fill: true } })
+  const root = view.element as HTMLElement
+  const bounds = vi
+    .spyOn(root, 'getBoundingClientRect')
+    .mockReturnValue(new DOMRect(258, 332, 1046, 588))
+  const inset = () => root.style.getPropertyValue('--loading-inset')
+  viewport.dispatchEvent(new Event('resize'))
+  expect(inset()).toBe('332px')
+  viewport.height = 620
+  viewport.dispatchEvent(new Event('resize'))
+  expect(inset()).toBe('96px')
+  bounds.mockReturnValue(new DOMRect(258, 500, 1046, 120))
+  viewport.dispatchEvent(new Event('resize'))
+  expect(inset()).toBe('0px')
+  await view.setProps({ fill: false })
+  expect(inset()).toBe('')
+})

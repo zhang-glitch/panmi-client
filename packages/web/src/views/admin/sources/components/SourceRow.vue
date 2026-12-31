@@ -397,7 +397,9 @@ const disabledReason = computed(() =>
   }
   .controls {
     grid-area: controls;
-    align-self: start;
+    @media (min-width: 721px) {
+      align-self: start;
+    }
   }
   .controls .switch {
     gap: 0;

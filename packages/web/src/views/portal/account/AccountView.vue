@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { usePhone } from '@/components/usePhone'
+import { useSiteStore } from '@/stores/site'
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useSessionStore } from '@/stores/session'
@@ -7,7 +9,7 @@ import { getCurrentUser } from '@/api/auth'
 import { withCancellation } from '@/api/cancellation'
 import BrandLoading from '@/components/BrandLoading.vue'
 import AppIcon from '@/components/AppIcon.vue'
-import ProfileLandscape from './components/ProfileLandscape.vue'
+import AccountIdentity from './components/AccountIdentity.vue'
 import PointsCard from './components/PointsCard.vue'
 import UnlockedPanel from './panels/UnlockedPanel.vue'
 import TransactionsPanel from './panels/TransactionsPanel.vue'
@@ -43,9 +45,19 @@ watch(
 const route = useRoute()
 const router = useRouter()
 const active = computed(() => tabs.find((tab) => tab.key === route.query.tab) ?? tabs[0])
+const phone = usePhone()
+const site = useSiteStore()
+const overview = computed(
+  () => phone.value && !route.query.keyword && !tabs.some((tab) => tab.key === route.query.tab),
+)
+function backToAccount() {
+  if (history.state?.back === '/account') router.back()
+  else router.replace('/account')
+}
 const content = useTemplateRef<HTMLElement>('content')
 // 在旧列表卸载前记录已经滚出视口的高度，避免浏览器在新栏目首屏返回前回收滚动距离。
 watch(active, () => {
+  if (phone.value) return
   const panel = content.value
   if (!panel) return
   panel.style.setProperty('--panel-scrolled', Math.max(0, -panel.getBoundingClientRect().top) + 'px')
@@ -60,20 +72,22 @@ watch(
     submitting.value = false
   },
 )
-// 切换栏目不新增历史记录，从详情来赚积分时仍可通过浏览器一步返回。
+// 从手机概览进入子页时保留返回入口，其余栏目切换复用当前历史记录。
 function select(tab: string) {
-  if (active.value.key === tab) return
-  router.replace({
+  if (!overview.value && active.value.key === tab) return
+  const next = {
     path: '/account',
     query: { tab, keyword: tab === 'unlocked' ? unlockedKeyword.value || undefined : undefined },
-  })
+  }
+  if (overview.value) router.push(next)
+  else router.replace(next)
 }
 function stepTab(event: KeyboardEvent, offset: number) {
   const current = event.currentTarget as HTMLButtonElement
   const buttons = Array.from(current.parentElement!.querySelectorAll('button'))
   const next = buttons[(buttons.indexOf(current) + offset + buttons.length) % buttons.length]
   next.focus()
-  next.click()
+  if (!overview.value) next.click()
 }
 function submitted(result: Submission) {
   submitting.value = false
@@ -87,18 +101,24 @@ function submitted(result: Submission) {
   <div class="wrap account">
     <h1 :class="{ 'visually-hidden': session.user }">个人中心</h1>
     <template v-if="session.user" :key="session.user.id">
-      <div class="account-dashboard">
+      <div class="account-dashboard" :class="{ overview, 'account-detail': phone && !overview }">
+        <header v-if="phone && !overview" class="account-heading">
+          <button aria-label="返回个人中心" @click="backToAccount">
+            <AppIcon name="back" :size="21" />
+          </button>
+          <h2>{{ active.key === 'favorites' ? '收藏的工具' : active.name }}</h2>
+          <button
+            v-if="active.key === 'submissions' && site.config?.tools.categories.length"
+            class="link"
+            @click="submitting = true"
+          >
+            <AppIcon name="plus" :size="16" />
+            {{ session.isAdmin ? '发布' : '投稿' }}
+          </button>
+          <RouterLink v-if="active.key === 'favorites'" class="link" to="/tools">工具库</RouterLink>
+        </header>
         <div class="account-side">
-          <div class="account-identity">
-            <ProfileLandscape />
-            <img v-if="session.user.avatar" :src="session.user.avatar" alt="" width="52" height="52" />
-            <span v-else class="account-placeholder" aria-hidden="true">
-              <AppIcon name="user" :size="26" />
-            </span>
-            <div>
-              <strong :title="session.user.nickname">{{ session.user.nickname || '盘觅用户' }}</strong>
-            </div>
-          </div>
+          <AccountIdentity v-if="!overview" />
 
           <div class="account-tabs" role="group" aria-label="个人中心栏目">
             <button
@@ -106,7 +126,7 @@ function submitted(result: Submission) {
               v-for="tab in tabs"
               :key="tab.key"
               :aria-label="tab.name"
-              :aria-pressed="active === tab"
+              :aria-pressed="overview ? undefined : active === tab"
               @click="select(tab.key)"
               @keydown.right.prevent="stepTab($event, 1)"
               @keydown.left.prevent="stepTab($event, -1)"
@@ -121,13 +141,15 @@ function submitted(result: Submission) {
           </div>
         </div>
         <div class="account-work">
-          <div class="account-wallet">
+          <div class="account-wallet" v-show="!phone || overview || active.key === 'transactions'">
             <PointsCard
+              :overview
               @changed="active.key === 'transactions' && revision++"
               @submit-tool="submitting = true"
             />
           </div>
           <section
+            v-if="!overview"
             ref="content"
             class="account-content"
             :data-section="active.key"

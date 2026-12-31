@@ -364,4 +364,29 @@ const year = new Date().getFullYear()
     grid-column: 1 / -1;
   }
 }
+@media (max-width: 720px) {
+  .signature span {
+    text-box: trim-both cap alphabetic;
+  }
+  #main:has(.account, .github, .library, .faq-page) + .footer .foot-main {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    padding: 12px 0;
+  }
+  #main:has(.account, .github, .library, .faq-page) + .footer :is(.signature, .support h3, .support p) {
+    display: none;
+  }
+  #main:has(.account, .github, .library, .faq-page) + .footer .support {
+    display: block;
+    border: none;
+    padding: 0;
+    margin-left: auto;
+  }
+  #main:has(.account, .github, .library, .faq-page) + .footer .foot-links {
+    column-gap: 14px;
+    flex-wrap: wrap;
+  }
+}
 </style>

@@ -1,6 +1,6 @@
 import { choose } from '../fixtures/fields'
 import { readFile } from 'node:fs/promises'
-import { test, expect } from '../fixtures/portal'
+import { test, expect, config } from '../fixtures/portal'
 import { repo, sheet } from '../../tests/fixtures/ranking'
 
 test('榜单操作按钮悬停轻微变暗且没有描边，松开恢复原色', async ({ page, calls }) => {
@@ -8,7 +8,7 @@ test('榜单操作按钮悬停轻微变暗且没有描边，松开恢复原色',
   await expect.poll(() => calls).toContain('GET /github/rankings/weekly/results')
   const mobile = page.viewportSize()!.width <= 720
   const current = page.locator('.boards button[aria-pressed="true"]')
-  await expect(current).toHaveCSS('height', mobile ? '44px' : '40px')
+  await expect(current).toHaveCSS('height', mobile ? '32px' : '40px')
   await expect(current).toHaveCSS('font-size', mobile ? '13px' : '14px')
   await expect(current).toHaveCSS('color', 'rgb(255, 255, 255)')
   await expect(page.locator('.boards')).toHaveCSS('gap', mobile ? '3px' : '8px')
@@ -115,6 +115,18 @@ test('趋势与搜索按模式展示，视图和个人模板共享结果，下�
     await expect(page.locator('#rank-settings')).toBeHidden()
     await button('榜单筛选').click()
   }
+  if (page.viewportSize()!.width > 720) {
+    const labels = page.locator('.filters > div > span')
+    await expect(labels).toHaveText(['统计周期', '编程语言'])
+    for (const label of await labels.all()) {
+      const width = await label.evaluate((el) => {
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        return range.getBoundingClientRect().width
+      })
+      expect(width).toBeLessThan(60)
+    }
+  }
   await choose(page, '编程语言', 'go')
   await expect(page).toHaveURL(/language=go/)
   await expect(page.locator('nav a[href^="/github"]:visible')).toHaveAttribute('href', /language=go/)
@@ -150,8 +162,9 @@ test('趋势与搜索按模式展示，视图和个人模板共享结果，下�
   for (const target of width === 980 ? [900, 901, 980] : [width]) {
     await page.setViewportSize({ width: target, height: 850 })
     const poster = (await page.locator('.poster').boundingBox())!
-    const actions = (await page.locator('.rank-info').boundingBox())!
+    const actions = (await page.locator('.rank-info .exports').boundingBox())!
     if (target > 900) expect(actions.x).toBeGreaterThan(poster.x + poster.width)
+    else if (target <= 720) expect(actions.y).toBeGreaterThan(poster.y + poster.height)
     else expect(actions.y + actions.height).toBeLessThan(poster.y)
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
@@ -212,14 +225,141 @@ test('请求和绘制期间同一个 Logo 原位显示，画布完成后才允�
   expect(calls).toContain('GET /github/rankings/weekly/results')
 })
 
-test('手机榜单展开与收起使用居中图标，选中后保留当前榜单', async ({ page, calls }) => {
+test('手机榜单单行横滑，长列表中途切换视图和筛选，导出紧跟结果', async ({ page, calls }, info) => {
   test.skip(page.viewportSize()!.width > 720)
   await page.route('**/api/config/public', (route) =>
     route.fulfill({
       json: {
-        site: { siteName: '盘觅', hotKeywords: [], qrCodes: [] },
-        points: {},
-        panTypes: [],
+        ...config,
+        tools: {
+          ...config.tools,
+          githubBoards: ['趋势榜', '综合榜', '开发工具榜', '本周新秀', '开源精选'].map((name, i) => ({
+            id: i === 0 ? 'weekly' : i === 4 ? 'dev' : 'board' + i,
+            name,
+            source: i === 0 ? 'trending' : 'search',
+            template: 'launch',
+          })),
+        },
+      },
+    }),
+  )
+  await page.route('**/api/github/rankings/weekly/results*', (route) =>
+    route.fulfill({
+      json: {
+        ...sheet,
+        name: '趋势榜',
+        items: Array.from({ length: 10 }, (_, i) => ({
+          ...repo,
+          name: 'project-' + i,
+          url: repo.url + i,
+          usage: '用于移动端展示与交互回归测试的示例项目。',
+        })),
+      },
+    }),
+  )
+  await page.goto('/github')
+  const poster = page.locator('.poster canvas')
+  await expect(poster).toBeVisible()
+  const rail = page.locator('.boards')
+  await expect(rail.locator('button:visible')).toHaveCount(5)
+  await expect(rail).toHaveCSS('height', '44px')
+  await expect(page.locator('.view-row')).toHaveCSS('height', '44px')
+  await expect(page.locator('.switcher button').first()).toHaveCSS('height', '30px')
+  const checkHit = async (selector: string) => {
+    for (const active of await page.locator(selector).all()) {
+      const inset = await active.evaluate((button) => {
+        const r = button.getBoundingClientRect()
+        return [-21, 21].every((dy) =>
+          button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2 + dy)),
+        )
+      })
+      expect(inset, selector).toBe(true)
+    }
+  }
+  await checkHit('.boards .chip:first-child, .switcher .quiet')
+  const check = async () => {
+    const output = (await page.locator('.rank-output').boundingBox())!
+    const buttons = page.locator('.exports button')
+    await expect(buttons).toHaveCount(2)
+    for (const button of await buttons.all()) {
+      await expect(button).toBeVisible()
+      const rect = (await button.boundingBox())!
+      expect(rect.height).toBe(36)
+      expect(rect.y).toBeGreaterThan(output.y + output.height)
+    }
+    expect(output.y).toBeLessThanOrEqual(170)
+    const source = (await page.locator('.source summary').boundingBox())!
+    expect(source.y).toBeGreaterThanOrEqual(output.y + output.height)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
+  await check()
+  await page.screenshot({ path: info.outputPath('board-phone.png'), animations: 'disabled' })
+  await page.locator('.all-boards').click()
+  const popup = page.getByRole('dialog', { name: '全部榜单' })
+  await expect(popup).toBeInViewport({ ratio: 1 })
+  await expect(popup.getByRole('button', { pressed: true })).toHaveText('趋势榜')
+  await page.screenshot({ path: info.outputPath('board-popup.png'), animations: 'disabled' })
+  await popup.getByRole('button', { name: '关闭' }).click()
+  await expect(popup).toHaveCount(0)
+  const settings = page.getByRole('button', { name: '筛选与模板' })
+  await settings.click()
+  await expect(page.locator('.filters')).toHaveCSS('height', '44px')
+  await expect(page.locator('.theme-picker')).toHaveCSS('height', '44px')
+  await checkHit('#rank-settings .mobile-picker, .steps button')
+  const valuesFit = () =>
+    page
+      .locator('#rank-settings .mobile-picker > span:last-of-type')
+      .evaluateAll((values) => values.every((value) => value.scrollWidth <= value.clientWidth))
+  expect(await valuesFit()).toBe(true)
+  await page.screenshot({ path: info.outputPath('board-filters.png'), animations: 'disabled' })
+  await choose(page, '编程语言', 'typescript')
+  await expect(page.getByRole('button', { name: '编程语言，TypeScript' })).toBeVisible()
+  expect(await valuesFit()).toBe(true)
+  await page.getByRole('button', { name: '下一个模板' }).click()
+  await page.getByRole('button', { name: '恢复默认' }).click()
+  await settings.click()
+  await page.getByRole('button', { name: '列表', exact: true }).click()
+  await expect(page.locator('li.content-card').first()).toBeVisible()
+  await check()
+  await page.screenshot({ path: info.outputPath('board-list.png'), animations: 'disabled' })
+  await page.locator('li.content-card').nth(7).scrollIntoViewIfNeeded()
+  const filter = page.getByRole('button', { name: '榜单筛选' })
+  await expect(filter).toBeInViewport({ ratio: 1 })
+  await filter.click()
+  await expect(page.locator('#rank-settings')).toBeInViewport({ ratio: 1 })
+  await filter.click()
+  await page.locator('li.content-card').nth(7).scrollIntoViewIfNeeded()
+  const switcher = page.getByRole('button', { name: '海报', exact: true })
+  await expect(switcher).toBeInViewport({ ratio: 1 })
+  await switcher.click()
+  await expect(poster).toBeVisible()
+  await expect.poll(async () => (await poster.boundingBox())!.y).toBeGreaterThan(0)
+  const copy = page.getByRole('button', { name: '复制文案' })
+  // 视口包含固定底栏，元素进入视口并不代表手指能点到。模拟读到页尾。
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  await expect(copy).toBeInViewport({ ratio: 1 })
+  const nav = (await page.locator('#bottom').boundingBox())!
+  const rect = (await copy.boundingBox())!
+  expect(rect.y + rect.height).toBeLessThanOrEqual(nav.y)
+  await checkHit('.exports button, .source summary')
+  await page.screenshot({ path: info.outputPath('board-actions.png'), animations: 'disabled' })
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async () => {} },
+    }),
+  )
+  await copy.click()
+  await expect(page.getByRole('button', { name: '复制文案，已复制' })).toBeVisible()
+  expect(calls).toContain('GET /me')
+})
+
+test('手机全部榜单弹窗不挤动内容，选中后定位当前榜单', async ({ page, calls }, info) => {
+  test.skip(page.viewportSize()!.width > 720)
+  await page.route('**/api/config/public', (route) =>
+    route.fulfill({
+      json: {
+        ...config,
         tools: {
           categories: [],
           suggestedTags: [],
@@ -243,11 +383,37 @@ test('手机榜单展开与收起使用居中图标，选中后保留当前榜�
       return Math.abs(box.y + box.height / 2 - icon.y - icon.height / 2)
     }),
   ).toBeLessThan(1)
+  const output = page.locator('.rank-output')
+  const before = (await output.boundingBox())!.y
   await toggle.click()
-  const last = page.getByRole('button', { name: '榜单4', exact: true })
-  await last.click()
+  const panel = page.getByRole('dialog', { name: '全部榜单' })
+  await expect(panel).toBeVisible()
+  expect((await output.boundingBox())!.y).toBe(before)
+  await page.keyboard.press('Escape')
+  await expect(panel).toHaveCount(0)
+  await toggle.click()
+  await panel.getByRole('button', { name: '榜单4', exact: true }).click()
+  await expect(panel).toHaveCount(0)
+  const last = page.locator('.boards').getByRole('button', { name: '榜单4', exact: true })
   await expect(toggle).toHaveAttribute('aria-expanded', 'false')
   await expect(last).toHaveAttribute('aria-pressed', 'true')
+  await expect(last).toBeInViewport({ ratio: 1 })
+  await page.getByRole('button', { name: '榜单筛选' }).click()
+  await expect(page.locator('.filters')).toHaveCSS('height', '44px')
+  await expect(page.locator('.filters .mobile-picker')).toHaveCount(2)
+  await expect(page.locator('li.content-card').first()).toBeVisible()
+  await page.screenshot({ path: info.outputPath('board-period.png'), animations: 'disabled' })
+  await choose(page, '排行方式', 'active')
+  await choose(page, '统计周期', 'day1')
+  await expect(page.getByRole('button', { name: '统计周期，近 24 小时' })).toBeVisible()
+  expect(
+    await page
+      .locator('.filters .mobile-picker span')
+      .last()
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBe(true)
+  await choose(page, '排行方式', 'total')
+  await expect(page.locator('.filters .mobile-picker')).toHaveCount(1)
   await expect.poll(() => calls).toContain('GET /github/rankings/dev/results')
 })
 

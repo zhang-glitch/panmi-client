@@ -113,8 +113,10 @@ dialog.reason-panel {
 .dialoghead h2 {
   font-size: 16px;
   margin: 0;
-  max-height: 16dvh;
-  overflow: auto;
+  min-width: 0;
+}
+.dialoghead button {
+  flex: none;
 }
 :global(.el-popover.el-popper.reason-panel) {
   --el-popover-padding: 16px 18px;

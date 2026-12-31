@@ -245,18 +245,12 @@ const category = computed(
     padding: 14px 2px;
     row-gap: 6px;
   }
-  .review-entry .moderation-actions {
-    padding-top: 4px;
-  }
   .review-entry .record-title {
+    grid-area: tool;
     gap: 5px;
   }
   .review-entry .record-info {
     display: contents;
-  }
-  .record-title {
-    grid-area: tool;
-    align-self: start;
   }
   .record-description,
   .address,
@@ -275,6 +269,7 @@ const category = computed(
     min-height: 44px;
   }
   .review-entry .review-state {
+    align-self: center;
     flex-direction: row;
     flex-wrap: wrap;
     gap: 3px var(--action-icon-gap);

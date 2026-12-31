@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RetryNote from '@/components/RetryNote.vue'
 import StatusDot from '@/components/StatusDot.vue'
 import BrandLoading from '@/components/BrandLoading.vue'
 import { computed, nextTick, useTemplateRef, watch } from 'vue'
@@ -120,17 +121,14 @@ function back() {
         </div>
         <p v-else-if="!error"><BrandLoading compact /></p>
       </template>
-      <p v-else-if="!error"><BrandLoading fill /></p>
-      <div v-if="error && !reconciling" class="resource-retry resource-error" role="alert">
-        <span>
-          <AppIcon name="info" :size="17" />
-          {{ error }}
-        </span>
-        <button class="quiet" @click="refresh">
-          <AppIcon name="retry" :size="17" />
-          刷新详情
-        </button>
-      </div>
+      <BrandLoading v-else-if="!error" fill />
+      <RetryNote
+        v-if="error && !reconciling"
+        class="resource-error"
+        :message="error"
+        :fill="!preview"
+        @retry="refresh"
+      />
     </section>
   </div>
 </template>

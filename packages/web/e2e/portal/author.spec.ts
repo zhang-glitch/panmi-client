@@ -19,7 +19,7 @@ test('文章原画失败后反复进出章节，隐藏的前景不再请求原�
 })
 
 test('章节原画失败时使用静态头像，不遮挡作品内容，暂停后仍可切换', async ({ page, calls }, info) => {
-  await page.route('**/work-*.webp', (route) => route.abort())
+  await page.route(/\/work(?:-[^/]+)?\.webp$/, (route) => route.abort())
   await page.goto('/about')
   await expect(page.locator('.rig.loaded .head')).toBeVisible()
   await page.locator('.prop.work').click()
@@ -27,7 +27,9 @@ test('章节原画失败时使用静态头像，不遮挡作品内容，暂停�
   await expect(fallback).toBeVisible()
   await expect(page.locator('.head canvas')).toHaveCount(0)
   await expect(page.locator('.chapter.work .story')).toBeVisible()
-  const controls = await page.locator('footer button').evaluateAll((buttons) =>
+  if (page.viewportSize()!.width <= 720)
+    await expect(page.locator('footer nav .chapter-name:visible')).toHaveCount(5)
+  const controls = await page.locator('footer button:visible').evaluateAll((buttons) =>
     buttons.map((button) => ({
       ...button.getBoundingClientRect().toJSON(),
       arrow: button.matches('.arrows button'),

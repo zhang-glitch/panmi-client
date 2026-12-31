@@ -162,7 +162,9 @@ watch(() => props.revision, refilter)
   }
   .submission .submission-state {
     grid-area: state;
-    align-self: start;
+    @media (min-width: 721px) {
+      align-self: start;
+    }
     text-align: right;
     margin-right: 0;
   }
@@ -181,6 +183,7 @@ watch(() => props.revision, refilter)
   }
   .submission-actions {
     grid-area: actions;
+    flex-wrap: nowrap;
   }
   .submission-actions button {
     min-height: var(--action-height);

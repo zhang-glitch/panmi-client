@@ -5,7 +5,7 @@ import { createRouter, createMemoryHistory } from 'vue-router'
 import { test, expect, vi } from 'vitest'
 import { useSiteStore } from '@/stores/site'
 import GithubView from '@/views/portal/github/GithubView.vue'
-import { setupWeb } from '../setup'
+import { setupWeb, stubDialogs } from '../setup'
 import { config } from '../fixtures/portal'
 import { sheet } from '../fixtures/ranking'
 import { mockHttp } from '../mocks/http'
@@ -57,6 +57,9 @@ test('榜单切换条件与视图同步地址，模板不请求数据，停用�
   await view.findAll('.quiet')[1].trigger('click')
   await flushPromises()
   expect(view.find('[aria-label=海报模板]').exists()).toBe(false)
+  await view.get('.switcher [aria-pressed=true]').trigger('click')
+  await flushPromises()
+  expect(router.currentRoute.value.query.view).toBe('list')
   await view.findAll('.quiet')[0].trigger('click')
   await flushPromises()
   vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
@@ -94,4 +97,32 @@ test('缓存提示重试沿用同一榜单与筛选参数', async () => {
   await view.get('p.warning button, .rank-controls .retry-note button').trigger('click')
   await flushPromises()
   expect(request(1).path).toBe(request(0).path)
+})
+
+test('手机榜单弹窗切换时更新当前榜单，关闭面板不发起新查询', async () => {
+  stubDialogs()
+  vi.stubGlobal('matchMedia', () => Object.assign(new EventTarget(), { matches: true }))
+  const { view, router, reply, fetchMock } = await open()
+  const site = useSiteStore()
+  const current = site.config!
+  const list = current.tools.githubBoards
+  site.config = {
+    ...current,
+    tools: {
+      ...current.tools,
+      githubBoards: [...list, { ...list[0], id: 'extra1' }, { ...list[1], id: 'extra2' }],
+    },
+  }
+  await view.vm.$nextTick()
+  const toggle = view.get('.all-boards')
+  await toggle.trigger('click')
+  await view.get('.phone-sheet .plain').trigger('click')
+  expect(fetchMock).toHaveBeenCalledTimes(1)
+  await toggle.trigger('click')
+  reply({ ...sheet, id: 'extra2' })
+  await view.findAll('.board-options button')[3].trigger('click')
+  await flushPromises()
+  expect(router.currentRoute.value.query.board).toBe('extra2')
+  expect(view.find('.phone-sheet').exists()).toBe(false)
+  expect(fetchMock).toHaveBeenCalledTimes(2)
 })

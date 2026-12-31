@@ -412,7 +412,7 @@ test.each(['grouped', 'single', 'empty'])('进度中断后保留重试和有效�
     fetchMock.mockRejectedValue(new Error('offline'))
     await vi.advanceTimersByTimeAsync(38000)
     expect(view.get('.end .retry-note').text()).toContain('中断')
-    expect(view.find('.end .link:not(.page-retry)').exists()).toBe(!grouped)
+    expect(view.find('.end button:not(.page-retry)').exists()).toBe(!grouped)
     const index = fetchMock.mock.calls.length
     reply({
       ...p,
@@ -422,7 +422,7 @@ test.each(['grouped', 'single', 'empty'])('进度中断后保留重试和有效�
       typeCounts: { a: 3 },
       total: 3,
     })
-    await view.get(grouped ? '.end .page-retry' : '.end .link:not(.page-retry)').trigger('click')
+    await view.get(grouped ? '.end .page-retry' : '.end button:not(.page-retry)').trigger('click')
     await flushPromises()
     expect(request(index).path).toContain(
       grouped ? 'snapshot=s&poll=1' : empty ? 'cursor=late' : 'cursor=c',

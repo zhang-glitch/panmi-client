@@ -369,3 +369,34 @@
     }
   }
 }
+
+#panel .close-inbox {
+  display: none;
+}
+@media (max-width: 720px) {
+  #panel.message-panel {
+    max-height: calc(100dvh - 144px - env(safe-area-inset-bottom));
+    width: 96%;
+    right: 2%;
+    overscroll-behavior: contain;
+  }
+  #panel.message-panel .inbox-heading {
+    padding: 6px 46px 6px 12px;
+    min-height: 56px;
+    flex-wrap: wrap;
+    gap: 0 8px;
+  }
+  #panel.message-panel .close-inbox {
+    display: flex;
+    float: right;
+    position: sticky;
+    top: 6px;
+    z-index: 2;
+    width: 44px;
+    height: 44px;
+    justify-content: center;
+  }
+  #panel.message-panel .inbox-heading :is(button, label) {
+    min-height: 40px;
+  }
+}

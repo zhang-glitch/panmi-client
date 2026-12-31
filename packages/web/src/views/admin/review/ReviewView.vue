@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RetryNote from '@/components/RetryNote.vue'
 import CreateAction from '@/modules/admin/CreateAction.vue'
 import BrandLoading from '@/components/BrandLoading.vue'
 import SuccessFeedback from '@/components/SuccessFeedback.vue'
@@ -44,6 +45,10 @@ const {
   resetFilters,
 } = useReviewList()
 const { replacing, rows, error, cursor, paged, loading, next } = list
+function nextPage() {
+  if (site.failed && !site.config) void site.load()
+  return next()
+}
 </script>
 <template>
   <div class="review-toolbar">
@@ -70,7 +75,11 @@ const { replacing, rows, error, cursor, paged, loading, next } = list
       />
       <button class="quiet">查询</button>
     </form>
-    <button v-if="site.failed && !site.config" class="quiet" @click="site.load">重试加载分类</button>
+    <RetryNote
+      v-if="site.failed && !site.config && !loading && !error"
+      message="分类加载失败"
+      @retry="site.load"
+    />
     <CreateAction
       v-else
       :disabled="!site.config?.tools.categories.length"
@@ -106,7 +115,7 @@ const { replacing, rows, error, cursor, paged, loading, next } = list
     :paged
     :empty="!rows.length"
     :empty-title="status || visible || keyword ? '没有符合条件的工具' : '暂无工具投稿'"
-    @next="next"
+    @next="nextPage"
   >
     <button v-if="status || visible || keyword" class="quiet" @click="resetFilters">清空筛选</button>
   </PageStatus>

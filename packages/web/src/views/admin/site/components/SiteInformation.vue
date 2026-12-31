@@ -10,7 +10,7 @@ defineProps<{ data: SiteFields; guidance?: boolean; issues: ReturnType<typeof si
 </script>
 <template>
   <section v-if="!guidance">
-    <div class="site-fields">
+    <div class="site-fields identity-fields">
       <label>
         <span class="required-label">站点名称</span>
         <AppInput
@@ -129,6 +129,29 @@ small {
 @media (max-width: 760px) {
   .site-fields {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 720px) {
+  .site-fields {
+    row-gap: 10px;
+  }
+  /* 短字段同行，声明、热词、提示等长文本仍用全宽。 */
+  .site-fields.identity-fields > label,
+  .site-fields.identity-fields > :deep(.guided-field) {
+    display: grid;
+    grid-template-columns: 124px minmax(0, 1fr);
+    grid-template-rows: auto;
+    align-items: center;
+    gap: 4px 6px;
+  }
+  .site-fields.identity-fields > label {
+    grid-template-columns: 70px minmax(0, 1fr);
+  }
+  .identity-fields > label :deep(.el-input__wrapper) {
+    padding-inline: 8px;
+  }
+  .identity-fields .input-problem {
+    grid-column: 1/-1;
   }
 }
 </style>

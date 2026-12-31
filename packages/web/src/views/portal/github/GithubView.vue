@@ -1,8 +1,12 @@
 <script setup lang="ts">
+import RetryNote from '@/components/RetryNote.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import BrandLoading from '@/components/BrandLoading.vue'
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, onDeactivated, ref, useTemplateRef, watch } from 'vue'
+import PhoneSheet from '@/components/PhoneSheet.vue'
+import { usePhone } from '@/components/usePhone'
+import { revealChoice } from '../tools/components/revealChoice'
 import RankingPoster from '@/modules/github/RankingPoster.vue'
 import RankingControls from './components/RankingControls.vue'
 import RankingList from './components/RankingList.vue'
@@ -14,9 +18,34 @@ const { boards, board, view, filter, change, unavailable, result, loading, warni
   useGithubRanking()
 const site = useSiteStore()
 const expanded = ref(false)
-function selectBoard(board: string) {
+const phone = usePhone()
+function closeBoards() {
   expanded.value = false
-  change({ board })
+}
+watch(phone, closeBoards)
+onDeactivated(closeBoards)
+const rail = useTemplateRef<HTMLElement>('rail')
+const stage = useTemplateRef<HTMLElement>('stage')
+// 从吸顶栏换视图或打开筛选时，把对应内容带回屏内。首屏操作保持页面位置。
+function revealStart() {
+  const el = stage.value!
+  if (phone.value && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start' })
+}
+// 只滚动标签栏。直达某个榜单、收起全部或旋转屏幕后，当前项仍在可见范围内。
+watch(
+  [rail, phone, expanded, board],
+  ([el, mobile, open], _, cleanup) => {
+    if (!el || !mobile || open) return
+    // 首次观察与栏宽变化都会触发，此时按钮已按最新布局排好。
+    const observer = new ResizeObserver(() => revealChoice(el))
+    observer.observe(el)
+    cleanup(() => observer.disconnect())
+  },
+  { flush: 'post' },
+)
+function selectBoard(id: string) {
+  closeBoards()
+  change({ board: id })
 }
 const defaultTheme = computed(() => board.value?.template ?? result.value?.template ?? 'paper')
 const { personal, selected, choose, temporary } = useTemplate(
@@ -37,14 +66,15 @@ const showInfo = computed(() => !showPoster.value || poster.value?.ready)
       <div class="board-picker">
         <button
           class="all-boards link"
-          v-if="boards.length > 3"
+          v-if="phone && boards.length > 3"
+          aria-haspopup="dialog"
           :aria-expanded="expanded"
-          @click="expanded = !expanded"
+          @click="expanded = true"
         >
-          {{ expanded ? '收起' : '全部榜单' }}
+          全部榜单
           <AppIcon name="down" :size="16" />
         </button>
-        <div class="boards" :class="{ collapsed: boards.length > 3 && !expanded }">
+        <div ref="rail" class="boards">
           <button
             class="chip"
             v-for="item in boards"
@@ -52,12 +82,26 @@ const showInfo = computed(() => !showPoster.value || poster.value?.ready)
             :aria-pressed="board.id === item.id"
             @click="selectBoard(item.id)"
           >
-            {{ item.name }}
+            <span>{{ item.name }}</span>
           </button>
         </div>
+        <PhoneSheet v-if="expanded" title="全部榜单" @close="closeBoards">
+          <div class="board-options">
+            <button
+              v-for="item in boards"
+              :key="item.id"
+              :aria-pressed="item.id === board.id"
+              :autofocus="item.id === board.id"
+              @click="item.id === board.id ? closeBoards() : selectBoard(item.id)"
+            >
+              {{ item.name }}
+              <AppIcon v-if="item.id === board.id" name="check" :size="17" />
+            </button>
+          </div>
+        </PhoneSheet>
       </div>
       <p v-if="unavailable">原榜单已停用，已显示首个公开榜单</p>
-      <div class="rank-stage">
+      <div class="rank-stage" ref="stage">
         <aside class="rank-controls" aria-label="榜单设置与导出">
           <RankingControls
             :filter
@@ -67,15 +111,10 @@ const showInfo = computed(() => !showPoster.value || poster.value?.ready)
             :default-theme="defaultTheme"
             :temporary
             @choose="choose"
+            @reveal="revealStart"
             @change="change"
           />
-          <div v-if="warning && showInfo" class="retry-note start" role="status">
-            <span>{{ warning }}</span>
-            <button class="quiet" @click="retry">
-              <AppIcon name="retry" :size="16" />
-              重试
-            </button>
-          </div>
+          <RetryNote v-if="warning && showInfo" class="start" :message="warning" notice @retry="retry" />
           <div v-if="sheet && showInfo" class="rank-info">
             <RankingActions :data="sheet" :canvas="showPoster ? poster?.currentCanvas : undefined" />
           </div>
@@ -85,13 +124,7 @@ const showInfo = computed(() => !showPoster.value || poster.value?.ready)
           <RankingList v-else-if="sheet?.items.length" :data="sheet" />
           <div v-else class="end" role="status">
             <template v-if="loading"><BrandLoading fill /></template>
-            <div v-else-if="error" class="retry-note" role="alert">
-              <span>{{ error }}</span>
-              <button class="quiet" @click="retry">
-                <AppIcon name="retry" :size="16" />
-                重试
-              </button>
-            </div>
+            <RetryNote v-else-if="error" fill :message="error" @retry="retry" />
             <EmptyState v-else-if="!sheet?.items.length" title="暂无结果">
               <button class="quiet" @click="change({ board: board.id })">重置筛选</button>
             </EmptyState>
@@ -141,12 +174,12 @@ const showInfo = computed(() => !showPoster.value || poster.value?.ready)
   gap: 20px;
   grid-template-columns: minmax(0, 1fr);
 }
+/* 没有可展示的结果时，手机工具栏和桌面侧栏都不占位，保留已选视图和筛选。 */
+.rank-stage:has(.rank-output :is(.fill-loading, .fill-retry)) .rank-controls {
+  display: none;
+}
 @media (min-width: 901px) {
-  /* 列表请求和海报首绘共用整行，失败时仍可切换榜单设置。 */
-  .rank-stage:has(.rank-output .fill-loading) .rank-controls {
-    display: none;
-  }
-  .rank-output:has(.fill-loading) {
+  .rank-output:has(.fill-loading, .fill-retry) {
     grid-column: 1 / -1;
   }
   .rank-controls {
@@ -195,36 +228,120 @@ const showInfo = computed(() => !showPoster.value || poster.value?.ready)
   overflow-wrap: anywhere;
 }
 @media (max-width: 720px) {
+  .github {
+    gap: 3px;
+  }
   .board-picker {
     display: flex;
     align-items: flex-start;
-    gap: 5px;
+    gap: 4px;
+    min-width: 0;
+  }
+  .rank-stage {
+    gap: 8px;
+    reading-flow: flex-visual;
+  }
+  /* 视图切换在内容上方，保存和复制跟随本次结果，避免遮住仓库链接。 */
+  .rank-controls {
+    display: contents;
+  }
+  .rank-info {
+    order: 1;
+    padding: 4px 8px 0;
+    gap: 2px;
+    border-radius: 16px;
+    background: var(--surface);
+  }
+  .rank-info :deep(.source) {
+    margin: 0;
   }
   .all-boards {
+    position: relative;
+    flex: none;
     display: inline-flex;
     order: 2;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
     min-height: 44px;
-    font-size: 14px;
-    padding: 0 4px;
+    font-size: 13px;
+    padding: 0 3px 0 6px;
+  }
+  .all-boards::before {
+    content: '';
+    position: absolute;
+    left: -3px;
+    height: 18px;
+    border-left: var(--edge);
   }
   .all-boards[aria-expanded='true'] svg {
     transform: rotate(180deg);
   }
   .boards {
+    position: relative;
     flex: 1;
     min-width: 0;
     gap: 3px;
-    padding: 0;
+    padding: 6px 14px 6px 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, #000 calc(100% - 14px), transparent);
+    scroll-padding-inline: 14px;
   }
   .boards .chip {
-    min-height: 44px;
+    position: relative;
+    flex: none;
+    min-height: 32px;
+    min-width: 44px;
     padding: 0 9px;
+    border-radius: 9px;
     font-size: 13px;
   }
-  .boards.collapsed .chip:nth-child(n + 3):not([aria-pressed='true']) {
-    display: none;
+  .boards .chip span {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  /* 上下的透明触区只覆盖本行留白，横滑仍由标签栏处理。 */
+  .boards .chip::after {
+    content: '';
+    position: absolute;
+    inset: -6px 0;
+  }
+  .board-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding-block: 4px;
+  }
+  .board-options button {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 5px;
+    min-height: 36px;
+    padding: 5px;
+    background: var(--weak);
+    border-radius: 9px;
+    font-size: 13px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .board-options button::after {
+    content: '';
+    position: absolute;
+    inset: -4px 0;
+  }
+  .board-options button[aria-pressed='true'] {
+    color: var(--accent);
+    background: var(--tint);
+    font-weight: 600;
+  }
+  .board-options svg {
+    flex: none;
   }
 }
 .boards .chip[aria-pressed='true'] {

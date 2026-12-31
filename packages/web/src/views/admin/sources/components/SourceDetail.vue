@@ -247,4 +247,16 @@ ol {
     padding-top: 10px;
   }
 }
+@media (max-width: 720px) {
+  .diagnosis > div:last-child {
+    grid-row: 1;
+    border-top: none;
+    padding-top: 0;
+    border-bottom: var(--edge);
+    padding-bottom: 8px;
+  }
+  .diagnosis form .primary {
+    min-height: 44px;
+  }
+}
 </style>

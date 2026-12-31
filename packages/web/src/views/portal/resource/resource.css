@@ -113,17 +113,11 @@ body:has(.resource-retry[role='status']) .session-retry {
   padding-inline: 15px;
   font-size: inherit;
 }
-.resource-error {
+.resource-error:not(.fill-retry) {
+  margin-top: 16px;
   padding: 10px 14px;
   border-radius: 14px;
   background: var(--bg);
-}
-.resource-error:not(:first-child) {
-  margin-top: 16px;
-}
-.resource-error > span {
-  min-width: 0;
-  line-height: 1.6;
 }
 .resource-actions {
   display: flex;
@@ -291,6 +285,7 @@ body:has(.resource-retry[role='status']) .session-retry {
     margin: 0 0 5px;
   }
   .resource-heading {
+    align-items: center;
     gap: 8px;
     flex-wrap: wrap;
   }

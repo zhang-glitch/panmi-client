@@ -196,13 +196,17 @@ export function useToolsCatalog() {
       }
     } catch (e) {
       if (signal.aborted) return
-      if (e instanceof ApiError && e.code === 'CURSOR_INVALID') {
-        total.value = undefined
+      // 只有能从同一游标续页时，已加载的工具才属于本次查询。
+      if (!more || (e instanceof ApiError && e.code === 'CURSOR_INVALID')) {
         rows.value = []
+        total.value = undefined
+        grouped.value = paged.value = false
+        if (limit) counts.value = undefined
         cursor.value = warning.value = ''
+        seenIds.clear()
+        seenCursors.clear()
       }
-      error.value =
-        !more && rows.value.length ? '更新失败，仍显示上次结果。' + errorMessage(e) : errorMessage(e)
+      error.value = errorMessage(e)
     } finally {
       if (previewRequest === signal) previewRequest = undefined
       clearTimeout(spinner)

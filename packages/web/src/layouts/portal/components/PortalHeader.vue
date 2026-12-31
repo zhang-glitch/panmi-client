@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePhone } from '@/components/usePhone'
 import { ref, watch } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
 import { useUnreadCount } from '../composables/useUnreadCount'
@@ -14,6 +15,7 @@ const props = defineProps<{ beforeSwitch?: () => Promise<boolean> }>()
 async function switchIdentity() {
   if (!props.beforeSwitch || (await props.beforeSwitch())) session.login = true
 }
+const phone = usePhone()
 const site = useSiteStore()
 const session = useSessionStore()
 const theme = useThemeStore()
@@ -154,7 +156,12 @@ watch([() => route.fullPath, () => session.user?.id], () => (panel.value = ''))
           <AppIcon v-if="key === theme.mode" name="check" />
         </button>
       </template>
-      <InboxPanel v-else :unread="unread" @navigate="panel = ''" @refresh="refresh" />
+      <template v-else>
+        <button v-if="phone" class="close-inbox" aria-label="关闭消息" @click="dismiss">
+          <AppIcon name="close" :size="18" />
+        </button>
+        <InboxPanel :unread="unread" @navigate="panel = ''" @refresh="refresh" />
+      </template>
     </div>
   </Transition>
 </template>

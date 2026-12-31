@@ -128,15 +128,22 @@ small {
   top: 8px;
   right: 8px;
 }
-@media (max-width: 360px) {
-  .sheet-content {
-    padding-inline: 8px;
-  }
+@media (max-width: 720px) {
   .category-options {
     gap: 6px;
   }
   .category-options button {
+    padding-block: 6px;
+    gap: 1px;
     font-size: var(--action-font-compact);
+  }
+  .category-options button:first-child {
+    min-height: 44px;
+  }
+}
+@media (max-width: 360px) {
+  .sheet-content {
+    padding-inline: 8px;
   }
 }
 @media (min-width: 520px) {

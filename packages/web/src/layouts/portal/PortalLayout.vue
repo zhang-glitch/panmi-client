@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, reactive, useTemplateRef, watch, watchEffect, onUnmounted } from 'vue'
+import { computed, provide, reactive, useTemplateRef, watch, watchEffect, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
-import AppIcon from '@/components/AppIcon.vue'
+import RetryNote from '@/components/RetryNote.vue'
+import { pageRequests } from '@/components/useLoadingRoom'
 import { useSiteStore } from '@/stores/site'
 import { hasImageDetail } from '@/modules/site/hasImageDetail'
 import PortalHeader from './components/PortalHeader.vue'
@@ -11,6 +12,13 @@ import PortalNav from './components/PortalNav.vue'
 
 const route = useRoute()
 const site = useSiteStore()
+const active = reactive(new Set<symbol>())
+provide(pageRequests, {
+  active,
+  retryConfig() {
+    if (site.failed) void site.load()
+  },
+})
 // 使用侧栏已按需加载的图片。只在工具库收起不可用入口，同步释放正文宽度。
 const unavailable = reactive(new Set<string>())
 const rail = useTemplateRef<InstanceType<typeof QrRail>>('rail')
@@ -62,19 +70,21 @@ onUnmounted(() => document.body.classList.remove('landing'))
 <template>
   <PortalHeader />
   <main id="main" :class="{ 'with-codes': codes.length > 0 }">
+    <!-- 只有榜单依赖站点配置才能显示。其他页面保留可用内容，不在末尾额外撑一屏。 -->
+    <RetryNote
+      v-if="site.failed && !active.size"
+      standalone
+      :fill="route.name === 'github' && !site.config"
+      class="retry"
+      message="站点配置暂不可用"
+      @retry="site.load"
+    />
     <!-- 缓存只属于门户，切出门户布局时一并销毁。 -->
     <RouterView v-slot="{ Component, route }">
       <KeepAlive include="HomeView,SearchView,ToolsView,GithubView">
         <component :is="Component" :key="route.path" />
       </KeepAlive>
     </RouterView>
-    <div v-if="site.failed" role="status" class="retry retry-note">
-      <span>站点配置暂不可用</span>
-      <button class="quiet" @click="site.load">
-        <AppIcon name="retry" :size="16" />
-        重试
-      </button>
-    </div>
   </main>
   <PortalFooter>
     <QrRail

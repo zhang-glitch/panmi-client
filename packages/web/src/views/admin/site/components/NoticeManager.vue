@@ -4,13 +4,21 @@ import StatusDot from '@/components/StatusDot.vue'
 import CreateAction from '@/modules/admin/CreateAction.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import SuccessFeedback from '@/components/SuccessFeedback.vue'
-import { shallowRef, ref, watchEffect } from 'vue'
+import { shallowRef, ref, watch, watchEffect } from 'vue'
 import { adminNotices, type AdminNotice } from '@/api/admin/site'
 import { formatDateTime } from '@/utils/format'
 import { useRecords } from '@/modules/records/useRecords'
 import PageStatus from '@/modules/admin/PageStatus.vue'
 import NoticeEditor from './NoticeEditor.vue'
 const { rows, cursor, paged, replacing, error, loading, next, refilter } = useRecords(adminNotices)
+const props = defineProps<{ configFailed: boolean }>()
+// 主配置也失败时，只保留外层重试。已读到的公告仍可编辑，续页仍在公告区处理。
+watch(
+  () => props.configFailed,
+  (failed) => {
+    if (!failed && error.value && !rows.value.length) void next()
+  },
+)
 const emit = defineEmits<{ count: [value: string] }>()
 watchEffect(() =>
   emit('count', loading.value || error.value ? '' : rows.value.length + (cursor.value ? '+ 条' : ' 条')),
@@ -63,7 +71,15 @@ function expandable(row: AdminNotice) {
         <AppIcon name="edit" :size="17" />
       </IconButton>
     </article>
-    <PageStatus :cursor :paged :error :loading :empty="!rows.length" @next="next" />
+    <PageStatus
+      v-if="!configFailed || rows.length"
+      :cursor
+      :paged
+      :error
+      :loading
+      :empty="!rows.length"
+      @next="next"
+    />
     <NoticeEditor v-if="editing" :entry="editing.entry" @close="editing = undefined" @reload="reload" />
   </section>
 </template>

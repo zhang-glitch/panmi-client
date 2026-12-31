@@ -156,4 +156,15 @@ function update(key: Info | Platform, text: string) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+@media (max-width: 720px) {
+  .entry-setting {
+    padding-block: 10px;
+  }
+  .hint {
+    margin-block: 8px;
+  }
+  .inputs {
+    row-gap: 10px;
+  }
+}
 </style>

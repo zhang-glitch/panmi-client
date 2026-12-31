@@ -8,7 +8,7 @@ import { expect, test } from 'vitest'
 import GithubView from '@/views/portal/github/GithubView.vue'
 import { useSiteStore } from '@/stores/site'
 import { config } from '../../fixtures/portal'
-import { setupWeb } from '../../setup'
+import { setupWeb, stubDialogs } from '../../setup'
 import { mockHttp } from '../../mocks/http'
 
 vi.mock('vue-router', () => ({ useRoute: () => ({ query: {} }), useRouter: () => ({}) }))
@@ -29,6 +29,19 @@ test('失败后重试当前榜单，缓存提示与空列表可以同时展示',
 })
 
 test('站点加载和失败、榜单展开、模板首尾循环及缩略图降级', async () => {
+  stubDialogs()
+  vi.stubGlobal('matchMedia', () => Object.assign(new EventTarget(), { matches: true }))
+  const disconnect = vi.fn()
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(private update: () => void) {}
+      observe() {
+        this.update()
+      }
+      disconnect = disconnect
+    },
+  )
   const site = useSiteStore()
   const view = mount(GithubView)
   expect(view.find('.brand-loading').exists()).toBe(true)
@@ -44,12 +57,21 @@ test('站点加载和失败、榜单展开、模板首尾循环及缩略图降�
   }))
   site.config = { ...config, tools: { ...config.tools, githubBoards: boards } }
   await flushPromises()
-  expect(view.get('.boards').classes()).toContain('collapsed')
-  await view.get('.all-boards').trigger('click')
-  expect(view.get('.boards').classes()).not.toContain('collapsed')
+  const all = view.get('.all-boards')
+  await all.trigger('click')
+  expect(view.findAll('.board-options button')).toHaveLength(4)
+  await view.get('.board-options [aria-pressed=true]').trigger('click')
+  expect(view.find('.phone-sheet').exists()).toBe(false)
+  expect(disconnect).toHaveBeenCalled()
   const controls = view.getComponent(RankingControls)
   await controls.get('.show-settings').trigger('click')
   expect(controls.get('#rank-settings').classes()).toContain('expanded')
+  await controls.get('.show-settings').trigger('click')
+  const stage = view.get('.rank-stage').element as HTMLElement
+  stage.scrollIntoView = vi.fn()
+  vi.spyOn(stage, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, -300, 360, 800))
+  await controls.get('.show-settings').trigger('click')
+  expect(stage.scrollIntoView).toHaveBeenCalledWith({ block: 'start' })
   const img = controls.get<HTMLImageElement>('.swatch img')
   await img.trigger('error')
   expect(img.element.hidden).toBe(true)
@@ -61,7 +83,7 @@ test('站点加载和失败、榜单展开、模板首尾循环及缩略图降�
   await controls.get('[title=下一个模板]').trigger('click')
   expect(controls.emitted('choose')![1]).toEqual([current])
 })
-test('缓存页一分钟内复用，过期返回刷新，临时错误保留旧榜单，权限失败清除', async () => {
+test('缓存页一分钟内复用，过期返回刷新，失败清空旧榜单并支持重试', async () => {
   vi.useFakeTimers({ toFake: ['Date'] })
   const { reply, fetchMock } = mockHttp()
   useSiteStore().config = config
@@ -80,12 +102,16 @@ test('缓存页一分钟内复用，过期返回刷新，临时错误保留旧�
   expect(fetchMock).toHaveBeenCalledTimes(1)
   reply({}, 503)
   await resume(60000)
-  expect(view.text()).toContain('更新失败，仍显示上次榜单')
+  expect(view.find('.rank-info').exists()).toBe(false)
+  const retry = '.rank-output .retry-note .page-retry'
+  expect(view.get(retry).text()).toBe('重试')
   fetchMock.mockRejectedValueOnce(Error())
-  await resume(61000)
-  expect(view.text()).toContain('仍显示上次榜单')
+  await view.get(retry).trigger('click')
+  await flushPromises()
+  expect(view.find('.rank-info').exists()).toBe(false)
   reply({ message: '无权限' }, 403)
-  await resume(61000)
+  await view.get(retry).trigger('click')
+  await flushPromises()
   expect(view.text()).toContain('无权限')
 })
 test('榜单未指定模板时，先用纸张样式，结果返回后采用结果模板', async () => {

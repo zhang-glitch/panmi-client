@@ -240,3 +240,65 @@
     position: absolute;
   }
 }
+
+@media (max-width: 720px) {
+  .wrap.faq-page {
+    padding-top: 4px;
+    width: 92%;
+  }
+  .faq-hero {
+    padding: 6px 0 4px;
+    background: none;
+    border: 0;
+    box-shadow: none;
+  }
+  .faq-hero h1 {
+    font-size: 21px;
+    display: inline-block;
+    margin: 0 0 10px;
+    vertical-align: middle;
+  }
+  .faq-hero .home-link {
+    vertical-align: middle;
+    width: 40px;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 0;
+    min-height: 44px;
+    margin-bottom: 10px;
+    justify-content: center;
+  }
+  .art {
+    height: 64px;
+    width: 32%;
+  }
+  .faq-layout {
+    margin-top: 8px;
+  }
+  .phone-topics {
+    display: flex;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg);
+    border-radius: 12px;
+    margin-bottom: 8px;
+    padding: 2px 8px;
+  }
+  .phone-topics button {
+    font-size: 14px;
+    min-height: 44px;
+    gap: 5px;
+  }
+  .phone-topics .mobile-picker {
+    width: auto;
+    padding: 0 6px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .topic :deep(:is(summary, a)) {
+    scroll-margin-block: 60px 80px;
+  }
+}

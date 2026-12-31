@@ -27,6 +27,8 @@ test('二维码获取失败后重试，关闭弹窗同步会话状态', async ()
   expect(view.text()).toContain('正在获取')
   await flushPromises()
   expect(view.text()).toContain('无法获取')
+  expect(view.find('.login-hint').exists()).toBe(false)
+  expect(view.find('.brand-loading').exists()).toBe(false)
   reply({
     scene: 'test',
     qrUrl: '/qr.png',

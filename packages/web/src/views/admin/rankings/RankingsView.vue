@@ -151,4 +151,10 @@ const ask = useConfirm()
     justify-content: flex-end;
   }
 }
+@media (max-width: 359px) {
+  .boards :deep(.ordered-item) {
+    grid-template-columns: 24px 42px minmax(0, 1fr) auto;
+    column-gap: 4px;
+  }
+}
 </style>

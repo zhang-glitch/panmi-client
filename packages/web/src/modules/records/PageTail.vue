@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RetryNote from '@/components/RetryNote.vue'
 import { useTemplateRef } from 'vue'
 import BrandLoading from '@/components/BrandLoading.vue'
 import { useAutoPage } from './useAutoPage'
@@ -21,12 +22,7 @@ useAutoPage(
 <template>
   <div class="page-tail" role="status">
     <BrandLoading v-if="loading" compact>加载中…</BrandLoading>
-    <div v-else-if="error" class="retry-note">
-      <span role="alert">{{ error.replace(/，请(?:稍后)?重试$/, '') }}</span>
-      <button type="button" class="link page-retry" :disabled="paused" @click="emit('next')">
-        重试
-      </button>
-    </div>
+    <RetryNote v-else-if="error" :message="error" :disabled="paused" @retry="emit('next')" />
     <template v-else-if="cursor">
       <span v-if="automatic" ref="trigger" class="page-trigger" aria-hidden="true"></span>
       <button v-else type="button" class="quiet" :disabled="paused" @click="emit('next')">

@@ -6,7 +6,7 @@ import { useSiteStore } from '@/stores/site'
 import { config, user } from '../../fixtures/portal'
 import { routerKey } from 'vue-router'
 import ToolsView from '@/views/portal/tools/ToolsView.vue'
-import { setupWeb } from '../../setup'
+import { setupWeb, stubDialogs } from '../../setup'
 import { mockHttp, pendingResponse } from '../../mocks/http'
 
 setupWeb()
@@ -120,7 +120,7 @@ test('输入防抖、空结果与部分结果，翻页失败保留工具并允�
   expect(request(2).path).toBe(request(3).path)
   expect(view.find('.end button').exists()).toBe(false)
 })
-test('更换筛选失败保留上次结果，重试沿用当前分类，空提示与筛选一致', async () => {
+test('更换筛选失败清空上次结果，重试沿用当前分类，空提示与筛选一致', async () => {
   vi.useFakeTimers()
   useSiteStore().config = config
   const { reply, request } = mockHttp()
@@ -130,10 +130,10 @@ test('更换筛选失败保留上次结果，重试沿用当前分类，空提�
   reply({ message: '暂时失败' }, 503)
   await view.get('.chip:last-child').trigger('click')
   await vi.advanceTimersByTimeAsync(1)
-  expect(view.get('[role="alert"]').text()).toContain('更新失败，仍显示上次结果')
-  expect(view.get('.content-card').text()).toContain('原工具')
+  expect(view.get('[role="alert"]').text()).toBe('暂时失败')
+  expect(view.find('.content-card, .catalog-empty, .tool-count').exists()).toBe(false)
   reply({ items: [] })
-  await view.get('[role="alert"] button').trigger('click')
+  await view.get('.catalog-results .page-retry').trigger('click')
   await vi.advanceTimersByTimeAsync(1)
   expect(request(2).path).toBe('/api/tools?category=pic')
   expect(view.get('.catalog-empty').text()).toContain('「图像」暂时没有工具')
@@ -241,4 +241,89 @@ test('再次点击标签取消选择时保留关键词与分类', async () => {
   await vi.advanceTimersByTimeAsync(1)
   expect(request(1).path).toBe('/api/tools?keyword=test&category=pic')
   expect(view.find('.tags button[aria-pressed=true]').exists()).toBe(false)
+})
+
+test('手机筛选先编辑再应用，点遮罩或切换到桌面放弃未提交选项', async () => {
+  stubDialogs()
+  vi.useFakeTimers()
+  const media = Object.assign(new EventTarget(), { matches: true })
+  vi.stubGlobal('matchMedia', () => media)
+  useSiteStore().config = config
+  const { reply, fetchMock, request } = mockHttp()
+  reply({ items: [], groups: [] })
+  const view = mount(ToolsView)
+  await vi.advanceTimersByTimeAsync(1)
+  const open = () => view.get('.phone-filter').trigger('click')
+  const apply = async () => {
+    reply({ items: [] })
+    await view.get('.filter-confirm .primary').trigger('click')
+    await vi.advanceTimersByTimeAsync(1)
+  }
+  await open()
+  const dialog = view.get('dialog.phone-sheet')
+  await view.get('.sheet-body').trigger('pointerdown')
+  await dialog.trigger('click')
+  expect(view.find('dialog.phone-sheet').exists()).toBe(true)
+  await dialog.trigger('pointerdown')
+  await dialog.trigger('click')
+  expect(view.find('dialog.phone-sheet').exists()).toBe(false)
+  expect(fetchMock).toHaveBeenCalledTimes(1)
+  await open()
+  const tags = () => view.findAll('[aria-label="标签"] button')
+  await tags()[0].trigger('click')
+  await view.findAll('[aria-label="工具排序"] button')[1].trigger('click')
+  await apply()
+  expect(request(1).path).toContain('sort=updated')
+  expect(view.get('.active-options').text()).toContain('#图像')
+  await open()
+  await tags()[0].trigger('click')
+  await tags()[1].trigger('click')
+  await apply()
+  expect(view.get('.active-options').text()).toContain('#开源')
+  await open()
+  await view.get('.filter-confirm .quiet').trigger('click')
+  await apply()
+  expect(view.find('.active-options').exists()).toBe(false)
+  await open()
+  await tags()[0].trigger('click')
+  await view.get('dialog.phone-sheet .plain').trigger('click')
+  expect(view.find('.active-options').exists()).toBe(false)
+  await open()
+  await tags()[0].trigger('click')
+  media.matches = false
+  media.dispatchEvent(new Event('change'))
+  await view.vm.$nextTick()
+  expect(view.find('dialog.phone-sheet').exists()).toBe(false)
+  expect(view.find('.tags').exists()).toBe(true)
+})
+
+test('手机管理员可直接管理和发布，单独切换排序不丢标签，已选项可逐个清除', async () => {
+  stubDialogs()
+  vi.useFakeTimers()
+  vi.stubGlobal('matchMedia', () => ({ matches: true }))
+  useSiteStore().config = config
+  useSessionStore().user = { ...user, role: 'admin' }
+  const { reply, request } = mockHttp()
+  reply({ items: [] })
+  const view = mount(ToolsView)
+  await vi.advanceTimersByTimeAsync(1)
+  expect(view.get('.manage-link').text()).toBe('管理')
+  expect(view.get('[aria-label="发布工具"]').text()).toContain('发布')
+  const open = () => view.get('.phone-filter').trigger('click')
+  const click = async (selector: string) => {
+    reply({ items: [] })
+    await view.get(selector).trigger('click')
+    await vi.advanceTimersByTimeAsync(1)
+  }
+  await open()
+  await view.get('[aria-label="标签"] button').trigger('click')
+  await click('.filter-confirm .primary')
+  await open()
+  await view.findAll('[aria-label="工具排序"] button')[2].trigger('click')
+  await click('.filter-confirm .primary')
+  expect(view.findAll('.active-options button')).toHaveLength(2)
+  await click('.active-options button')
+  expect(request(3).path).toBe(request(1).path)
+  await click('.active-options button')
+  expect(request(4).path).toBe(request(0).path)
 })

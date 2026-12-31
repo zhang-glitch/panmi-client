@@ -299,6 +299,35 @@ test('插件参数仅回传环境引用，网盘筛选期间禁止排序', async
   expect(body.plugins[1].options).toEqual({ proxy: 'env:PANMI_PLUGIN_AIPAN_PROXY' })
   expect(body.panTypes.map((x: any) => x.code)).toEqual(['a', 'b'])
 })
+test('上游目录和统计同时失败只显示一个入口，一次重试恢复两项', async () => {
+  let offline = true
+  const { view, click, calls } = await adminPage('sources', ({ path }) => {
+    if (offline && ['/admin/search-catalog', '/admin/search-sources'].includes(path))
+      return response({ message: '网络异常' }, 503)
+  })
+  expect(view.findAll('.retry-note')).toHaveLength(1)
+  expect(view.get('.retry-note').text()).toContain('上游目录和运行数据未更新')
+  expect(view.text()).not.toContain('运行状态暂不可用')
+  offline = false
+  await click('重试')
+  expect(view.find('.retry-note').exists()).toBe(false)
+  for (const path of ['/admin/search-catalog', '/admin/search-sources'])
+    expect(calls.filter((c) => c.path === path)).toHaveLength(2)
+})
+test('目录单独失败只重新读取目录，主动检查异常保留已有版本', async () => {
+  let offline = true
+  const { view, click, calls } = await adminPage('sources', ({ path }) => {
+    if (offline && path === '/admin/search-catalog') return response({ message: '目录读取失败' }, 503)
+  })
+  offline = false
+  await click('重试')
+  expect(view.find('.retry-note').exists()).toBe(false)
+  expect(calls.filter((c) => c.path === '/admin/search-sources')).toHaveLength(1)
+  offline = true
+  await click('检查更新')
+  expect(view.get('.retry-note').text()).toContain('目录读取失败')
+})
+
 test('目录不可用时可重新预览尚未同步的来源', async () => {
   let count = 0
   const { view, click } = await adminPage('sources', (call) => {

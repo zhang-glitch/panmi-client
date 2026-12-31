@@ -457,6 +457,15 @@ onUnmounted(() => window.removeEventListener('keydown', keyboard))
             @click="go(c.key)"
           >
             <i />
+            <span class="chapter-name">
+              {{
+                c.key === 'contact'
+                  ? canContact
+                    ? '联系'
+                    : '分享'
+                  : { hello: '首页', work: '作品', notes: '文章', me: '关于' }[c.key]
+              }}
+            </span>
           </button>
         </nav>
         <div class="arrows">

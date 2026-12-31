@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import AppIcon from '@/components/AppIcon.vue'
+import RetryNote from '@/components/RetryNote.vue'
 import BrandLoading from '@/components/BrandLoading.vue'
 import { computed, ref, watch } from 'vue'
 import { posterGeometry, type Sheet } from './poster/geometry'
@@ -51,13 +51,7 @@ watch(
 </script>
 <template>
   <div v-if="!ready" class="end">
-    <div v-if="failed" class="retry-note" role="alert">
-      <span>海报绘制失败</span>
-      <button class="quiet" @click="attempt++">
-        <AppIcon name="retry" :size="16" />
-        重试
-      </button>
-    </div>
+    <RetryNote v-if="failed" message="海报绘制失败" fill @retry="attempt++" />
     <BrandLoading v-else fill />
   </div>
   <article

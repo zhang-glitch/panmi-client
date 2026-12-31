@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RetryNote from '@/components/RetryNote.vue'
 import { computed, ref, watch } from 'vue'
 import ConfigHelp from '@/modules/admin/ConfigHelp.vue'
 import BrandLoading from '@/components/BrandLoading.vue'
@@ -48,12 +49,9 @@ function toggleDays(event: Event) {
         </div>
         <RouterLink class="quiet" to="/admin/reports">举报处理 →</RouterLink>
       </div>
-      <p v-if="busy && !data" role="status"><BrandLoading fill /></p>
+      <div v-if="busy && !data" role="status"><BrandLoading fill /></div>
       <span v-else-if="busy" class="visually-hidden" role="status">加载中</span>
-      <p v-if="error" class="retry-note" role="alert">
-        {{ error }}
-        <button class="link" :disabled="busy" @click="refresh">重试</button>
-      </p>
+      <RetryNote v-else-if="error" :fill="!data" :message="error" :disabled="busy" @retry="refresh" />
       <template v-if="data">
         <SearchTrend :data />
         <details @toggle="toggleDays">
@@ -164,6 +162,14 @@ summary {
   }
   .overview .admin-row .quiet {
     padding-inline: 6px;
+  }
+}
+@media (max-width: 720px) {
+  .stats {
+    gap: 10px;
+  }
+  .periods button {
+    min-height: 44px;
   }
 }
 </style>

@@ -95,18 +95,33 @@ const { value } = state
 .rules + .hint {
   margin: 4px 0 0;
 }
-@media (max-width: 520px) {
+@media (max-width: 720px) {
+  .rules :deep(.guided-field) {
+    padding-block: 10px;
+  }
+}
+@media (max-width: 359px) {
   .amount {
     grid-column: 1;
     grid-row: auto;
   }
-  .rules small {
-    display: none;
-  }
+
   .rules :deep(.guided-field) {
     grid-template-columns: minmax(0, 1fr);
     gap: 6px;
     padding-block: 12px;
+  }
+}
+@media (min-width: 360px) and (max-width: 720px) {
+  .rules :deep(.guided-field) {
+    grid-template-columns: minmax(0, 1fr) 106px;
+    gap: 4px 8px;
+  }
+  .amount {
+    grid-row: 1;
+  }
+  .rules small {
+    grid-column: 1 / -1;
   }
 }
 </style>

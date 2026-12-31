@@ -26,3 +26,33 @@ function open() {
     <InboxPanel v-if="visible" public-only />
   </dialog>
 </template>
+
+<style scoped>
+@media (max-width: 720px) {
+  dialog {
+    width: 100%;
+    max-width: 520px;
+    max-height: 86dvh;
+    padding: 0 20px calc(20px + env(safe-area-inset-bottom));
+    margin: auto auto 0;
+    border-radius: 22px 22px 0 0;
+    border: 0;
+    overscroll-behavior: contain;
+  }
+  .dialoghead {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--surface);
+    padding-block: 10px 4px;
+    margin-bottom: 0;
+  }
+  .dialoghead h2 {
+    font-size: 18px;
+  }
+  dialog p {
+    font-size: 15px;
+    line-height: 1.7;
+  }
+}
+</style>

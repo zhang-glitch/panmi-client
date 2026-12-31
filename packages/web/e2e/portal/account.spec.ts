@@ -14,6 +14,8 @@ test('余额不足去签到、兑换并返回，单击解锁后从个人中心�
   await expect(page.locator('.balance-value')).toHaveText('0')
   await expect(page.locator('.account')).not.toContainText('用户 ID')
   await expect(page.locator('.account')).not.toContainText('test-reader')
+  const phone = page.viewportSize()!.width <= 720
+  if (phone) await button('已解锁资源').click()
   await expect(page.getByText('还没有解锁过资源', { exact: false })).toBeVisible()
   await expect(button('返回查看详情')).toHaveCount(0)
   await expect(page.getByLabel('搜索已解锁资源')).toHaveCount(0)
@@ -24,6 +26,7 @@ test('余额不足去签到、兑换并返回，单击解锁后从个人中心�
     await page.screenshot({ path: info.outputPath('account.png') })
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  if (phone) await button('返回个人中心').click()
   await button('积分流水').click()
   await expect(page.getByText('暂无积分流水')).toBeVisible()
   await page.getByRole('button', { name: /每日签到/ }).click()
@@ -73,6 +76,7 @@ test('余额不足去签到、兑换并返回，单击解锁后从个人中心�
   await expect(dialog).toHaveCount(0)
   await expect(page.locator('.balance-value')).toHaveText('4')
   await expect(page.locator('.account-row b')).toHaveText(['+3', '+1'])
+  if (phone) await button('返回个人中心').click()
   await page.goBack()
   await expect(page).toHaveURL(/resource\/low$/)
   const charges = () => calls.filter((key) => key === 'POST /resource/low/unlock')
@@ -84,6 +88,7 @@ test('余额不足去签到、兑换并返回，单击解锁后从个人中心�
   )
   await expect(page.locator('.shared-link')).not.toContainText('https://example.org/sample')
   await page.getByRole('navigation').getByText('个人中心').click()
+  if (phone) await button('已解锁资源').click()
   await page.getByLabel('搜索已解锁资源').fill('星空')
   await expect(page).toHaveURL(/keyword=/)
   if (page.viewportSize()!.width <= 720) {
@@ -108,6 +113,8 @@ test('暗色主题下管理收藏、提交工具、访问设置并退出', async
   await button('登录查看个人中心').click()
   await selectScan(page)
   await expect(page.getByRole('link', { name: '图像编辑' })).toBeVisible()
+  const phone = page.viewportSize()!.width <= 720
+  if (phone) await button('返回个人中心').click()
   const submissions = button('我提交的工具')
   await submissions.hover()
   await expect(submissions).not.toHaveCSS('box-shadow', /inset/)
@@ -115,8 +122,10 @@ test('暗色主题下管理收藏、提交工具、访问设置并退出', async
   await expect(submissions).toHaveCSS('background-image', 'none')
   await page.mouse.move(0, 0)
   await page.mouse.up()
+  if (phone) await button('我的收藏（工具）').click()
   await button('取消收藏').click()
   await expect(page.getByText('还没有收藏工具', { exact: false })).toBeVisible()
+  if (phone) await button('返回个人中心').click()
   await button('提交工具').click()
   await page
     .locator('dialog.entry-dialog[open]')
@@ -131,12 +140,16 @@ test('暗色主题下管理收藏、提交工具、访问设置并退出', async
   await expect(page).toHaveURL(/tab=submissions/)
   await expect(page.locator('.submission')).toContainText('待审核')
   expect(calls.filter((key) => key === 'POST /tools')).toHaveLength(1)
+  if (phone) {
+    await button('返回个人中心').click()
+    await expect(page.locator('.account-identity strong')).toHaveText('读者')
+  }
   await button('设置').click()
   await page.locator('.account-settings').getByText('关于我们').click()
   await expect(dialog).toContainText('关于盘觅')
   await page.keyboard.press('Escape')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-  await expect(page.locator('.account-identity strong')).toHaveText('读者')
+  if (!phone) await expect(page.locator('.account-identity strong')).toHaveText('读者')
   await button('退出登录').click()
   await button('取消').click()
   expect(calls).not.toContain('POST /auth/logout')
@@ -170,12 +183,18 @@ test('个人中心切换栏目、加载和空列表时保持相同的上间距',
       expect(content.x).toBeGreaterThanOrEqual(wallet.x)
       return
     }
+    if (page.viewportSize()!.width <= 720) {
+      const header = page.locator(key === 'transactions' ? '.balance-card' : '.account-heading')
+      const bounds = (await header.boundingBox())!
+      expect(Math.round((await first.boundingBox())!.y - bounds.y - bounds.height)).toBe(12)
+      return
+    }
     const gap = await first.evaluate(
       (el) =>
         el.getBoundingClientRect().top -
         document.querySelector('.account-tabs')!.getBoundingClientRect().bottom,
     )
-    expect(Math.round(gap)).toBe(page.viewportSize()!.width <= 720 ? 16 : 20)
+    expect(Math.round(gap)).toBe(20)
   }
   await button('登录查看个人中心').click()
   await selectScan(page)
@@ -193,6 +212,7 @@ test('个人中心切换栏目、加载和空列表时保持相同的上间距',
     ['我提交的工具', 'submissions'],
     ['设置', 'settings'],
   ]) {
+    if (page.viewportSize()!.width <= 720) await button('返回个人中心').click()
     await button(label).click()
     await checkGap(key)
   }
@@ -264,7 +284,12 @@ test('个人中心标签支持键盘循环，设置行高亮时两端留白且�
     r.fulfill({ json: { id: 'reader', nickname: '读者', role: 'user' } }),
   )
   await page.goto('/account?tab=settings')
-  const selected = page.locator('.account-tab[aria-pressed=true]')
+  const phone = page.viewportSize()!.width <= 720
+  if (phone) {
+    await page.getByRole('button', { name: '返回个人中心' }).click()
+    await page.getByRole('button', { name: '设置', exact: true }).focus()
+  }
+  const selected = page.locator(phone ? '.account-tab:focus' : '.account-tab[aria-pressed=true]')
   await expect(selected).toHaveAttribute('aria-label', '设置')
   await selected.press('ArrowRight')
   await expect(selected).toHaveAttribute('aria-label', '已解锁资源')
@@ -275,6 +300,8 @@ test('个人中心标签支持键盘循环，设置行高亮时两端留白且�
   await expect(selected).toHaveAttribute('aria-label', '已解锁资源')
   await selected.press('ArrowUp')
   await expect(selected).toHaveAttribute('aria-label', '设置')
+  if (phone) await selected.press('Enter')
+  await expect(page.locator('.settings-links')).toBeVisible()
   for (const theme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: theme })
     for (const row of await page
@@ -350,20 +377,36 @@ test('个人中心四类记录高亮均有留白，长内容不改变行宽', as
   for (const [path, items] of Object.entries(lists))
     await page.route('**/api/' + path + '*', (r) => r.fulfill({ json: { items } }))
   await page.emulateMedia({ colorScheme: page.viewportSize()!.width <= 375 ? 'dark' : 'light' })
+  const phone = page.viewportSize()!.width <= 720
+  if (phone) {
+    await page.goto('/account')
+    await expect(page.locator('.earn-actions .reward button')).toBeVisible()
+    const actions = page.locator('.earn-actions button')
+    expect(
+      await actions.evaluateAll((buttons) =>
+        buttons.every((el) => el.clientHeight >= 44 && el.scrollWidth <= el.clientWidth),
+      ),
+    ).toBe(true)
+  }
   for (const tab of ['unlocked', 'transactions', 'favorites', 'submissions']) {
     await page.goto('/account?tab=' + tab)
     const row = page.locator('.account-content :is(.account-row,.tool-card)').first()
-    await expect(page.locator('.earn-actions .reward button')).toBeVisible()
-    expect(
-      await page
-        .locator('.earn-actions button')
-        .evaluateAll((buttons) =>
-          buttons.every(
-            (el) =>
-              parseFloat(getComputedStyle(el).paddingLeft) >= 8 && el.scrollWidth <= el.clientWidth,
+    if (phone) {
+      await expect(page.locator('.account-heading')).toBeVisible()
+      await expect(page.locator('.account-wallet')).toBeVisible({ visible: tab === 'transactions' })
+    } else {
+      await expect(page.locator('.earn-actions .reward button')).toBeVisible()
+      expect(
+        await page
+          .locator('.earn-actions button')
+          .evaluateAll((buttons) =>
+            buttons.every(
+              (el) =>
+                parseFloat(getComputedStyle(el).paddingLeft) >= 8 && el.scrollWidth <= el.clientWidth,
+            ),
           ),
-        ),
-    ).toBe(true)
+      ).toBe(true)
+    }
     await expect(row).toBeVisible()
     await row.scrollIntoViewIfNeeded()
     const before = await row.boundingBox()
@@ -449,6 +492,19 @@ test('首次切换个人中心和工具库记录时不改变滚动位置，页�
     await page.goto(account ? '/account?tab=favorites' : '/tools')
     if (!account) await page.getByRole('button', { name: '我的收藏', exact: true }).click()
     await expect(page.locator('.account-content .tool-card')).toHaveCount(20)
+    if (account && viewport!.width <= 720) {
+      await page.getByRole('button', { name: '返回个人中心' }).click()
+      try {
+        await page.getByRole('button', { name: '我提交的工具' }).click()
+        await expect(page.locator('.account-content .brand-loading')).toBeInViewport()
+        await expect(page.locator('.account-heading')).toBeInViewport()
+      } finally {
+        release()
+      }
+      await expect(page.locator('.submission')).toHaveCount(20)
+      await expect(page.locator('.submission').first()).toBeInViewport()
+      continue
+    }
     const tabs = page.locator(account ? '.account-tabs' : '.library-tabs')
     const position = () =>
       tabs.evaluate((el) => [

@@ -17,7 +17,7 @@ test('管理列表可直接发布并按实际回执刷新，旧服务返回待�
   site.config = undefined
   site.failed = true
   await flushPromises()
-  await click('重试加载分类')
+  await click('重试')
   site.config = config
   await flushPromises()
   await click('发布工具')
@@ -47,6 +47,23 @@ async function openReview() {
   }
   return { ...page, submit }
 }
+test('审核列表与分类读取同时失败时只提供一次重试，一起恢复', async () => {
+  let failed = true
+  const { view, click } = await adminPage('review', ({ path }) => {
+    if (failed && path.startsWith('/admin/tools')) return response({ message: '网络异常' }, 503)
+  })
+  const site = useSiteStore()
+  site.config = undefined
+  site.failed = true
+  await flushPromises()
+  expect(view.findAll('.retry-note')).toHaveLength(1)
+  expect(view.get('.fill-retry').text()).toContain('网络异常')
+  failed = false
+  await click('重试')
+  expect(site.config).toBeDefined()
+  expect(view.find('.retry-note').exists()).toBe(false)
+})
+
 test('审核分页沿用查询条件，切换展示状态从头查，旧分类与缺稿降级', async () => {
   const { view, click, fill, calls } = await adminPage('review', (call) =>
     response(

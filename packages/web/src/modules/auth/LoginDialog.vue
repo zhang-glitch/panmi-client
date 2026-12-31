@@ -104,4 +104,25 @@ const method = ref<InstanceType<typeof ScanLogin | typeof KeyLogin>>()
     gap: var(--action-tight-gap);
   }
 }
+@media (max-width: 720px) {
+  .el-overlay-dialog:has(.wechat-login) {
+    align-items: end;
+  }
+  .el-dialog.wechat-login {
+    margin: auto auto 0;
+    --el-dialog-width: min(100%, 480px) !important;
+    border-radius: 22px 22px 0 0;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+  .wechat-login .login-methods button {
+    min-height: 46px;
+  }
+  .wechat-login .login-methods {
+    margin-bottom: 14px;
+  }
+  .wechat-login .el-dialog__header {
+    text-align: left;
+    padding-left: 0;
+  }
+}
 </style>

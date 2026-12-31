@@ -26,6 +26,30 @@ test('首屏预览未返回就进入分类，补取一次计数，迟到的预�
   expect(state.rows.value).toEqual([{ id: 'board' }])
   expect(http.fetchMock).toHaveBeenCalledTimes(3)
 })
+test('分组预览刷新失败清空卡片和计数，重试恢复相同分类', async () => {
+  vi.useFakeTimers()
+  const { reply, request } = mockHttp()
+  const preview = {
+    items: [{ id: 'board', category: 'design' }],
+    groups: [{ category: 'design', total: 7 }],
+  }
+  reply(preview)
+  const { state } = mountLogic(useToolsCatalog)
+  await vi.advanceTimersByTimeAsync(1)
+  expect(state.grouped.value).toBe(true)
+  reply({ message: '服务暂时不可用' }, 503)
+  state.refresh()
+  await vi.advanceTimersByTimeAsync(1)
+  expect(state.rows.value).toEqual([])
+  expect(state.grouped.value).toBe(false)
+  expect(state.navigation.value[0].count).toBeUndefined()
+  expect(state.error.value).toBe('服务暂时不可用')
+  reply(preview)
+  await state.load()
+  expect(request(2).path).toBe(request(0).path)
+  expect(state.sections.value[0]).toMatchObject({ count: 7, items: preview.items })
+  expect(state.error.value).toBe('')
+})
 test('发布后快速换词仍能收到分类总数，且不额外重查计数', async () => {
   vi.useFakeTimers()
   const session = useSessionStore()

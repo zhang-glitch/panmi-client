@@ -145,4 +145,23 @@ header button {
   color: var(--accent);
   font-weight: 600;
 }
+@media (max-width: 720px) {
+  .picker-content {
+    padding: 4px 12px calc(8px + env(safe-area-inset-bottom));
+  }
+  header {
+    padding: 0 0 4px 6px;
+  }
+  .picker-options button {
+    min-height: 44px;
+    padding: 4px 12px;
+    font-size: 14px;
+    border-radius: 9px;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .picker-options button svg {
+    flex: none;
+  }
+}
 </style>

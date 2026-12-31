@@ -88,6 +88,59 @@ async function openPortal() {
   return { pinia, view, fetchMock }
 }
 
+test('内容区与站点配置只显示一次失败，缓存页离开时释放重试入口，返回可一起恢复', async () => {
+  const { pinia, view, fetchMock } = await openPortal()
+  const site = useSiteStore(pinia)
+  site.failed = true
+  fetchMock.mockResolvedValueOnce(Response.json({ message: '网络异常' }, { status: 503 }))
+  await router.push('/tools')
+  await vi.waitFor(() => expect(view.get('.catalog-results .retry-note').text()).toContain('网络异常'))
+  expect(view.findAll('.retry-note')).toHaveLength(1)
+  await router.push('/')
+  await flushPromises()
+  expect(view.get('.retry-note').text()).toContain('站点配置暂不可用')
+  await router.push('/tools')
+  await flushPromises()
+  expect(view.findAll('.retry-note')).toHaveLength(1)
+  await view.get('.catalog-results .page-retry').trigger('click')
+  await flushPromises()
+  expect(site.failed).toBe(false)
+  expect(view.find('.retry-note').exists()).toBe(false)
+  expect(view.text()).toContain('图像工具')
+})
+
+test('只有投稿读取失败时原地重试，不重复读取成功的站点配置', async () => {
+  const { view, fetchMock } = await openPortal()
+  await router.push('/tools')
+  await vi.waitFor(() => expect(view.text()).toContain('图像工具'))
+  fetchMock.mockResolvedValueOnce(Response.json({ message: '网络异常' }, { status: 503 }))
+  await view.get('.library-tabs [aria-label="我的投稿"]').trigger('click')
+  await flushPromises()
+  expect(view.get('.record-footer.initial-load .fill-retry').text()).toContain('网络异常')
+  fetchMock.mockClear()
+  await view.get('.record-footer .page-retry').trigger('click')
+  await flushPromises()
+  expect(view.find('.retry-note').exists()).toBe(false)
+  expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/api/tools/mine'])
+})
+
+test('仅站点配置失败时，依赖配置的榜单在首屏重试，可用页面不再追加整屏占位', async () => {
+  const { pinia, view } = await openPortal()
+  const site = useSiteStore(pinia)
+  site.config = undefined
+  site.failed = true
+  await flushPromises()
+  expect(view.get('.retry-note').classes()).not.toContain('fill-retry')
+  await router.push('/github?view=list')
+  await flushPromises()
+  expect(view.get('.retry-note').classes()).toContain('fill-retry')
+  await view.get('.page-retry').trigger('click')
+  await flushPromises()
+  expect(site.config).toBeDefined()
+  expect(view.get('.content-card').text()).toContain('demo/repo')
+  expect(view.find('.retry-note').exists()).toBe(false)
+})
+
 test('首页只有在站点明确开启时才挂载作者入口', async () => {
   const { pinia, view } = await openPortal()
   const site = useSiteStore(pinia)

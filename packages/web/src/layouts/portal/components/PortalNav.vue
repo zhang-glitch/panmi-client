@@ -5,11 +5,18 @@ import { useSiteStore } from '@/stores/site'
 import { useSessionStore } from '@/stores/session'
 import AppIcon from '@/components/AppIcon.vue'
 
-defineProps<{ mobile?: boolean }>()
+const props = defineProps<{ mobile?: boolean; adminMenu?: boolean }>()
+const emit = defineEmits<{ menu: [] }>()
+function openMenu(event: MouseEvent, url: string) {
+  if (props.adminMenu && url === session.lastAdmin && session.isAdmin) {
+    event.preventDefault()
+    emit('menu')
+  }
+}
 const route = useRoute()
 const session = useSessionStore()
 const site = useSiteStore()
-// 榜单导航沿用上次筛选。个人中心的直接入口始终打开已解锁资源。
+// 榜单导航沿用上次筛选。个人中心在手机上先显示概览，桌面默认打开已解锁资源。
 const lastGithub = ref('/github')
 watch(
   () => route.fullPath,
@@ -38,6 +45,7 @@ const active = computed(() =>
     <RouterLink
       v-for="link in links"
       :key="link.url"
+      @click.capture="openMenu($event, link.url)"
       :aria-current="link.url === active ? 'page' : undefined"
       :to="link.url === '/github' ? lastGithub : link.url"
     >

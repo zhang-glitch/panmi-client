@@ -8,9 +8,11 @@ import { ref, watch } from 'vue'
 import { useSessionStore } from '@/stores/session'
 import { useSiteStore } from '@/stores/site'
 import AppIcon from '@/components/AppIcon.vue'
+import AccountIdentity from './AccountIdentity.vue'
 import BalanceArt from './BalanceArt.vue'
 import { usePoints } from '../composables/usePoints'
 
+defineProps<{ overview?: boolean }>()
 const session = useSessionStore()
 const site = useSiteStore()
 const emit = defineEmits<{ changed: []; submitTool: [] }>()
@@ -49,7 +51,15 @@ watch(revision, () => {
 </script>
 <template>
   <section class="balance-card" :aria-busy="busy" aria-label="积分账户">
-    <div class="balance-info">
+    <AccountIdentity v-if="overview">
+      <button class="profile-points" aria-label="如何赚积分" @click="guide?.showModal()">
+        <AppIcon name="points" :size="16" />
+        <span class="balance-value">{{ points?.balance ?? '—' }}</span>
+        积分
+        <AppIcon name="info" :size="14" />
+      </button>
+    </AccountIdentity>
+    <div v-else class="balance-info">
       <BalanceArt />
       <div>
         <button class="link auxiliary" aria-label="如何赚积分" @click="guide?.showModal()">
@@ -61,37 +71,52 @@ watch(revision, () => {
     </div>
     <div class="earn-actions">
       <template v-if="points">
-        <StatusDot v-if="points.signedToday" class="signed" role="status" type="success">
+        <span v-if="overview && points.signedToday" class="signed" role="status">
+          <AppIcon name="check" :size="22" />
+          今日已签到
+        </span>
+        <StatusDot v-else-if="points.signedToday" class="signed" role="status" type="success">
           今日已签到
         </StatusDot>
         <ActionButton
           v-else
-          class="primary"
+          :class="overview ? 'profile-sign' : 'primary'"
           :busy="busy && !redeemDialog?.open"
           :disabled="busy"
           @click="checkIn"
         >
-          每日签到
-          <template v-if="site.config?.points?.signin">+{{ site.config.points.signin }} 积分</template>
+          <template v-if="overview">
+            <AppIcon name="calendar" :size="22" />
+            <span>
+              每日签到
+              <template v-if="site.config?.points?.signin">+{{ site.config.points.signin }}</template>
+            </span>
+          </template>
+          <template v-else>
+            每日签到
+            <template v-if="site.config?.points?.signin">+{{ site.config.points.signin }} 积分</template>
+          </template>
         </ActionButton>
         <button class="quiet" aria-haspopup="dialog" :disabled="busy" @click="openRedeem">
-          <AppIcon name="codes" :size="17" />
+          <AppIcon name="codes" :size="overview ? 22 : 17" />
           输入兑换码
         </button>
       </template>
       <ActionButton v-else-if="status || retrying" class="quiet" :busy="busy" @click="retry">
+        <AppIcon v-if="overview" name="retry" :size="22" />
         刷新积分
       </ActionButton>
       <span v-if="site.config?.tools.categories.length" class="reward">
         <button class="quiet" aria-haspopup="dialog" @click="emit('submitTool')">
-          <AppIcon name="plus" :size="16" />
+          <AppIcon :name="overview ? 'upload' : 'plus'" :size="overview ? 22 : 16" />
           {{ session.isAdmin ? '发布工具' : '提交工具' }}
         </button>
       </span>
     </div>
   </section>
   <SuccessFeedback v-model="feedback" />
-  <p class="balance-issue" role="alert" v-if="status">
+  <!-- 普通读失败已由余额占位和刷新积分承接。写操作的失败或到账回执不能丢。 -->
+  <p class="balance-issue" role="alert" v-if="status && (points || receipt)">
     <span v-if="receipt" class="receipt">{{ receipt }}。</span>
     {{ status }}
   </p>

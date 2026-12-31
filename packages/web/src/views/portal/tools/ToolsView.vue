@@ -1,6 +1,18 @@
 <script setup lang="ts">
+import RetryNote from '@/components/RetryNote.vue'
+import PhoneSheet from '@/components/PhoneSheet.vue'
+import { usePhone } from '@/components/usePhone'
 import EmptyState from '@/components/EmptyState.vue'
-import { computed, defineAsyncComponent, onActivated, onDeactivated, ref, useTemplateRef } from 'vue'
+import {
+  computed,
+  defineAsyncComponent,
+  nextTick,
+  watch,
+  onActivated,
+  onDeactivated,
+  ref,
+  useTemplateRef,
+} from 'vue'
 import AppInput from '@/components/AppInput.vue'
 import BrandLoading from '@/components/BrandLoading.vue'
 import { useSessionStore } from '@/stores/session'
@@ -40,11 +52,40 @@ const {
   close,
   changed,
 } = useLibrary(catalog)
+const phone = usePhone()
+const choosing = ref(false)
+watch(phone, () => {
+  choosing.value = false
+})
+const pendingTags = ref<string[]>([])
+const sorts: Record<string, string> = { latest: '最新收录', updated: '最近更新', name: '名称排序' }
+const pendingSort = ref('latest')
+function showFilters() {
+  pendingTags.value = [...selectedTags.value]
+  pendingSort.value = sort.value
+  choosing.value = true
+}
+function resetFilters() {
+  pendingTags.value = []
+  pendingSort.value = 'latest'
+}
+async function applyFilters() {
+  if (
+    pendingTags.value.length !== selectedTags.value.length ||
+    pendingTags.value.some((t, i) => t !== selectedTags.value[i])
+  )
+    selectedTags.value = pendingTags.value
+  sort.value = pendingSort.value
+  choosing.value = false
+  await nextTick()
+  filters.value?.scrollIntoView?.({ block: 'nearest' })
+}
 const revision = ref(0)
 // 切换到个人中心后卸载私人面板，返回时复用有效快照，写入后重新读取。
 const active = ref(true)
 onDeactivated(() => {
   active.value = false
+  choosing.value = false
 })
 onActivated(() => {
   active.value = true
@@ -133,26 +174,32 @@ function saved(result: Submission) {
 </script>
 <template>
   <div class="wrap stack library">
-    <div class="subhead">
-      <h1>工具库</h1>
+    <div class="subhead" :class="{ compact: phone }">
+      <h1 :class="{ 'visually-hidden': phone }">工具库</h1>
       <p v-if="intro && tab === 'all'" class="library-intro">{{ intro }}</p>
-      <button class="primary" @click="submit" :disabled="categories.length === 1">
+      <button
+        :class="phone ? 'link' : 'primary'"
+        :aria-label="session.isAdmin ? '发布工具' : '提交工具'"
+        @click="submit"
+        :disabled="categories.length === 1"
+      >
         <AppIcon name="plus" :size="16" />
-        {{ session.isAdmin ? '发布工具' : '提交工具' }}
+        {{ phone ? (session.isAdmin ? '发布' : '提交') : session.isAdmin ? '发布工具' : '提交工具' }}
       </button>
     </div>
     <div class="library-tabs" role="group" aria-label="工具视图">
       <button
         v-for="item in tabs"
         :key="item.id"
+        :aria-label="item.label"
         :aria-pressed="tab === item.id"
         @click="select(item.id)"
       >
         <AppIcon :name="item.icon" :size="17" />
-        {{ item.label }}
+        {{ phone ? { all: '工具库', favorites: '收藏', submissions: '投稿' }[item.id] : item.label }}
       </button>
-      <RouterLink v-if="session.isAdmin" to="/admin/review" class="manage-link">
-        工具管理
+      <RouterLink v-if="session.isAdmin" to="/admin/review" class="manage-link" aria-label="工具管理">
+        {{ phone ? '管理' : '工具管理' }}
         <AppIcon name="arrow" :size="16" />
       </RouterLink>
     </div>
@@ -175,14 +222,39 @@ function saved(result: Submission) {
             dismiss-on-enter
             v-model.trim="keyword"
             maxlength="50"
-            placeholder="搜索名称、简介或标签"
+            :placeholder="phone ? '搜索工具或标签' : '搜索名称、简介或标签'"
             aria-label="搜索工具"
           />
         </label>
-        <div class="filter-block" ref="filters">
-          <ToolFilterRow v-if="tags.length" :items="tags" :selected="selectedTags" @toggle="toggleTag" />
+        <button
+          v-if="phone"
+          class="phone-filter link"
+          aria-label="筛选排序"
+          aria-haspopup="dialog"
+          @click="showFilters"
+        >
+          <AppIcon name="admin" :size="17" />
+          筛选{{ hasTags ? ' · ' + selectedTags.length : '' }}
+        </button>
+        <div
+          class="filter-block"
+          ref="filters"
+          :class="{
+            'compact-count': phone && (grouped || error || replacing) && !filtered && sort === 'latest',
+          }"
+        >
+          <div v-if="phone && (hasTags || sort !== 'latest')" class="active-options">
+            <button v-if="sort !== 'latest'" @click="sort = 'latest'">{{ sorts[sort] }} ×</button>
+            <button v-for="tag in selectedTags" :key="tag" @click="toggleTag(tag)">#{{ tag }} ×</button>
+          </div>
+          <ToolFilterRow
+            v-if="!phone && tags.length"
+            :items="tags"
+            :selected="selectedTags"
+            @toggle="toggleTag"
+          />
           <div class="result-bar">
-            <span aria-live="polite" class="tool-count">
+            <span v-if="(!error && !replacing) || rows.length" aria-live="polite" class="tool-count">
               <template v-if="selectedTags.length > 1">
                 <span class="visually-hidden">匹配任一标签</span>
                 {{ '匹配 ' + (total ?? rows.length) + ' 个工具' }}
@@ -193,28 +265,23 @@ function saved(result: Submission) {
             </span>
             <button v-if="filtered && !noMatches" class="link" @click="clear">清空筛选</button>
             <AppSelect
+              v-if="!phone"
               v-model="sort"
               aria-label="工具排序"
               mobile-sheet
-              :options="{ latest: '最新收录', updated: '最近更新', name: '名称排序' }"
+              :options="sorts"
             />
           </div>
         </div>
-        <div v-if="manageError" role="alert" class="retry-note">
+        <div v-if="manageError && !error" role="alert" class="retry-note">
           {{ manageError }}
           <button class="link" @click="retryManagement">刷新列表</button>
         </div>
-        <p v-if="warning">{{ warning }}</p>
+        <p v-if="warning && !error && !manageError">{{ warning }}</p>
         <SuccessFeedback v-model="failure" error />
-        <div v-if="error && rows.length && !cursor" role="alert" class="retry-note">
-          <span>{{ error }}</span>
-          <button class="quiet" @click="refresh">
-            <AppIcon name="retry" :size="16" />
-            重试
-          </button>
-        </div>
         <div class="catalog-results" :aria-busy="loading">
           <div v-if="replacing" class="catalog-loading"><BrandLoading fill /></div>
+          <RetryNote v-if="error && !rows.length" fill :message="error" @retry="load" />
           <div class="sections" v-if="rows.length">
             <section v-for="section in sections" :key="section.code" class="category-section">
               <header v-if="section.code" class="group-heading">
@@ -284,7 +351,7 @@ function saved(result: Submission) {
             </section>
           </div>
           <div
-            v-if="!replacing && (cursor || (error && !rows.length) || finished || noMatches)"
+            v-if="!replacing && (cursor || (error && rows.length) || finished || noMatches)"
             class="end"
           >
             <PageTail v-if="!noMatches" :cursor :loading :error @next="load" />
@@ -302,6 +369,44 @@ function saved(result: Submission) {
         </div>
       </div>
     </div>
+    <PhoneSheet v-if="phone && choosing" title="筛选排序" @close="choosing = false">
+      <div class="phone-options" role="group" aria-label="工具排序">
+        <button
+          v-for="(label, key) in sorts"
+          :key="key"
+          :aria-pressed="pendingSort === key"
+          @click="pendingSort = key"
+        >
+          {{ label }}
+        </button>
+      </div>
+      <template v-if="tags.length">
+        <h3 class="filter-label">
+          标签
+          <small>匹配任一项</small>
+        </h3>
+        <div class="phone-options" role="group" aria-label="标签">
+          <button
+            v-for="tag in tags"
+            :key="tag"
+            :aria-pressed="pendingTags.includes(tag)"
+            @click="
+              pendingTags = pendingTags.includes(tag)
+                ? pendingTags.filter((t) => t !== tag)
+                : [...pendingTags, tag]
+            "
+          >
+            #{{ tag }}
+          </button>
+        </div>
+      </template>
+      <template #footer>
+        <div class="filter-confirm">
+          <button class="quiet" @click="resetFilters">重置</button>
+          <button class="primary" @click="applyFilters">应用筛选</button>
+        </div>
+      </template>
+    </PhoneSheet>
     <SubmissionDialog
       v-if="submitting || author"
       :entry="author"
@@ -694,6 +799,180 @@ label:focus-within {
   .catalog-empty {
     gap: 5px;
     padding: 4px;
+  }
+}
+@media (max-width: 720px) {
+  .library .subhead h1 {
+    font-size: 21px;
+  }
+  .library .subhead button {
+    min-height: 44px;
+  }
+  .library .discovery {
+    row-gap: 6px;
+  }
+  .library .compact {
+    display: contents;
+  }
+  .library .compact .link {
+    grid-area: 1/1;
+    justify-self: end;
+    align-self: center;
+    gap: 3px;
+    padding: 0 8px;
+    font-size: 14px;
+    background: var(--tint);
+    border-radius: 12px;
+  }
+  .library .compact .library-intro {
+    grid-area: 2/1;
+  }
+  .library .library-tabs {
+    grid-area: 1/1;
+    margin-right: 74px;
+    border: 0;
+    display: flex;
+    justify-content: flex-start;
+    gap: clamp(1px, 2vw, 14px);
+  }
+  .library-tabs :is(button, .manage-link) {
+    margin: 0;
+    min-width: 44px;
+    justify-content: center;
+    font-size: 15px;
+    padding-inline: 3px;
+  }
+  .library-tabs button[aria-pressed='true'] {
+    font-size: 17px;
+    color: var(--ink);
+  }
+  .library-tabs svg {
+    display: none;
+  }
+  .library .discovery {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 8px;
+  }
+  .discovery > .category-nav,
+  .catalog-main > :not(.tool-search, .phone-filter) {
+    grid-column: 1/-1;
+  }
+  .library .discovery .phone-filter {
+    grid-area: 1/2;
+    position: sticky;
+    top: 5px;
+    z-index: 5;
+    min-height: 46px;
+    gap: 4px;
+    padding: 0 9px;
+    background: var(--surface);
+    border-radius: 14px;
+    font-size: 14px;
+  }
+  .library .tool-search {
+    padding-inline: 12px;
+    gap: 6px;
+    min-width: 0;
+  }
+  .library .tool-search :deep(input::placeholder) {
+    font-size: 14px;
+  }
+  .active-options {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .active-options button {
+    font-size: 13px;
+    color: var(--accent);
+    padding-inline: 10px;
+    min-height: 40px;
+    background: var(--tint);
+    border-radius: 10px;
+    overflow-wrap: anywhere;
+  }
+  .library .compact-count {
+    height: 0;
+    overflow: hidden;
+    margin-bottom: -6px;
+  }
+  .library .result-bar .link {
+    margin-left: auto;
+  }
+  .library .result-bar {
+    min-height: 36px;
+  }
+  .library .catalog-results {
+    grid-column: 1/-1;
+  }
+  @media (max-width: 359px) {
+    .library .library-tabs {
+      gap: 0;
+      margin-right: 62px;
+    }
+    .library-tabs button[aria-pressed='true'] {
+      font-size: 15px;
+    }
+    .library .compact .link {
+      padding-inline: 5px;
+    }
+  }
+  .library .result-bar {
+    flex-wrap: wrap;
+    gap: 0 8px;
+  }
+  .phone-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 6px;
+    padding-block: 4px;
+  }
+  .phone-options button {
+    background: var(--weak);
+    color: var(--secondary);
+    position: relative;
+    min-height: 36px;
+    padding: 0 9px;
+    font-size: var(--action-font-compact);
+    border-radius: 9px;
+    overflow-wrap: anywhere;
+  }
+  .phone-options button::after {
+    content: '';
+    position: absolute;
+    inset: -4px 0;
+  }
+  .phone-options:first-child button {
+    flex: 1;
+    padding: 0 4px;
+  }
+  .phone-options button[aria-pressed='true'] {
+    background: var(--tint);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .filter-label {
+    font-size: 14px;
+    margin: 10px 0 4px;
+  }
+  .filter-label small {
+    color: var(--muted);
+    font-weight: 400;
+  }
+  .filter-confirm {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 8px;
+    padding-top: 8px;
+  }
+  .filter-confirm button {
+    min-height: 44px;
+  }
+  .library .category-section {
+    gap: 3px;
+  }
+  .library .group-heading button {
+    min-height: 44px;
   }
 }
 </style>

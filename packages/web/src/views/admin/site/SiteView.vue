@@ -55,7 +55,12 @@ const groups = computed(() => [
       <SiteInformation v-if="value && issues" :data="value" :issues guidance />
     </template>
     <template #qr><QrManager v-if="value" v-model="value.qrCodes" /></template>
-    <template #notices><NoticeManager @count="noticeCount = $event" /></template>
+    <template #notices>
+      <NoticeManager
+        :config-failed="!state.current.value && !!state.error.value"
+        @count="noticeCount = $event"
+      />
+    </template>
     <template #author>
       <AuthorSettings v-if="value && session.user?.role === 'super_admin'" :data="value" />
     </template>

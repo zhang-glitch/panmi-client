@@ -84,4 +84,13 @@ watch([last, restoring, failure], ([record, busy, error], _, cleanup) => {
     font-size: 13px;
   }
 }
+@media (max-width: 720px) {
+  .undo-favorite {
+    top: auto;
+    bottom: calc(78px + env(safe-area-inset-bottom));
+  }
+  .undo-favorite button {
+    min-height: 44px;
+  }
+}
 </style>

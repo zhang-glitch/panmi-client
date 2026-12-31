@@ -14,11 +14,23 @@ const props = defineProps<{
   defaultTheme: string
   temporary: boolean
 }>()
-const emit = defineEmits<{ choose: [value: string]; change: [patch: Record<string, string>] }>()
+const emit = defineEmits<{
+  reveal: []
+  choose: [value: string]
+  change: [patch: Record<string, string>]
+}>()
 function select(value: string | number | boolean) {
   emit('choose', String(value))
 }
 const expanded = ref(false)
+function toggleSettings() {
+  if (!expanded.value) emit('reveal')
+  expanded.value = !expanded.value
+}
+function switchView(key: string) {
+  if (key !== props.view) emit('reveal')
+  emit('change', { view: key })
+}
 const themes = Object.keys(templates) as Template[]
 function hideImage(event: Event) {
   const image = event.target as HTMLImageElement
@@ -37,7 +49,7 @@ function step(offset: number) {
           :key="key"
           class="quiet"
           :aria-pressed="view === key"
-          @click="emit('change', { view: key })"
+          @click="switchView(key)"
         >
           <AppIcon :name="key" :size="17" />
           {{ label }}
@@ -47,7 +59,7 @@ function step(offset: number) {
         class="show-settings"
         :aria-expanded="expanded"
         aria-controls="rank-settings"
-        @click="expanded = !expanded"
+        @click="toggleSettings"
       >
         {{ view === 'poster' ? '筛选与模板' : '榜单筛选' }}
         <AppIcon name="down" :size="16" />
@@ -55,7 +67,7 @@ function step(offset: number) {
     </div>
     <div id="rank-settings" :class="{ expanded }">
       <div class="filters">
-        <div v-if="filter.available.length > 1">
+        <div v-if="filter.available.length > 1" data-short="排行">
           <span>排行方式</span>
           <AppSelect
             mobile-sheet
@@ -65,7 +77,7 @@ function step(offset: number) {
             :options="filter.available.map((value) => ({ value, label: modes[value] }))"
           />
         </div>
-        <div v-if="filter.ranges.length > 1">
+        <div v-if="filter.ranges.length > 1" data-short="周期">
           <span>统计周期</span>
           <AppSelect
             mobile-sheet
@@ -75,7 +87,7 @@ function step(offset: number) {
             :options="filter.ranges.map((value) => ({ value, label: periods[value] }))"
           />
         </div>
-        <div v-if="filter.mode === 'trend'">
+        <div v-if="filter.mode === 'trend'" data-short="语言">
           <span>编程语言</span>
           <AppSelect
             mobile-sheet
@@ -193,7 +205,7 @@ function step(offset: number) {
   border-radius: 10px;
   padding-inline: 10px;
 }
-.ranking-controls :deep(.mobile-picker span) {
+.ranking-controls :deep(.mobile-picker span:last-of-type) {
   margin-right: auto;
 }
 .ranking-controls .app-select.el-select {
@@ -289,17 +301,149 @@ function step(offset: number) {
     margin-bottom: 3px;
   }
 }
-@media (max-width: 380px) {
-  .ranking-controls :deep(.el-select__wrapper) {
-    padding-inline: 8px;
-    gap: 5px;
+@media (max-width: 720px) {
+  .ranking-controls {
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 0 5px;
+    box-shadow: var(--soft);
   }
-  .swatch {
-    width: 22px;
-    height: 22px;
+  /* 只固定收起的单行工具栏，展开后可随页面滚走，给海报让出空间。 */
+  .ranking-controls:not(:has(#rank-settings.expanded)) {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+  .view-row {
+    gap: 8px;
+    grid-template-columns: minmax(0, 158px) auto;
+    justify-content: space-between;
+  }
+  .switcher {
+    padding: 3px;
+    border-radius: 10px;
+    gap: 2px;
+  }
+  .switcher .quiet {
+    position: relative;
+    min-height: 30px;
+    font-size: 13px;
+    border-radius: 8px;
+  }
+  .switcher .quiet::after {
+    content: '';
+    position: absolute;
+    inset: -7px 0;
+  }
+  .show-settings {
+    font-size: 13px;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 8px;
+    gap: 4px;
+  }
+  #rank-settings {
+    padding: 0 2px 2px;
+    border-top: var(--edge);
+  }
+  .ranking-controls,
+  #rank-settings {
+    gap: 0;
+  }
+  .filters,
+  .themes,
+  .theme-picker {
+    gap: 6px;
+    align-items: center;
+  }
+  .filters > div,
+  .theme-picker {
+    min-height: 44px;
+  }
+  .filters > div {
+    display: flex;
+    position: relative;
+    align-items: center;
+  }
+  .filters > div > span {
+    display: none;
+  }
+  .filters > div::before {
+    content: attr(data-short);
+    position: absolute;
+    left: 9px;
+    z-index: 1;
+    pointer-events: none;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .ranking-controls :deep(.mobile-picker) {
+    position: relative;
+    min-height: 32px;
+    border-radius: 8px;
+    font-size: 13px;
+    padding: 0 6px;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .filters :deep(.mobile-picker) {
+    padding-left: 40px;
+  }
+  .ranking-controls :deep(.mobile-picker::after) {
+    content: '';
+    position: absolute;
+    inset: -6px 0;
+  }
+  .themes {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .theme-label {
+    grid-area: 1/2;
+    height: 44px;
+    margin: 0;
+    justify-content: center;
+    min-width: 54px;
+  }
+  .theme-label > span:first-child {
+    display: none;
+  }
+  .theme-label button {
+    min-height: 44px;
+    padding: 0;
+    font-size: 13px;
+  }
+  .themes small {
+    grid-column: 1/-1;
+    padding-bottom: 6px;
+  }
+  .ranking-controls .swatch {
+    flex: none;
+    width: 19px;
+    height: 19px;
+    margin: 0;
+  }
+  .steps {
+    height: 32px;
+    border-radius: 8px;
   }
   .steps button {
-    width: 38px;
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+@media (max-width: 350px) {
+  .themes,
+  .theme-picker {
+    gap: 4px;
+  }
+  .theme-picker :deep(.mobile-picker) {
+    padding: 0 4px;
+    gap: 3px;
+  }
+  .ranking-controls .swatch {
+    width: 16px;
+    height: 16px;
   }
 }
 </style>

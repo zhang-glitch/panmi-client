@@ -246,3 +246,55 @@ test('搜索工具接近底部续页，失败保留结果，重试去重，末�
   await expect(cards).toHaveCount(2)
   await expect(page.locator('.end')).toHaveCount(0)
 })
+
+test('工具库整批更新失败时清空旧卡片，居中显示说明和图标重试按钮', async ({ page, calls }, info) => {
+  const item = { id: 'one', category: 'dev', name: '开发助手', tags: [], url: 'https://example.org' }
+  const requests: string[] = []
+  await page.route('**/api/config/public', (route) =>
+    route.fulfill({ json: { ...config, tools: { ...config.tools, categories } } }),
+  )
+  await page.route('**/api/tools?*', (route) => {
+    const query = new URL(route.request().url()).searchParams
+    requests.push(query.toString())
+    if (requests.length === 2)
+      return route.fulfill({ status: 503, json: { message: '服务暂时不可用，请稍后重试' } })
+    return route.fulfill({
+      json: query.has('preview')
+        ? { items: [item], groups: [{ category: 'dev', total: 2 }] }
+        : { items: [item], total: 1 },
+    })
+  })
+  await page.goto('/tools')
+  await expect(page.locator('.tool-card')).toHaveCount(1)
+  await page.locator('.group-heading button').click()
+  const error = page.locator('.catalog-results .retry-note')
+  await expect(error.getByRole('alert')).toHaveText('服务暂时不可用')
+  await expect(page.locator('.tool-card, .group-heading, .catalog-empty, .tool-count')).toHaveCount(0)
+  const retry = error.getByRole('button', { name: '重试' })
+  await expect(retry).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  await expect(retry.locator('svg')).toHaveCount(1)
+  expect((await retry.boundingBox())!.height).toBeGreaterThanOrEqual(
+    page.viewportSize()!.width <= 720 ? 44 : 36,
+  )
+  if (page.viewportSize()!.width <= 720) {
+    const positions = await error.evaluate((el) => {
+      const [message, button] = Array.from(el.children)
+      const center = (node: Element) => {
+        const range = document.createRange()
+        range.selectNodeContents(node)
+        const box = range.getBoundingClientRect()
+        return box.y + box.height / 2
+      }
+      return { message: center(message), button: center(button.querySelector('span')!) }
+    })
+    expect(positions.message).toBeCloseTo(positions.button, 2)
+    await expect(error.getByRole('alert')).toHaveCSS('color', 'rgb(164, 37, 66)')
+    await expect(retry).toHaveCSS('color', 'rgb(37, 93, 157)')
+  }
+  await page.screenshot({ path: info.outputPath('retry.png'), animations: 'disabled' })
+  await retry.click()
+  await expect(page.locator('.tool-card')).toHaveCount(1)
+  await expect(error).toHaveCount(0)
+  expect(requests.slice(1)).toEqual(['category=dev', 'category=dev'])
+  expect(calls).toContain('GET /me')
+})

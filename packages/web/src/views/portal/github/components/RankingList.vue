@@ -102,7 +102,7 @@ small {
   .content-card a {
     padding: 14px 12px;
     grid-template-columns: 1.5em 32px minmax(0, 1fr);
-    gap: 8px;
+    gap: 2px 8px;
     font-size: 14px;
   }
   b,
@@ -110,25 +110,56 @@ small {
     width: 32px;
     height: 32px;
   }
-  strong,
-  b,
-  img {
-    align-self: start;
+  /* 仓库名与序号、头像共用首行，简介单独占下一行。 */
+  .content-card a > div:first-of-type {
+    display: contents;
+  }
+  .content-card a > div:first-of-type small {
+    grid-column: 3;
+    margin-top: 0;
   }
   strong {
     line-height: 32px;
   }
   div:last-child {
     grid-column: 3;
+    margin-top: 6px;
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    align-items: center;
     gap: 2px 6px;
     text-align: left;
     color: var(--accent);
   }
   div:last-child small {
     margin: 0;
+  }
+}
+@media (max-width: 720px) {
+  ol {
+    background: var(--surface);
+    border-radius: 16px;
+    padding: 0 12px;
+    gap: 0;
+  }
+  li.content-card {
+    border: 0;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  li + li.content-card {
+    border-top: var(--edge);
+  }
+  li.content-card a {
+    padding: 12px 0;
+    overflow-wrap: anywhere;
+  }
+  .outbound {
+    display: none;
+  }
+  .content-card small {
+    font-size: 13px;
+    line-height: 1.55;
   }
 }
 </style>

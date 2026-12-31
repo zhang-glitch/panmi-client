@@ -1,36 +1,8 @@
 <script setup lang="ts">
-import { useTemplateRef, watchPostEffect } from 'vue'
+import { useLoadingRoom } from './useLoadingRoom'
 import BrandMark from './BrandMark.vue'
 const props = defineProps<{ compact?: boolean; iconOnly?: boolean; fill?: boolean }>()
-const root = useTemplateRef<HTMLElement>('root')
-
-// 首屏从当前内容列的实际起点算起。筛选换行、横竖屏切换和底部安全区都会影响可用高度。
-watchPostEffect((cleanup) => {
-  const el = root.value
-  if (!props.fill || !el || el.closest('dialog')) return
-  const nav = document.getElementById('bottom')
-  const measure = () => {
-    const top = el.getBoundingClientRect().top
-    el.style.setProperty('--loading-offset', Math.max(0, top) + (nav?.offsetHeight ?? 0) + 'px')
-  }
-  measure()
-  // 加载区高度会影响被观察的 body，推迟到下一帧写入，避免同帧重复触发布局。
-  let frame = 0
-  function scheduleMeasure() {
-    cancelAnimationFrame(frame)
-    frame = requestAnimationFrame(measure)
-  }
-  const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(scheduleMeasure)
-  observer?.observe(document.body)
-  if (nav) observer?.observe(nav)
-  window.addEventListener('resize', measure)
-  cleanup(() => {
-    observer?.disconnect()
-    if (frame) cancelAnimationFrame(frame)
-    window.removeEventListener('resize', measure)
-    el.style.removeProperty('--loading-offset')
-  })
-})
+useLoadingRoom(() => props.fill)
 </script>
 <template>
   <span ref="root" class="brand-loading" :class="{ compact, 'fill-loading': fill }" role="status">
@@ -51,11 +23,7 @@ watchPostEffect((cleanup) => {
   padding: 16px 0;
 }
 .fill-loading {
-  --loading-room: max(80px, calc(100dvh - var(--loading-offset, 100dvh)));
-  display: flex;
-  align-self: start;
-  width: 100%;
-  min-height: var(--loading-room);
+  padding-bottom: calc(16px + var(--loading-inset, 0px));
 }
 .sr-only {
   position: absolute;

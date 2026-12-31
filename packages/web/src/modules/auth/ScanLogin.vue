@@ -18,12 +18,12 @@ defineExpose({ stop: stopPolling })
         {{ error === '二维码已过期' ? '刷新二维码' : '重新获取' }}
       </button>
     </div>
-    <BrandLoading v-else-if="!qr">正在获取二维码…</BrandLoading>
+    <BrandLoading v-else-if="!qr && !confirming && !confirmAgain">正在获取二维码…</BrandLoading>
   </div>
   <p v-if="confirmAgain || confirming" class="login-hint" role="status">
     无需再次扫码，确认后即可继续。
   </p>
-  <p v-else class="login-hint" role="status">
+  <p v-else-if="!error" class="login-hint" role="status">
     {{ paused ? '扫码后请稍候，将自动继续查询登录状态' : '请用微信扫码，在小程序中确认登录' }}
   </p>
 </template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RetryNote from '@/components/RetryNote.vue'
 import StatusDot from '@/components/StatusDot.vue'
 import { ElCollapse, ElCollapseItem } from 'element-plus'
 import { useConfirm } from '@/components/useConfirm'
@@ -159,6 +160,7 @@ const feedback = ref('')
 // 只有本次保存请求失败才允许原地重试，同步、初次加载失败沿用各自的提示。
 const failed = ref(false)
 watch([error, dirty], () => {
+  if (error.value || dirty.value) feedback.value = ''
   if (!error.value || !dirty.value) failed.value = false
 })
 const ask = useConfirm()
@@ -226,26 +228,17 @@ async function submit() {
             处理版本冲突（{{ conflict.rows.length }}）
           </button>
           <StatusDot
-            v-else
+            v-else-if="!busy || !dirty"
             class="save-state"
             role="status"
             :type="
-              busy && dirty
-                ? 'processing'
-                : failed
-                  ? 'error'
-                  : dirty || pending
-                    ? 'warning'
-                    : current.applied
-                      ? 'success'
-                      : 'default'
+              failed ? 'error' : dirty || pending ? 'warning' : current.applied ? 'success' : 'default'
             "
           >
             <button v-if="pending" type="button" class="link" @click="returnToEntry">
               {{ pending }} · 去添加
             </button>
-            <template v-else-if="busy && dirty">正在保存…</template>
-            <span v-else-if="failed" class="failed-save">保存失败，修改已保留</span>
+            <span v-else-if="failed" class="failed-save">修改已保留</span>
             <template v-else>
               {{
                 dirty
@@ -287,14 +280,10 @@ async function submit() {
         </ActionButton>
       </div>
     </template>
-    <div v-else-if="error" role="alert" class="admin-sheet retry-note start">
-      <span>{{ error }}</span>
-      <button class="quiet" @click="refresh">
-        <AppIcon name="retry" :size="16" />
-        重试
-      </button>
+    <div v-else class="end">
+      <RetryNote v-if="error" :message="error" fill @retry="refresh" />
+      <BrandLoading v-else fill>正在加载配置…</BrandLoading>
     </div>
-    <p v-else class="end"><BrandLoading fill>正在加载配置…</BrandLoading></p>
     <div ref="form" @focusin="onFocus">
       <div class="restore-bar" v-if="restore" role="status">
         已撤销本栏修改

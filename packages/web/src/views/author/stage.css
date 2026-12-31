@@ -821,3 +821,64 @@ article button {
     font-size: 13px;
   }
 }
+
+.chapter-name {
+  display: none;
+}
+@media (max-width: 720px) {
+  header nav > button:not(:has(svg)):first-of-type,
+  header nav > button:has(svg) {
+    display: none;
+  }
+  .sign svg {
+    translate: 0 1px;
+  }
+  header nav a svg {
+    translate: 0 -1px;
+  }
+  .sign span {
+    max-width: 36vw;
+  }
+  .set footer {
+    padding-bottom: env(safe-area-inset-bottom);
+    gap: 4px;
+  }
+  .set footer nav {
+    position: static;
+    translate: none;
+    flex: 1;
+    min-width: 0;
+  }
+  .set footer nav button {
+    flex: 1;
+    padding: 0;
+    min-width: 0;
+    color: #736256;
+    font-size: 14px;
+  }
+  .set footer nav button[aria-current] {
+    font-weight: 700;
+    color: #22180e;
+  }
+  footer nav .chapter-name {
+    display: inline;
+    position: relative;
+  }
+  footer nav [aria-current] .chapter-name::after {
+    content: '';
+    position: absolute;
+    bottom: -8px;
+    left: 20%;
+    width: 60%;
+    height: 3px;
+    background: var(--accent);
+    border-radius: 4px;
+  }
+  .set footer nav i,
+  .set footer .arrows {
+    display: none;
+  }
+  .set footer .motion {
+    width: 44px;
+  }
+}

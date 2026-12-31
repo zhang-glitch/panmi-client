@@ -88,4 +88,12 @@ img {
   object-fit: contain;
   border-radius: 14px;
 }
+@media (max-width: 720px) {
+  .methods button {
+    min-height: 46px;
+  }
+  img {
+    height: clamp(190px, 45dvh, 340px);
+  }
+}
 </style>

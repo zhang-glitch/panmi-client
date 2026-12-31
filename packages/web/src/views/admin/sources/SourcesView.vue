@@ -6,6 +6,7 @@ import { useCopy } from '@/components/useCopy'
 import ActionButton from '@/components/ActionButton.vue'
 import CopyIcon from '@/components/CopyIcon.vue'
 import BackToTop from '@/components/BackToTop.vue'
+import RetryNote from '@/components/RetryNote.vue'
 import BrandLoading from '@/components/BrandLoading.vue'
 import { useSection } from '@/modules/admin/config/useDrafts'
 import ConfigPanel from '@/modules/admin/config/ConfigPanel.vue'
@@ -20,6 +21,16 @@ const { copied: copiedVersion, manual: manualVersion, copy: copyVersion } = useC
 type SourceGroupName = keyof typeof groups
 const active = ref<SourceGroupName>(useRoute().query.kind === 'plugin' ? 'plugins' : 'channels')
 const { health } = catalog
+// 目录与运行数据并行读取，失败时共用一次反馈和重试，不重复触发已成功的请求。
+const readIssue = computed(() => {
+  if (error.value && health.error) return '上游目录和运行数据未更新，当前展示已保存的来源'
+  if (error.value) return preview.value ? error.value : '上游目录不可用，当前展示已保存的来源'
+  return health.error && health.error + ' · 数据未更新'
+})
+function retryReads() {
+  if (error.value) void check(false)
+  if (health.error) void health.refresh()
+}
 const options = computed(() =>
   (Object.keys(groups) as SourceGroupName[]).map((name) => ({
     value: name,
@@ -61,7 +72,7 @@ function closeCatalog() {
               {{ copiedVersion === preview.currentVersion ? '版本号已复制' : '' }}
             </span>
           </details>
-          <span v-else>待同步</span>
+          <span v-else-if="preview">待同步</span>
           <ActionButton
             class="link"
             :busy="checking"
@@ -75,7 +86,7 @@ function closeCatalog() {
       </div>
     </template>
     <template #intro>
-      <div v-if="manualVersion || error || (busy && !preview && !checking)" class="catalog-notice">
+      <div v-if="manualVersion || readIssue" class="catalog-notice">
         <p
           v-if="manualVersion && manualVersion === preview?.currentVersion"
           role="status"
@@ -83,7 +94,12 @@ function closeCatalog() {
         >
           请手动复制版本号 {{ manualVersion }}
         </p>
-        <p v-if="error" role="alert">{{ error }}</p>
+        <RetryNote
+          v-if="readIssue"
+          :message="readIssue"
+          :disabled="busy || health.busy"
+          @retry="retryReads"
+        />
       </div>
       <CatalogDialog
         v-if="dialog && preview"
@@ -118,7 +134,6 @@ function closeCatalog() {
             </button>
           </div>
         </div>
-        <p v-if="!preview" class="hint">上游目录暂不可用，当前展示已保存的来源，暂不能判断下架状态。</p>
         <div
           v-for="group in options"
           :key="group.value"
@@ -207,5 +222,18 @@ function closeCatalog() {
   padding: 6px 12px;
   border-radius: 10px;
   box-shadow: var(--soft);
+}
+@media (max-width: 720px) {
+  /* 版本号展开时为复制入口留位，不盖住下方频道和插件。 */
+  .catalog-version[open] button.link {
+    position: static;
+    min-height: 44px;
+    padding: 0 6px;
+    box-shadow: none;
+  }
+  .catalog-version[open] summary::after {
+    transform: rotate(225deg);
+    margin-top: 4px;
+  }
 }
 </style>

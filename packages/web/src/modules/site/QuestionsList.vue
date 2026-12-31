@@ -100,10 +100,18 @@ details p {
   line-height: 1.8;
   margin: -2px 22px 17px 0;
 }
+@media (max-width: 720px) {
+  summary {
+    padding-block: 8px;
+    min-height: 46px;
+  }
+  details a {
+    min-height: 44px;
+  }
+}
 @media (max-width: 560px) {
   summary {
     font-size: 14px;
-    min-height: 52px;
     gap: 8px;
   }
   details p {

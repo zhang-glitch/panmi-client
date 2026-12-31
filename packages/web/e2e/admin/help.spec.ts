@@ -50,11 +50,15 @@ test('管理栏目说明、字段对齐与键盘操作', async ({ page, calls },
   })
   const capture = async (name: string) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-    const widths = await page
-      .locator('.guided-field > .app-select:visible')
-      .evaluateAll((items) =>
-        items.map((el) => Math.abs(el.clientWidth - el.parentElement!.clientWidth)),
-      )
+    const widths = await page.locator('.guided-field > .app-select:visible').evaluateAll((items) =>
+      items.map((el) => {
+        const row = el.parentElement!.getBoundingClientRect()
+        const field = el.getBoundingClientRect()
+        return window.innerWidth <= 720 && el.closest('.identity-fields')
+          ? Math.abs(field.right - row.right)
+          : Math.abs(field.width - row.width)
+      }),
+    )
     for (const diff of widths) expect(diff, name).toBeLessThan(2)
     await page.screenshot({ path: info.outputPath(name + '.png'), animations: 'disabled' })
   }
@@ -71,6 +75,11 @@ test('管理栏目说明、字段对齐与键盘操作', async ({ page, calls },
     await button.click()
     const guide = page.locator('dialog.config-guide[open]')
     await expect(guide.locator('details[open] summary')).toHaveText(term)
+    if (page.viewportSize()!.width <= 720) {
+      const head = guide.locator(':scope > .admin-row').first()
+      expect((await head.boundingBox())!.height).toBeLessThan(60)
+      expect((await head.locator('button').boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    }
     if (name === '用户管理') {
       await page.emulateMedia({ colorScheme: 'dark' })
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
@@ -97,7 +106,10 @@ test('管理栏目说明、字段对齐与键盘操作', async ({ page, calls },
   })) {
     await page.goto('/admin/' + tab)
     await expect(page.locator(selector).first()).toBeVisible()
-    await page.locator('.admin-nav').evaluate((el) => el.scrollIntoView({ block: 'start' }))
+    const phone = page.viewportSize()!.width <= 720
+    await page
+      .locator(phone ? '.admin-heading' : '.admin-nav')
+      .evaluate((el) => el.scrollIntoView({ block: 'start' }))
     await capture(tab)
     if (page.viewportSize()!.width <= 720) {
       const small = await page
@@ -163,6 +175,18 @@ test('管理栏目说明、字段对齐与键盘操作', async ({ page, calls },
       expect.soft(gap, tab).toBeLessThan(9)
       expect.soft(dy, tab).toBeLessThan(1)
     }
+    if (tab === 'site' && phone) {
+      const fields = page.locator('.identity-fields')
+      await expect(fields).toBeVisible()
+      const shortRows = await fields
+        .locator(':scope > *')
+        .evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().height))
+      expect(shortRows).toHaveLength(3)
+      for (const height of shortRows) {
+        expect(height).toBeGreaterThanOrEqual(44)
+        expect(height).toBeLessThan(65)
+      }
+    }
     if (tab === 'site') {
       const y = await page
         .locator('.words textarea')
@@ -207,7 +231,7 @@ test('管理栏目说明、字段对齐与键盘操作', async ({ page, calls },
       await checkHelp('隐藏、删除与忽略', '隐藏、删除与忽略')
     }
     if (tab === 'codes') {
-      await expectLinkHover(page.locator('.admin-heading button'))
+      await expectLinkHover(page.getByRole('button', { name: '改动记录', exact: true }))
       await expectLinkHover(page.locator('.code-actions .row-action.danger'))
       await expectLinkHover(page.locator('.records'))
       await page.getByRole('button', { name: /创建兑换码/ }).click()

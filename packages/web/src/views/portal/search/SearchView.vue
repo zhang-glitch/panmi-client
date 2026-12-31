@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RetryNote from '@/components/RetryNote.vue'
 import BackToTop from '@/components/BackToTop.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import BrandLoading from '@/components/BrandLoading.vue'
@@ -179,7 +180,13 @@ function returnHome() {
           <span v-if="renewal === 'ready'">搜索结果有变化</span>
           <span v-else-if="renewal === 'failed'">更新失败，已保留原结果</span>
           <span v-else>正在重新获取结果…</span>
-          <button type="button" class="link" :aria-disabled="renewal === 'retrying'" @click="showFresh">
+          <button
+            type="button"
+            :class="renewal === 'ready' ? 'link' : 'quiet'"
+            :aria-disabled="renewal === 'retrying'"
+            @click="showFresh"
+          >
+            <AppIcon v-if="renewal !== 'ready'" name="retry" :size="16" />
             {{ renewal === 'ready' ? '查看最新' : '重试' }}
           </button>
         </div>
@@ -246,32 +253,38 @@ function returnHome() {
       <div
         v-if="!replacing && !showNotice"
         class="end"
-        :class="{ 'initial-search': loading && !hasRows, 'page-tail': cursor || (hasRows && !grouped) }"
+        :class="{
+          'initial-search': !hasRows && (loading || !!error || interrupted),
+          'page-tail': cursor || (hasRows && !grouped),
+        }"
         role="status"
       >
         <div v-if="renewal === 'restart'" class="retry-note">
           <span>翻页已过期</span>
-          <button class="link page-retry" @click="showFresh">从第一页重新浏览</button>
+          <button class="quiet page-retry" @click="showFresh">
+            <AppIcon name="retry" :size="16" />
+            从第一页重新浏览
+          </button>
         </div>
         <template v-else-if="loading || (waiting && running && !error && !interrupted)">
           <BrandLoading v-if="!filtering" :compact="hasRows" :fill="!hasRows">
             {{ slow ? '仍在等待来源返回…' : hasRows ? '加载中…' : '正在搜索…' }}
           </BrandLoading>
         </template>
-        <div v-else-if="error" class="retry-note" role="alert">
-          <span>{{ error.replace(/，请(?:稍后)?重试$/, '') }}</span>
-          <button
-            class="link page-retry"
-            @click="hasRows && !cursor ? results.renew() : load(!cursor, true)"
-          >
-            重试
-          </button>
-        </div>
-        <div v-else-if="interrupted" class="retry-note" role="alert">
-          <span>搜索进度更新中断</span>
-          <button class="link page-retry" @click="results.retryProgress()">重试</button>
-          <button v-if="cursor" class="link" @click="load()">加载更多</button>
-        </div>
+        <RetryNote
+          v-else-if="error"
+          :message="error"
+          :fill="!hasRows"
+          @retry="hasRows && !cursor ? results.renew() : load(!cursor, true)"
+        />
+        <RetryNote
+          v-else-if="interrupted"
+          message="搜索进度更新中断"
+          :fill="!hasRows"
+          @retry="results.retryProgress()"
+        >
+          <button v-if="cursor" class="quiet" @click="load()">加载更多</button>
+        </RetryNote>
         <template v-else-if="cursor">
           <span
             v-if="automatic && !waiting"

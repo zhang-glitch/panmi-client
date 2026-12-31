@@ -6,6 +6,7 @@ import App from '@/App.vue'
 import { portalRoute } from '@/router/portal'
 import { setupWeb, stubDialogs } from '../setup'
 import AdminLayout from '@/layouts/admin/AdminLayout.vue'
+import FaqView from '@/views/portal/faq/FaqView.vue'
 import { useSessionStore } from '@/stores/session'
 import { user } from '../fixtures/portal'
 import { config } from '../fixtures/portal'
@@ -126,4 +127,57 @@ test('独立作者路由懒加载，切出门户不沿用门户布局', async ()
   const matched = router.currentRoute.value.matched
   expect(matched).toHaveLength(1)
   expect(matched[0].components!.default).toBe((await import('@/views/author/AuthorView.vue')).default)
+})
+
+test('手机管理栏目支持从页头和底栏打开，取消不跳转，选中后关闭', async () => {
+  stubDialogs()
+  vi.stubGlobal('matchMedia', () => ({ matches: true }))
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => Response.json({ count: 0 })),
+  )
+  useSessionStore().user = { ...user, role: 'admin' }
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/:pathMatch(.*)*', component: { template: '<div />' } }],
+  })
+  await router.push('/admin/users')
+  const view = mount(AdminLayout, { global: { plugins: [router] } })
+  await view.get('#msgBtn').trigger('click')
+  await view.get('.close-inbox').trigger('click')
+  expect(view.get('#msgBtn').attributes('aria-expanded')).toBe('false')
+  await view.get('.open-directory').trigger('click')
+  expect(view.findAll('.admin-sections a')).toHaveLength(12)
+  await view.get('.phone-sheet').trigger('cancel')
+  expect(view.find('.phone-sheet').exists()).toBe(false)
+  await view.get('#bottom').get('a[href="/admin/users"]').trigger('click')
+  expect(router.currentRoute.value.path).toBe('/admin/users')
+  await view.get('.admin-sections a[href="/admin/review"]').trigger('click')
+  await flushPromises()
+  expect(router.currentRoute.value.path).toBe('/admin/review')
+  expect(view.find('.phone-sheet').exists()).toBe(false)
+})
+
+test('手机问答按类别浏览和定位搜索，从设置进入可以返回', async () => {
+  stubDialogs()
+  vi.stubGlobal('matchMedia', () => ({ matches: true }))
+  vi.stubGlobal('scrollTo', vi.fn())
+  const router = createRouter({ history: createMemoryHistory(), routes: [portalRoute] })
+  const back = vi.spyOn(router, 'back').mockImplementation(() => {})
+  const state = history.state
+  try {
+    history.replaceState({ back: '/account?tab=settings' }, '')
+    const view = mount(FaqView, { attachTo: document.body, global: { plugins: [router] } })
+    await view.get('.phone-topics .mobile-picker').trigger('click')
+    const category = document.querySelectorAll<HTMLButtonElement>('.picker-sheet [data-value]')[1]
+    category.click()
+    await view.vm.$nextTick()
+    expect(view.get('.phone-topics .mobile-picker').text()).toContain(category.dataset.value)
+    await view.get('.phone-topics .link').trigger('click')
+    expect(document.activeElement).toBe(view.get('input').element)
+    await view.get('.home-link').trigger('click')
+    expect(back).toHaveBeenCalledOnce()
+  } finally {
+    history.replaceState(state, '')
+  }
 })

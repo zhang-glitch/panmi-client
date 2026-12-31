@@ -55,4 +55,24 @@ function close() {
 .dialoghead h2 {
   font-size: 20px;
 }
+@media (max-width: 720px) {
+  dialog.site-dialog.site-dialog {
+    width: 100%;
+    max-width: 540px;
+    margin: auto auto 0;
+    max-height: 90dvh;
+    border-radius: 22px 22px 0 0;
+    border: 0;
+  }
+  .site-content {
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  }
+  .dialoghead button {
+    height: 44px;
+    width: 44px;
+  }
+  .dialoghead h2 {
+    font-size: 18px;
+  }
+}
 </style>

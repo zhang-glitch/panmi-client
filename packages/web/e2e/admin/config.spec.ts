@@ -4,6 +4,13 @@ import { test, expect } from '../fixtures/portal'
 import { searchConfig, toolConfig, pointsConfig, catalog, gift } from '../../tests/fixtures/admin'
 import { sheet } from '../../tests/fixtures/ranking'
 import type { Page } from '@playwright/test'
+async function switchSection(page: Page, name: string) {
+  if (page.viewportSize()!.width <= 720) await page.getByRole('button', { name: '管理栏目' }).click()
+  await page
+    .getByRole('navigation', { name: '管理栏目' })
+    .getByRole('link', { name: new RegExp('^' + name + '(?: 有未保存修改)?$') })
+    .click()
+}
 async function prepare(page: Page, role = 'admin') {
   const writes: { path: string; version: string; body: any }[] = []
   const values: Record<string, unknown> = {
@@ -24,37 +31,40 @@ async function prepare(page: Page, role = 'admin') {
   await page.route('**/api/me', (route) =>
     route.fulfill({ json: { id: 'admin', nickname: '测试', role } }),
   )
-  await page.route('**/api/admin/**', (route) => {
-    const req = route.request(),
-      path = new URL(req.url()).pathname,
-      key = path.split('/').at(-1)!
-    if (role !== 'admin') throw Error('非管理员不应发起管理请求')
-    if (key === 'search-sources') return route.fulfill({ json: sourceStatus })
-    if (key === 'probe')
+  await page.route(
+    (url) => url.pathname.startsWith('/api/admin/'),
+    (route) => {
+      const req = route.request(),
+        path = new URL(req.url()).pathname,
+        key = path.split('/').at(-1)!
+      if (role !== 'admin') throw Error('非管理员不应发起管理请求')
+      if (key === 'search-sources') return route.fulfill({ json: sourceStatus })
+      if (key === 'probe')
+        return route.fulfill({
+          json: { status: 'ok', count: 12, durationMs: 337, titles: ['摄影入门教程'] },
+        })
+      if (req.method() !== 'GET') {
+        const body = req.postDataJSON()
+        writes.push({ path, body, version: req.headers()['if-match'] })
+        if (key === 'reveal') return route.fulfill({ json: { code: 'G1K23ZX7JQS389YBUH2F9A' } })
+        if (key === 'points') return route.fulfill({ json: { ok: true } })
+        if (key === 'preview')
+          return route.fulfill({ json: { ...sheet, items: [{ ...sheet.items[0], avatarUrl: null }] } })
+        if (key === 'redeem-codes') return route.fulfill({ json: { ...gift, code: 'ONE-TIME' } })
+        values[key] = { ...body.value, key, version: 2 }
+      }
+      const json =
+        key === 'search-catalog'
+          ? { ...catalog, currentVersion: '21b68df' }
+          : key === 'redeem-codes'
+            ? { items: [{ ...gift, maskedCode: 'G1****9A' }] }
+            : values[key]
       return route.fulfill({
-        json: { status: 'ok', count: 12, durationMs: 337, titles: ['摄影入门教程'] },
+        json,
+        headers: { ETag: '"' + (writes.length + 1) + '"', 'X-Config-State': 'applied' },
       })
-    if (req.method() !== 'GET') {
-      const body = req.postDataJSON()
-      writes.push({ path, body, version: req.headers()['if-match'] })
-      if (key === 'reveal') return route.fulfill({ json: { code: 'G1K23ZX7JQS389YBUH2F9A' } })
-      if (key === 'points') return route.fulfill({ json: { ok: true } })
-      if (key === 'preview')
-        return route.fulfill({ json: { ...sheet, items: [{ ...sheet.items[0], avatarUrl: null }] } })
-      if (key === 'redeem-codes') return route.fulfill({ json: { ...gift, code: 'ONE-TIME' } })
-      values[key] = { ...body.value, key, version: 2 }
-    }
-    const json =
-      key === 'search-catalog'
-        ? { ...catalog, currentVersion: '21b68df' }
-        : key === 'redeem-codes'
-          ? { items: [{ ...gift, maskedCode: 'G1****9A' }] }
-          : values[key]
-    return route.fulfill({
-      json,
-      headers: { ETag: '"' + (writes.length + 1) + '"', 'X-Config-State': 'applied' },
-    })
-  })
+    },
+  )
   return writes
 }
 test('分类排序冲突只显示发生移动的位置，保留远端状态和本页顺序', async ({ page, calls }, info) => {
@@ -122,24 +132,25 @@ test('管理员从门户进入，跨页保存仅提交本页，键盘与序号�
   }
   await page.getByRole('button', { name: /网盘类型/ }).click()
   await page.getByRole('button', { name: '移动 b' }).press('ArrowDown')
-  await expect(page.locator('.app-select').filter({ has: page.getByLabel('序号 b') })).toHaveText('2')
+  const position = page.locator('.app-select').filter({ has: page.getByLabel('序号 b') })
+  await expect(position).toHaveText('2')
   await choose(page, '序号 b', '0')
   const first = page.getByRole('button', { name: '移动 b' })
   await first.dragTo(page.getByRole('button', { name: '移动 a' }))
-  await expect(page.locator('.app-select').filter({ has: page.getByLabel('序号 b') })).toHaveText('2')
+  await expect(position).toHaveText('2')
   await first.press('Home')
-  await expect(page.locator('.app-select').filter({ has: page.getByLabel('序号 b') })).toHaveText('1')
+  await expect(position).toHaveText('1')
   const toggle = page.getByRole('switch', { name: '乙盘' })
   await expect(toggle).toBeChecked()
   await page.locator('.app-switch').filter({ has: toggle }).click()
   await expect(toggle).not.toBeChecked()
-  await page.getByRole('link', { name: '搜索行为' }).click()
+  await switchSection(page, '搜索行为')
   await page.getByRole('spinbutton', { name: /首屏等待时间/ }).fill('3')
   const save = page.getByRole('button', { name: '保存并生效' })
   await save.click()
   await expect(save).toHaveCount(0)
   await expect(page.locator('.config-status .other-drafts')).toBeVisible()
-  await page.getByRole('link', { name: '来源' }).click()
+  await switchSection(page, '来源')
   await expect(page.getByText('有未保存修改')).toBeVisible()
   await save.click()
   await expect(save).toHaveCount(0)
@@ -162,7 +173,10 @@ test('管理员一键复制码值，编辑兑换码除码值外的配置', async
   const positions = await page
     .locator('.code-facts dd')
     .evaluateAll((cells) => cells.map((cell) => cell.getBoundingClientRect().top))
-  expect(Math.abs(positions[2] - positions[3])).toBeLessThan(2)
+  if (page.viewportSize()!.width <= 720) {
+    expect(Math.abs(positions[0] - positions[2])).toBeLessThan(2)
+    expect(Math.abs(positions[1] - positions[3])).toBeLessThan(2)
+  } else expect(Math.abs(positions[2] - positions[3])).toBeLessThan(2)
   await page.screenshot({ path: info.outputPath('code-row.png'), animations: 'disabled' })
   await copy.click()
   await expect(copy).toHaveAccessibleName('已复制')
@@ -218,7 +232,7 @@ test('草稿模板试查、未发布退出确认和创建兑换码', async ({ pa
   await expect(page).toHaveURL(/admin\/rankings/)
   await page.getByText('撤销修改').click()
   await page.getByRole('button', { name: '放弃修改' }).click()
-  await page.getByRole('link', { name: '兑换码管理' }).click()
+  await switchSection(page, '兑换码管理')
   await page.getByRole('button', { name: '创建兑换码', exact: true }).click()
   const code = page.getByRole('textbox', { name: '码值' })
   const initial = await code.inputValue()
@@ -490,7 +504,7 @@ test('管理配置说明可点击并键盘关闭，状态筛选可恢复', async
   await expect(panel.locator('.source-toolbar')).toContainText('无样本')
   await panel.getByText('清除筛选').click()
   await expect(panel.locator('.source-toolbar')).toContainText('全部状态')
-  await page.getByRole('link', { name: '搜索行为' }).click()
+  await switchSection(page, '搜索行为')
   await page.getByRole('button', { name: '搜索行为说明' }).click()
   await expect(page.getByRole('dialog')).toContainText('首屏等待时间')
   await page.getByRole('button', { name: '关闭', exact: true }).click()
@@ -508,18 +522,38 @@ test('管理栏目无需横滑即可访问，切换时保留当前页标识', as
   await page.goto('/admin/sources')
   const nav = page.getByRole('navigation', { name: '管理栏目' })
   const links = nav.getByRole('link')
-  await expect(links).toHaveCount(9)
-  expect((await links.allTextContents()).map((s) => s.trim())).toEqual([
-    '来源',
-    '搜索行为',
-    '数据统计',
-    '工具库',
-    '积分规则',
-    '兑换码管理',
-    '用户管理',
-    '站点内容',
-    '接口限流',
-  ])
+  const phone = page.viewportSize()!.width <= 720
+  const menu = page.getByRole('button', { name: '管理栏目' })
+  if (phone) await menu.click()
+  await expect(links).toHaveCount(phone ? 12 : 9)
+  expect((await links.allTextContents()).map((s) => s.trim())).toEqual(
+    phone
+      ? [
+          '来源',
+          '搜索行为',
+          '数据统计',
+          '举报处理',
+          '工具库',
+          '工具管理',
+          'GitHub 榜单',
+          '站点内容',
+          '用户管理',
+          '积分规则',
+          '兑换码管理',
+          '接口限流',
+        ]
+      : [
+          '来源',
+          '搜索行为',
+          '数据统计',
+          '工具库',
+          '积分规则',
+          '兑换码管理',
+          '用户管理',
+          '站点内容',
+          '接口限流',
+        ],
+  )
   await expect(nav).toBeInViewport({ ratio: 1 })
   for (const link of await links.all()) {
     await expect(link).toBeInViewport({ ratio: 1 })
@@ -527,6 +561,11 @@ test('管理栏目无需横滑即可访问，切换时保留当前页标识', as
   }
   const rules = nav.getByRole('link', { name: '积分规则' })
   await rules.click()
+  await expect(page).toHaveURL(/\/admin\/rules$/)
+  if (phone) {
+    await expect(nav).toBeHidden()
+    await page.locator('#bottom').getByRole('link', { name: '管理', exact: true }).click()
+  }
   await expect(rules).toHaveAttribute('aria-current', 'page')
 })
 
@@ -570,6 +609,18 @@ test('积分规则直接展示三项，错误定位后可撤销', async ({ page,
   const writes = await prepare(page)
   await page.goto('/admin/rules')
   await expect(page.locator('.rules input:visible')).toHaveCount(3)
+  const width = page.viewportSize()!.width
+  if (width >= 360 && width <= 720) {
+    const offsets = await page.locator('.rules .guided-field').evaluateAll((rows) =>
+      rows.map((row) => {
+        const title = row.querySelector('.guided-heading')!.getBoundingClientRect()
+        const input = row.querySelector('input')!.getBoundingClientRect()
+        return Math.abs(title.y + title.height / 2 - input.y - input.height / 2)
+      }),
+    )
+    expect(offsets).toHaveLength(3)
+    for (const offset of offsets) expect(offset).toBeLessThan(1)
+  }
   await expect(page.locator('.el-collapse')).toHaveCount(0)
   const input = page.getByRole('spinbutton', { name: '查看详情消耗' })
   await input.fill('1001')

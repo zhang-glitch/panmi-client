@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePhone } from '@/components/usePhone'
 import AppIcon from '@/components/AppIcon.vue'
 import { ref } from 'vue'
 import AboutDialog from '@/modules/site/AboutDialog.vue'
@@ -6,6 +7,7 @@ import { useSessionStore } from '@/stores/session'
 import { useSiteStore } from '@/stores/site'
 import { errorMessage } from '@/api/http'
 import { useConfirm } from '@/components/useConfirm'
+const phone = usePhone()
 const ask = useConfirm()
 const site = useSiteStore()
 const session = useSessionStore()
@@ -28,6 +30,11 @@ async function logout() {
   <section class="account-settings">
     <div class="settings-links">
       <h2>帮助与反馈</h2>
+      <RouterLink v-if="phone" to="/faq">
+        <AppIcon name="list" :size="19" />
+        常见问题
+        <AppIcon name="down" class="forward" :size="16" />
+      </RouterLink>
       <AboutDialog>
         <AppIcon name="info" :size="19" />
         关于我们

@@ -51,4 +51,33 @@ const { value } = state
 .setting small {
   color: var(--muted);
 }
+@media (max-width: 720px) {
+  .admin-sheet .admin-grid:has(.setting) {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin-block: 6px;
+  }
+  .setting {
+    grid-template-columns: minmax(0, 1fr) 80px;
+    align-items: center;
+    gap: 6px;
+  }
+  .setting + .setting {
+    border-top: var(--edge);
+    padding-top: 8px;
+  }
+  .setting small {
+    grid-column: 1/-1;
+    line-height: 1.5;
+  }
+  .setting :deep(input) {
+    text-align: center;
+    font-weight: 600;
+  }
+}
+@media (max-width: 359px) {
+  .setting {
+    grid-template-columns: 1fr;
+  }
+}
 </style>

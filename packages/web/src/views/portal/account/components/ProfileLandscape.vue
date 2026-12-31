@@ -37,6 +37,7 @@
     <path fill="#144982" opacity=".56" d="M0 120V94Q42 96 75 106T191 116Q269 113 320 90V120Z" />
     <path
       fill="none"
+      class="birds"
       stroke="#215681"
       stroke-width="1.65"
       stroke-linecap="round"
@@ -63,6 +64,11 @@
     left: auto;
     border-radius: 0 var(--radius) 0 0;
     mask-image: linear-gradient(to right, transparent 18%, black 69%);
+  }
+}
+@media (max-width: 720px) {
+  .birds {
+    transform: translate(38px, -8px);
   }
 }
 </style>

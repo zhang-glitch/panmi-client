@@ -421,7 +421,6 @@ h3 a:focus-visible {
 @media (max-width: 480px) {
   .detail-heading {
     --icon-size: 48px;
-    align-items: flex-start;
     gap: 12px;
     padding-right: 26px;
   }
@@ -481,5 +480,33 @@ h3 a:focus-visible {
   }
   .tool-meta {
     padding-top: 2px;
+  }
+}
+
+@media (max-width: 720px) {
+  .tool-heading {
+    align-items: center;
+  }
+  .tool-heading .favorite {
+    margin-top: 0;
+  }
+  .tool-heading .favorite,
+  .close-preview {
+    width: 44px;
+    height: 44px;
+  }
+  .tool-detail .detail-actions {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 720px) {
+  :global(.el-overlay-dialog:has(.tool-preview)) {
+    align-items: end;
+  }
+  :global(.el-dialog.tool-preview) {
+    margin: auto auto 0;
+    --el-dialog-width: min(100%, 520px) !important;
+    border-radius: 22px 22px 0 0;
   }
 }

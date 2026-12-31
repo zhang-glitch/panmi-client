@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { useRouter } from 'vue-router'
+import MobilePicker from '@/components/MobilePicker.vue'
+import { usePhone } from '@/components/usePhone'
 import { computed, ref, useTemplateRef } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import AppInput from '@/components/AppInput.vue'
@@ -7,6 +10,9 @@ import { useQuestions } from './useQuestions'
 import FaqArt from './FaqArt.vue'
 import { titlePattern } from '../search/query'
 
+const phone = usePhone()
+const router = useRouter()
+const fromSettings = history.state?.back === '/account?tab=settings'
 const groups = useQuestions()
 const active = ref('')
 const input = useTemplateRef<InstanceType<typeof AppInput>>('input')
@@ -21,6 +27,10 @@ function search(value: string) {
 function clear() {
   search('')
   input.value!.focus()
+}
+function focusSearch() {
+  window.scrollTo({ top: 0, behavior: 'instant' })
+  input.value?.focus()
 }
 function selectCategory(key: string) {
   active.value = key
@@ -54,7 +64,15 @@ const visible = computed(() =>
   <div class="wrap faq-page">
     <header class="faq-hero">
       <FaqArt />
-      <RouterLink to="/" class="home-link">
+      <button
+        v-if="phone && fromSettings"
+        class="home-link"
+        aria-label="返回设置"
+        @click="router.back()"
+      >
+        <AppIcon name="back" :size="17" />
+      </button>
+      <RouterLink v-else to="/" aria-label="返回首页" class="home-link">
         <AppIcon name="back" :size="17" />
         返回首页
       </RouterLink>
@@ -79,7 +97,23 @@ const visible = computed(() =>
       </div>
     </header>
     <div class="faq-layout">
-      <nav class="categories" aria-label="问答分类">
+      <nav v-if="phone" class="phone-topics" aria-label="问答分类">
+        <MobilePicker
+          label="问答分类"
+          :value="active"
+          :items="
+            categories
+              .filter((c) => !c.key || c.count)
+              .map((c) => ({ value: c.key, label: c.name + ' · ' + c.count }))
+          "
+          @choose="selectCategory(String($event))"
+        />
+        <button class="link" @click="focusSearch">
+          <AppIcon name="search" :size="17" />
+          搜索问答
+        </button>
+      </nav>
+      <nav v-else class="categories" aria-label="问答分类">
         <button
           v-for="category in categories"
           :key="category.key"

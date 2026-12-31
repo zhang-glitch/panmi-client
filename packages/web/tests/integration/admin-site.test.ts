@@ -204,6 +204,22 @@ test('公告提交期间禁止切走，完成后允许导航，最多二十个�
   expect(view.text()).toContain('用户管理')
 })
 
+test('站点与公告同时离线，展开公告只保留页面重试，一次恢复两项', async () => {
+  let offline = true
+  const { view, click, calls } = await adminPage('site', ({ path }) => {
+    if (path !== '/admin/notices' && path !== '/admin/config/site_config') return
+    if (offline) return response({ message: '网络异常' }, 503)
+    return response(path === '/admin/notices' ? { items: [notice] } : siteConfig)
+  })
+  expect(view.findAll('.retry-note')).toHaveLength(1)
+  expect(view.find('.site-list .retry-note').exists()).toBe(false)
+  offline = false
+  await click('重试')
+  expect(view.find('.retry-note').exists()).toBe(false)
+  expect(view.text()).toContain(notice.title)
+  expect(calls.filter((c) => c.path === '/admin/notices')).toHaveLength(2)
+})
+
 test('站点读取失败不阻塞公告管理，上传引用失效时保留草稿', async () => {
   let unavailable = true
   const { view, click, fill, writes } = await adminPage('site', (c) => {

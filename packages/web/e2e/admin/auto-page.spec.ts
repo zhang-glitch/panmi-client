@@ -2,7 +2,7 @@ import { expect, test } from '../fixtures/portal'
 import { online, reviewItem } from '../../tests/fixtures/moderation'
 import { toolConfig, trend } from '../../tests/fixtures/admin'
 
-test('仓库内容维护首屏错误使用行内文字重试，成功后隐藏提示', async ({ page, calls }, info) => {
+test('仓库内容维护首屏错误使用图标重试按钮，成功后隐藏提示', async ({ page, calls }, info) => {
   await page.route('**/api/me', (r) =>
     r.fulfill({ json: { id: 'admin', nickname: '管理员', role: 'admin' } }),
   )
@@ -20,13 +20,14 @@ test('仓库内容维护首屏错误使用行内文字重试，成功后隐藏�
   const retry = dialog.getByRole('button', { name: '重试' })
   const hint = dialog.locator('.retry-note [role=alert]')
   await expect(hint).toHaveText('服务暂时不可用')
-  await expect(retry).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
-  await expect(retry).toHaveCSS('border-top-width', '0px')
+  await expect(retry).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
   await expect(retry).toHaveCSS('box-shadow', 'none')
-  await expect(retry.locator('svg')).toHaveCount(0)
+  await expect(retry.locator('svg')).toHaveCount(1)
   const box = (await retry.boundingBox())!
   const text = (await hint.boundingBox())!
-  expect(Math.min(box.height, box.width)).toBeGreaterThanOrEqual(44)
+  expect(Math.min(box.height, box.width)).toBeGreaterThanOrEqual(
+    page.viewportSize()!.width <= 720 ? 44 : 36,
+  )
   expect(Math.abs(box.y + box.height / 2 - text.y - text.height / 2)).toBeLessThan(1)
   await page.screenshot({ path: info.outputPath('repo-retry.png'), animations: 'disabled' })
   await retry.click()
@@ -76,10 +77,10 @@ test('工具审核触底保留列表，失败后原地重试，末页停止', as
   await expect(tail).toContainText('服务暂时不可用')
   await expect(rows).toHaveCount(20)
   const retry = tail.getByRole('button', { name: '重试' })
-  await expect(retry).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  await expect(retry).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
   const button = (await retry.boundingBox())!
   const hint = (await tail.getByRole('alert').boundingBox())!
-  expect(button.height).toBeGreaterThanOrEqual(44)
+  expect(button.height).toBeGreaterThanOrEqual(page.viewportSize()!.width <= 720 ? 44 : 36)
   expect(Math.abs(button.y + button.height / 2 - hint.y - hint.height / 2)).toBeLessThan(1)
   await page.screenshot({ path: info.outputPath('retry.png'), animations: 'disabled' })
   await retry.click()

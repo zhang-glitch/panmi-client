@@ -70,10 +70,6 @@ export function useGithubRanking() {
         warning.value = data.partial ? '仅显示部分结果' : data.stale ? '正在展示缓存榜单' : ''
       } catch (e) {
         if (signal.aborted) return
-        if (result.value && (!(e instanceof ApiError) || e.status >= 500)) {
-          warning.value = '更新失败，仍显示上次榜单'
-          return
-        }
         result.value = undefined
         error.value = errorMessage(e)
         if (e instanceof ApiError && e.status === 404) await site.load()

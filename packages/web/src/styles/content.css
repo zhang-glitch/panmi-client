@@ -14,7 +14,8 @@
   text-align: center;
   padding: 34px 0;
 }
-.end:has(> .fill-loading, > .page-tail) {
+.end:has(> .fill-loading, > .fill-retry, > .page-tail),
+.page-tail:has(> .retry-note) {
   padding-block: 0;
 }
 .end:empty {
@@ -57,7 +58,17 @@
     animation: none;
   }
 }
-/* 翻页失败时只展示提示和文字操作，保留完整的触控区域。 */
+.brand-loading.fill-loading,
+.retry-note.fill-retry {
+  --loading-room: max(80px, calc(var(--loading-height, 100dvh) - var(--loading-offset, 100dvh)));
+  display: flex;
+  align-self: start;
+  width: 100%;
+  min-height: var(--loading-room);
+}
+.retry-note.fill-retry {
+  padding-bottom: var(--loading-inset, 0px);
+}
 .retry-note {
   display: flex;
   flex-wrap: wrap;
@@ -74,21 +85,15 @@
   overflow-wrap: anywhere;
 }
 .retry-note:has(> .page-retry) {
-  gap: 0 4px;
   font-size: 13px;
+  text-align: center;
 }
-.retry-note button.link.page-retry {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  min-width: 44px;
-  border: 0;
-  box-shadow: none;
-  padding: 0 8px;
-  font-size: 13px;
-  font-weight: 600;
+.retry-note:has(> .page-retry) > :is(span, button.quiet) {
   line-height: 20px;
+}
+.retry-note > span[role='alert'],
+.retry-note[role='alert'] > span:first-child {
+  color: var(--error);
 }
 .retry-note button.quiet {
   flex: none;
@@ -99,7 +104,7 @@
 }
 @media (max-width: 720px), (pointer: coarse) {
   .retry-note button.quiet {
-    min-height: 40px;
+    min-height: 44px;
   }
 }
 .chip {

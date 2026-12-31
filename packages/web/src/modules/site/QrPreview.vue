@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import AppIcon from '@/components/AppIcon.vue'
+import RetryNote from '@/components/RetryNote.vue'
 import { ref, watch } from 'vue'
 const props = defineProps<{
   src: string
@@ -18,13 +18,7 @@ watch(
   <figure :class="{ compact }">
     <h3 :title="compact ? name : undefined">{{ name }}</h3>
     <div v-if="deferred" class="placeholder" aria-hidden="true"></div>
-    <div v-else-if="failed" class="retry-note" role="alert">
-      <span>图片加载失败</span>
-      <button type="button" class="quiet" @click="failed = false">
-        <AppIcon name="retry" :size="16" />
-        重试
-      </button>
-    </div>
+    <RetryNote v-else-if="failed" standalone message="图片加载失败" @retry="failed = false" />
     <img v-else :key="src" :src :alt="name" width="184" height="184" @error="failed = true" />
     <figcaption v-if="description" :title="compact ? description : undefined">
       {{ description }}
