@@ -168,7 +168,13 @@ function submit() {
 .context-note :deep(.code-summary) {
   margin-bottom: 6px;
 }
-@media (max-width: 420px) {
+@media (min-width: 360px) and (max-width: 720px) {
+  /* 领取次数带帮助入口，标签与输入框的间距跟相邻的积分字段一致。 */
+  .limits > .guided-field {
+    row-gap: 4px;
+  }
+}
+@media (max-width: 359px) {
   .limits {
     grid-template-columns: 1fr;
   }

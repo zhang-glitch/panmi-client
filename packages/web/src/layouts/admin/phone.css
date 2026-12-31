@@ -201,11 +201,13 @@
     font-size: 15px;
   }
 
-  .admin-shell .admin-page .config-head:has(a[href='/admin/rankings']) .config-actions {
-    width: 100%;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
+  /* 分类与频道各占一行，校验信息不挤占输入区。 */
+  .admin-shell .pending-entry > label {
+    grid-template-columns: 5em minmax(0, 1fr);
+    align-items: center;
+  }
+  .admin-shell :is(.pending-entry, .qr-dialog) label > .input-problem {
+    grid-column: 1 / -1;
   }
 
   .admin-page .members .member-state {
@@ -276,6 +278,12 @@
     padding: 8px 10px;
   }
 }
+@media (min-width: 360px) and (max-width: 720px) {
+  .admin-shell .qr-dialog fieldset > label {
+    grid-template-columns: 6.5em minmax(0, 1fr);
+    align-items: center;
+  }
+}
 @media (min-width: 521px) and (max-width: 720px) {
   .admin-content .members:has(.role-action) .member-actions {
     font-size: var(--action-font-size);
@@ -291,6 +299,10 @@
   }
 }
 @media (max-width: 359px) {
+  /* 频道标识的填写提示较长，窄屏保留整行输入空间。 */
+  .admin-shell .pending-entry.channel-entry > label {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .admin-page .boards .ordered-item {
     column-gap: 3px;
   }

@@ -138,7 +138,7 @@ const ask = useConfirm()
           />
         </label>
         <div class="admin-row category-tools">
-          <div>
+          <div class="category-meta">
             <div class="guided-heading">
               <h3 tabindex="-1" :aria-invalid="!value.categories.length">工具分类</h3>
               <ConfigHelp topic="tools" term="分类标识与名称" />
@@ -289,12 +289,34 @@ const ask = useConfirm()
 .category-tools .admin-row {
   gap: var(--action-gap);
 }
-@media (max-width: 550px) {
-  .category-tools .admin-row {
+@media (max-width: 720px) {
+  .category-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    column-gap: 6px;
+    min-height: 32px;
+  }
+  .category-meta .guided-heading {
+    margin-right: 0;
+  }
+  /* 展开后只剩投稿设置，数量可换到标题下方，按钮仍靠右。 */
+  .category-tools:has(.admin-row > :only-child) {
     display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+@media (max-width: 550px) {
+  .category-tools .admin-row:has(.create-action) {
+    display: grid;
+    flex: auto;
+    min-width: 0;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: stretch;
-    width: 100%;
+  }
+  .category-tools .quiet span {
+    word-break: keep-all;
+    text-wrap: balance;
   }
   .category-tools .admin-row button {
     min-width: 0;

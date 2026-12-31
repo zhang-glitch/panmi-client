@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures/portal'
-import { choose } from '../fixtures/fields'
+import { choose, expectPhoneFields } from '../fixtures/fields'
 import {
   searchConfig,
   pointsConfig,
@@ -105,6 +105,13 @@ for (const tab of ['search', 'rules', 'site', 'limits', 'tools', 'sources', 'ran
       await code.blur()
       await expect(form.locator('.input-problem')).toBeVisible()
       await form.scrollIntoViewIfNeeded()
+      await expectPhoneFields(form.getByRole('textbox'), category ? 320 : 360)
+      if (page.viewportSize()!.width <= 720) {
+        const error = await form.locator('.input-problem').boundingBox()
+        const field = await form.locator('.app-input').first().boundingBox()
+        expect(error!.y).toBeGreaterThanOrEqual(field!.y + field!.height)
+        expect(error!.width).toBeGreaterThanOrEqual(field!.width)
+      }
       const boxes = await form
         .locator('label,button')
         .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top))
@@ -377,6 +384,19 @@ test('兑换码创建失败时保留同一码值，重试只生成一份回执',
   await btn('创建兑换码').click()
   const code = dialog.getByRole('textbox', { name: '码值' })
   const initial = await code.inputValue()
+  const width = page.viewportSize()!.width
+  if (width <= 720) {
+    const [points, uses] = await dialog
+      .getByRole('spinbutton')
+      .evaluateAll((inputs) => inputs.map((input) => input.getBoundingClientRect().toJSON()))
+    if (width < 360) {
+      expect(uses.top).toBeGreaterThan(points.bottom)
+      expect(uses.left).toBeCloseTo(points.left, 0)
+    } else {
+      expect(uses.left).toBeGreaterThan(points.right)
+      expect(uses.top).toBeCloseTo(points.top, 0)
+    }
+  }
   await code.fill('错误！')
   await code.blur()
   await expect(dialog.locator('.input-problem')).toHaveCount(1)

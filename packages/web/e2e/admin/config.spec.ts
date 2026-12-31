@@ -685,7 +685,26 @@ test('工具分类按需编辑、取消、创建及排序，投稿设置应用�
   await name.press('Escape')
   await expect(button('编辑 游戏')).toBeVisible()
   await expect(page.locator('.admin-save')).toHaveCount(0)
+  const width = page.viewportSize()!.width
+  if (width <= 720) {
+    const [title, count] = await page
+      .locator('.category-tools h3, .category-tools small')
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()))
+    expect(count.left).toBeGreaterThan(title.right)
+    expect(Math.abs(title.y + title.height / 2 - (count.y + count.height / 2))).toBeLessThan(1)
+    const [heading, boards, review] = await page
+      .locator('.config-head h2, .config-head a')
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()))
+    expect(boards.y).toBe(review.y)
+    if (width >= 360) expect(boards.top).toBeLessThan(heading.bottom)
+  }
   await button('新增分类').click()
+  if (width <= 720) {
+    const tools = await page.locator('.category-tools').boundingBox()
+    const settings = await button('投稿设置').boundingBox()
+    expect(settings!.x + settings!.width).toBeCloseTo(tools!.x + tools!.width, 0)
+    expect(tools!.height).toBeLessThan(2 * settings!.height)
+  }
   await page.getByLabel('工具库简介').fill('发现实用工具')
   await page.getByLabel('分类标识', { exact: true }).fill('art')
   await button('投稿设置').click()

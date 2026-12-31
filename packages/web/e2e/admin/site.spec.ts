@@ -1,4 +1,4 @@
-import { choose } from '../fixtures/fields'
+import { choose, expectPhoneFields } from '../fixtures/fields'
 import { test, expect } from '../fixtures/portal'
 import { fixture, capture } from '../fixtures/site'
 test('上传与排序写入站点草稿，单独发布公告，保存后门户读取新配置', async ({ page, calls }, info) => {
@@ -73,6 +73,7 @@ test('上传与排序写入站点草稿，单独发布公告，保存后门户�
   await dialog.evaluate(async (node) => {
     await Promise.all(node.getAnimations().map((animation) => animation.finished))
   })
+  await expectPhoneFields(dialog.getByRole('textbox'))
   const fieldBefore = await dialog.getByLabel('名称', { exact: true }).boundingBox()
   await dialog.locator('input[type=file]').setInputFiles({
     name: 'small.png',
