@@ -1,5 +1,4 @@
-import { selectScan } from '../fixtures/fields'
-import { choose } from '../fixtures/fields'
+import { choose, selectScan, toggleToolTag } from '../fixtures/fields'
 import { config, test, expect } from '../fixtures/portal'
 test('工具详情复制后原位显示对勾，域名和按钮位置不变', async ({ page, calls }, info) => {
   if (page.viewportSize()!.width === 375)
@@ -94,7 +93,7 @@ test('游客筛选与扫码收藏，个人中心取消，重复投稿留在原�
   await page.getByLabel('搜索工具').press('Enter')
   await expect(page.getByLabel('搜索工具')).not.toBeFocused()
   await expect(page.locator('.filter-row .toggle:visible')).toHaveCount(0)
-  await button('# 设计').click()
+  await toggleToolTag(page, '设计')
   await expect(page.locator('.catalog-empty')).toContainText('样例')
   await button('清空搜索和筛选').click()
   await expect(page.getByLabel('搜索工具')).toHaveValue('')
@@ -108,7 +107,12 @@ test('游客筛选与扫码收藏，个人中心取消，重复投稿留在原�
   await remove.click()
   await expect(card).toHaveCount(0)
   await expect(button('撤销')).toBeVisible()
-  expect((await page.locator('.undo-favorite').boundingBox())!.y).toBeLessThan(100)
+  const undo = (await page.locator('.undo-favorite').boundingBox())!
+  if (page.viewportSize()!.width <= 720) {
+    const bottom = (await page.locator('#bottom').boundingBox())!
+    expect(undo.y + undo.height).toBeLessThanOrEqual(bottom.y)
+    expect(bottom.y - undo.y - undo.height).toBeLessThan(40)
+  } else expect(undo.y).toBeLessThan(100)
   await button('撤销').click()
   await expect(card).toBeVisible()
   await remove.click()
@@ -239,12 +243,13 @@ test('手机分类和标签单行横滑，底部面板关闭后保留选中项�
   await page.setViewportSize({ width: 375, height: 740 })
   await page.goto('/tools')
   const button = (name: string) => page.getByRole('button', { name, exact: true })
-  for (const selector of ['.category-list', '.tags']) {
-    const row = page.locator(selector)
-    expect(
-      await row.evaluate((el) => el.scrollWidth > el.clientWidth && el.scrollHeight === el.clientHeight),
-    ).toBeTruthy()
-  }
+  const categories = page.locator('.category-list')
+  expect(
+    await categories.evaluate(
+      (el) => el.scrollWidth > el.clientWidth && el.scrollHeight === el.clientHeight,
+    ),
+  ).toBeTruthy()
+  await expect(page.locator('.tags')).toHaveCount(0)
   await expect(button('展开标签')).toBeHidden()
   const sheet = page.getByRole('dialog', { name: '选择分类' })
   const beforeOpen = await page.locator('.result-bar').boundingBox()
@@ -262,6 +267,15 @@ test('手机分类和标签单行横滑，底部面板关闭后保留选中项�
   await expect(button('展开分类')).toHaveAttribute('aria-expanded', 'false')
   await expect(button('设计工具8')).toHaveAttribute('aria-pressed', 'true')
   await expect(button('设计工具8')).toBeInViewport()
+  await toggleToolTag(page, 'AI 驱动')
+  await toggleToolTag(page, '免费')
+  await expect(page.locator('.active-options button')).toHaveCount(2)
+  await page.locator('.active-options button').first().click()
+  await page.locator('.active-options button').first().click()
+  await expect(page.locator('.active-options button')).toHaveCount(0)
+  // 721–980px 使用横向标签栏，手机使用筛选面板。
+  await page.setViewportSize({ width: 760, height: 740 })
+  await expect(page.locator('.tags')).toBeVisible()
   await page.locator('.tags').evaluate((el) => (el.scrollLeft = el.scrollWidth))
   await button('# AI 驱动').click()
   await expect(button('# AI 驱动')).toBeInViewport({ ratio: 1 })

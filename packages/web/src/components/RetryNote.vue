@@ -4,6 +4,7 @@ import { useLoadingRoom } from './useLoadingRoom'
 
 const props = defineProps<{
   message: string
+  retryLabel?: string
   disabled?: boolean
   notice?: boolean
   fill?: boolean
@@ -22,7 +23,7 @@ function retry() {
     <span :role="notice ? 'status' : 'alert'">{{ message.replace(/，请(?:稍后)?重试$/, '') }}</span>
     <button type="button" class="quiet page-retry" :disabled="disabled" @click="retry">
       <AppIcon name="retry" :size="16" />
-      <span>重试</span>
+      <span>{{ retryLabel || '重试' }}</span>
     </button>
     <slot />
   </div>

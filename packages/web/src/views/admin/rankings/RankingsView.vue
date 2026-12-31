@@ -68,7 +68,7 @@ const ask = useConfirm()
         >
           <template #default="{ row }">
             <div class="board-title">
-              <strong>{{ row.name }}</strong>
+              <strong :title="row.name">{{ row.name }}</strong>
               <small>{{ templates[row.template as Template] }}</small>
             </div>
             <label class="switch">
@@ -114,7 +114,14 @@ const ask = useConfirm()
   flex: 1;
   min-width: 0;
 }
+.board-title strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .board-title small {
+  flex: none;
   color: var(--muted);
 }
 /* 内置榜单没有删除操作，保留该列的位置。 */
@@ -140,7 +147,6 @@ const ask = useConfirm()
     display: flex;
     align-items: center;
     gap: 10px;
-    flex-wrap: wrap;
   }
   .board-title small {
     margin: 0;

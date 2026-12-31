@@ -3,7 +3,8 @@ import ActionGroup from '@/components/ActionGroup.vue'
 import ActionLink from '@/components/ActionLink.vue'
 import IconButton from '@/components/IconButton.vue'
 import SubmissionStatus from '@/modules/tools/SubmissionStatus.vue'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import PhoneSheet from '@/components/PhoneSheet.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import CopyIcon from '@/components/CopyIcon.vue'
 import { useCopy } from '@/components/useCopy'
@@ -13,7 +14,12 @@ import { useSiteStore } from '@/stores/site'
 import { formatDateTime } from '@/utils/format'
 import ToolComparison from './ToolComparison.vue'
 const props = defineProps<{ entry: ReviewItem }>()
-defineEmits<{ choose: [action: Decision] }>()
+const emit = defineEmits<{ choose: [action: Decision] }>()
+const more = ref(false)
+function choosePublication(action: Decision) {
+  more.value = false
+  emit('choose', action)
+}
 const site = useSiteStore()
 const { copy, copied, manual } = useCopy()
 const comparing = computed(() => !!(props.entry.candidate && props.entry.approved))
@@ -31,10 +37,10 @@ const category = computed(
   <article class="admin-entry moderation-row review-entry" :class="{ awaiting: pending }">
     <div class="record-info">
       <div class="record-title">
-        <h3>{{ item?.name || '稿件内容不可用' }}</h3>
-        <span v-if="category" class="review-kind">{{ category }}</span>
+        <h3 :title="item?.name || '稿件内容不可用'">{{ item?.name || '稿件内容不可用' }}</h3>
+        <span v-if="category" class="review-kind" :title="category">{{ category }}</span>
       </div>
-      <p v-if="item?.description" class="record-description">{{ item.description }}</p>
+      <p class="record-description" :title="item?.description">{{ item?.description }}</p>
       <div v-if="item?.url" class="address">
         <a
           :title="item.url"
@@ -47,7 +53,7 @@ const category = computed(
           <span>{{ item.url }}</span>
           <AppIcon name="jump" :size="14" />
         </a>
-        <span v-else>{{ item.url }}</span>
+        <span v-else :title="item.url">{{ item.url }}</span>
         <IconButton
           class="copy-url"
           :aria-label="copied ? '网址已复制' : '复制工具网址'"
@@ -61,7 +67,7 @@ const category = computed(
     <div class="record-meta">
       <span>
         <AppIcon name="user" :size="14" />
-        {{ entry.submitterName }}
+        <span class="record-author" :title="entry.submitterName">{{ entry.submitterName }}</span>
       </span>
       <time :datetime="entry.createdAt">{{ formatDateTime(entry.createdAt) }}</time>
     </div>
@@ -85,21 +91,36 @@ const category = computed(
         <ActionLink danger class="reject-action" @click="$emit('choose', 'reject')">拒绝</ActionLink>
         <ActionLink @click="$emit('choose', 'approve')">通过</ActionLink>
       </template>
-      <ActionGroup class="publication-actions">
-        <ActionLink
-          v-if="entry.approved"
-          class="visibility-action"
-          :danger="entry.visible"
-          @click="$emit('choose', visibility)"
-        >
-          {{ entry.visible ? '隐藏' : '恢复展示' }}
-        </ActionLink>
-        <ActionLink danger @click="$emit('choose', 'delete')">删除</ActionLink>
-      </ActionGroup>
+      <ActionLink
+        v-if="pending && entry.approved"
+        class="more-review"
+        aria-haspopup="dialog"
+        :aria-expanded="more"
+        @click="more = true"
+      >
+        更多
+      </ActionLink>
+      <component
+        :is="more ? PhoneSheet : 'div'"
+        :title="more ? '更多操作' : undefined"
+        @close="more = false"
+      >
+        <ActionGroup class="publication-actions">
+          <ActionLink
+            v-if="entry.approved"
+            class="visibility-action"
+            :danger="entry.visible"
+            @click="choosePublication(visibility)"
+          >
+            {{ entry.visible ? '隐藏' : '恢复展示' }}
+          </ActionLink>
+          <ActionLink danger @click="choosePublication('delete')">删除</ActionLink>
+        </ActionGroup>
+      </component>
     </ActionGroup>
-    <details v-if="comparing" class="compare">
+    <details class="compare">
       <summary>
-        对比已发布与候选版本
+        {{ comparing ? '对比已发布与候选版本' : '查看稿件详情' }}
         <AppIcon name="down" :size="15" />
       </summary>
       <ToolComparison :entry />
@@ -163,7 +184,7 @@ const category = computed(
   gap: 10px 16px;
 }
 .review-entry:first-child {
-  border-top: none;
+  border-top-color: transparent;
 }
 .review-entry .record-info {
   grid-area: tool;
@@ -172,6 +193,8 @@ const category = computed(
   font-size: 16px;
 }
 .review-kind {
+  flex: none;
+  max-width: 40%;
   font-size: 12px;
   color: var(--secondary);
   background: var(--weak);
@@ -190,7 +213,7 @@ const category = computed(
   margin: 0;
   min-width: 0;
 }
-.record-meta span {
+.record-meta > span {
   color: var(--ink);
   font-weight: 500;
 }
@@ -211,11 +234,29 @@ const category = computed(
   justify-content: flex-end;
   gap: var(--action-tight-gap);
 }
-/* 五项放不下时，展示状态与删除一起换行。 */
+.review-entry .more-review {
+  display: none;
+}
+@media (max-width: 374px) {
+  .review-entry .more-review {
+    display: inline-flex;
+  }
+  .review-entry .more-review + div {
+    display: none;
+  }
+  .review-entry dialog .publication-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
 .review-entry .publication-actions {
   flex-wrap: nowrap;
   gap: var(--action-tight-gap);
 }
+.address a svg {
+  flex: none;
+}
+.address > span,
 .address a span {
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -229,6 +270,7 @@ const category = computed(
     gap: 8px 12px;
   }
   .review-state {
+    justify-self: end;
     align-self: start;
     align-items: flex-end;
     max-width: 112px;
@@ -237,6 +279,14 @@ const category = computed(
     flex-direction: row;
     align-items: center;
     gap: 5px var(--action-link-gap);
+  }
+  .review-entry .record-meta time {
+    margin-left: auto;
+  }
+}
+@media (min-width: 721px) and (max-width: 1000px) {
+  .admin-sheet .admin-entry.review-entry {
+    grid-template-columns: minmax(0, 1fr) 308px;
   }
 }
 @media (max-width: 720px) {
@@ -247,6 +297,7 @@ const category = computed(
   }
   .review-entry .record-title {
     grid-area: tool;
+    align-self: center;
     gap: 5px;
   }
   .review-entry .record-info {
@@ -257,16 +308,16 @@ const category = computed(
   .record-info small {
     grid-column: 1/-1;
   }
-  .address a span {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
   .review-entry .record-description {
     margin-top: 0;
   }
   .review-entry .address .copy-url {
     width: 44px;
     min-height: 44px;
+  }
+  /* 原因入口由 SubmissionStatus 的伪元素提供 44px 热区。 */
+  .review-entry .review-state :deep(button.reason-trigger) {
+    min-height: 0;
   }
   .review-entry .review-state {
     align-self: center;

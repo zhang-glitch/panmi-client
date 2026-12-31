@@ -9,7 +9,7 @@ const reasons = { invalid: '链接失效', password: '提取码错误', mismatch
 <template>
   <div class="record-info">
     <div class="record-title">
-      <h3>{{ report.title }}</h3>
+      <h3 :title="report.title">{{ report.title }}</h3>
       <StatusDot
         class="record-status"
         :type="
@@ -19,15 +19,17 @@ const reasons = { invalid: '链接失效', password: '提取码错误', mismatch
         {{ { pending: '待处理', resolved: '已处理', ignored: '已忽略' }[report.status] }}
       </StatusDot>
     </div>
-    <p v-if="report.description" class="record-description">{{ report.description }}</p>
+    <p class="record-description" :title="report.description">{{ report.description }}</p>
     <div class="record-meta">
       <span>{{ reasons[report.reason] }}</span>
       <span>
         <AppIcon name="user" :size="14" />
-        {{ report.reporterName }}
+        <span class="record-author" :title="report.reporterName">{{ report.reporterName }}</span>
       </span>
       <time :datetime="report.createdAt">{{ formatDateTime(report.createdAt) }}</time>
     </div>
-    <p v-if="report.result" class="record-note">处理结果 · {{ report.result }}</p>
+    <p v-if="report.result" class="record-note" :title="`处理结果 · ${report.result}`">
+      处理结果 · {{ report.result }}
+    </p>
   </div>
 </template>

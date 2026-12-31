@@ -474,20 +474,6 @@ dialog.entry-dialog {
 .admin-sheet small.near-limit {
   color: var(--error);
 }
-.input-problem:not(:empty, .redeem-body *)::before {
-  content: '!';
-  display: inline-grid;
-  place-content: center;
-  border-radius: 50%;
-  border: 1px solid currentColor;
-  width: 13px;
-  height: 13px;
-  line-height: 1;
-  margin-right: 5px;
-  font-size: 11px;
-  font-weight: 600;
-  vertical-align: 1px;
-}
 .app-confirm .el-message-box__title {
   font-weight: 600;
 }

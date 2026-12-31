@@ -27,6 +27,12 @@ test('章节原画失败时使用静态头像，不遮挡作品内容，暂停�
   await expect(fallback).toBeVisible()
   await expect(page.locator('.head canvas')).toHaveCount(0)
   await expect(page.locator('.chapter.work .story')).toBeVisible()
+  const actions = page.locator('.chapter.work .actions > *')
+  await expect(actions).toHaveCount(2)
+  for (const action of await actions.all())
+    await expect(action).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  const heights = await actions.evaluateAll((nodes) => nodes.map((node) => node.clientHeight))
+  expect(heights[0]).toBe(heights[1])
   if (page.viewportSize()!.width <= 720)
     await expect(page.locator('footer nav .chapter-name:visible')).toHaveCount(5)
   const controls = await page.locator('footer button:visible').evaluateAll((buttons) =>

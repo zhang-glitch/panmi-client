@@ -85,14 +85,27 @@ test('从工具库核对两版，编辑判重定位，并发审核刷新后再�
   await expect(page.locator('.review-toolbar .source-segments span')).toHaveText('1')
   const actions = first.locator('.moderation-actions')
   const phone = page.viewportSize()!.width <= 720
-  await expect(actions.getByRole('button')).toHaveText(['编辑已发布版', '拒绝', '通过', '隐藏', '删除'])
+  const narrow = page.viewportSize()!.width < 375
+  const more = actions.getByRole('button', { name: '更多' })
+  await expect(actions.getByRole('button')).toHaveText(
+    narrow ? ['编辑已发布版', '拒绝', '通过', '更多'] : ['编辑已发布版', '拒绝', '通过', '隐藏', '删除'],
+  )
   await expect(actions.locator('svg')).toHaveCount(0)
   expect(await actions.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
   const rows = await actions
     .getByRole('button')
     .evaluateAll((buttons) => buttons.map((el) => el.getBoundingClientRect().top))
-  expect(rows[3]).toBe(rows[4])
-  if (page.viewportSize()!.width >= 375) expect(new Set(rows).size).toBe(1)
+  expect(new Set(rows).size).toBe(1)
+  if (narrow) {
+    await more.focus()
+    const before = await first.boundingBox()
+    await more.press('Enter')
+    const sheet = page.getByRole('dialog', { name: '更多操作' })
+    await expect(sheet.locator('.publication-actions button')).toHaveText(['隐藏', '删除'])
+    expect(await first.boundingBox()).toEqual(before)
+    await page.keyboard.press('Escape')
+    await expect(more).toBeFocused()
+  }
   const pending = page.locator('.review-entry').last().locator('.moderation-actions button')
   await expect(pending).toHaveText(['编辑', '拒绝', '通过', '删除'])
   if (phone) {
@@ -156,6 +169,7 @@ test('从工具库核对两版，编辑判重定位，并发审核刷新后再�
   expect(Math.abs(inputBox.y + inputBox.height / 2 - (submitBox.y + submitBox.height / 2))).toBeLessThan(
     1,
   )
+  if (narrow) await more.click()
   await first.getByRole('button', { name: '删除' }).click()
   await expect(page.getByRole('dialog')).toContainText('删除')
   await page.keyboard.press('Escape')

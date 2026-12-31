@@ -53,11 +53,17 @@ test('未开放分类时，个人中心保留历史投稿和积分操作，隐�
   )
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto('/account?tab=submissions')
+  const phone = page.viewportSize()!.width <= 720
+  if (phone) {
+    await expect(page.getByRole('region', { name: '我提交的工具' })).toBeVisible()
+    await page.getByRole('button', { name: '返回个人中心' }).click()
+  } else {
+    await expect(page.getByRole('button', { name: '我提交的工具' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  }
   await expect(page.getByRole('button', { name: '输入兑换码' })).toBeVisible()
-  await expect(page.getByRole('button', { name: '我提交的工具' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  )
   await expect(page.getByRole('button', { name: '提交工具', exact: true })).toHaveCount(0)
   await expect.poll(() => calls.includes('GET /tools/mine')).toBe(true)
 })

@@ -42,7 +42,9 @@ const { draft, pending, src, busy, checking, dirty, error, valid, clear, select,
           <div class="image-info">
             <template v-if="src">
               <strong :title="draft.name">{{ draft.name || '二维码预览' }}</strong>
-              <span v-if="draft.description" class="caption">{{ draft.description }}</span>
+              <span v-if="draft.description" class="caption" :title="draft.description">
+                {{ draft.description }}
+              </span>
               <span v-else>点击图片可更换</span>
             </template>
             <template v-else>

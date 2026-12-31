@@ -21,9 +21,13 @@ const failed = ref(new Set<string>())
         />
         <b v-else>{{ repo.owner[0].toUpperCase() }}</b>
         <div>
-          {{ repo.owner }}/{{ repo.name }}
-          <AppIcon name="jump" class="outbound" :size="14" />
-          <small>{{ detail(repo) }}</small>
+          <span class="repo-heading">
+            <span class="repo-name" :title="repo.owner + '/' + repo.name">
+              {{ repo.owner }}/{{ repo.name }}
+            </span>
+            <AppIcon name="jump" class="outbound" :size="14" />
+          </span>
+          <small class="repo-summary" :title="detail(repo)">{{ detail(repo) }}</small>
         </div>
         <div>
           {{ count(repo, data.mode) }}
@@ -35,9 +39,14 @@ const failed = ref(new Set<string>())
   </ol>
 </template>
 <style scoped>
+.repo-heading {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 5px;
+}
 .outbound {
-  display: inline;
-  vertical-align: middle;
+  flex: none;
   color: var(--action-muted);
 }
 ol {
@@ -47,8 +56,10 @@ ol {
   gap: 10px;
 }
 .content-card small {
-  display: block;
   margin-top: 2px;
+}
+.content-card div:last-child small {
+  display: block;
 }
 .content-card:focus-within {
   border-color: var(--blue);
@@ -146,6 +157,9 @@ small {
     border: 0;
     box-shadow: none;
     border-radius: 0;
+  }
+  li.content-card:first-child {
+    border-top: 1px solid transparent;
   }
   li + li.content-card {
     border-top: var(--edge);

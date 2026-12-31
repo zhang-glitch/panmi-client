@@ -107,6 +107,22 @@
     min-height: 44px;
   }
 }
+/* GitHub 榜单和管理端的仓库内容列表共用文本行数。 */
+.repo-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:is(.content-card, .repo-entry) small.repo-summary {
+  display: -webkit-box;
+  min-height: 2lh;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
 .chip {
   min-height: 40px;
   font-size: 14px;

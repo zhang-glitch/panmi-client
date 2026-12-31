@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BrandLoading from '@/components/BrandLoading.vue'
 import { usePhone } from '@/components/usePhone'
 import { useTemplateRef } from 'vue'
 
@@ -20,9 +21,9 @@ async function beforeSwitch() {
     <section v-else class="admin-sheet admin-gate">
       <h1>管理专区</h1>
       <p v-if="session.user" role="alert">当前账号没有管理权限</p>
-      <p v-else-if="session.identifying" role="status">正在确认管理员身份…</p>
+      <BrandLoading v-else-if="session.identifying" compact>正在确认管理员身份…</BrandLoading>
       <button class="primary" v-else @click="session.login = true">管理员登录</button>
-      <RouterLink to="/">返回首页</RouterLink>
+      <RouterLink class="quiet" to="/">返回首页</RouterLink>
     </section>
   </main>
   <PortalNav mobile :admin-menu="phone && !!workspace" @menu="workspace?.showMenu()" />

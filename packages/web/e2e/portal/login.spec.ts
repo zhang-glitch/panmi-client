@@ -34,7 +34,7 @@ test('已有原生弹窗时身份确认仍可操作，成功后返回原弹窗',
         : { json: { id: 'reader', nickname: '读者', role: 'user' } },
     ),
   )
-  await page.goto('/account?tab=settings')
+  await page.goto('/account')
   await page.getByRole('button', { name: '如何赚积分' }).click()
   const guide = page.locator('dialog:modal:not(.session-paused)')
   await expect(guide).toBeVisible()
@@ -116,6 +116,7 @@ test('游客保留站内页签，过期后仅恢复当前目标，不接受外�
     (r) => r.fulfill({ status: 401, json: { code: 'LOGIN_REQUIRED' } }),
     { times: 1 },
   )
+  if (page.viewportSize()!.width <= 720) await page.getByRole('button', { name: '返回个人中心' }).click()
   await page.getByRole('button', { name: '积分流水' }).click()
   await selectScan(page)
   await expect(page.getByRole('dialog', { name: '微信扫码登录' })).toBeVisible()

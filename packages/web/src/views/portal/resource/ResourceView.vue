@@ -31,14 +31,14 @@ const needsIdentity = computed(
 watch(needsIdentity, (needed) => {
   if (needed) session.identify(undefined, 'recovery')
 })
-const retryButton = useTemplateRef<HTMLButtonElement>('retryButton')
+const recovery = useTemplateRef<HTMLElement>('recovery')
 async function verifyIdentity() {
-  const focused = document.activeElement === retryButton.value
+  const focused = recovery.value?.contains(document.activeElement)
   await session.identify()
   await nextTick()
   // 倒计时和加载提示会替换按钮。只有焦点随按钮消失时才还焦。
   if (focused && document.activeElement === document.body)
-    retryButton.value?.focus({ preventScroll: true })
+    recovery.value?.querySelector('button')?.focus({ preventScroll: true })
 }
 function back() {
   if (fromAccount || fromSearch) router.back()
@@ -90,19 +90,16 @@ function back() {
           :status="item.reportStatus"
           @refresh="refresh"
         />
-        <div v-else-if="needsIdentity" class="access resource-retry" role="status">
-          <span v-if="session.retryIn">请求频繁，{{ session.retryIn }} 秒后自动重试</span>
+        <div v-else-if="needsIdentity" ref="recovery" class="access resource-retry identity-retry">
+          <span v-if="session.retryIn" role="status">请求频繁，{{ session.retryIn }} 秒后自动重试</span>
           <BrandLoading v-else-if="session.identifying" compact>加载中…</BrandLoading>
-          <template v-else>
-            <span>
-              <AppIcon name="info" :size="17" />
-              加载失败
-            </span>
-            <button ref="retryButton" class="quiet" @click="verifyIdentity">
-              <AppIcon name="retry" :size="17" />
-              点击重试
-            </button>
-          </template>
+          <RetryNote
+            v-else
+            standalone
+            message="加载失败"
+            retry-label="点击重试"
+            @retry="verifyIdentity"
+          />
         </div>
         <UnlockGate
           v-else-if="item && !item.isUnlocked"

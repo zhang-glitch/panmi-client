@@ -1,4 +1,4 @@
-import { selectScan } from '../fixtures/fields'
+import { selectScan, toggleToolTag } from '../fixtures/fields'
 import { test, expect } from '../fixtures/portal'
 
 test('工具库、榜单、个人中心和消息已读', async ({ page, calls }) => {
@@ -85,7 +85,7 @@ test('消息与主题一次切换，键盘循环后还焦，工具筛选和个�
   await expect(theme).toBeFocused()
   await button('设计').click()
   await page.getByLabel('搜索工具').fill('样例')
-  await button('# 设计').click()
+  await toggleToolTag(page, '设计')
   await expect(page.locator('.catalog-empty')).toBeVisible()
   await nav.getByText('GitHub 榜').click()
   await button('开发工具榜').click()
@@ -93,7 +93,9 @@ test('消息与主题一次切换，键盘循环后还焦，工具筛选和个�
   await page.goBack()
   await expect(page.getByLabel('搜索工具')).toHaveValue('样例')
   await expect(button('设计')).toHaveAttribute('aria-pressed', 'true')
-  await expect(button('# 设计')).toHaveAttribute('aria-pressed', 'true')
+  if (page.viewportSize()!.width <= 720)
+    await expect(page.locator('.active-options button')).toHaveText('#设计 ×')
+  else await expect(button('# 设计')).toHaveAttribute('aria-pressed', 'true')
   await page.route('**/api/resources/unlocked*', (route) =>
     route.fulfill({
       json: {
@@ -111,9 +113,13 @@ test('消息与主题一次切换，键盘循环后还焦，工具筛选和个�
     }),
   )
   await nav.getByText('个人中心').click()
+  const phone = page.viewportSize()!.width <= 720
+  if (phone) await button('已解锁资源').click()
   const keyword = page.getByLabel('搜索已解锁资源')
   await keyword.fill('教程')
+  if (phone) await button('返回个人中心').click()
   await button('积分流水').click()
+  if (phone) await button('返回个人中心').click()
   await button('已解锁资源').click()
   await expect(keyword).toHaveValue('教程')
   expect(calls).toContain('GET /tools')

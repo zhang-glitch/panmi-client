@@ -106,6 +106,7 @@ test('按配置顺序分组，导航切换、展开与全部结果搜索', async
     const sheet = page.getByRole('dialog', { name: '选择分类' })
     await expect(sheet.getByRole('button', { name: '其他', exact: true })).toBeInViewport()
     await expect(sheet.getByRole('button', { name: 'AI 助手', exact: true })).toContainText('8 个')
+    await expect(sheet.locator('[aria-pressed="true"] .check')).toBeVisible()
     await shot('expanded')
     await button('关闭分类').click()
     await expect(sheet).toBeHidden()

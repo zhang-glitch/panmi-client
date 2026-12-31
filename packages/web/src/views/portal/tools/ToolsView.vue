@@ -273,10 +273,13 @@ function saved(result: Submission) {
             />
           </div>
         </div>
-        <div v-if="manageError && !error" role="alert" class="retry-note">
-          {{ manageError }}
-          <button class="link" @click="retryManagement">刷新列表</button>
-        </div>
+        <RetryNote
+          v-if="manageError && !error"
+          standalone
+          :message="manageError"
+          retry-label="刷新列表"
+          @retry="retryManagement"
+        />
         <p v-if="warning && !error && !manageError">{{ warning }}</p>
         <SuccessFeedback v-model="failure" error />
         <div class="catalog-results" :aria-busy="loading">
@@ -370,7 +373,7 @@ function saved(result: Submission) {
       </div>
     </div>
     <PhoneSheet v-if="phone && choosing" title="筛选排序" @close="choosing = false">
-      <div class="phone-options" role="group" aria-label="工具排序">
+      <div class="phone-options choice-options" role="group" aria-label="工具排序">
         <button
           v-for="(label, key) in sorts"
           :key="key"
@@ -385,7 +388,7 @@ function saved(result: Submission) {
           标签
           <small>匹配任一项</small>
         </h3>
-        <div class="phone-options" role="group" aria-label="标签">
+        <div class="phone-options choice-options" role="group" aria-label="标签">
           <button
             v-for="tag in tags"
             :key="tag"
@@ -924,32 +927,10 @@ label:focus-within {
   .phone-options {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px 6px;
     padding-block: 4px;
-  }
-  .phone-options button {
-    background: var(--weak);
-    color: var(--secondary);
-    position: relative;
-    min-height: 36px;
-    padding: 0 9px;
-    font-size: var(--action-font-compact);
-    border-radius: 9px;
-    overflow-wrap: anywhere;
-  }
-  .phone-options button::after {
-    content: '';
-    position: absolute;
-    inset: -4px 0;
   }
   .phone-options:first-child button {
     flex: 1;
-    padding: 0 4px;
-  }
-  .phone-options button[aria-pressed='true'] {
-    background: var(--tint);
-    color: var(--accent);
-    font-weight: 600;
   }
   .filter-label {
     font-size: 14px;

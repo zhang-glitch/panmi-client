@@ -204,7 +204,7 @@ onUnmounted(() => window.removeEventListener('keydown', keyboard))
               d="M17 2L3 23h12l-4 15 19-23H18L26 2Z"
             />
           </svg>
-          <span>{{ profile.name }}</span>
+          <span :title="profile.name">{{ profile.name }}</span>
         </button>
         <nav>
           <RouterLink to="/">

@@ -86,7 +86,7 @@ const showInfo = computed(() => !showPoster.value || poster.value?.ready)
           </button>
         </div>
         <PhoneSheet v-if="expanded" title="全部榜单" @close="closeBoards">
-          <div class="board-options">
+          <div class="board-options choice-options">
             <button
               v-for="item in boards"
               :key="item.id"
@@ -95,7 +95,6 @@ const showInfo = computed(() => !showPoster.value || poster.value?.ready)
               @click="item.id === board.id ? closeBoards() : selectBoard(item.id)"
             >
               {{ item.name }}
-              <AppIcon v-if="item.id === board.id" name="check" :size="17" />
             </button>
           </div>
         </PhoneSheet>
@@ -313,35 +312,7 @@ const showInfo = computed(() => !showPoster.value || poster.value?.ready)
   .board-options {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
     padding-block: 4px;
-  }
-  .board-options button {
-    position: relative;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 5px;
-    min-height: 36px;
-    padding: 5px;
-    background: var(--weak);
-    border-radius: 9px;
-    font-size: 13px;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  .board-options button::after {
-    content: '';
-    position: absolute;
-    inset: -4px 0;
-  }
-  .board-options button[aria-pressed='true'] {
-    color: var(--accent);
-    background: var(--tint);
-    font-weight: 600;
-  }
-  .board-options svg {
-    flex: none;
   }
 }
 .boards .chip[aria-pressed='true'] {

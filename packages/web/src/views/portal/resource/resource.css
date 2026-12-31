@@ -88,7 +88,7 @@
   padding-top: 18px;
 }
 /* 卡片已接管倒计时和重试入口，避免页面再显示一套悬浮提示。 */
-body:has(.resource-retry[role='status']) .session-retry {
+body:has(.identity-retry) .session-retry {
   display: none;
 }
 .resource-retry,
@@ -105,13 +105,8 @@ body:has(.resource-retry[role='status']) .session-retry {
   color: var(--secondary);
 }
 .resource-retry > span,
-.resource-retry .quiet {
+.resource-retry .retry-note {
   min-height: 44px;
-}
-.resource-retry .quiet {
-  gap: 7px;
-  padding-inline: 15px;
-  font-size: inherit;
 }
 .resource-error:not(.fill-retry) {
   margin-top: 16px;

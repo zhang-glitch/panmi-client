@@ -80,7 +80,7 @@ function toggle(event: Event, note: Note) {
             {{ noteTime(note) }}
           </time>
         </span>
-        <span class="note-title">{{ note.title }}</span>
+        <span class="note-title" :title="note.title">{{ note.title }}</span>
         <AppIcon name="down" :size="15" />
       </summary>
       <div class="note-content">

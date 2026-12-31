@@ -60,8 +60,8 @@ const ask = useConfirm()
             <span v-else>二维码</span>
           </button>
           <div class="record-info qr-info">
-            <strong>{{ row.name }}</strong>
-            <small v-if="row.description">{{ row.description }}</small>
+            <strong :title="row.name">{{ row.name }}</strong>
+            <small :title="row.description">{{ row.description }}</small>
           </div>
           <ActionGroup class="qr-actions">
             <label class="switch">
@@ -183,10 +183,15 @@ const ask = useConfirm()
   overflow-wrap: anywhere;
 }
 .qr-info strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 15px;
   color: var(--ink);
 }
 .qr-info small {
+  min-height: 2lh;
   font-size: 14px;
   color: var(--secondary);
   display: -webkit-box;

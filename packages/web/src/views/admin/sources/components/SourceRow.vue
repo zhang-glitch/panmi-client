@@ -65,12 +65,14 @@ const disabledReason = computed(() =>
       <div class="identity">
         <div class="title">
           <button class="name" :aria-expanded="open" @click="$emit('toggle')">
-            <strong :class="{ lowercase: /^[a-z]+$/.test(row.name) }">{{ row.name }}</strong>
+            <strong :title="row.name" :class="{ lowercase: /^[a-z]+$/.test(row.name) }">
+              {{ row.name }}
+            </strong>
             <AppIcon name="down" :size="15" />
           </button>
           <span v-if="open && row.name !== row.id" class="id">{{ row.id }}</span>
         </div>
-        <small>{{ introduction(group, row.id) }}</small>
+        <small :title="introduction(group, row.id)">{{ introduction(group, row.id) }}</small>
       </div>
       <div v-if="!stats.attempts" class="no-stats">
         {{ health.refreshed ? '无样本' : '暂无数据' }}
@@ -170,6 +172,15 @@ const disabledReason = computed(() =>
   gap: var(--column-gap);
   grid-template-columns: var(--source-columns);
 }
+.identity {
+  min-width: 0;
+}
+.source-row:not(.expanded) .name strong,
+.source-row:not(.expanded) .identity small {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .metrics {
   display: contents;
 }
@@ -258,7 +269,14 @@ const disabledReason = computed(() =>
 .metric.latency small {
   margin-top: 13px;
 }
-@container (min-width: 777px) {
+@container (width > 776px) {
+  .summary {
+    min-height: 54px;
+  }
+  .controls:has(.row-action) {
+    flex-direction: row;
+    justify-content: center;
+  }
   .title {
     margin-block: -4px 4px;
   }
@@ -343,22 +361,38 @@ const disabledReason = computed(() =>
     grid-template-areas: 'name controls' 'metrics metrics' 'status status';
     gap: 4px 8px;
   }
-  .summary:has(.no-stats):not(:has(.no-stats small)) {
-    grid-template-areas: 'name controls' 'status status';
+  .summary .no-stats {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 9px;
+    background: var(--weak);
   }
-  .summary .no-stats:not(:has(small)) {
-    display: none;
+  .summary .no-stats,
+  .metrics {
+    min-height: 85px;
+  }
+  .controls {
+    flex-direction: row;
   }
   .identity {
     grid-area: name;
     min-width: 0;
   }
-  .identity .name strong {
+  .expanded .identity .name strong {
+    white-space: normal;
     overflow-wrap: anywhere;
   }
   .identity small {
     font-size: 12px;
-    text-wrap: pretty;
+    min-height: 2lh;
+  }
+  .source-row:not(.expanded) .identity small {
+    display: -webkit-box;
+    white-space: normal;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
   }
   .metrics {
     grid-area: metrics;

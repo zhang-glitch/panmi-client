@@ -292,7 +292,7 @@
     min-height: 44px;
     gap: 5px;
   }
-  .phone-topics .mobile-picker {
+  .phone-topics :deep(.mobile-picker) {
     width: auto;
     padding: 0 6px;
     color: var(--accent);

@@ -233,7 +233,12 @@ test('门户列表与菜单悬停后两端留白且不挤动内容', async ({ pa
   await check('.category-list button', 10)
   await check('.tool-card', 12)
   await page.goto('/faq')
-  await check('.faq-page .categories button', 6)
+  if (viewport!.width <= 720) {
+    await check('.phone-topics .mobile-picker', 6)
+    await page.locator('.phone-topics .mobile-picker').click()
+    await check('.picker-options button', 6)
+    await page.keyboard.press('Escape')
+  } else await check('.faq-page .categories button', 6)
   await page.getByRole('button', { name: '消息', exact: true }).click()
   await check('.inbox details', 12)
   expect(calls).toContain('GET /messages')

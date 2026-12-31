@@ -207,9 +207,6 @@
     grid-template-columns: 1fr 1fr;
     gap: 8px;
   }
-  .admin-page .members .person strong {
-    text-wrap: balance;
-  }
 
   .admin-page .members .member-state {
     justify-self: end;

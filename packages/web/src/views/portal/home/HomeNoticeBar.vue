@@ -21,7 +21,7 @@ function close(dismiss: boolean) {
     <button class="preview" aria-haspopup="dialog" @click="dialog?.showModal()">
       <AppIcon name="announce" :size="17" />
       <b>公告</b>
-      <span>{{ notice.title }}</span>
+      <span :title="notice.title">{{ notice.title }}</span>
       <AppIcon name="down" :size="14" />
     </button>
     <button class="plain" aria-label="关闭公告" @click="emit('dismiss')">

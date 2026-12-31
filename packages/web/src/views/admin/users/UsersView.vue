@@ -79,9 +79,9 @@ function clear() {
       <div class="person">
         <span class="avatar" aria-hidden="true">{{ Array.from(row.nickname || '用')[0] }}</span>
         <div>
-          <strong>{{ row.nickname }}</strong>
+          <strong :title="row.nickname">{{ row.nickname }}</strong>
           <button class="member-id" :aria-label="'复制用户 ID ' + row.id" @click="copy(row.id)">
-            <span>{{ row.id }}</span>
+            <span :title="row.id">{{ row.id }}</span>
             <CopyIcon :copied="copied === row.id" :size="14" />
           </button>
           <span class="visually-hidden" role="status" v-if="copied === row.id">用户 ID 已复制</span>
@@ -263,8 +263,7 @@ function clear() {
   border-bottom: var(--edge);
 }
 article.member-row:last-of-type {
-  border: 0;
-  padding-bottom: 0;
+  border-bottom-color: transparent;
 }
 .member-head {
   font-size: 13px;
@@ -286,6 +285,7 @@ article.member-row:last-of-type {
   }
 }
 .person {
+  min-width: 0;
   gap: 12px;
 }
 .person > div {
@@ -318,6 +318,7 @@ article.member-row:last-of-type {
   font-size: 12px;
   justify-content: flex-start;
 }
+.person strong,
 .member-id span {
   overflow: hidden;
   white-space: nowrap;

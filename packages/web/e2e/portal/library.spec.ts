@@ -1,5 +1,5 @@
 import { test, expect, config } from '../fixtures/portal'
-import { choose } from '../fixtures/fields'
+import { choose, toggleToolTag } from '../fixtures/fields'
 const examples = [
   [
     '轻绘画板',
@@ -214,10 +214,12 @@ test('工具发现与快捷管理', async ({ page, viewport }, info) => {
   await page.keyboard.press('Escape')
   await card.getByRole('button', { name: '#免费', exact: true }).click()
   await expect(cards).toHaveCount(3)
-  const open = page.locator('.tags').getByRole('button', { name: '# 开源' })
-  await open.click()
+  await toggleToolTag(page, '开源')
   await expect(cards).toHaveCount(4)
-  await expect(page.locator('.tags [aria-pressed=true]')).toHaveCount(2)
+  const phone = width <= 720
+  await expect(page.locator(phone ? '.active-options button' : '.tags [aria-pressed=true]')).toHaveCount(
+    2,
+  )
   const count = page.locator('.tool-count')
   await expect(count).toContainText('4 个')
   expect(await count.evaluate((el) => el.clientHeight < 28)).toBeTruthy()
@@ -226,15 +228,18 @@ test('工具发现与快捷管理', async ({ page, viewport }, info) => {
     'true',
   )
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
-  const firstTag = page.locator('.tags button').first()
+  const firstTag = page.locator(phone ? '.active-options button' : '.tags button').first()
   const searchBar = page.locator('.catalog-main label').first()
   expect((await firstTag.boundingBox())!.x).toBeCloseTo((await searchBar.boundingBox())!.x, 0)
   await expect(page.getByRole('button', { name: /清除已选的/ })).toHaveCount(0)
   await shot('tags')
   await expect(page.getByRole('button', { name: '展开标签' })).toHaveCount(0)
-  const rail = page.locator('.tags')
+  const rail = page.locator(phone ? '.active-options' : '.tags')
   expect(await rail.evaluate((el) => el.scrollHeight === el.clientHeight)).toBeTruthy()
-  if (width <= 980) {
+  if (phone) {
+    await expect(page.locator('.phone-filter')).toBeVisible()
+    await expect(card.locator('.more')).toHaveCSS('min-height', '44px')
+  } else if (width <= 980) {
     expect(await rail.evaluate((el) => el.clientHeight)).toBe(44)
     await expect(firstTag).toHaveCSS('min-height', '44px')
     await expect(card.locator('.more')).toHaveCSS('min-height', '44px')
@@ -249,12 +254,20 @@ test('工具发现与快捷管理', async ({ page, viewport }, info) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await shot('tags-dark')
   await page.emulateMedia({ colorScheme: 'light' })
-  await open.click()
+  await toggleToolTag(page, '开源')
   await expect(cards).toHaveCount(3)
   await page.getByRole('button', { name: '清空筛选' }).click()
   await expect(cards).toHaveCount(6)
-  await choose(page, '工具排序', 'updated')
-  await choose(page, '工具排序', 'latest')
+  if (phone) {
+    for (const label of ['最近更新', '最新收录']) {
+      await page.locator('.phone-filter').click()
+      await page.getByRole('dialog').getByText(label, { exact: true }).click()
+      await page.getByText('应用筛选').click()
+    }
+  } else {
+    await choose(page, '工具排序', 'updated')
+    await choose(page, '工具排序', 'latest')
+  }
   const action = async (label: string) => {
     await expect(card.locator('.tool-controls button')).toHaveText(['详情', '管理'])
     await card.locator('.menu-trigger').click()

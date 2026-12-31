@@ -73,6 +73,7 @@ watch([block, () => props.long, () => props.items, () => props.layout], ([el, lo
         class="result result-title detail"
         :id="'search-result-' + row.id"
         :data-resource="row.id"
+        :title="row.title"
         :aria-label="'查看详情 · ' + row.title"
         @click.exact.prevent="$emit('details', row.id)"
       >

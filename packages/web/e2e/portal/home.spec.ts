@@ -137,6 +137,7 @@ test('无榜单时仍可显示收款码并关闭弹窗', async ({ page, calls, v
   await expect(dialog).toHaveCount(0)
   await page.getByRole('contentinfo').getByRole('link', { name: '全部问答' }).click()
   await expect(page.locator('.topic details')).toHaveCount(21)
+  if (viewport!.width <= 720) await page.locator('.phone-topics .mobile-picker').click()
   await page.getByRole('button', { name: /工具与榜单/ }).click()
   const questions = page.locator('.topic details').filter({ hasText: '如何向盘觅提交工具' })
   await questions.locator('summary').click()

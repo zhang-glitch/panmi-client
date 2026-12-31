@@ -41,7 +41,7 @@ watch([last, restoring, failure], ([record, busy, error], _, cleanup) => {
     <slot><RouterLink class="link" to="/tools">去工具库</RouterLink></slot>
   </RecordFooter>
   <div v-if="last && !failure" role="status" class="undo-favorite">
-    <span>已取消收藏「{{ last.tool.name }}」</span>
+    <span :title="`已取消收藏「${last.tool.name}」`">已取消收藏「{{ last.tool.name }}」</span>
     <button :disabled="restoring || !!removing" class="link" @click="undo">撤销</button>
   </div>
 </template>

@@ -6,6 +6,7 @@ import BrandLoading from '@/components/BrandLoading.vue'
 import SuccessFeedback from '@/components/SuccessFeedback.vue'
 import ReportSummary from './components/ReportSummary.vue'
 import PageStatus from '@/modules/admin/PageStatus.vue'
+import FormDialog from '@/modules/admin/FormDialog.vue'
 import ReportDialog from './components/ReportDialog.vue'
 import { useReports } from './composables/useReports'
 const tabs = [
@@ -22,10 +23,15 @@ const { replacing, rows, cursor, paged, error, loading, next } = list
   <SuccessFeedback v-model="notice" />
   <div class="refresh-region" :aria-busy="replacing">
     <BrandLoading v-if="replacing" class="refresh-progress" fill />
-    <article v-for="row in rows" :inert="replacing" :key="row.id" class="admin-entry moderation-row">
+    <article
+      v-for="row in rows"
+      :inert="replacing"
+      :key="row.id"
+      class="admin-entry moderation-row report-entry"
+    >
       <ReportSummary :report="row" />
-      <ActionGroup class="moderation-actions" v-if="row.status === 'pending'">
-        <ActionLink @click="selected = row">处理</ActionLink>
+      <ActionGroup class="moderation-actions">
+        <ActionLink @click="selected = row">{{ row.status === 'pending' ? '处理' : '详情' }}</ActionLink>
       </ActionGroup>
     </article>
   </div>
@@ -41,7 +47,15 @@ const { replacing, rows, cursor, paged, error, loading, next } = list
   >
     <button class="quiet" v-if="status" @click="status = ''">查看全部举报</button>
   </PageStatus>
-  <ReportDialog v-if="selected" :report="selected" @close="selected = undefined" @reload="reload" />
+  <ReportDialog
+    v-if="selected?.status === 'pending'"
+    :report="selected"
+    @close="selected = undefined"
+    @reload="reload"
+  />
+  <FormDialog v-else-if="selected" title="举报详情" @close="selected = undefined">
+    <ReportSummary class="context-note" :report="selected" />
+  </FormDialog>
 </template>
 
 <style scoped>

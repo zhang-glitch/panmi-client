@@ -104,7 +104,7 @@ const visible = computed(() =>
           :items="
             categories
               .filter((c) => !c.key || c.count)
-              .map((c) => ({ value: c.key, label: c.name + ' · ' + c.count }))
+              .map((c) => ({ value: c.key, label: c.name, count: c.count }))
           "
           @choose="selectCategory(String($event))"
         />

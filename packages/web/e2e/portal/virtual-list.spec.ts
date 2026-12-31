@@ -288,6 +288,10 @@ test('工具长列表双向滚动回收，续页无重复，详情和旋转后�
   }
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
   await expect(page.getByTitle('画板 199', { exact: true })).toBeVisible()
+  const preview = list.locator('.tool-card > p')
+  expect(
+    await preview.evaluateAll((rows) => rows.every((el) => el.getAttribute('title') === el.textContent)),
+  ).toBe(true)
   await expect.poll(() => page.locator('.tool-card').count()).toBeLessThan(120)
   await checkScroll(page, '.tool-card')
   const width = page.viewportSize()!.width
@@ -419,7 +423,15 @@ test('个人中心四类长列表双向滚动高度不变，查看原因不改�
       const before = await y()
       await page.route('**/api/resource/103', (r) =>
         r.fulfill({
-          json: { id: '103', title: '资料 103', type: 'pan', source: '学习', cost: 0, balance: 0, isUnlocked: true },
+          json: {
+            id: '103',
+            title: '资料 103',
+            type: 'pan',
+            source: '学习',
+            cost: 0,
+            balance: 0,
+            isUnlocked: true,
+          },
         }),
       )
       await page.route('**/api/resource/103/detail', (r) =>

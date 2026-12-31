@@ -102,7 +102,9 @@ function step(offset: number) {
         <div class="theme-label">
           <span>海报模板</span>
           <span class="default-theme" v-if="selected === defaultTheme">默认</span>
-          <button v-else-if="personal" class="link" @click="emit('choose', '')">恢复默认</button>
+          <button v-else-if="personal" class="reset-template" @click="emit('choose', '')">
+            恢复默认
+          </button>
         </div>
         <div class="theme-picker">
           <AppSelect
@@ -190,9 +192,12 @@ function step(offset: number) {
   font-size: 13px;
   color: var(--muted);
 }
-.theme-label button {
+.theme-label .reset-template {
   min-height: 34px;
-  padding-inline: 4px;
+  padding-inline: 10px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--weak) 65%, var(--surface));
+  color: var(--accent);
 }
 .theme-picker {
   grid-template-columns: minmax(0, 1fr) auto;
@@ -408,10 +413,17 @@ function step(offset: number) {
   .theme-label > span:first-child {
     display: none;
   }
-  .theme-label button {
-    min-height: 44px;
-    padding: 0;
+  .theme-label .reset-template {
+    position: relative;
+    min-height: 32px;
+    padding-inline: 5px;
     font-size: 13px;
+    border-radius: 8px;
+  }
+  .theme-label .reset-template::after {
+    content: '';
+    position: absolute;
+    inset: -6px 0;
   }
   .themes small {
     grid-column: 1/-1;

@@ -107,6 +107,18 @@ test('审核分页沿用查询条件，切换展示状态从头查，旧分类�
   expect(decodeURIComponent(calls.at(-1)!.path)).toContain('keyword=新输入')
   expect(view.findAll('article')).toHaveLength(1)
 })
+test('窄屏更多操作可取消，删除仍需确认', async () => {
+  const { view, click, writes } = await openReview()
+  await click('更多')
+  expect(view.get('dialog').text()).toContain('更多操作')
+  await click('关闭')
+  expect(view.find('dialog').exists()).toBe(false)
+  await click('更多')
+  await click('删除')
+  expect(view.findAll('dialog')).toHaveLength(1)
+  expect(view.get('dialog').text()).toContain('删除')
+  expect(writes()).toHaveLength(0)
+})
 test('确认候选变更后按版本通过，拒绝和隐藏各自写明原因', async () => {
   const { click, view, submit, writes, fill } = await openReview()
   expect(view.get('.source-segments span').text()).toBe('2')

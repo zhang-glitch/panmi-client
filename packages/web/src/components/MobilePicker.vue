@@ -7,7 +7,7 @@ type Value = string | number | boolean
 const props = defineProps<{
   label: string
   value?: Value
-  items: { value: Value; label: string }[]
+  items: { value: Value; label: string; count?: number }[]
   disabled?: boolean
 }>()
 const emit = defineEmits<{ choose: [value: Value] }>()
@@ -44,6 +44,7 @@ onDeactivated(close)
   >
     <slot name="prefix" />
     <span>{{ selected?.label }}</span>
+    <small v-if="selected?.count != null">{{ selected.count }}</small>
     <AppIcon name="down" :size="16" />
   </button>
   <Teleport to="body">
@@ -61,7 +62,7 @@ onDeactivated(close)
             <AppIcon name="close" :size="18" />
           </button>
         </header>
-        <div class="picker-options">
+        <div class="picker-options choice-options">
           <button
             v-for="item in items"
             :key="String(item.value)"
@@ -71,8 +72,8 @@ onDeactivated(close)
             :aria-pressed="item.value === value"
             @click="choose(item.value)"
           >
-            {{ item.label }}
-            <AppIcon v-if="item.value === value" name="check" :size="20" />
+            <span>{{ item.label }}</span>
+            <small v-if="item.count != null">{{ item.count }}</small>
           </button>
         </div>
       </div>
@@ -111,13 +112,10 @@ onDeactivated(close)
   max-height: 80dvh;
   padding: 8px 16px calc(16px + env(safe-area-inset-bottom));
 }
-header,
-.picker-options button {
+header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-}
-header {
   padding: 2px 0 8px 8px;
 }
 h2 {
@@ -129,21 +127,11 @@ header button {
   height: 44px;
 }
 .picker-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 4px;
-}
-.picker-options button {
-  width: 100%;
-  min-height: 50px;
-  border-radius: 12px;
-  padding: 0 16px;
-  font-size: 16px;
-}
-.picker-options button[aria-pressed='true'] {
-  background: var(--tint);
-  color: var(--accent);
-  font-weight: 600;
 }
 @media (max-width: 720px) {
   .picker-content {
@@ -151,17 +139,6 @@ header button {
   }
   header {
     padding: 0 0 4px 6px;
-  }
-  .picker-options button {
-    min-height: 44px;
-    padding: 4px 12px;
-    font-size: 14px;
-    border-radius: 9px;
-    text-align: left;
-    overflow-wrap: anywhere;
-  }
-  .picker-options button svg {
-    flex: none;
   }
 }
 </style>

@@ -58,6 +58,10 @@ test('举报列表按状态续页，已结案记录仅展示处理结果', async
     ),
   )
   await click('已处理')
+  await click('详情')
+  expect(view.get('dialog').text()).toContain(closed.result)
+  expect(view.get('dialog').find('form').exists()).toBe(false)
+  await click('关闭')
   await click('加载更多')
   expect(calls.at(-1)?.path).toBe('/admin/reports?reportStatus=resolved&cursor=2')
   expect(view.text()).toContain(closed.result)

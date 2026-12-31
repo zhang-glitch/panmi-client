@@ -48,7 +48,7 @@ onDeactivated(() => {
           </a>
         </h3>
         <span v-if="domain" class="byline">
-          <span>{{ domain }}</span>
+          <span :title="domain">{{ domain }}</span>
           <AppIcon name="jump" :size="12" />
         </span>
       </div>
@@ -64,9 +64,9 @@ onDeactivated(() => {
         <AppIcon name="heart" :size="19" />
       </button>
     </div>
-    <p v-if="tool.description">{{ tool.description }}</p>
+    <p :title="tool.description">{{ tool.description }}</p>
     <div class="tool-meta">
-      <span v-if="category && !grouped" class="category">{{ category }}</span>
+      <span v-if="category && !grouped" class="category" :title="category">{{ category }}</span>
       <span class="tag-list" v-if="tool.tags?.length">
         <template v-for="label in tool.tags.slice(0, 2)" :key="label">
           <button
@@ -78,7 +78,7 @@ onDeactivated(() => {
           >
             <span>#{{ label }}</span>
           </button>
-          <span v-else>#{{ label }}</span>
+          <span v-else :title="label">#{{ label }}</span>
         </template>
       </span>
       <span v-if="tool.tags?.length > 2" class="tag-count">+{{ tool.tags.length - 2 }}</span>

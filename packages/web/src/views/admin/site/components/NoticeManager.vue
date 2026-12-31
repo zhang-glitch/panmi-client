@@ -47,7 +47,7 @@ function expandable(row: AdminNotice) {
       <component :is="expandable(row) ? 'details' : 'div'" class="notice-body">
         <component :is="expandable(row) ? 'summary' : 'div'" class="notice-summary">
           <span class="notice-title">
-            <strong>{{ row.title }}</strong>
+            <strong :title="row.title">{{ row.title }}</strong>
             <StatusDot class="publication" :type="row.published ? 'success' : 'default'">
               {{ label(row) }}
             </StatusDot>
@@ -55,7 +55,7 @@ function expandable(row: AdminNotice) {
               {{ formatDateTime(row.publishedAt) }}
             </time>
           </span>
-          <span class="notice-excerpt">{{ row.body }}</span>
+          <span class="notice-excerpt" :title="row.body">{{ row.body }}</span>
           <span v-if="expandable(row)" class="notice-toggle" aria-hidden="true">
             <AppIcon name="down" :size="17" />
           </span>
@@ -123,6 +123,18 @@ function expandable(row: AdminNotice) {
   color: var(--ink);
   overflow-wrap: anywhere;
 }
+.notice-body:not([open]) .notice-title strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.notice-body:not([open]) .notice-title {
+  flex-wrap: nowrap;
+}
+.notice-title .publication,
+.notice-title time {
+  flex: none;
+}
 .notice-title time {
   margin-left: auto;
   color: var(--muted);
@@ -159,7 +171,7 @@ summary:hover .notice-toggle {
   overflow-wrap: anywhere;
   line-height: 1.7;
 }
-details .notice-excerpt {
+.notice-body:not([open]) .notice-excerpt {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -180,10 +192,16 @@ details .notice-excerpt {
   color: var(--secondary);
 }
 @media (max-width: 640px) {
+  .notice-body:not([open]) .notice-title {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto 19px;
+  }
   .notice-title {
     gap: 4px 9px;
   }
   .notice-title time {
+    grid-column: 1 / -1;
     flex-basis: 100%;
     font-size: 12px;
   }

@@ -153,16 +153,6 @@ dialog.decision-dialog.admin-dialog .dialog-actions {
   gap: 10px;
   justify-content: flex-end;
 }
-.decision-dialog .dialog-actions .quiet {
-  background: transparent;
-  color: var(--secondary);
-  font-weight: 500;
-}
-@media (hover: hover) and (pointer: fine) {
-  .decision-dialog .dialog-actions .quiet:enabled:hover {
-    background: var(--weak);
-  }
-}
 .decision-dialog .destructive:enabled {
   background: var(--action-danger-fill);
   color: white;

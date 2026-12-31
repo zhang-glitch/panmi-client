@@ -185,7 +185,7 @@ function apply(code: string) {
               <AppIcon name="close" :size="18" />
             </button>
           </header>
-          <div class="drive-list">
+          <div class="drive-list choice-options">
             <button
               v-for="drive in [{ code: '', label: '全部' }, ...site.drives]"
               :key="drive.code"

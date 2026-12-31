@@ -76,7 +76,7 @@ test('双位排名保持单行，长简介不挤偏头像与仓库名', async ({
   const items = Array.from({ length: 10 }, (_, i) => ({
     ...repo,
     avatarUrl: null,
-    name: 'project-' + i,
+    name: i === 9 ? 'long-project-name-'.repeat(6) : 'project-' + i,
     url: repo.url + i,
     usage: i === 9 ? 'Build and deploy intelligent agents. '.repeat(5) : '简介',
     forks: 45779 - i,
@@ -93,6 +93,7 @@ test('双位排名保持单行，长简介不挤偏头像与仓库名', async ({
       const range = document.createRange()
       range.selectNodeContents(rank)
       return {
+        height: link.getBoundingClientRect().height,
         lines: range.getClientRects().length,
         avatar: avatar.getBoundingClientRect().left,
         title: title.getBoundingClientRect().left,
@@ -104,6 +105,12 @@ test('双位排名保持单行，长简介不挤偏头像与仓库名', async ({
   expect(ten.overflow).toBe(false)
   expect(ten.avatar).toBe(nine.avatar)
   expect(ten.title).toBe(nine.title)
+  expect(ten.height).toBe(nine.height)
+  await expect(rows.last().locator('.repo-name')).toHaveAttribute(
+    'title',
+    repo.owner + '/' + items[9].name,
+  )
+  await expect(rows.last().locator('.repo-summary')).toHaveAttribute('title', items[9].usage)
   expect(calls).toContain('GET /config/public')
 })
 
@@ -388,6 +395,11 @@ test('手机全部榜单弹窗不挤动内容，选中后定位当前榜单', as
   await toggle.click()
   const panel = page.getByRole('dialog', { name: '全部榜单' })
   await expect(panel).toBeVisible()
+  const activeBoard = panel.locator('[aria-pressed="true"]')
+  await expect(activeBoard).toHaveCount(1)
+  await expect(panel.locator('[aria-pressed] svg')).toHaveCount(0)
+  await expect(activeBoard).toHaveCSS('box-shadow', /inset/)
+  await expect(activeBoard).toHaveCSS('font-size', '14px')
   expect((await output.boundingBox())!.y).toBe(before)
   await page.keyboard.press('Escape')
   await expect(panel).toHaveCount(0)

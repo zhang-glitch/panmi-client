@@ -249,6 +249,10 @@ test('草稿模板试查、未发布退出确认和创建兑换码', async ({ pa
   await expect(points).toBeFocused()
   await expect(date).toHaveAttribute('aria-invalid', 'true')
   await expect(page.locator('dialog .input-problem')).toHaveText(['数值不能小于 1', '请选择日期'])
+  for (const error of await page.locator('dialog .input-problem').all()) {
+    await expect(error).toHaveCSS('font-size', '13px')
+    expect(await error.evaluate((el) => getComputedStyle(el, '::before').content)).toBe('none')
+  }
   await points.fill('2')
   await expect(code).toHaveValue(current)
   await page.screenshot({ path: info.outputPath('date-error.png'), animations: 'disabled' })

@@ -94,13 +94,15 @@ const { rows: loaded, loading, replacing, error: listError, cursor, paged, next 
         :key="row.repoId || row.fullName"
       >
         <div class="grow">
-          {{ row.fullName }}
-          <small>{{ row.usage }}</small>
+          <span class="repo-name" :title="row.fullName">{{ row.fullName }}</span>
+          <small class="repo-summary" :title="row.usage ?? undefined">{{ row.usage }}</small>
         </div>
-        <ActionLink @click="edit(row)">改用途</ActionLink>
-        <ActionLink :danger="!row.hidden" @click="toggle(row)">
-          {{ row.hidden ? '恢复' : '屏蔽' }}
-        </ActionLink>
+        <ActionGroup class="repo-actions">
+          <ActionLink @click="edit(row)">改用途</ActionLink>
+          <ActionLink :danger="!row.hidden" @click="toggle(row)">
+            {{ row.hidden ? '恢复' : '屏蔽' }}
+          </ActionLink>
+        </ActionGroup>
       </div>
       <PageStatus :loading :error="listError" :cursor :paged :empty="!rows.length" @next="next" />
     </template>
@@ -124,19 +126,32 @@ const { rows: loaded, loading, replacing, error: listError, cursor, paged, next 
   justify-self: end;
   font-size: 13px;
 }
-.repo-filters small,
 .repo-entry small {
-  display: block;
   color: var(--muted);
 }
 .repo-filters small {
+  display: block;
+  color: var(--muted);
   margin-bottom: 8px;
 }
 .repo-entry .grow {
-  overflow-wrap: anywhere;
+  min-width: 0;
+  flex: 1;
+}
+.repo-entry .repo-actions {
+  flex-wrap: nowrap;
+  gap: var(--action-tight-gap);
 }
 .repo-entry {
   margin-top: 0;
+}
+@media (max-width: 480px) {
+  .repo-entry .grow {
+    flex-basis: 100%;
+  }
+  .repo-entry .repo-actions {
+    margin-left: auto;
+  }
 }
 .repo-entry:last-of-type {
   margin-bottom: 16px;
