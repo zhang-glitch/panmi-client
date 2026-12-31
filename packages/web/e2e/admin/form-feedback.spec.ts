@@ -129,7 +129,7 @@ for (const tab of ['search', 'rules', 'site', 'limits', 'tools', 'sources', 'ran
       await btn('应用到草稿').click()
     } else {
       const config = {
-        search: ['#window-ms', '99', '3100'],
+        search: ['#firstSeconds', '31', '3'],
         rules: ['.rules input', '1001', '5'],
         site: ['.site-fields input', '', '盘觅测试'],
         limits: ['#key-failures', '-1', '9'],
@@ -137,6 +137,7 @@ for (const tab of ['search', 'rules', 'site', 'limits', 'tools', 'sources', 'ran
       input = page.locator(config[0]).first()
       await input.fill(config[1])
       await input.blur()
+      if (tab === 'search') await expect(page.locator('.input-problem')).toContainText('30')
       await shot(tab + '-invalid')
       await input.fill(config[2])
     }
@@ -158,7 +159,10 @@ for (const tab of ['search', 'rules', 'site', 'limits', 'tools', 'sources', 'ran
           })
           .first(),
       ).toBeVisible()
-    } else await retry(save, input, tab + '-retry')
+    } else {
+      await retry(save, input, tab + '-retry')
+      if (tab === 'search') expect(JSON.parse(writes[1]).value.search.firstSeconds).toBe(3)
+    }
   })
 }
 

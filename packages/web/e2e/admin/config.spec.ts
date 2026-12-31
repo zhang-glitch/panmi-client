@@ -495,7 +495,7 @@ test('管理配置说明可点击并键盘关闭，状态筛选可恢复', async
   await expect(page.getByRole('dialog')).toContainText('首屏等待时间')
   await page.getByRole('button', { name: '关闭', exact: true }).click()
   await page.getByRole('button', { name: '后台补齐时间（秒）说明' }).click()
-  await expect(page.locator('.guide-terms details[open]')).toContainText('等待慢来源')
+  await expect(page.locator('.guide-terms details[open]')).toContainText('持续更新分类数量')
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.screenshot({ path: info.outputPath('keyword.png'), animations: 'disabled' })
   await page.keyboard.press('Escape')
