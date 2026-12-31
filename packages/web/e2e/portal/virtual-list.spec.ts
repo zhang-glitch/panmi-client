@@ -391,15 +391,21 @@ test('个人中心四类长列表双向滚动高度不变，查看原因不改�
       await row.locator('.reason-trigger').click()
       const panel = page.locator('.reason-panel')
       await expect(panel).toBeInViewport({ ratio: 1 })
-      await expect(panel.locator('h3')).toHaveText(['退回原因', '隐藏原因'])
+      await expect(panel.locator('.el-popover__title, h3')).toHaveText(['退回原因', '隐藏原因'])
       expect(
         await panel.locator('.reason-body').evaluate((el) => el.scrollHeight > el.clientHeight),
       ).toBe(true)
       expect(await row.evaluate((el) => el.clientHeight)).toBe(height)
       await panel.locator('p').last().scrollIntoViewIfNeeded()
       await expect(panel.locator('p').last()).toBeInViewport()
-      await expect(panel.getByRole('button', { name: '关闭' })).toBeInViewport()
-      await panel.getByRole('button', { name: '关闭' }).click()
+      const close = panel.getByRole('button', { name: '关闭' })
+      if (page.viewportSize()!.width <= 720) {
+        await expect(close).toBeInViewport()
+        await close.click()
+      } else {
+        await expect(close).toHaveCount(0)
+        await page.keyboard.press('Escape')
+      }
       await expect(panel).toHaveCount(0)
     }
     const selector = tab === 'favorites' ? '.tool-card' : '.account-row'

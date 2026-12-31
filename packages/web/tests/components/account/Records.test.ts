@@ -20,7 +20,8 @@ beforeEach(() => {
 })
 const global = { stubs: { RouterLink: true } }
 
-test('隐藏原因靠近窗口底部时向上展示，关闭、离开缓存页后释放浮层', async () => {
+test('手机底部面板支持遮罩和取消操作，离开缓存页后释放浮层', async () => {
+  vi.stubGlobal('innerWidth', 375)
   const view = mount({
     components: { SubmissionStatus },
     data: () => ({ show: true, row: { ...entry, visible: false, hiddenReason: '链接失效' } }),
@@ -29,30 +30,60 @@ test('隐藏原因靠近窗口底部时向上展示，关闭、离开缓存页�
     </KeepAlive>`,
   })
   const trigger = view.get('button')
-  const rect = vi.spyOn(trigger.element, 'getBoundingClientRect')
-  rect.mockReturnValue(new DOMRect(0, innerHeight - 40, 80, 40))
   await trigger.trigger('click')
-  const panel = document.querySelector<HTMLDialogElement>('.reason-panel')!
+  const panel = document.querySelector<HTMLDialogElement>('dialog.reason-panel')!
   expect(panel.open).toBe(true)
+  expect(panel.querySelector('h2')!.textContent).toBe('画板')
   expect(panel.querySelector('h3')!.textContent).toBe('隐藏原因')
-  expect(panel.style.getPropertyValue('--anchor-y')).toBe(innerHeight - 46 + 'px')
-  rect.mockReturnValue(new DOMRect(0, 10, 80, 40))
-  window.dispatchEvent(new Event('resize'))
-  expect(panel.style.getPropertyValue('--anchor-y')).toBe('56px')
-  panel.querySelector('button')!.click()
-  expect(panel.open).toBe(false)
-  panel.dispatchEvent(new Event('close'))
+  panel.dispatchEvent(new Event('cancel'))
   await flushPromises()
+  expect(panel.open).toBe(false)
+  await trigger.trigger('click')
+  document.querySelector<HTMLButtonElement>('.reason-panel button')!.click()
+  await flushPromises()
+  expect(document.querySelector('.reason-panel')).toBeNull()
   await trigger.trigger('click')
   document.querySelector<HTMLDialogElement>('.reason-panel')!.click()
-  expect(document.querySelector('.reason-panel[open]')).toBeNull()
-  document.querySelector('.reason-panel')!.dispatchEvent(new Event('close'))
   await flushPromises()
+  expect(document.querySelector('.reason-panel')).toBeNull()
   await trigger.trigger('click')
   expect(document.querySelector('.reason-panel[open]')).not.toBeNull()
   await view.setData({ show: false })
   await flushPromises()
   expect(document.querySelector('.reason-panel')).toBeNull()
+})
+
+test('桌面 Popover 支持外部点击和 Esc，宽度变化时保留当前原因', async () => {
+  const view = mount(SubmissionStatus, {
+    attachTo: document.body,
+    props: { entry: { ...entry, reason: '需修改' }, name: '画板', label: '已退回' },
+  })
+  const trigger = view.get('button')
+  await trigger.trigger('click')
+  await flushPromises()
+  const panel = document.querySelector('.el-popover.reason-panel')!
+  expect(panel.querySelector('button')).toBeNull()
+  expect(panel.querySelector('.el-popover__title')!.textContent).toBe('退回原因')
+  panel.querySelector('p')!.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+  await trigger.trigger('pointerdown')
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+  await flushPromises()
+  expect(trigger.attributes('aria-expanded')).toBe('true')
+  document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+  await flushPromises()
+  expect(document.querySelector('.reason-panel')).toBeNull()
+  await trigger.trigger('click')
+  for (const width of [720, 721]) {
+    vi.stubGlobal('innerWidth', width)
+    window.dispatchEvent(new Event('resize'))
+    await flushPromises()
+    const selector = width === 720 ? 'dialog[open]' : '.el-popover'
+    expect(document.querySelector(selector + '.reason-panel')!.textContent).toContain('需修改')
+  }
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+  await flushPromises()
+  expect(document.querySelector('.reason-panel')).toBeNull()
+  expect(document.activeElement).toBe(trigger.element)
 })
 
 test('失败重试、手动翻页和滚动加载均发送 next，离开时停止观察', async () => {
@@ -123,10 +154,11 @@ test('投稿编辑优先回填候选，重审带版本号，删除需确认并�
   await flushPromises()
   expect(view.text()).not.toContain('需修改')
   await view.get('.reason-trigger').trigger('click')
+  await flushPromises()
   const reasons = document.querySelector('.reason-panel')!
   expect(reasons.textContent).toContain('退回原因需修改')
   expect(reasons.textContent).toContain('隐藏原因下架')
-  reasons.dispatchEvent(new Event('close'))
+  await view.get('.reason-trigger').trigger('click')
   await flushPromises()
   expect(document.querySelector('.reason-panel')).toBeNull()
   await view.get('.link').trigger('click')
@@ -193,11 +225,12 @@ test('个人中心删除展示中的投稿会同步工具库，退回候选时�
   await flushPromises()
   expect(view.get('.status').text()).toBe('新版已退回')
   await view.get('.reason-trigger').trigger('click')
+  await flushPromises()
   const panel = document.querySelector('.reason-panel')!
   expect(panel.textContent).toContain('仍展示上次发布的版本')
   expect(panel.textContent).toContain('退回原因补充说明')
   expect(panel.textContent).not.toContain('隐藏原因')
-  panel.dispatchEvent(new Event('close'))
+  await view.get('.reason-trigger').trigger('click')
   await flushPromises()
   mockConfirm().mockReturnValue(true)
   reply({})

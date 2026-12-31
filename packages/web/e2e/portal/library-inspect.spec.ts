@@ -112,13 +112,19 @@ test('长列表与我的投稿', async ({ page, viewport }, info) => {
   await toggle.scrollIntoViewIfNeeded()
   const before = await layout()
   expect(new Set(before.map(([, height]) => height)).size).toBe(1)
+  await expect(toggle.locator('.status')).toHaveCSS('text-decoration-line', 'none')
   await toggle.focus()
   await page.keyboard.press('Enter')
   await expect(reason).toBeVisible()
+  await expect(toggle.locator('.status')).toHaveCSS('text-decoration-line', 'none')
   const close = reason.getByRole('button', { name: '关闭' })
-  await expect(close).toHaveText('')
-  await expect(close.locator('svg')).toBeVisible()
+  const heading = reason.locator('h3, .el-popover__title')
+  await expect(heading).toHaveText('退回原因')
   if (width <= 720) {
+    await expect(reason.locator('h2')).toHaveText('AI 图像增强（新版）')
+    await expect(close).toHaveText('')
+    await expect(close.locator('svg')).toBeVisible()
+    await expect(page.locator('dialog.reason-panel[open]')).toBeVisible()
     const hit = (await close.boundingBox())!
     expect(Math.min(hit.width, hit.height)).toBeGreaterThanOrEqual(44)
   }
@@ -130,6 +136,9 @@ test('长列表与我的投稿', async ({ page, viewport }, info) => {
   if (width <= 720) {
     expect(Math.abs(box.y + box.height - page.viewportSize()!.height)).toBeLessThan(1)
   } else {
+    await expect(close).toHaveCount(0)
+    await expect(reason).toHaveClass(/el-popover/)
+    await expect(reason.locator('.el-popper__arrow')).toBeVisible()
     const anchor = (await toggle.boundingBox())!
     expect(Math.abs(box.x + box.width / 2 - anchor.x - anchor.width / 2)).toBeLessThan(2)
   }
@@ -141,14 +150,25 @@ test('长列表与我的投稿', async ({ page, viewport }, info) => {
   await page.emulateMedia({ colorScheme: 'dark' })
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await rows.last().locator('.reason-trigger').click()
-  await expect(reason.locator('h3')).toHaveText('隐藏原因')
+  await expect(heading).toHaveText('隐藏原因')
   await expect(reason.locator('p')).toHaveText('链接失效，请更新网址')
   await shot('hidden-dark')
+  if (width > 720) {
+    await toggle.click()
+    await expect(heading).toHaveText('退回原因')
+    await expect(rows.last().locator('.reason-trigger')).toHaveAttribute('aria-expanded', 'false')
+    await toggle.click()
+    await expect(reason).toHaveCount(0)
+    await toggle.click()
+  }
   if (width === 375) {
     // 面板未关闭时旋转设备，跨过断点后仍展示同一记录。
     for (const w of [721, 720, 375]) {
       await page.setViewportSize({ width: w, height: 730 })
       const panelWidth = w > 720 ? 330 : await page.evaluate(() => document.body.clientWidth)
+      await expect(close).toHaveCount(w > 720 ? 0 : 1)
+      await expect(heading).toHaveText('隐藏原因')
+      if (w <= 720) await expect(reason.locator('h2')).toHaveText('配色小助手')
       await expect(reason).toHaveCSS('width', panelWidth + 'px')
       await expect(reason).toBeInViewport({ ratio: 1 })
       await expect(reason.locator('p')).toHaveText('链接失效，请更新网址')
