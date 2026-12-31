@@ -13,6 +13,7 @@ const tool = (i: number) => ({
 })
 
 async function setup(page: Page) {
+  await page.route('**/api/messages/unread-count', (r) => r.fulfill({ json: { count: 0 } }))
   await page.route('**/api/me', (r) =>
     r.fulfill({ json: { id: 'reader', nickname: '读者', role: 'user' } }),
   )
@@ -282,7 +283,7 @@ test('工具长列表双向滚动回收，续页无重复，详情和旋转后�
   await page.getByLabel('搜索工具').fill('画板')
   const list = page.locator('.virtual-list')
   for (let pageIndex = 1; pageIndex <= 10; pageIndex++) {
-    if (pageIndex > 1) await page.locator('.end button').scrollIntoViewIfNeeded()
+    if (pageIndex > 1) await page.locator('.end .page-trigger').scrollIntoViewIfNeeded()
     await expect(list).toHaveAttribute('data-count', String(pageIndex * 20))
   }
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))

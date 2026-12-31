@@ -3,6 +3,7 @@ import { mount } from '@vue/test-utils'
 import { nextTick, ref } from 'vue'
 import { expect, test, vi } from 'vitest'
 import VirtualList from '@/modules/records/VirtualList.vue'
+import PageTail from '@/modules/records/PageTail.vue'
 import { useVirtualLayout } from '@/modules/records/useVirtualLayout'
 import { useAutoPage } from '@/modules/records/useAutoPage'
 import { mountLogic, setupWeb } from '../setup'
@@ -174,6 +175,39 @@ test('自动分页暂停或卸载后忽略排队的触底通知', async () => {
   unmount()
   io.notify(el)
   expect(more).toHaveBeenCalledOnce()
+})
+
+test('弹窗使用自己的滚动边界，暂停、加载、失败和末页都停止观察', async () => {
+  const io = observers()
+  const dialog = document.createElement('dialog')
+  document.body.append(dialog)
+  vi.spyOn(dialog, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 60, 320, 300))
+  const view = mount(PageTail, {
+    attachTo: dialog,
+    props: { cursor: 'next', error: '', loading: false, paused: true },
+  })
+  expect(io.observe).not.toHaveBeenCalled()
+  await view.setProps({ paused: false })
+  const target = view.get('.page-trigger').element
+  expect(io.observe).toHaveBeenCalledWith(target)
+  const rect = vi.spyOn(target, 'getBoundingClientRect')
+  for (const y of [20, 601, 600]) {
+    rect.mockReturnValue(new DOMRect(0, y, 320, 1))
+    io.notify(target)
+  }
+  expect(view.emitted('next')).toHaveLength(1)
+  await view.setProps({ loading: true })
+  expect(view.text()).toContain('加载中')
+  io.notify(target)
+  expect(view.emitted('next')).toHaveLength(1)
+  await view.setProps({ loading: false, error: '请求失败' })
+  expect(view.find('.page-trigger').exists()).toBe(false)
+  await view.get('button').trigger('click')
+  expect(view.emitted('next')).toHaveLength(2)
+  await view.setProps({ error: '', cursor: '' })
+  expect(view.text()).toBe('没有更多了')
+  expect(io.observe).toHaveBeenCalledOnce()
+  dialog.remove()
 })
 
 test('浏览器不支持 ResizeObserver 时虚拟布局仍能初始化', () => {

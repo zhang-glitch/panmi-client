@@ -216,26 +216,14 @@
 .account-content > :first-child {
   margin-top: 0;
 }
-.account-content .record-footer:empty {
-  display: none;
-}
-.account-content :is(.grid, .record-list) + .record-footer:not(:empty) {
+.account-content :is(.grid, .record-list) + .record-footer:has(> .empty-state) {
   margin-top: 16px;
 }
-.account-content .record-footer:has(.empty-state, .brand-loading) {
+.account-content .record-footer:has(> .empty-state, > .brand-loading) {
   display: grid;
   place-items: center;
   min-height: 184px;
   padding: 14px;
-}
-.account-content .record-footer.paging {
-  display: grid;
-  place-items: center;
-  min-height: 44px;
-  padding: 0;
-}
-.record-footer.paging > .brand-loading {
-  min-height: 40px;
 }
 .account .record-footer .empty-state {
   padding: 10px;
@@ -579,7 +567,7 @@
     background: color-mix(in srgb, var(--error) 8%, transparent);
   }
 }
-.account .record-footer:not(:empty) {
+.account .record-footer:has(> .empty-state, > .brand-loading) {
   border: var(--edge);
   box-shadow: var(--soft);
   padding: 12px;

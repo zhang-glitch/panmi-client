@@ -20,7 +20,7 @@ import CategoryNav from './components/CategoryNav.vue'
 import { categoryIcon } from '@/modules/tools/categoryIcon'
 import ToolCard from '@/modules/tools/ToolCard.vue'
 import VirtualList from '@/modules/records/VirtualList.vue'
-import { useAutoPage } from '@/modules/records/useAutoPage'
+import PageTail from '@/modules/records/PageTail.vue'
 import { useToolActions } from './composables/useToolActions'
 import { useToolsCatalog } from './composables/useToolsCatalog'
 const DecisionDialog = defineAsyncComponent(
@@ -59,6 +59,7 @@ const {
   categories,
   navigation,
   sections,
+  grouped,
   keyword,
   category,
   selectedTags,
@@ -73,14 +74,16 @@ const {
   cursor,
   load,
 } = catalog
-const moreTools = useTemplateRef<HTMLButtonElement>('moreTools')
-useAutoPage(moreTools, load, () => !cursor.value || !!error.value || loading.value)
 const { submitting, submit, favorite, pending, failure } = useToolActions()
 const hasTags = computed(() => selectedTags.value.length > 0)
 const replacing = computed(() => showProgress.value && !cursor.value)
 const categoryLabel = computed(() => navigation.value.find((t) => t.code === category.value)?.label)
 const filtered = computed(() => !!(keyword.value || hasTags.value || category.value))
 const noMatches = computed(() => !loading.value && !error.value && !cursor.value && !rows.value.length)
+// 分类预览用「查看全部」进入完整列表，部分结果也不能标为已读完。
+const finished = computed(
+  () => !loading.value && !grouped.value && rows.value.length > 0 && !error.value && !warning.value,
+)
 const emptyTitle = computed(() => {
   if (keyword.value) return '没有找到与「' + keyword.value + '」相关的工具'
   if (categoryLabel.value && category.value && !hasTags.value)
@@ -273,16 +276,14 @@ function saved(result: Submission) {
               </VirtualList>
             </section>
           </div>
-          <div v-if="!replacing" role="status" class="end" :class="{ paging: cursor }">
-            <template v-if="loading"><BrandLoading v-if="showProgress" compact /></template>
-            <div v-else-if="error && (!rows.length || cursor)" class="retry-note" role="alert">
-              <span>{{ error }}</span>
-              <button class="quiet" @click="load">
-                <AppIcon name="retry" :size="16" />
-                重试
-              </button>
-            </div>
-            <button v-else-if="cursor" ref="moreTools" class="link" @click="load">加载更多</button>
+          <div v-if="!replacing" class="end">
+            <PageTail
+              v-if="cursor || (error && !rows.length) || finished"
+              :cursor
+              :loading
+              :error
+              @next="load"
+            />
             <EmptyState
               v-else-if="noMatches"
               class="catalog-empty"

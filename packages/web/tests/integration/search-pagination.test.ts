@@ -133,11 +133,14 @@ test('部分来源超时且暂无结果时，显示空状态和清空筛选，�
 })
 
 test('续页失败保留原结果，重试使用相同的游标和路由筛选', async () => {
-  // 手动触发续页。自动滚动由 Playwright 在真实浏览器中验证。
+  let enter!: () => void
   vi.stubGlobal(
     'IntersectionObserver',
     class {
-      observe() {}
+      constructor(private callback: (entries: { isIntersecting: boolean }[]) => void) {}
+      observe(el: Element) {
+        if (el.matches('.page-trigger')) enter = () => this.callback([{ isIntersecting: true }])
+      }
       disconnect() {}
     },
   )
@@ -157,7 +160,8 @@ test('续页失败保留原结果，重试使用相同的游标和路由筛选',
     { global: { plugins: [createPinia(), router] } },
   )
   await flushPromises()
-  await view.get('.end button').trigger('click')
+  expect(view.find('.end button').exists()).toBe(false)
+  enter()
   await flushPromises()
   expect(view.get('.end').text()).toContain('稍后再试')
   expect(view.get('.result h3').text()).toBe('上册')
@@ -400,7 +404,7 @@ test.each(['grouped', 'single', 'empty'])('进度中断后保留重试和有效�
     await flushPromises()
     if (empty) {
       reply({ ...first, nextCursor: 'late' })
-      await view.get('.end .link').trigger('click')
+      await view.get('.end button').trigger('click')
       await flushPromises()
     }
     fetchMock.mockRejectedValue(new Error('offline'))

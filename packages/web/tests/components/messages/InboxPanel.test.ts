@@ -40,7 +40,7 @@ test('标记失败不改红点，成功后通知父组件，全部已读使用�
   const view = mount(InboxPanel)
   await flushPromises()
   reply({ items: [{ ...note, id: 'two' }], snapshot: 'second' })
-  await view.get('.inbox > button').trigger('click')
+  await view.get('.page-tail button').trigger('click')
   await flushPromises()
   expect(request(1).path).toBe('/api/messages?cursor=more')
   const details = view.get('details')
@@ -159,6 +159,46 @@ test('游客公告游标过期后重试首屏，不重复请求失效游标或�
   expect(view.text()).toContain('当前公告')
 })
 
+test('消息续页合并重复条目，重复游标停止翻页并允许从首页重试', async () => {
+  const { reply, request } = mockHttp()
+  reply({ items: [note], nextCursor: 'one' })
+  const view = mount(InboxPanel)
+  await flushPromises()
+  reply({ items: [note, { ...note, id: '2' }], nextCursor: 'two' })
+  await view.get('.page-tail button').trigger('click')
+  await flushPromises()
+  expect(view.findAll('details')).toHaveLength(2)
+  reply({ items: [], nextCursor: 'one' })
+  await view.get('.page-tail button').trigger('click')
+  await flushPromises()
+  expect(view.get('[role=alert]').text()).toContain('公告已变化')
+  reply({ items: [note] })
+  await view.get('.page-tail button').trigger('click')
+  await flushPromises()
+  expect(request(3).path).toBe('/api/notices')
+  expect(view.findAll('details')).toHaveLength(1)
+})
+
+test('未读数为零时停止续查，切回全部消息仍能从原位置继续', async () => {
+  useSessionStore().user = user
+  const { reply, request, fetchMock } = mockHttp()
+  reply({ items: [{ ...note, read: true }], nextCursor: 'older' })
+  const view = mount(InboxPanel, { props: { unread: 0 } })
+  await flushPromises()
+  const filter = view.get('input[role="switch"]')
+  await filter.setValue(true)
+  await flushPromises()
+  expect(view.text()).toContain('暂无未读消息')
+  expect(view.find('.page-tail').exists()).toBe(false)
+  expect(fetchMock).toHaveBeenCalledOnce()
+  await filter.setValue(false)
+  await flushPromises()
+  reply({ items: [] })
+  await view.get('.page-tail button').trigger('click')
+  await flushPromises()
+  expect(request(1).path).toBe('/api/messages?cursor=older')
+})
+
 test('仅看未读可继续翻页，打开消息后保留正文到收起', async () => {
   useSessionStore().user = user
   const { reply } = mockHttp()
@@ -172,7 +212,7 @@ test('仅看未读可继续翻页，打开消息后保留正文到收起', async
   reply({
     items: [{ ...note, id: '2', type: 'notice', read: false, createdAt: '2026-12-20T08:10:00Z' }],
   })
-  await view.get('.more').trigger('click')
+  await view.get('.page-tail button').trigger('click')
   await flushPromises()
   expect(view.get('time').text()).toContain('16:10')
   expect(view.text()).toContain('系统公告')

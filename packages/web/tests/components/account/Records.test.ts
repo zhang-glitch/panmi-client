@@ -86,7 +86,7 @@ test('桌面 Popover 支持外部点击和 Esc，宽度变化时保留当前原�
   expect(document.activeElement).toBe(trigger.element)
 })
 
-test('失败重试、手动翻页和滚动加载均发送 next，离开时停止观察', async () => {
+test('失败时手动重试，恢复后只滚动加载，末页停止观察', async () => {
   let callback!: (list: { isIntersecting: boolean }[]) => void
   const disconnect = vi.fn()
   vi.stubGlobal(
@@ -104,12 +104,13 @@ test('失败重试、手动翻页和滚动加载均发送 next，离开时停止
   })
   await footer.get('button').trigger('click')
   await footer.setProps({ error: '' })
-  await footer.get('button').trigger('click')
+  expect(footer.find('button').exists()).toBe(false)
   callback([{ isIntersecting: false }])
   callback([{ isIntersecting: true }])
-  expect(footer.emitted('next')).toHaveLength(3)
+  expect(footer.emitted('next')).toHaveLength(2)
   await footer.setProps({ cursor: '' })
   expect(disconnect).toHaveBeenCalledOnce()
+  expect(footer.text()).toBe('没有更多了')
 })
 test('取消收藏失败原位保留，确认成功才移除', async () => {
   vi.useFakeTimers()

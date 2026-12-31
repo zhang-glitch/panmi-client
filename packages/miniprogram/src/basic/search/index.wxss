@@ -608,3 +608,20 @@
     padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
   }
 }
+/* 触底续页与结束提示等高，沿用首屏的品牌图标。 */
+.page-tail {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 128rpx;
+  gap: 16rpx;
+  color: #536984;
+  font-size: 26rpx;
+}
+.page-tail.finished::before,
+.page-tail.finished::after {
+  content: '';
+  width: 64rpx;
+  height: 1px;
+  background: #d7e1ee;
+}

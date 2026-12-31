@@ -181,7 +181,7 @@ export function useToolsCatalog() {
         grouped.value = !!page.groups
         if (page.groups) counts.value = page.groups
       }
-      // 续载按钮会自动进入视口，异常游标不能触发循环请求。
+      // 续页会自动触发，异常游标不能引发循环请求。
       const next = page.nextCursor || ''
       const repeated = seenCursors.has(next)
       cursor.value = repeated ? '' : next

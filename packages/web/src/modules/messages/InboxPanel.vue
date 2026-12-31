@@ -6,6 +6,7 @@ import AppSwitch from '@/components/AppSwitch.vue'
 import type { Note } from '@/api/messages'
 import { formatDate, formatDateTime } from '@/utils/format'
 import BrandLoading from '@/components/BrandLoading.vue'
+import PageTail from '@/modules/records/PageTail.vue'
 import { useSessionStore } from '@/stores/session'
 import { useInbox } from './useInbox'
 const props = defineProps<{ publicOnly?: boolean; unread?: number }>()
@@ -18,6 +19,7 @@ const { notes, snapshot, cursor, busy, markingAll, error, reports, load, mark, e
 )
 const categories = { notice: '系统公告', redeem: '积分兑换', tool: '工具投稿', report: '举报反馈' }
 const onlyUnread = ref(false)
+const more = computed(() => (onlyUnread.value && props.unread === 0 ? '' : cursor.value))
 // 由面板统一控制展开项，兼容不支持 details 同名分组的浏览器。
 const opened = ref<string>()
 function noteTime(note: Note) {
@@ -111,19 +113,19 @@ function toggle(event: Event, note: Note) {
         </RouterLink>
       </div>
     </details>
-    <p v-if="error" role="alert">{{ error }}</p>
-    <div v-if="busy" class="waiting"><BrandLoading /></div>
-    <button
-      v-else-if="(cursor && (!onlyUnread || unread !== 0)) || (error && !notes.length)"
-      class="more"
-      :disabled="markingAll"
-      @click="load"
-    >
-      {{ error ? '重试' : onlyUnread && !visible.length ? '继续查找更早的未读消息' : '加载更多' }}
-    </button>
+    <div v-if="busy && !cursor" class="waiting"><BrandLoading /></div>
+    <p v-else-if="error && notes.length && !cursor" role="alert">{{ error }}</p>
+    <PageTail
+      v-else-if="more || busy || error || visible.length"
+      :cursor="more"
+      :loading="busy"
+      :error
+      :paused="markingAll"
+      @next="load"
+    />
     <EmptyState
       class="empty"
-      v-else-if="!visible.length && !error"
+      v-else
       :icon="onlyUnread ? 'check' : 'bell'"
       :title="onlyUnread ? '暂无未读消息' : personal ? '暂无消息' : '暂无公告'"
     />
@@ -308,10 +310,8 @@ details a.link {
   padding: 30px 12px 34px;
   text-align: center;
 }
-.more {
-  width: 100%;
-  padding: 12px;
-  color: var(--accent);
+.page-tail {
+  padding-inline: var(--gutter);
 }
 [role='alert'] {
   color: var(--error);

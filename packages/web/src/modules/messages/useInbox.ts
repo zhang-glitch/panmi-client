@@ -4,6 +4,7 @@ import { errorMessage } from '@/api/http'
 import { getInbox, markRead, markAllRead, type Note } from '@/api/messages'
 import { getSummary } from '@/api/resource'
 import { useSessionStore } from '@/stores/session'
+import { cursorGuard, pageItems } from '@/modules/records/cursorGuard'
 
 export function useInbox(personal: boolean, refresh: () => void) {
   const session = useSessionStore()
@@ -11,6 +12,8 @@ export function useInbox(personal: boolean, refresh: () => void) {
   const notes = ref<Note[]>([])
   const snapshot = ref('')
   const cursor = ref('')
+  const advance = cursorGuard()
+  const unique = pageItems<Note>()
   const busy = ref(false)
   const markingAll = ref(false)
   const marking = new Set<string>()
@@ -51,8 +54,9 @@ export function useInbox(personal: boolean, refresh: () => void) {
         // 拉取首屏时服务端会同步新公告，再对齐铃铛和面板的未读数。
         if (personal) refresh()
       }
-      notes.value.push(...p.items)
-      cursor.value = p.nextCursor || ''
+      const next = advance(cursor.value, p.nextCursor)
+      notes.value.push(...unique(p.items, !cursor.value, next))
+      cursor.value = next
     } catch (e) {
       if (current === revision) failed(e)
     } finally {

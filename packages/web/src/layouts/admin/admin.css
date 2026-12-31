@@ -844,7 +844,7 @@
 .admin-shell .brand-loading .seek {
   margin-bottom: 0;
 }
-.admin-shell .page-status:has(.brand-loading),
+.admin-shell .page-status:has(> .brand-loading),
 .admin-shell .stats > .admin-sheet > p[role='status'] {
   display: flex;
   align-items: center;

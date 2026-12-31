@@ -231,7 +231,7 @@ export function useSearchResults(
     } else if (loading.value || refresh.state.value) return
     else if (cursor.value && ticketExpired()) {
       invalidate('搜索结果已过期，请重试')
-      // 触底按钮会重新进入视口。成功翻页前最多自动重查一次，避免反复请求首页。
+      // 观察点会重新进入视口。成功翻页前最多自动重查一次，避免反复请求首页。
       if (renewedForPaging) return
       renewedForPaging = true
       return renew()

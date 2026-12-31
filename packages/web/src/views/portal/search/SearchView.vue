@@ -23,7 +23,8 @@ const route = useRoute()
 const router = useRouter()
 const query = reactive(parseSearchQuery(route.query))
 const highlight = computed(() => titlePattern(query.keyword))
-const sentinel = useTemplateRef<HTMLButtonElement>('sentinel')
+const sentinel = useTemplateRef<HTMLElement>('sentinel')
+const automatic = typeof IntersectionObserver !== 'undefined'
 const results = useSearchResults(query, sentinel, () => site.drives.map((d) => d.code))
 const {
   rows,
@@ -56,7 +57,7 @@ const sections = computed(() => {
   }
   return Array.from(groups, ([code, items]) => ({ code, items })).filter((group) => group.items.length)
 })
-const { running, interrupted, groupOrder } = results
+const { running, interrupted, groupOrder, waiting } = results
 const { state: renewal, apply: showFresh } = results.refresh
 const showNotice = computed(
   () => renewal.value === 'failed' || renewal.value === 'ready' || renewal.value === 'retrying',
@@ -240,7 +241,7 @@ function returnHome() {
     <div
       v-if="!replacing && !showNotice"
       class="end"
-      :class="{ 'initial-search': loading && !hasRows, paging: cursor }"
+      :class="{ 'initial-search': loading && !hasRows, 'page-tail': cursor || (hasRows && !grouped) }"
       role="status"
     >
       <div v-if="renewal === 'restart'" class="retry-note">
@@ -252,7 +253,7 @@ function returnHome() {
       </div>
       <template v-else-if="loading">
         <BrandLoading v-if="!filtering" :compact="hasRows" :fill="!hasRows">
-          {{ slow ? '仍在等待来源返回…' : hasRows ? '加载更多…' : '正在搜索…' }}
+          {{ slow ? '仍在等待来源返回…' : hasRows ? '加载中…' : '正在搜索…' }}
         </BrandLoading>
       </template>
       <div v-else-if="error" class="retry-note" role="alert">
@@ -270,10 +271,11 @@ function returnHome() {
         </button>
         <button v-if="cursor" class="link" @click="load()">加载更多</button>
       </div>
-      <button v-else-if="cursor" ref="sentinel" class="link" :disabled="!!renewal" @click="load()">
-        加载更多
-      </button>
-      <template v-else-if="hasRows && !grouped && !running">没有更多了</template>
+      <template v-else-if="cursor">
+        <span v-if="automatic && !waiting" ref="sentinel" class="page-trigger" aria-hidden="true"></span>
+        <button v-else class="quiet" :disabled="!!renewal" @click="load()">加载更多</button>
+      </template>
+      <span v-else-if="hasRows && !grouped && !running" class="page-finished">没有更多了</span>
       <EmptyState
         v-else-if="!hasRows && !running"
         :title="partial ? '暂未找到相关资料' : '没有找到相关资料'"
