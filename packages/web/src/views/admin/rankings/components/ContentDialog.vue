@@ -25,7 +25,7 @@ const {
   resolve,
   toggle,
 } = useContent(props.board)
-const { rows: loaded, loading, replacing, error: listError, cursor, next } = list
+const { rows: loaded, loading, replacing, error: listError, cursor, paged, next } = list
 </script>
 <template>
   <FormDialog :error title="仓库内容维护" :busy :dirty @close="$emit('close')">
@@ -102,7 +102,7 @@ const { rows: loaded, loading, replacing, error: listError, cursor, next } = lis
           {{ row.hidden ? '恢复' : '屏蔽' }}
         </ActionLink>
       </div>
-      <PageStatus :loading :error="listError" :cursor :empty="!rows.length" @next="next" />
+      <PageStatus :loading :error="listError" :cursor :paged :empty="!rows.length" @next="next" />
     </template>
   </FormDialog>
 </template>

@@ -37,7 +37,7 @@ const {
   error,
   busy,
 } = useMembers()
-const { replacing, rows, loading, cursor, error: listError, next } = list
+const { replacing, rows, loading, cursor, paged, error: listError, next } = list
 const exceedsBalance = computed(() => balance.value > Number.MAX_SAFE_INTEGER)
 function canChangeRole(row: Member) {
   return session.user?.role === 'super_admin' && row.role !== 'super_admin' && row.status === 'active'
@@ -115,10 +115,18 @@ function clear() {
         </ActionLink>
       </ActionGroup>
     </article>
+    <PageStatus
+      v-if="!replacing"
+      :loading
+      :cursor
+      :paged
+      :error="listError"
+      :empty="!rows.length"
+      @next="next"
+    >
+      <button v-if="keyword" class="link" @click="clear">查看全部用户</button>
+    </PageStatus>
   </div>
-  <PageStatus v-if="!replacing" :loading :cursor :error="listError" :empty="!rows.length" @next="next">
-    <button v-if="keyword" class="link" @click="clear">查看全部用户</button>
-  </PageStatus>
   <FormDialog
     :error
     v-slot="{ close: cancelDialog }"
@@ -254,7 +262,7 @@ function clear() {
   padding: 8px 12px;
   border-bottom: var(--edge);
 }
-.member-row:last-child {
+article.member-row:last-of-type {
   border: 0;
   padding-bottom: 0;
 }
@@ -386,7 +394,7 @@ function clear() {
     background: var(--surface);
     margin-top: 8px;
   }
-  .member-row:last-child {
+  article.member-row:last-of-type {
     border: var(--edge);
     padding-bottom: 10px;
   }

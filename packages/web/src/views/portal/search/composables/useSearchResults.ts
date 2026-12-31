@@ -19,6 +19,7 @@ export function useSearchResults(
   const pages = shallowRef<Resource[][]>([])
   const rows = computed(() => pages.value.flat())
   const cursor = ref('')
+  const paged = ref(false)
   const advance = cursorGuard()
   const unique = pageItems<Resource>()
   // 只索引单盘分页。累计下架列表通常与当前页无交集，不需要逐页重建。
@@ -90,6 +91,7 @@ export function useSearchResults(
     if (!page.grouped) indexPage(items)
     pages.value = items.length ? [items] : []
     cursor.value = advance('', page.nextCursor)
+    paged.value = false
     partial.value = !!page.partial
     error.value = ''
     if (page.running && page.snapshot) updates.start(page.snapshot)
@@ -286,6 +288,7 @@ export function useSearchResults(
           pages.value = [...pages.value, items]
         }
         cursor.value = advance(cursor.value, page.nextCursor)
+        paged.value = true
         renewedForPaging = false
         waiting.value = running.value && !items.length && !!page.running
         if (!page.running) updates.stop()
@@ -336,6 +339,7 @@ export function useSearchResults(
     slow,
     error,
     cursor,
+    paged,
     load,
     forget,
   }

@@ -10,7 +10,7 @@ import { formatDateTime } from '@/utils/format'
 import { useRecords } from '@/modules/records/useRecords'
 import PageStatus from '@/modules/admin/PageStatus.vue'
 import NoticeEditor from './NoticeEditor.vue'
-const { rows, cursor, replacing, error, loading, next, refilter } = useRecords(adminNotices)
+const { rows, cursor, paged, replacing, error, loading, next, refilter } = useRecords(adminNotices)
 const emit = defineEmits<{ count: [value: string] }>()
 watchEffect(() =>
   emit('count', loading.value || error.value ? '' : rows.value.length + (cursor.value ? '+ 条' : ' 条')),
@@ -63,7 +63,7 @@ function expandable(row: AdminNotice) {
         <AppIcon name="edit" :size="17" />
       </IconButton>
     </article>
-    <PageStatus :cursor :error :loading :empty="!rows.length" @next="next" />
+    <PageStatus :cursor :paged :error :loading :empty="!rows.length" @next="next" />
     <NoticeEditor v-if="editing" :entry="editing.entry" @close="editing = undefined" @reload="reload" />
   </section>
 </template>

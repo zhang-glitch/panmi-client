@@ -14,12 +14,19 @@ watchPostEffect((cleanup) => {
     el.style.setProperty('--loading-offset', Math.max(0, top) + (nav?.offsetHeight ?? 0) + 'px')
   }
   measure()
-  const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+  // 加载区高度会影响被观察的 body，推迟到下一帧写入，避免同帧重复触发布局。
+  let frame = 0
+  function scheduleMeasure() {
+    cancelAnimationFrame(frame)
+    frame = requestAnimationFrame(measure)
+  }
+  const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(scheduleMeasure)
   observer?.observe(document.body)
   if (nav) observer?.observe(nav)
   window.addEventListener('resize', measure)
   cleanup(() => {
     observer?.disconnect()
+    if (frame) cancelAnimationFrame(frame)
     window.removeEventListener('resize', measure)
     el.style.removeProperty('--loading-offset')
   })

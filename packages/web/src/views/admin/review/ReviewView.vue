@@ -43,7 +43,7 @@ const {
   filter,
   resetFilters,
 } = useReviewList()
-const { replacing, rows, error, cursor, loading, next } = list
+const { replacing, rows, error, cursor, paged, loading, next } = list
 </script>
 <template>
   <div class="review-toolbar">
@@ -103,6 +103,7 @@ const { replacing, rows, error, cursor, loading, next } = list
     :loading
     :error
     :cursor
+    :paged
     :empty="!rows.length"
     :empty-title="status || visible || keyword ? '没有符合条件的工具' : '暂无工具投稿'"
     @next="next"

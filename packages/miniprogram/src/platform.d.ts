@@ -1,9 +1,15 @@
 // 仅声明原生页面实际需要的宿主接口，业务状态不依赖微信全局变量。
 declare function App(options: object): void
 declare function Page<T extends { data: object }>(
-  options: T & ThisType<T & { setData(data: Partial<T['data']>): void }>,
+  options: T & ThisType<T & { setData(data: Partial<T['data']>, done?: () => void): void }>,
 ): void
+interface PageObserver {
+  relativeToViewport(margins: { bottom: number }): PageObserver
+  observe(selector: string, callback: (entry: { intersectionRatio: number }) => void): void
+  disconnect(): void
+}
 declare const wx: {
+  createIntersectionObserver(page: object): PageObserver
   onNetworkStatusChange(listener: (event: { isConnected: boolean }) => void): void
   offNetworkStatusChange(listener: (event: { isConnected: boolean }) => void): void
   onAppHide(listener: () => void): void

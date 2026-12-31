@@ -13,10 +13,8 @@ const props = defineProps<{ publicOnly?: boolean; unread?: number }>()
 const emit = defineEmits<{ refresh: []; navigate: [] }>()
 // 页头切换身份时卸载面板，关于弹窗始终只读公开公告。
 const personal = !props.publicOnly && !!useSessionStore().user
-const { notes, snapshot, cursor, busy, markingAll, error, reports, load, mark, expand } = useInbox(
-  personal,
-  () => emit('refresh'),
-)
+const { notes, snapshot, cursor, paged, busy, markingAll, error, reports, load, mark, expand } =
+  useInbox(personal, () => emit('refresh'))
 const categories = { notice: '系统公告', redeem: '积分兑换', tool: '工具投稿', report: '举报反馈' }
 const onlyUnread = ref(false)
 const more = computed(() => (onlyUnread.value && props.unread === 0 ? '' : cursor.value))
@@ -116,7 +114,7 @@ function toggle(event: Event, note: Note) {
     <div v-if="busy && !cursor" class="waiting"><BrandLoading /></div>
     <p v-else-if="error && notes.length && !cursor" role="alert">{{ error }}</p>
     <PageTail
-      v-else-if="more || busy || error || visible.length"
+      v-else-if="more || busy || error || (paged && visible.length)"
       :cursor="more"
       :loading="busy"
       :error
@@ -125,7 +123,7 @@ function toggle(event: Event, note: Note) {
     />
     <EmptyState
       class="empty"
-      v-else
+      v-else-if="!visible.length"
       :icon="onlyUnread ? 'check' : 'bell'"
       :title="onlyUnread ? '暂无未读消息' : personal ? '暂无消息' : '暂无公告'"
     />

@@ -6,7 +6,7 @@ import PageStatus from '@/modules/admin/PageStatus.vue'
 import FormDialog from '@/modules/admin/FormDialog.vue'
 const props = defineProps<{ id: string }>()
 defineEmits<{ close: [] }>()
-const { rows, loading, error, cursor, next } = useRecords(records(props.id))
+const { rows, loading, error, cursor, paged, next } = useRecords(records(props.id))
 </script>
 <template>
   <FormDialog title="领取记录" @close="$emit('close')">
@@ -20,7 +20,7 @@ const { rows, loading, error, cursor, next } = useRecords(records(props.id))
         <small v-if="row.createdAt">{{ formatDateTime(row.createdAt) }}</small>
       </div>
     </div>
-    <PageStatus :loading :error :cursor :empty="!rows.length" @next="next" />
+    <PageStatus :loading :error :cursor :paged :empty="!rows.length" @next="next" />
   </FormDialog>
 </template>
 <style scoped>

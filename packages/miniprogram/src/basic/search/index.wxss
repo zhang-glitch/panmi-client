@@ -613,10 +613,37 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 128rpx;
+  min-height: 88rpx;
   gap: 16rpx;
   color: #536984;
-  font-size: 26rpx;
+  font-size: 24rpx;
+}
+.page-trigger {
+  height: 1px;
+}
+.page-tail.retry {
+  flex-wrap: wrap;
+  gap: 0 8rpx;
+  padding: 2px 0;
+  font-size: 13px;
+  line-height: 20px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.basic .page-tail button.tail-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: 44px;
+  margin: 0;
+  padding: 0 8px;
+  background: transparent;
+  color: #185ebf;
+  border: none;
+  min-height: 44px;
+  font-size: 13px;
+  line-height: 20px;
 }
 .page-tail.finished::before,
 .page-tail.finished::after {

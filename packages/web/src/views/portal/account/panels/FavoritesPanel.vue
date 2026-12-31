@@ -5,7 +5,7 @@ import ToolCard from '@/modules/tools/ToolCard.vue'
 import VirtualList from '@/modules/records/VirtualList.vue'
 import RecordFooter from '../components/RecordFooter.vue'
 import { useFavorites } from '../composables/useFavorites'
-const { rows, loading, error, cursor, next, removing, failure, remove, last, restoring, undo } =
+const { rows, loading, error, cursor, paged, next, removing, failure, remove, last, restoring, undo } =
   useFavorites()
 watch([last, restoring, failure], ([record, busy, error], _, cleanup) => {
   if (!record || busy || error) return
@@ -34,6 +34,7 @@ watch([last, restoring, failure], ([record, busy, error], _, cleanup) => {
     :loading
     :error
     :cursor
+    :paged
     :empty="!rows.length"
     @next="next"
   >

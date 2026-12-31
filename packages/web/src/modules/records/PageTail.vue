@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { useTemplateRef } from 'vue'
-import AppIcon from '@/components/AppIcon.vue'
 import BrandLoading from '@/components/BrandLoading.vue'
 import { useAutoPage } from './useAutoPage'
 
@@ -23,9 +22,8 @@ useAutoPage(
   <div class="page-tail" role="status">
     <BrandLoading v-if="loading" compact>加载中…</BrandLoading>
     <div v-else-if="error" class="retry-note">
-      <span role="alert">{{ error }}</span>
-      <button type="button" class="quiet" :disabled="paused" @click="emit('next')">
-        <AppIcon name="retry" :size="16" />
+      <span role="alert">{{ error.replace(/，请(?:稍后)?重试$/, '') }}</span>
+      <button type="button" class="link page-retry" :disabled="paused" @click="emit('next')">
         重试
       </button>
     </div>

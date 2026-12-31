@@ -17,6 +17,7 @@ export function useRecords<T>(
   const loading = ref(false)
   const error = ref('')
   const cursor = ref(saved?.nextCursor ?? '')
+  const paged = ref(!!saved?.paged)
   const advance = cursorGuard()
   const unique = pageItems<T>(saved?.nextCursor ? saved.items : undefined)
   const replacing = computed(() => loading.value && !!rows.value.length && !cursor.value)
@@ -36,8 +37,9 @@ export function useRecords<T>(
       const items = unique(result.items, !cursor.value, result.nextCursor)
       if (!cursor.value) rows.value = items
       else if (items.length) rows.value = rows.value.concat(items)
+      paged.value = !!cursor.value
       cursor.value = advance(cursor.value, result.nextCursor)
-      save?.({ items: rows.value, nextCursor: cursor.value })
+      save?.({ items: rows.value, nextCursor: cursor.value, paged: paged.value })
     } catch (e) {
       if (signal.aborted) return
       if (!cursor.value) rows.value = []
@@ -59,6 +61,7 @@ export function useRecords<T>(
     controller = new AbortController()
     loading.value = false
     if (!retain) rows.value = []
+    paged.value = false
     cursor.value = ''
     return load()
   }
@@ -71,5 +74,5 @@ export function useRecords<T>(
     if (error.value) return refilter()
   }
   if (!saved) void load()
-  return { rows, loading, replacing, error, cursor, next, reset, refilter }
+  return { rows, loading, replacing, error, cursor, paged, next, reset, refilter }
 }

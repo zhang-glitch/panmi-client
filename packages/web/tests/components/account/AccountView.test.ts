@@ -156,11 +156,16 @@ test('切换到已解锁默认页，搜索防抖，清除空结果，隐藏资�
   expect(view.find('.account-row :is(button,a)').exists()).toBe(false)
   vi.useFakeTimers()
   const input = view.get('input[type=search]')
+  const list = view.get('.record-list').element
+  const scroll = vi.fn()
+  list.scrollIntoView = scroll
+  vi.spyOn(list, 'getBoundingClientRect').mockReturnValueOnce(new DOMRect(0, -320, 360, 900))
   reply({ items: [] })
   await input.setValue('a')
   await input.setValue('a+b')
   await vi.advanceTimersByTimeAsync(250)
   expect(request(2).path).toBe('/api/resources/unlocked?keyword=a%2Bb')
+  expect(scroll).toHaveBeenCalledOnce()
   expect(router.currentRoute.value.query.keyword).toBe('a+b')
   expect(view.get('input[type=search]').element).toBe(input.element)
   await input.setValue('')

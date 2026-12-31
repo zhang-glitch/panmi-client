@@ -3,17 +3,54 @@ import type { Input, Tap } from '../state'
 Page({
   data: initial,
   model: undefined as ReturnType<typeof searchModel> | undefined,
+  observer: undefined as PageObserver | undefined,
+  visible: false,
   onLoad() {
-    this.model = searchModel((value) => this.setData(value))
+    this.model = searchModel((value) => {
+      if (value.loading || value.panel || value.more === false) this.stopWatching()
+      this.setData(value, () => this.watchTail())
+    })
     wx.onNetworkStatusChange(this.model.network)
   },
-  onShow() {
-    return this.model!.show()
+  // 短列表未撑满视口时也能续页。进度还没返回新记录时等下一次更新。
+  watchTail() {
+    const { rows, groups, more, running, matches, loading, panel, error, interrupted } = this.data
+    if (
+      !this.visible ||
+      !rows.length ||
+      groups.length ||
+      !more ||
+      loading ||
+      error ||
+      panel ||
+      interrupted ||
+      (running && Number(matches) <= rows.length)
+    )
+      return this.stopWatching()
+    if (this.observer) return
+    const observer = wx.createIntersectionObserver(this).relativeToViewport({ bottom: 240 })
+    this.observer = observer
+    observer.observe('.page-trigger', ({ intersectionRatio }) => {
+      if (this.observer === observer && intersectionRatio > 0) this.onReachBottom()
+    })
+  },
+  stopWatching() {
+    this.observer?.disconnect()
+    this.observer = undefined
+  },
+  async onShow() {
+    this.visible = true
+    await this.model!.show()
+    this.watchTail()
   },
   onHide() {
+    this.visible = false
+    this.stopWatching()
     this.model!.hide()
   },
   onUnload() {
+    this.visible = false
+    this.stopWatching()
     wx.offNetworkStatusChange(this.model!.network)
     this.model!.hide(true)
   },

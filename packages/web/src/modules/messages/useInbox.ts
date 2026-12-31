@@ -12,6 +12,7 @@ export function useInbox(personal: boolean, refresh: () => void) {
   const notes = ref<Note[]>([])
   const snapshot = ref('')
   const cursor = ref('')
+  const paged = ref(false)
   const advance = cursorGuard()
   const unique = pageItems<Note>()
   const busy = ref(false)
@@ -35,6 +36,7 @@ export function useInbox(personal: boolean, refresh: () => void) {
         reports.value.clear()
         snapshot.value = ''
         cursor.value = ''
+        paged.value = false
         error.value = personal ? '消息已变化，请刷新' : '公告已变化，请刷新'
         if (personal) refresh()
       }
@@ -56,6 +58,7 @@ export function useInbox(personal: boolean, refresh: () => void) {
       }
       const next = advance(cursor.value, p.nextCursor)
       notes.value.push(...unique(p.items, !cursor.value, next))
+      paged.value = !!cursor.value
       cursor.value = next
     } catch (e) {
       if (current === revision) failed(e)
@@ -100,5 +103,5 @@ export function useInbox(personal: boolean, refresh: () => void) {
     return mark(note)
   }
   load()
-  return { notes, snapshot, cursor, busy, markingAll, error, reports, load, mark, expand }
+  return { notes, snapshot, cursor, paged, busy, markingAll, error, reports, load, mark, expand }
 }

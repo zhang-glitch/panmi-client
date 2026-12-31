@@ -1,5 +1,39 @@
 import { expect, test } from '../fixtures/portal'
 import { online, reviewItem } from '../../tests/fixtures/moderation'
+import { toolConfig, trend } from '../../tests/fixtures/admin'
+
+test('仓库内容维护首屏错误使用行内文字重试，成功后隐藏提示', async ({ page, calls }, info) => {
+  await page.route('**/api/me', (r) =>
+    r.fulfill({ json: { id: 'admin', nickname: '管理员', role: 'admin' } }),
+  )
+  await page.route('**/api/admin/config/tool_config', (r) =>
+    r.fulfill({ json: toolConfig, headers: { ETag: '"1"' } }),
+  )
+  let count = 0
+  await page.route('**/api/admin/github/' + trend.id + '/content*', (r) => {
+    if (!count++) return r.fulfill({ status: 503, json: { message: '服务暂时不可用，请稍后重试' } })
+    return r.fulfill({ json: { items: [{ repoId: 1, fullName: 'demo/tools', revision: 1 }] } })
+  })
+  await page.goto('/admin/rankings')
+  await page.getByRole('button', { name: '内容维护' }).first().click()
+  const dialog = page.getByRole('dialog', { name: '仓库内容维护' })
+  const retry = dialog.getByRole('button', { name: '重试' })
+  const hint = dialog.locator('.retry-note [role=alert]')
+  await expect(hint).toHaveText('服务暂时不可用')
+  await expect(retry).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  await expect(retry).toHaveCSS('border-top-width', '0px')
+  await expect(retry).toHaveCSS('box-shadow', 'none')
+  await expect(retry.locator('svg')).toHaveCount(0)
+  const box = (await retry.boundingBox())!
+  const text = (await hint.boundingBox())!
+  expect(Math.min(box.height, box.width)).toBeGreaterThanOrEqual(44)
+  expect(Math.abs(box.y + box.height / 2 - text.y - text.height / 2)).toBeLessThan(1)
+  await page.screenshot({ path: info.outputPath('repo-retry.png'), animations: 'disabled' })
+  await retry.click()
+  await expect(dialog.locator('.repo-entry')).toContainText('demo/tools')
+  await expect(dialog.locator('.page-status')).toHaveCount(0)
+  expect(calls).toContain('GET /config/public')
+})
 
 test('工具审核触底保留列表，失败后原地重试，末页停止', async ({ page, calls }, info) => {
   await page.route('**/api/me', (r) =>
@@ -41,7 +75,14 @@ test('工具审核触底保留列表，失败后原地重试，末页停止', as
   }
   await expect(tail).toContainText('服务暂时不可用')
   await expect(rows).toHaveCount(20)
-  await tail.getByRole('button', { name: '重试' }).click()
+  const retry = tail.getByRole('button', { name: '重试' })
+  await expect(retry).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  const button = (await retry.boundingBox())!
+  const hint = (await tail.getByRole('alert').boundingBox())!
+  expect(button.height).toBeGreaterThanOrEqual(44)
+  expect(Math.abs(button.y + button.height / 2 - hint.y - hint.height / 2)).toBeLessThan(1)
+  await page.screenshot({ path: info.outputPath('retry.png'), animations: 'disabled' })
+  await retry.click()
   await expect(rows).toHaveCount(23)
   await tail.scrollIntoViewIfNeeded()
   await expect(tail).toHaveText('没有更多了')

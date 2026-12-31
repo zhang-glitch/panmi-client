@@ -51,6 +51,7 @@ export const initial = {
   homeReady: false,
   error: '',
   more: false,
+  paged: false,
   running: false,
   interrupted: false,
   panel: false as false | 'filters' | keyof typeof choices,
@@ -138,7 +139,7 @@ export function searchModel(render: Render<Patch>) {
       // 终态重新交付首页时，原续页重试入口已无效。保留会话等其他错误。
       const recovered = retryPage && !running
       if (recovered) retryPage = false
-      paint({ running, rows, more: !!cursor, ...(recovered && { error: '' }), ...summary(page, rows) })
+      paint({ running, rows, more: !!cursor, paged: false, ...(recovered && { error: '' }), ...summary(page, rows) })
       return
     }
     const rows =
@@ -379,6 +380,7 @@ export function searchModel(render: Render<Patch>) {
         ...((!append || result.typeCounts) && summary(result, rows)),
         loading: '' as const,
         more: !!cursor,
+        paged: loaded.size > 1,
       }
       state = { ...state, ...changes }
       render({ ...patch, ...changes })
@@ -399,7 +401,7 @@ export function searchModel(render: Render<Patch>) {
       retryPage = append
       paint({
         loading: '',
-        error: message(error),
+        error: message(error).replace(/，请(?:稍后)?重试$/, ''),
         ...(!append && !recovering && { groups: [], rows: [] }),
       })
     }
@@ -439,6 +441,7 @@ export function searchModel(render: Render<Patch>) {
       ...(!reuse && mode !== 'recover' && { groups: [], rows: [] }),
       error: '',
       more: false,
+      paged: false,
       loading: word ? 'search' : '',
     })
     if (mode !== 'recover') wx.pageScrollTo({ scrollTop: 0, duration: 0 })
@@ -544,6 +547,7 @@ export function searchModel(render: Render<Patch>) {
           error: '',
           running: !!latest!.running,
           more: !!cursor,
+          paged: loaded.size > 1,
           ...summary(latest!, rows),
         })
       }
@@ -592,7 +596,7 @@ export function searchModel(render: Render<Patch>) {
       return applyFilter({ ...(pendingFilter ?? filter), [key]: value })
     },
     next() {
-      if (state.more && !syncing && !state.loading && !state.error && !state.panel)
+      if (!hidden && state.more && !syncing && !state.loading && !state.error && !state.panel)
         return scope === api.identity() ? fetchRows(true) : show()
     },
     retry() {

@@ -21,7 +21,7 @@ import FormDialog from '@/modules/admin/FormDialog.vue'
 import CodeValue from './components/CodeValue.vue'
 import RecordsDialog from './components/RecordsDialog.vue'
 import { status } from './code'
-const { rows, loading, error, cursor, replacing, next, refilter } = useRecords(codes)
+const { rows, loading, error, cursor, paged, replacing, next, refilter } = useRecords(codes)
 const { busy, error: failure, run } = useAction()
 const header = ref<HTMLElement>()
 useFormError(() => failure.value, header)
@@ -135,7 +135,7 @@ const ask = useConfirm()
       </dl>
     </article>
   </div>
-  <PageStatus :loading :error :cursor :empty="!rows.length" @next="next" />
+  <PageStatus :loading :error :cursor :paged :empty="!rows.length" @next="next" />
   <CodeEditor v-if="issuing" @issued="refilter" @close="issuing = false" />
   <CodeEditor v-if="editing" :row="editing" @close="editing = undefined" @updated="updated" />
   <FormDialog v-if="manual" title="手动复制" @close="reset">

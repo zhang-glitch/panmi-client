@@ -100,7 +100,7 @@ test('失败时手动重试，恢复后只滚动加载，末页停止观察', as
     },
   )
   const footer = mount(RecordFooter, {
-    props: { cursor: 'more', loading: false, error: '错误', empty: false },
+    props: { cursor: 'more', loading: false, error: '错误', empty: false, paged: false },
   })
   await footer.get('button').trigger('click')
   await footer.setProps({ error: '' })
@@ -108,9 +108,11 @@ test('失败时手动重试，恢复后只滚动加载，末页停止观察', as
   callback([{ isIntersecting: false }])
   callback([{ isIntersecting: true }])
   expect(footer.emitted('next')).toHaveLength(2)
-  await footer.setProps({ cursor: '' })
+  await footer.setProps({ cursor: '', paged: true })
   expect(disconnect).toHaveBeenCalledOnce()
   expect(footer.text()).toBe('没有更多了')
+  await footer.setProps({ paged: false })
+  expect(footer.find('.record-footer').exists()).toBe(false)
 })
 test('取消收藏失败原位保留，确认成功才移除', async () => {
   vi.useFakeTimers()

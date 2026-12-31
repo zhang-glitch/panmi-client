@@ -24,7 +24,7 @@ const actions: Record<string, string> = {
   githubContent: '维护榜单内容',
 }
 
-const { rows, reset, error, loading, cursor, next } = useRecords((cursor, signal) =>
+const { rows, reset, error, loading, cursor, paged, next } = useRecords((cursor, signal) =>
   audit(cursor, signal, key.value),
 )
 </script>
@@ -51,7 +51,7 @@ const { rows, reset, error, loading, cursor, next } = useRecords((cursor, signal
         </section>
       </div>
     </details>
-    <PageStatus :empty="!rows.length" :loading :error :cursor @next="next" />
+    <PageStatus :empty="!rows.length" :loading :error :cursor :paged @next="next" />
   </FormDialog>
 </template>
 <style scoped>

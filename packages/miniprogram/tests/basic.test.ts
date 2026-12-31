@@ -69,7 +69,7 @@ async function mount<K extends keyof States>(name: K) {
   const page = registry.mock.lastCall![0]
   const instance = Object.assign({}, page, {
     data: structuredClone(page.data),
-    setData(this: { data: object }, value: object) {
+    setData(this: { data: object }, value: object, done?: () => void) {
       patches(value)
       for (const [key, field] of Object.entries(structuredClone(value))) {
         const row = /^rows\[(\d+)\]$/.exec(key)
@@ -80,6 +80,7 @@ async function mount<K extends keyof States>(name: K) {
         } else if (row) (this.data as typeof Search).rows[Number(row[1])] = field
         else Object.assign(this.data, { [key]: field })
       }
+      done?.()
     },
   }) as Instance<K>
   await instance.onLoad({ id: '25' })
@@ -113,6 +114,11 @@ const row = (id: number): Resource => ({
 })
 const readFile = vi.fn<ReturnType<typeof wx.getFileSystemManager>['readFile']>()
 const host = {
+  createIntersectionObserver: vi.fn(() => ({
+    relativeToViewport: vi.fn().mockReturnThis(),
+    observe: vi.fn<PageObserver['observe']>(),
+    disconnect: vi.fn(),
+  })),
   onNetworkStatusChange: vi.fn<typeof wx.onNetworkStatusChange>(),
   offNetworkStatusChange: vi.fn<typeof wx.offNetworkStatusChange>(),
   onAppHide: vi.fn<typeof wx.onAppHide>(),
@@ -274,6 +280,43 @@ it('本地身份选择支持取消、独立凭证、局域网配对和换人清�
   expect(calls('/me').pop()?.header?.Authorization).toBe('Bearer token2')
   expect(api.pending()).toBe('')
   expect(host.login).not.toHaveBeenCalled()
+})
+it('短列表进入视口后自动续页，隐藏、筛选和换词后丢弃旧回调', async () => {
+  const p = await mount('search')
+  await p.onShow()
+  intercept = (op) => {
+    if (!op.url.includes('/search?')) return false
+    if (op.url.includes('cursor=')) ok(op, { items: [row(2)] })
+    else ok(op, { items: [row(1)], nextCursor: 'second' })
+    return true
+  }
+  await p.hot(tap('星空'))
+  expect(p.data.paged).toBe(false)
+  const first = host.createIntersectionObserver.mock.results.slice(-1)[0].value!
+  expect(first.relativeToViewport).toHaveBeenCalledWith({ bottom: 240 })
+  const notify = first.observe.mock.calls[0][1]
+  notify({ intersectionRatio: 0 })
+  p.open()
+  expect(first.disconnect).toHaveBeenCalledOnce()
+  notify({ intersectionRatio: 1 })
+  p.close()
+  p.onHide()
+  await p.onReachBottom()
+  expect(calls('/search?')).toHaveLength(1)
+  await p.onShow()
+  const current = host.createIntersectionObserver.mock.results.slice(-1)[0].value!
+  const enter = current.observe.mock.calls[0][1]
+  enter({ intersectionRatio: 1 })
+  enter({ intersectionRatio: 1 })
+  await vi.waitFor(() => expect(p.data.paged).toBe(true))
+  expect(p.data.more).toBe(false)
+  expect(p.data.rows).toHaveLength(2)
+  expect(calls('/search?')).toHaveLength(2)
+  await p.hot(tap('新词'))
+  expect(p.data.paged).toBe(false)
+  p.onUnload()
+  enter({ intersectionRatio: 1 })
+  expect(calls('/search?')).toHaveLength(3)
 })
 it('游客热词、组合筛选草稿、换词重置、20 条续页和返回定位', async () => {
   const p = await mount('search')
@@ -711,7 +754,7 @@ it('续页失败手动重试，重复行合并，游标失效重查首页', asyn
     return true
   }
   await p.onReachBottom()
-  expect(p.data.error).toContain('网络')
+  expect(p.data.error).toBe('网络连接失败')
   await p.onReachBottom()
   intercept = (o) => {
     ok(o, { items: [row(20), row(21)], nextCursor: 'next' })

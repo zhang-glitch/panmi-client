@@ -210,6 +210,7 @@ test('搜索工具接近底部续页，失败保留结果，重试去重，末�
   await page.route('**/api/me', (r) => r.fulfill({ status: 401, json: {} }))
   await page.route('**/api/tools?*', (r) => {
     const params = new URL(r.request().url()).searchParams
+    if (params.get('keyword') === '单页') return r.fulfill({ json: { items: items.slice(0, 2) } })
     if (params.get('keyword') !== '画板') return r.fulfill({ json: { items: [] } })
     const cursor = params.get('cursor') || ''
     cursors.push(cursor)
@@ -236,8 +237,12 @@ test('搜索工具接近底部续页，失败保留结果，重试去重，末�
   await page.locator('.end .page-trigger').scrollIntoViewIfNeeded()
   await expect(page.locator('.virtual-list')).toHaveAttribute('data-count', '42')
   await expect(cards.last()).toContainText('画板 41')
+  await expect(page.locator('.end .page-finished')).toHaveText('没有更多了')
   await page.evaluate(() => window.scrollTo(0, 0))
   await expect(cards.first()).toContainText('画板 0')
   await expect(page.locator('.end button')).toHaveCount(0)
   expect(cursors).toEqual(['', 'a', 'a', 'b'])
+  await page.getByLabel('搜索工具').fill('单页')
+  await expect(cards).toHaveCount(2)
+  await expect(page.locator('.end')).toHaveCount(0)
 })

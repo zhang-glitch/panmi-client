@@ -28,6 +28,39 @@ test('首屏加载扣除内容上方与底部导航，转为翻页时停止监�
   }
 })
 
+test('高度变化合并到下一帧，离开列表后取消待处理的测量', async () => {
+  let resized!: () => void
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(cb: () => void) {
+        resized = cb
+      }
+      observe() {}
+      disconnect() {}
+    },
+  )
+  const schedule = vi
+    .fn<(cb: FrameRequestCallback) => number>()
+    .mockReturnValueOnce(1)
+    .mockReturnValue(2)
+  const cancel = vi.fn()
+  vi.stubGlobal('requestAnimationFrame', schedule)
+  vi.stubGlobal('cancelAnimationFrame', cancel)
+  const view = mount(BrandLoading, { props: { fill: true } })
+  const root = view.element as HTMLElement
+  vi.spyOn(root, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 100, 375, 80))
+  resized()
+  resized()
+  expect(root.style.getPropertyValue('--loading-offset')).toBe('0px')
+  expect(cancel).toHaveBeenCalledWith(1)
+  schedule.mock.calls[1][0](0)
+  expect(root.style.getPropertyValue('--loading-offset')).toBe('100px')
+  resized()
+  await view.setProps({ fill: false })
+  expect(cancel).toHaveBeenLastCalledWith(2)
+})
+
 test('弹窗里的等待提示保持局部尺寸', () => {
   const dialog = document.createElement('dialog')
   document.body.append(dialog)

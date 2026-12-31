@@ -349,7 +349,7 @@
   box-shadow: none;
   border: 0;
 }
-#resultArea,
+.results .result-list,
 .drive-group {
   background: var(--surface);
   border: var(--edge);
@@ -730,7 +730,7 @@
     max-height: 80dvh;
     padding-bottom: calc(14px + env(safe-area-inset-bottom));
   }
-  #resultArea,
+  .results .result-list,
   .drive-group {
     padding: 0 13px;
   }

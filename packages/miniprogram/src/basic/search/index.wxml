@@ -14,6 +14,18 @@
     <view class="entry-arrow" aria-hidden="true"></view>
   </button>
 </template>
+<template name="page-tail">
+  <view wx:if="{{error || interrupted}}" class="page-tail retry">
+    <text>{{error || '搜索进度更新中断'}}</text>
+    <button class="tail-action" bindtap="retry">重试</button>
+    <button wx:if="{{interrupted && !error && more}}" class="tail-action" bindtap="onReachBottom">加载更多</button>
+  </view>
+  <view wx:elif="{{loading==='more'}}" class="page-tail">
+    <view class="brand-loading" aria-hidden="true"></view>加载中…
+  </view>
+  <view wx:elif="{{more && !loading && (!running || matches > count)}}" class="page-trigger" aria-hidden="true"></view>
+  <view wx:elif="{{paged && !more && !running && !loading}}" class="page-tail finished">没有更多了</view>
+</template>
 <view class="basic {{query?'search-page':''}}">
   <template wx:if="{{!query && !homeReady && !error}}" is="loading" data="{{label:'加载中…'}}"/>
   <block wx:else>
@@ -72,21 +84,13 @@
     </block>
     <view wx:elif="{{rows.length}}" class="card list {{loading==='search'?'refreshing':''}}">
       <template wx:for="{{rows}}" wx:key="id" is="resource" data="{{row:item,grouped:false}}"/>
+      <template is="page-tail" data="{{error,interrupted,loading,more,running,matches,paged,count:rows.length}}"/>
     </view>
-    <template wx:if="{{error}}" is="failure" data="{{error:error}}"/>
-    <template wx:elif="{{loading==='search' && !rows.length}}" is="loading" data="{{label:'正在搜索…'}}"/>
-    <view wx:elif="{{loading==='more'}}" class="page-tail">
-      <view class="brand-loading" aria-hidden="true"></view>加载中…
-    </view>
-    <block wx:elif="{{query && !loading}}">
-      <view wx:if="{{interrupted}}" class="note">
-        搜索进度更新中断
-        <button class="soft" bindtap="retry">重试</button>
-        <button wx:if="{{more}}" class="soft" bindtap="onReachBottom">加载更多</button>
-      </view>
-      <view wx:elif="{{!rows.length && !running}}" class="note">没有符合条件的资源<button wx:if="{{filtered}}" class="soft" bindtap="open">调整筛选</button></view>
-      <view wx:elif="{{!groups.length && more && (!running || matches > rows.length) && rows.length < 20}}" class="note"><button class="soft" bindtap="onReachBottom">加载更多</button></view>
-      <view wx:elif="{{!groups.length && !more && !running}}" class="page-tail finished">没有更多了</view>
+    <block wx:if="{{!rows.length || groups.length}}">
+      <template wx:if="{{error && !rows.length}}" is="failure" data="{{error:error}}"/>
+      <template wx:elif="{{loading==='search' && !rows.length}}" is="loading" data="{{label:'正在搜索…'}}"/>
+      <template wx:elif="{{error || interrupted || loading==='more'}}" is="page-tail" data="{{error,interrupted,loading,more}}"/>
+      <view wx:elif="{{query && !loading && !rows.length && !running}}" class="note">没有符合条件的资源<button wx:if="{{filtered}}" class="soft" bindtap="open">调整筛选</button></view>
     </block>
   </block>
   <block wx:if="{{panel}}">

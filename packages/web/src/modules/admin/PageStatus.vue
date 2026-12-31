@@ -2,11 +2,18 @@
 import EmptyState from '@/components/EmptyState.vue'
 import BrandLoading from '@/components/BrandLoading.vue'
 import PageTail from '@/modules/records/PageTail.vue'
-defineProps<{ loading: boolean; error: string; cursor: string; empty: boolean; emptyTitle?: string }>()
+defineProps<{
+  loading: boolean
+  error: string
+  cursor: string
+  paged: boolean
+  empty: boolean
+  emptyTitle?: string
+}>()
 defineEmits<{ next: [] }>()
 </script>
 <template>
-  <div class="page-status">
+  <div v-if="empty || cursor || loading || error || paged" class="page-status">
     <BrandLoading v-if="loading && empty && !cursor" fill />
     <EmptyState v-else-if="empty && !cursor && !error && !loading" :title="emptyTitle || '暂无记录'">
       <slot />

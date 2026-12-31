@@ -234,8 +234,7 @@
   line-height: 1.65;
   text-wrap: pretty;
 }
-.admin-shell .hint,
-.admin-shell .page-status {
+.admin-shell .hint {
   color: var(--muted);
   padding: 8px 0;
 }

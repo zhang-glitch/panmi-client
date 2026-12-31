@@ -203,10 +203,11 @@
   display: flow-root;
 }
 /* 只在首屏请求期间撑到视口底部，避免侧栏失去吸顶空间、页脚闪入。续页不占额外高度。 */
-.account-content:has(> .record-footer.initial-load) {
+.account-content:has(.record-footer.initial-load) {
   min-height: calc(100dvh + var(--panel-scrolled, 0px));
 }
-.account-content > .record-footer.initial-load {
+.account-content > .record-footer.initial-load,
+.account-content > .record-placeholder:has(.initial-load) {
   position: sticky;
   top: var(--page-top-gap);
 }
@@ -215,9 +216,6 @@
 }
 .account-content > :first-child {
   margin-top: 0;
-}
-.account-content :is(.grid, .record-list) + .record-footer:has(> .empty-state) {
-  margin-top: 16px;
 }
 .account-content .record-footer:has(> .empty-state, > .brand-loading) {
   display: grid;
@@ -567,7 +565,7 @@
     background: color-mix(in srgb, var(--error) 8%, transparent);
   }
 }
-.account .record-footer:has(> .empty-state, > .brand-loading) {
+.account .record-footer:not(.record-list > *):has(> .empty-state, > .brand-loading) {
   border: var(--edge);
   box-shadow: var(--soft);
   padding: 12px;

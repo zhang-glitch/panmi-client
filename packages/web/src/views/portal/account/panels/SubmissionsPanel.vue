@@ -18,6 +18,7 @@ const {
   replacing,
   error,
   cursor,
+  paged,
   next,
   refilter,
   editing,
@@ -50,15 +51,15 @@ watch(() => props.revision, refilter)
 </script>
 <template>
   <p role="alert" v-if="failure">{{ failure }}</p>
-  <div v-if="rows.length" class="record-list submissions">
-    <div class="record-heading" aria-hidden="true">
+  <div :class="rows.length ? 'record-list submissions' : 'record-placeholder'">
+    <div v-if="rows.length" class="record-heading" aria-hidden="true">
       <span>工具名称</span>
       <span>分类</span>
       <span>投稿日期</span>
       <span>状态</span>
       <span>操作</span>
     </div>
-    <VirtualList v-slot="{ batch }" :items="rows">
+    <VirtualList v-if="rows.length" v-slot="{ batch }" :items="rows">
       <article class="account-row submission" :inert="replacing" v-for="entry in batch" :key="entry.id">
         <div class="submission-tool">
           <ToolIcon
@@ -102,18 +103,19 @@ watch(() => props.revision, refilter)
         </ActionGroup>
       </article>
     </VirtualList>
+    <RecordFooter
+      icon="tools"
+      title="还没有提交工具"
+      :loading
+      :error
+      :cursor
+      :paged
+      :empty="!rows.length"
+      @next="next"
+    >
+      <RouterLink v-if="!embedded" class="link" to="/tools">去工具库</RouterLink>
+    </RecordFooter>
   </div>
-  <RecordFooter
-    icon="tools"
-    title="还没有提交工具"
-    :loading
-    :error
-    :cursor
-    :empty="!rows.length"
-    @next="next"
-  >
-    <RouterLink v-if="!embedded" class="link" to="/tools">去工具库</RouterLink>
-  </RecordFooter>
   <SubmissionDialog v-if="editing" :entry="editing" @saved="saved" @close="editing = undefined" />
 </template>
 <style scoped>

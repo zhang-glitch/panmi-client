@@ -97,9 +97,6 @@ body:has(.admin-shell) {
 .admin-content .members .member-row:not(.member-head) {
   padding-block: 13px;
 }
-.admin-content .admin-page .member-row:last-child {
-  border-bottom: 0;
-}
 .admin-content .admin-page .code-card {
   padding: 16px;
   border: var(--edge);
@@ -249,7 +246,7 @@ body:has(.admin-shell) {
 .admin-content :is(.members-head, .codes-head) h2 {
   font-size: clamp(17px, 1.7vw, 23px);
 }
-.admin-content .members:not(:empty),
+.admin-content .members:has(> .member-row),
 .admin-content .code-card {
   border: var(--edge);
   border-radius: var(--radius);

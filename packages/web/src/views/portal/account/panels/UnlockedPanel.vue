@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import StatusDot from '@/components/StatusDot.vue'
 import BrandLoading from '@/components/BrandLoading.vue'
-import { computed, watch } from 'vue'
+import { computed, useTemplateRef, watch } from 'vue'
 import AppInput from '@/components/AppInput.vue'
 import { RouterLink } from 'vue-router'
 import { useSiteStore } from '@/stores/site'
@@ -12,15 +12,26 @@ import RecordFooter from '../components/RecordFooter.vue'
 import VirtualList from '@/modules/records/VirtualList.vue'
 
 const site = useSiteStore()
-const { replacing, rows, loading, error, cursor, next, keyword } = useUnlocked()
+const { replacing, rows, loading, error, cursor, paged, next, keyword } = useUnlocked()
+const list = useTemplateRef<HTMLDivElement>('list')
+// 从吸顶搜索框重新筛选时，让新结果从第一条开始显示。
+watch(replacing, (busy) => {
+  if (busy && list.value && list.value.getBoundingClientRect().top < 0) {
+    list.value.scrollIntoView({ block: 'start', behavior: 'instant' })
+  }
+})
 // 有解锁记录或带关键词进入时才展示。开始筛选后即使清空输入或请求失败，也保留焦点。
 const showSearch = computed<boolean>((visible) => visible || !!keyword.value || rows.value.length > 0)
 const emit = defineEmits<{ keyword: [value: string] }>()
 watch(keyword, (value) => emit('keyword', value), { immediate: true, flush: 'sync' })
 </script>
 <template>
-  <div v-if="showSearch" class="refresh-region record-list unlocked" :aria-busy="replacing">
-    <label class="unlocked-search">
+  <div
+    ref="list"
+    :class="showSearch ? 'refresh-region record-list unlocked' : 'record-placeholder'"
+    :aria-busy="replacing"
+  >
+    <label v-if="showSearch" class="unlocked-search">
       <AppIcon name="search" />
       <AppInput
         embedded
@@ -39,7 +50,7 @@ watch(keyword, (value) => emit('keyword', value), { immediate: true, flush: 'syn
       <span>解锁日期</span>
       <span>操作</span>
     </div>
-    <VirtualList v-slot="{ batch }" :items="rows">
+    <VirtualList v-if="rows.length" v-slot="{ batch }" :items="rows">
       <article :inert="replacing" v-for="item in batch" :key="item.id" class="account-row unlocked-row">
         <div class="record-item">
           <span class="record-icon" aria-hidden="true"><AppIcon name="file" :size="20" /></span>
@@ -67,21 +78,22 @@ watch(keyword, (value) => emit('keyword', value), { immediate: true, flush: 'syn
         <StatusDot v-else type="default" class="unavailable">已不可用</StatusDot>
       </article>
     </VirtualList>
+    <RecordFooter
+      :icon="keyword ? 'search' : 'file'"
+      :title="keyword ? '暂无匹配的已解锁资源' : '还没有解锁过资源'"
+      v-if="!replacing"
+      :loading
+      :error
+      :cursor
+      :paged
+      :empty="!rows.length"
+      @next="next"
+    >
+      <button class="link" v-if="keyword" @click="keyword = ''">清空筛选</button>
+      <RouterLink class="link" v-else to="/">
+        去搜索
+        <AppIcon name="arrow" :size="16" />
+      </RouterLink>
+    </RecordFooter>
   </div>
-  <RecordFooter
-    :icon="keyword ? 'search' : 'file'"
-    :title="keyword ? '暂无匹配的已解锁资源' : '还没有解锁过资源'"
-    v-if="!replacing"
-    :loading
-    :error
-    :cursor
-    :empty="!rows.length"
-    @next="next"
-  >
-    <button class="link" v-if="keyword" @click="keyword = ''">清空筛选</button>
-    <RouterLink class="link" v-else to="/">
-      去搜索
-      <AppIcon name="arrow" :size="16" />
-    </RouterLink>
-  </RecordFooter>
 </template>

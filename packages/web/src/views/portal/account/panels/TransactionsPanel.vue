@@ -6,7 +6,7 @@ import { useSessionStore } from '@/stores/session'
 import { useRecords } from '@/modules/records/useRecords'
 import RecordFooter from '../components/RecordFooter.vue'
 import VirtualList from '@/modules/records/VirtualList.vue'
-const { rows, loading, error, cursor, next, refilter } = useRecords(
+const { rows, loading, error, cursor, paged, next, refilter } = useRecords(
   getTransactions,
   useSessionStore().accountCache.transactions,
 )
@@ -28,14 +28,14 @@ const props = defineProps<{ revision?: number }>()
 watch(() => props.revision, refilter)
 </script>
 <template>
-  <div v-if="rows.length" class="record-list transactions">
-    <div class="record-heading" aria-hidden="true">
+  <div :class="rows.length ? 'record-list transactions' : 'record-placeholder'">
+    <div v-if="rows.length" class="record-heading" aria-hidden="true">
       <span>变动原因</span>
       <span>时间</span>
       <span>变动</span>
       <span>余额</span>
     </div>
-    <VirtualList v-slot="{ batch }" :items="rows">
+    <VirtualList v-if="rows.length" v-slot="{ batch }" :items="rows">
       <article class="account-row transaction" v-for="entry in batch" :key="entry.id">
         <div class="record-item">
           <span class="record-icon" aria-hidden="true">
@@ -59,14 +59,15 @@ watch(() => props.revision, refilter)
         </span>
       </article>
     </VirtualList>
+    <RecordFooter
+      icon="points"
+      title="暂无积分流水"
+      :loading
+      :error
+      :cursor
+      :paged
+      :empty="!rows.length"
+      @next="next"
+    />
   </div>
-  <RecordFooter
-    icon="points"
-    title="暂无积分流水"
-    :loading
-    :error
-    :cursor
-    :empty="!rows.length"
-    @next="next"
-  ></RecordFooter>
 </template>

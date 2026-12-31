@@ -15,7 +15,7 @@ const tabs = [
   { value: 'ignored', label: '已忽略' },
 ] satisfies { value: typeof status.value; label: string }[]
 const { list, selected, notice, status, reload } = useReports()
-const { replacing, rows, cursor, error, loading, next } = list
+const { replacing, rows, cursor, paged, error, loading, next } = list
 </script>
 <template>
   <SourceSegments class="report-filter" aria-label="处理状态" v-model="status" :options="tabs" />
@@ -34,6 +34,7 @@ const { replacing, rows, cursor, error, loading, next } = list
     :loading
     :error
     :cursor
+    :paged
     :empty="!rows.length"
     :empty-title="status ? '没有符合条件的举报' : '暂无举报'"
     @next="next"

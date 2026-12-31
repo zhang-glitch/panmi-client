@@ -29,6 +29,7 @@ const results = useSearchResults(query, sentinel, () => site.drives.map((d) => d
 const {
   rows,
   pages,
+  paged,
   total,
   typeCounts,
   grouped,
@@ -190,11 +191,16 @@ function returnHome() {
         </p>
       </template>
     </SearchFilters>
-    <div v-if="hasRows" class="refresh-region" :class="{ filtering }" :aria-busy="replacing">
+    <div
+      class="refresh-region"
+      :class="{ filtering, 'result-list': hasRows && !grouped }"
+      :aria-busy="replacing"
+    >
       <BrandLoading class="refresh-progress" v-if="replacing && !filtering" fill>
         {{ slow ? '仍在等待来源返回…' : '正在搜索…' }}
       </BrandLoading>
       <section
+        v-if="hasRows"
         :inert="replacing || undefined"
         id="resultArea"
         ref="resultArea"
@@ -237,58 +243,61 @@ function returnHome() {
           />
         </div>
       </section>
-    </div>
-    <div
-      v-if="!replacing && !showNotice"
-      class="end"
-      :class="{ 'initial-search': loading && !hasRows, 'page-tail': cursor || (hasRows && !grouped) }"
-      role="status"
-    >
-      <div v-if="renewal === 'restart'" class="retry-note">
-        <span>翻页已过期</span>
-        <button class="quiet" @click="showFresh">
-          <AppIcon name="retry" :size="16" />
-          从第一页重新浏览
-        </button>
-      </div>
-      <template v-else-if="loading">
-        <BrandLoading v-if="!filtering" :compact="hasRows" :fill="!hasRows">
-          {{ slow ? '仍在等待来源返回…' : hasRows ? '加载中…' : '正在搜索…' }}
-        </BrandLoading>
-      </template>
-      <div v-else-if="error" class="retry-note" role="alert">
-        <span>{{ error }}</span>
-        <button class="quiet" @click="hasRows && !cursor ? results.renew() : load(!cursor, true)">
-          <AppIcon name="retry" :size="16" />
-          重试
-        </button>
-      </div>
-      <div v-else-if="interrupted" class="retry-note" role="alert">
-        <span>搜索进度更新中断</span>
-        <button class="quiet" @click="results.retryProgress()">
-          <AppIcon name="retry" :size="16" />
-          重试
-        </button>
-        <button v-if="cursor" class="link" @click="load()">加载更多</button>
-      </div>
-      <template v-else-if="cursor">
-        <span v-if="automatic && !waiting" ref="sentinel" class="page-trigger" aria-hidden="true"></span>
-        <button v-else class="quiet" :disabled="!!renewal" @click="load()">加载更多</button>
-      </template>
-      <span v-else-if="hasRows && !grouped && !running" class="page-finished">没有更多了</span>
-      <EmptyState
-        v-else-if="!hasRows && !running"
-        :title="partial ? '暂未找到相关资料' : '没有找到相关资料'"
-        :detail="partial ? '部分来源暂未返回，可稍后重试。' : undefined"
+      <div
+        v-if="!replacing && !showNotice"
+        class="end"
+        :class="{ 'initial-search': loading && !hasRows, 'page-tail': cursor || (hasRows && !grouped) }"
+        role="status"
       >
-        <button
-          v-if="query.type.length || query.range !== 'all' || query.sort !== 'latest'"
-          class="quiet"
-          @click="filter({ type: [], range: 'all', sort: 'latest' })"
+        <div v-if="renewal === 'restart'" class="retry-note">
+          <span>翻页已过期</span>
+          <button class="link page-retry" @click="showFresh">从第一页重新浏览</button>
+        </div>
+        <template v-else-if="loading || (waiting && running && !error && !interrupted)">
+          <BrandLoading v-if="!filtering" :compact="hasRows" :fill="!hasRows">
+            {{ slow ? '仍在等待来源返回…' : hasRows ? '加载中…' : '正在搜索…' }}
+          </BrandLoading>
+        </template>
+        <div v-else-if="error" class="retry-note" role="alert">
+          <span>{{ error.replace(/，请(?:稍后)?重试$/, '') }}</span>
+          <button
+            class="link page-retry"
+            @click="hasRows && !cursor ? results.renew() : load(!cursor, true)"
+          >
+            重试
+          </button>
+        </div>
+        <div v-else-if="interrupted" class="retry-note" role="alert">
+          <span>搜索进度更新中断</span>
+          <button class="link page-retry" @click="results.retryProgress()">重试</button>
+          <button v-if="cursor" class="link" @click="load()">加载更多</button>
+        </div>
+        <template v-else-if="cursor">
+          <span
+            v-if="automatic && !waiting"
+            ref="sentinel"
+            class="page-trigger"
+            aria-hidden="true"
+          ></span>
+          <button v-else class="quiet" :disabled="!!renewal" @click="load()">加载更多</button>
+        </template>
+        <span v-else-if="paged && hasRows && !grouped && !running" class="page-finished">
+          没有更多了
+        </span>
+        <EmptyState
+          v-else-if="!hasRows && !running"
+          :title="partial ? '暂未找到相关资料' : '没有找到相关资料'"
+          :detail="partial ? '部分来源暂未返回，可稍后重试。' : undefined"
         >
-          清空筛选
-        </button>
-      </EmptyState>
+          <button
+            v-if="query.type.length || query.range !== 'all' || query.sort !== 'latest'"
+            class="quiet"
+            @click="filter({ type: [], range: 'all', sort: 'latest' })"
+          >
+            清空筛选
+          </button>
+        </EmptyState>
+      </div>
     </div>
   </div>
 </template>

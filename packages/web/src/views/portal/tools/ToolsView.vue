@@ -72,6 +72,7 @@ const {
   warning,
   error,
   cursor,
+  paged,
   load,
 } = catalog
 const { submitting, submit, favorite, pending, failure } = useToolActions()
@@ -82,7 +83,13 @@ const filtered = computed(() => !!(keyword.value || hasTags.value || category.va
 const noMatches = computed(() => !loading.value && !error.value && !cursor.value && !rows.value.length)
 // 分类预览用「查看全部」进入完整列表，部分结果也不能标为已读完。
 const finished = computed(
-  () => !loading.value && !grouped.value && rows.value.length > 0 && !error.value && !warning.value,
+  () =>
+    paged.value &&
+    !loading.value &&
+    !grouped.value &&
+    rows.value.length > 0 &&
+    !error.value &&
+    !warning.value,
 )
 const emptyTitle = computed(() => {
   if (keyword.value) return '没有找到与「' + keyword.value + '」相关的工具'
@@ -276,16 +283,13 @@ function saved(result: Submission) {
               </VirtualList>
             </section>
           </div>
-          <div v-if="!replacing" class="end">
-            <PageTail
-              v-if="cursor || (error && !rows.length) || finished"
-              :cursor
-              :loading
-              :error
-              @next="load"
-            />
+          <div
+            v-if="!replacing && (cursor || (error && !rows.length) || finished || noMatches)"
+            class="end"
+          >
+            <PageTail v-if="!noMatches" :cursor :loading :error @next="load" />
             <EmptyState
-              v-else-if="noMatches"
+              v-else
               class="catalog-empty"
               :icon="filtered ? 'search' : 'tools'"
               :title="filtered ? emptyTitle : '暂无工具'"
@@ -674,8 +678,7 @@ label:focus-within {
   z-index: 1;
   pointer-events: none;
 }
-.end:has(.catalog-empty),
-.end:empty {
+.end:has(.catalog-empty) {
   padding: 0;
 }
 .grid.updating {

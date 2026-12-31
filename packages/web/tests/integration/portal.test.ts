@@ -355,7 +355,7 @@ test('慢搜索提示随后消失，刷新后已解锁资源仍显示统一入�
     expect(view.get('.end').text()).toContain('仍在等待')
     slow.reply({ items: [resource] })
     await flushPromises()
-    expect(view.get('.end').text()).toContain('没有更多了')
+    expect(view.find('.page-finished').exists()).toBe(false)
     expect(view.get('.result').text()).not.toContain('已解锁')
     const refresh = pendingResponse()
     fetchMock.mockReturnValueOnce(refresh.promise)
@@ -401,7 +401,10 @@ test('审核、到账和举报消息跳转指定页面并收起面板，审核�
   const site = useSiteStore(pinia)
   site.config = {
     ...config,
-    tools: { ...config.tools, githubBoards: [{ source: 'trending', template: 'launch', id: 'tr', name: '趋势' }] },
+    tools: {
+      ...config.tools,
+      githubBoards: [{ source: 'trending', template: 'launch', id: 'tr', name: '趋势' }],
+    },
   }
   await flushPromises()
   expect(view.get('#bottom').text()).toContain('GitHub 榜')

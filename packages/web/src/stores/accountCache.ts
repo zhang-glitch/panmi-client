@@ -30,15 +30,17 @@ function recent<T>() {
   }
 }
 
-export type RecentPage<T> = ReturnType<typeof recent<Page<T>>>
+// 末页和单页都没有游标，返回栏目时仍需区分是否展示结束提示。
+type CachedPage<T> = Page<T> & { paged?: boolean }
+export type RecentPage<T> = ReturnType<typeof recent<CachedPage<T>>>
 
 export function createAccountCache() {
   const sections = {
     balance: recent<Balance>(),
-    transactions: recent<Page<Transaction>>(),
-    unlocked: recent<Page<Unlocked>>(),
-    favorites: recent<Page<Tool>>(),
-    submissions: recent<Page<Submission>>(),
+    transactions: recent<CachedPage<Transaction>>(),
+    unlocked: recent<CachedPage<Unlocked>>(),
+    favorites: recent<CachedPage<Tool>>(),
+    submissions: recent<CachedPage<Submission>>(),
   }
   return {
     ...sections,

@@ -73,6 +73,7 @@ export function useToolsCatalog() {
   const showProgress = ref(false)
   const error = ref('')
   const cursor = ref('')
+  const paged = ref(false)
   const warning = ref('')
   const revision = ref(0)
   let controller: AbortController
@@ -120,6 +121,7 @@ export function useToolsCatalog() {
       if (current[4] !== previous?.[4]) rows.value = []
       total.value = undefined
       cursor.value = error.value = warning.value = ''
+      paged.value = false
       loading.value = true
       showProgress.value = !rows.value.length && !typing
       const timer = setTimeout(() => fetchPage(), typing ? 200 : 0)
@@ -183,6 +185,7 @@ export function useToolsCatalog() {
       }
       // 续页会自动触发，异常游标不能引发循环请求。
       const next = page.nextCursor || ''
+      paged.value = more
       const repeated = seenCursors.has(next)
       cursor.value = repeated ? '' : next
       if (cursor.value) seenCursors.add(cursor.value)
@@ -236,6 +239,7 @@ export function useToolsCatalog() {
     warning,
     error,
     cursor,
+    paged,
     load,
   }
 }
