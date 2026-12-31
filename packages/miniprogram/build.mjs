@@ -56,7 +56,7 @@ const files = new Map()
 const sources = readdirSync('src', { recursive: true }).map((path) => path.replaceAll('\\', '/'))
 const sharedRoot = '../shared/src/'
 files.set(join(root, 'drive-colors.wxss'), readFileSync(sharedRoot + 'drive-colors.css'))
-sources.push(...['index.ts', 'api/client.ts', 'signin.ts', 'share.ts'].map(path => sharedRoot + path))
+sources.push(...['index.ts', 'api/client.ts', 'signin.ts', 'share.ts', 'search-session.ts'].map(path => sharedRoot + path))
 for (const path of sources) {
   if (path.endsWith('.d.ts') || !/\.(ts|wxml|wxss|json|png)$/.test(path)) continue
   const shared = path.startsWith(sharedRoot)

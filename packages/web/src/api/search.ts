@@ -12,7 +12,9 @@ export const getSuggestions = (value: string, signal: AbortSignal) =>
   request<Page<string>>('/search/suggest?q=' + encodeURIComponent(value), { signal })
 
 export interface SearchPage extends Page<Resource> {
+  progressVersion?: string
   grouped?: boolean
+  remainingMs: number
   snapshot?: string
   total?: number
   typeCounts?: Record<string, number>
@@ -25,6 +27,21 @@ export function searchResources(
   signal: AbortSignal,
   snapshot?: string,
   poll = false,
+  progressVersion?: string,
+) {
+  return request<SearchPage>(searchPath(query, cursor, snapshot, poll, progressVersion), { signal })
+}
+
+export function progressURL(query: SearchQuery, snapshot: string) {
+  return (import.meta.env.VITE_API_BASE || '/api') + searchPath(query, '', snapshot, true)
+}
+
+function searchPath(
+  query: SearchQuery,
+  cursor: string,
+  snapshot?: string,
+  poll = false,
+  progressVersion?: string,
 ) {
   const { keyword, range, sort, type } = query
   const params = new URLSearchParams({ keyword, range, sort })
@@ -33,5 +50,6 @@ export function searchResources(
   if (cursor) params.set('cursor', cursor)
   else if (snapshot) params.set('snapshot', snapshot)
   if (poll) params.set('poll', '1')
-  return request<SearchPage>('/search?' + params, { signal })
+  if (progressVersion) params.set('progressVersion', progressVersion)
+  return '/search?' + params
 }

@@ -5,6 +5,7 @@ Page({
   model: undefined as ReturnType<typeof searchModel> | undefined,
   onLoad() {
     this.model = searchModel((value) => this.setData(value))
+    wx.onNetworkStatusChange(this.model.network)
   },
   onShow() {
     return this.model!.show()
@@ -13,7 +14,8 @@ Page({
     this.model!.hide()
   },
   onUnload() {
-    this.model!.hide()
+    wx.offNetworkStatusChange(this.model!.network)
+    this.model!.hide(true)
   },
   input(e: Input) {
     this.model!.input(e.detail.value)

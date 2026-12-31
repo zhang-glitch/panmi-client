@@ -1,6 +1,54 @@
 import { choose } from '../fixtures/fields'
 import { test, expect, config } from '../fixtures/portal'
 
+test('空续页等待期间开始输入，补齐只更新数量，不再还焦或补读历史位置', async ({ page, calls }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'EventSource', { value: undefined })
+  })
+  await page.goto('/')
+  await page.evaluate(() => {
+    history.replaceState(
+      { ...history.state, searchAnchor: { id: 'item21', count: 40, top: 1800, y: 180 } },
+      '',
+      '/search?keyword=live&type=drive',
+    )
+  })
+  let finish!: () => void
+  const ready = new Promise<void>((resolve) => {
+    finish = resolve
+  })
+  const cursors: string[] = []
+  const items = Array.from({ length: 20 }, (_, i) => ({
+    id: 'item' + i, title: '资料 ' + i, type: 'drive', source: '样本',
+  }))
+  const live = { running: true, total: 20, typeCounts: { drive: 20 }, snapshot: 'live' }
+  await page.route('**/api/search?*', async (route) => {
+    const params = new URL(route.request().url()).searchParams
+    if (params.has('poll')) {
+      await ready
+      return route.fulfill({ json: { ...live, running: false, items, total: 21, typeCounts: { drive: 21 } } })
+    }
+    const cursor = params.get('cursor')
+    if (!cursor) return route.fulfill({ json: { ...live, items, nextCursor: 'first' } })
+    cursors.push(cursor)
+    return route.fulfill({ json: cursor === 'first'
+      ? { ...live, items: [], nextCursor: 'waiting' }
+      : { items: [{ ...items[0], id: 'item21' }], total: 21, running: false } })
+  })
+  await page.reload()
+  await expect.poll(() => cursors).toEqual(['first'])
+  await expect(page.locator('.end button')).toBeVisible()
+  const input = page.getByRole('combobox', { name: '搜索资料' })
+  await input.fill('新的搜索词')
+  expect(await page.evaluate(() => history.state.searchAnchor)).toBeNull()
+  finish()
+  await expect(page.locator('.drive-shortcuts small').first()).toHaveText('21', { timeout: 10000 })
+  await expect(input).toBeFocused()
+  await expect(input).toHaveValue('新的搜索词')
+  expect(cursors).toEqual(['first'])
+  expect(calls).toContain('GET /config/public')
+})
+
 test('重新搜索和切换排序后，输入框显示本次查询词，筛选沿用输入框中的新词', async ({ page, calls }) => {
   const keywords: string[] = []
   await page.route('**/api/search?*', (route) => {
@@ -360,6 +408,42 @@ test('桌面时间和排序箭头紧跟不同长度的选项，点击范围保�
   expect(calls).toContain('GET /search')
 })
 
+test('设备时间快五分钟，触底只加载第二页', async ({ page, calls }) => {
+  const requests: (string | null)[] = []
+  await page.clock.setFixedTime(new Date(Date.now() + 301000))
+  await page.route('**/api/search?*', (route) => {
+    const params = new URL(route.request().url()).searchParams
+    const cursor = params.get('cursor')
+    requests.push(cursor)
+    if (requests.length > 2) return route.fulfill({ status: 429, json: { message: '重复请求' } })
+    const items = Array.from({ length: cursor ? 1 : 20 }, (_, i) => ({
+      id: 'course' + (cursor ? 20 : i),
+      type: 'drive',
+      source: '课程',
+      title: '摄影课程 ' + (cursor ? 20 : i),
+    }))
+    return route.fulfill({
+      json: {
+        items,
+        snapshot: 'abc',
+        remainingMs: 280000,
+        partial: false,
+        running: false,
+        total: 21,
+        typeCounts: { drive: 21 },
+        nextCursor: cursor ? undefined : 'second',
+      },
+    })
+  })
+  await page.goto('/search?keyword=course')
+  await expect(page.locator('.result')).toHaveCount(20)
+  await page.locator('.end').scrollIntoViewIfNeeded()
+  await expect(page.locator('.result')).toHaveCount(21)
+  await expect(page.locator('.end')).toHaveText('没有更多了')
+  expect(requests).toEqual([null, 'second'])
+  expect(calls).toContain('GET /config/public')
+})
+
 test('跨五分钟返回长列表只预取首页，失败不丢位置，点击更新才切换', async ({ page, calls }) => {
   const cursors: (string | null)[] = []
   await page.route('**/api/search?*', (route) => {
@@ -368,7 +452,10 @@ test('跨五分钟返回长列表只预取首页，失败不丢位置，点击�
     if (cursors.length === 7) return route.fulfill({ status: 503, json: { message: '请稍后重试' } })
     if (cursors.length > 7)
       return route.fulfill({
-        json: { items: [{ id: 'new', title: 'Python 新版教程', source: '课程', type: 'drive' }] },
+        json: {
+          remainingMs: 300000,
+          items: [{ id: 'new', title: 'Python 新版教程', source: '课程', type: 'drive' }],
+        },
       })
     const start = Number(cursor)
     const items = Array.from({ length: 20 }, (_, i) => ({
@@ -378,7 +465,7 @@ test('跨五分钟返回长列表只预取首页，失败不丢位置，点击�
       source: '课程',
       publishedAt: '2026-12-11T00:00:00Z',
     }))
-    return route.fulfill({ json: { items, nextCursor: String(start + 20) } })
+    return route.fulfill({ json: { items, remainingMs: 300000, nextCursor: String(start + 20) } })
   })
   await page.goto('/search?keyword=python')
   const rows = page.locator('.result')
@@ -440,7 +527,7 @@ test('长标题跨屏还焦，过期返回首页相同全程静默且保留已�
       source: '课程',
       type: 'drive',
     }))
-    return route.fulfill({ json: { items, nextCursor: offset < 100 ? String(offset + 20) : undefined } })
+    return route.fulfill({ json: { items, remainingMs: 300000, nextCursor: offset < 100 ? String(offset + 20) : undefined } })
   })
   await page.goto('/search?keyword=python')
   const rows = page.locator('.result')

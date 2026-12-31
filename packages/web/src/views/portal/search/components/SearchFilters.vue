@@ -36,9 +36,9 @@ const allCount = computed(
   () => props.typeCounts && Object.values(props.typeCounts).reduce((sum, n) => sum + n, 0),
 )
 const rail = ref<HTMLElement>()
-// 切换后仅横移网盘条，详情返回保留原位置。
+// 切换网盘和首次显示数字时校正位置。后续只更新数量，保留用户手动横滑的位置。
 watch(
-  [() => props.query.type, shortcuts, () => props.typeCounts],
+  [() => props.query.type, shortcuts, () => !!props.typeCounts],
   () => {
     const el = rail.value!
     if (quickLimit.value) return

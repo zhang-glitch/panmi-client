@@ -1,9 +1,9 @@
-import { computed, ref, shallowRef, type Ref, onBeforeUnmount } from 'vue'
+import { computed, ref, shallowReactive, shallowRef, type Ref, onBeforeUnmount } from 'vue'
 import { useAutoPage } from '@/modules/records/useAutoPage'
 import { cursorGuard, pageItems } from '@/modules/records/cursorGuard'
-import { ApiError, type Resource } from '@panmi/shared'
+import { ApiError, SearchSession, type Resource } from '@panmi/shared'
 import { searchResources, type SearchPage, type SearchQuery } from '@/api/search'
-import { snapshotLifetime, useSearchRefresh } from './useSearchRefresh'
+import { useSearchRefresh } from './useSearchRefresh'
 import { useSearchUpdates } from './useSearchUpdates'
 import { errorMessage } from '@/api/http'
 
@@ -21,6 +21,11 @@ export function useSearchResults(
   const cursor = ref('')
   const advance = cursorGuard()
   const unique = pageItems<Resource>()
+  // 只索引单盘分页。累计下架列表通常与当前页无交集，不需要逐页重建。
+  const pageById = new Map<string, Resource[]>()
+  function indexPage(items: Resource[]) {
+    for (const item of items) pageById.set(item.id, items)
+  }
   const partial = ref(false)
   const loading = ref(false)
   const slow = ref(false)
@@ -29,78 +34,110 @@ export function useSearchResults(
   const typeCounts = shallowRef<Record<string, number>>()
   const grouped = ref(false)
   const filtering = ref(false)
-  const running = ref(false)
+  const session = shallowReactive(new SearchSession())
+  const running = computed(() => session.phase === 'running')
+  const interrupted = computed(() => session.interrupted)
   const groupOrder = ref<string[]>([])
   const waiting = ref(false)
-  // 只保留当前身份、当前关键词最近 8 种筛选的第一页，最多 160 条摘要。
-  // 同一轮的凭证不会因筛选续期，游标、任务凭证和用户授权不写入 URL 或持久缓存。
-  const memo = new Map<string, { page: SearchPage; at: number }>()
+  // 切换条件只复用签名凭证，已访问的分类也重新核对实时数量、可见性与授权。
   const key = () => JSON.stringify([query.range, query.sort, query.type[0]])
   let snapshot: string | undefined
-  let snapshotAt = 0
+  // 快照与游标沿用服务端同一个到期时间。多页预检只更新检查时间，不能给旧游标续期。
+  let checkedUntil = 0
+  const expired = () => session.clock.now() >= checkedUntil
+  const ticketExpired = () => session.expired
   let countRange: SearchQuery['range']
   function forget() {
-    memo.clear()
     updates.stop()
-    running.value = waiting.value = false
+    waiting.value = false
     snapshot = undefined
+    session.clear()
+    checkedUntil = 0
     total.value = typeCounts.value = undefined
   }
 
-  let fetchedAt = 0
+  let renewedForPaging = false
   let invalidCursor = false
-  function remember(requested: string, page: SearchPage, at: number) {
-    if (!page.snapshot || page.snapshot !== snapshot) {
-      forget()
-      snapshotAt = at
-      snapshot = page.snapshot
-    }
-    if (snapshot && !page.running) {
-      memo.set(requested, { page, at })
-      if (memo.size > 8) memo.delete(memo.keys().next().value!)
-    }
+  let failedPage = false
+  function invalidate(message: string) {
+    updates.stop()
+    waiting.value = false
+    invalidCursor = !!cursor.value
+    snapshot = undefined
+    session.clear('expired')
+    checkedUntil = 0
+    cursor.value = ''
+    error.value = message
   }
-  function replace(page: SearchPage, at = Date.now()) {
-    remember(key(), page, at)
+  function remember(page: SearchPage, deadline = session.clock.now() + page.remainingMs) {
+    if (snapshot && snapshot === page.snapshot) session.receive(page)
+    else session.begin(page, deadline)
+    checkedUntil = session.expiresAt
+    snapshot = page.snapshot
+  }
+  function replace(page: SearchPage, deadline?: number, order: string[] = []) {
+    remember(page, deadline)
     countRange = query.range
     grouped.value = !!page.grouped
-    groupOrder.value = []
-    running.value = !!page.running
+    groupOrder.value = order
     waiting.value = false
-    if (page.running && page.snapshot) updates.start(page.snapshot)
-    else updates.stop()
     typeCounts.value = page.typeCounts
     total.value = page.total
     invalidCursor = false
+    failedPage = false
     const items = unique(page.items, true, page.nextCursor)
+    pageById.clear()
+    if (!page.grouped) indexPage(items)
     pages.value = items.length ? [items] : []
     cursor.value = advance('', page.nextCursor)
     partial.value = !!page.partial
     error.value = ''
-    // 筛选只换了第一页，同一轮快照仍从首次取得时开始计时。
-    fetchedAt = snapshotAt
+    if (page.running && page.snapshot) updates.start(page.snapshot)
+    else updates.stop()
   }
   function removeHidden(ids?: string[]) {
     if (!ids?.length) return
-    memo.clear()
-    const removed = new Set(ids)
+    const touched = new Set<Resource[]>()
+    for (const id of ids) {
+      const page = pageById.get(id)
+      if (!page) continue
+      touched.add(page)
+      pageById.delete(id)
+    }
+    if (!touched.size) return
     pages.value = pages.value
-      .map((list) => list.filter((row) => !removed.has(row.id)))
+      .map((list) => {
+        if (!touched.has(list)) return list
+        const kept = list.filter((row) => pageById.has(row.id))
+        indexPage(kept)
+        return kept
+      })
       .filter((list) => list.length)
   }
   const updates = useSearchUpdates(
     query,
     (page) => {
-      running.value = waiting.value = false
-      memo.clear()
+      const unchanged = page.progressVersion && page.progressVersion === session.progressVersion
+      session.receive(page)
+      checkedUntil = session.expiresAt
+      // 版本命中时仍接收期限与运行状态，不重建预览和分类数组。
+      if (page.running && (!page.typeCounts || (unchanged && !page.items.length))) return
+      // 同一轮可能既新增又下架，先移除旧行，再按剩余行数决定是否恢复触底加载。
+      if (!grouped.value) removeHidden(page.removed)
+      if (!page.running || (page.total ?? 0) > rows.value.length) waiting.value = false
       partial.value = !!page.partial
       typeCounts.value = page.typeCounts
       total.value = page.total
-      if (!rows.value.length) return replace(page)
+      if (!rows.value.length && !page.running) return replace(page, session.expiresAt)
       if (!grouped.value) {
-        removeHidden(page.removed)
-        if (!rows.value.length) return replace(page)
-        if ((page.total ?? 0) <= rows.value.length) cursor.value = ''
+        if (!page.running && (page.total ?? 0) <= rows.value.length) {
+          // 仅在终态明确覆盖全部可见行时撤销旧的续页错误。
+          if (failedPage && page.total === rows.value.length) {
+            failedPage = false
+            error.value = ''
+          }
+          if (!failedPage) cursor.value = ''
+        }
         return
       }
       // 已浏览的预览不换位。新分类只追加，分组内最多补到三条。
@@ -108,78 +145,105 @@ export function useSearchResults(
         (row) => page.typeCounts?.[row.type] && !page.removed?.includes(row.id),
       )
       const visible = new Set(current.map((row) => row.type))
-      groupOrder.value = [...new Set([...driveOrder(), ...visible])].filter((code) => visible.has(code))
+      groupOrder.value = [...new Set([...groupOrder.value, ...driveOrder(), ...visible])].filter(
+        (code) => visible.has(code),
+      )
       for (const item of page.items) {
         if (current.some((row) => row.id === item.id)) continue
         if (current.filter((row) => row.type === item.type).length < 3) current.push(item)
       }
       pages.value = current.length ? [current] : []
     },
-    () => {
-      running.value = waiting.value = false
+    session,
+    (invalid) => {
+      if (invalid) return invalidate(invalid)
+      // 网络超时只停止自动恢复，仍可手动尝试原游标。
+      session.interrupt()
+      waiting.value = !!cursor.value
     },
   )
-  function compare(page: SearchPage, at: number) {
+  function compare(page: SearchPage, deadline: number) {
     const [first] = pages.value
     const deep = pages.value.length > 1
     if (
       !first ||
       grouped.value !== !!page.grouped ||
-      total.value !== page.total ||
-      partial.value !== !!page.partial ||
+      (!grouped.value && (total.value !== page.total || partial.value !== !!page.partial)) ||
       first.length !== page.items.length ||
-      first.some((row, i) => fields.some((key) => row[key] !== page.items[i][key])) ||
       !!page.nextCursor !== (deep || invalidCursor || !!cursor.value)
     )
       return 'ready'
 
-    // 新首页的游标只能接第二页。多页列表继续使用自身的末页游标，服务端明确拒绝后才提供重开入口。
-    if (deep && invalidCursor) return 'restart'
-    if (!deep) replace(page, at)
-    else fetchedAt = at
+    // 分组只比较各盘内的顺序。把新摘要对齐到原展示位置，保留补齐时追加的分类顺序。
+    if (grouped.value) {
+      const groups = new Map<string, Resource[]>()
+      for (const row of page.items) {
+        const list = groups.get(row.type)
+        if (list) list.push(row)
+        else groups.set(row.type, [row])
+      }
+      const aligned: Resource[] = []
+      for (const row of first) {
+        const next = groups.get(row.type)?.shift()
+        if (!next || fields.some((key) => row[key] !== next[key])) return 'ready'
+        aligned.push(next)
+      }
+      replace({ ...page, items: aligned }, deadline, groupOrder.value)
+      return 'same'
+    }
+    if (first.some((row, i) => fields.some((key) => row[key] !== page.items[i][key]))) return 'ready'
+
+    // 新首页只能接第二页。多页列表保留原位置，不能拼接另一轮的游标。
+    if (deep && (invalidCursor || (cursor.value && ticketExpired()))) return 'restart'
+    if (!deep) replace(page, deadline)
+    else checkedUntil = deadline
     return 'same'
   }
-  const refresh = useSearchRefresh(query, compare, replace)
+  const refresh = useSearchRefresh(query, compare, replace, session.clock)
   function renew() {
     updates.stop()
-    fetchedAt = 0
     error.value = ''
     return refresh.check()
   }
-  // 服务端游标有效期五分钟，续页不延长首批结果在本地的复用期限。
-  const expired = () => Date.now() - fetchedAt >= snapshotLifetime
   let controller: AbortController | undefined
-  onBeforeUnmount(() => controller?.abort())
+  onBeforeUnmount(() => {
+    controller?.abort()
+    session.clear()
+  })
   // 换条件时取消旧请求。续页失败保留已有结果，游标失效时重试从首页开始。
   async function load(reset = false, retain = false, force = false): Promise<void> {
     if (reset) {
       // 首搜未返回时允许继续改条件，等拿到凭证后只执行最后一组筛选。
       if (retain && !force && loading.value && !snapshot && !cursor.value) return
+      renewedForPaging = false
       refresh.stop()
       updates.stop()
       controller?.abort()
-      if (!retain || force) forget()
-      const cached = memo.get(key())
-      const now = Date.now()
-      if (cached && !running.value && now - cached.at < 30000 && now - snapshotAt < snapshotLifetime) {
-        loading.value = filtering.value = slow.value = false
-        replace(cached.page, cached.at)
-        return
-      }
+      session.phase = 'idle'
+      if (!retain || force || ticketExpired()) forget()
       filtering.value = !!snapshot
       total.value = undefined
       if (countRange !== query.range) typeCounts.value = undefined
+      pageById.clear()
       if (!retain) pages.value = []
       cursor.value = ''
       partial.value = false
     } else if (loading.value || refresh.state.value) return
-    if (!reset && running.value) updates.page(true)
+    else if (cursor.value && ticketExpired()) {
+      invalidate('搜索结果已过期，请重试')
+      // 触底按钮会重新进入视口。成功翻页前最多自动重查一次，避免反复请求首页。
+      if (renewedForPaging) return
+      renewedForPaging = true
+      return renew()
+    }
+    if (!reset && (running.value || interrupted.value)) updates.page(true)
     const requested = key()
     const current = new AbortController()
     controller = current
     const { signal } = current
     loading.value = true
     slow.value = false
+    failedPage = false
     error.value = ''
     const timer = setTimeout(() => {
       slow.value = true
@@ -191,6 +255,7 @@ export function useSearchResults(
       if (reset) pages.value = []
       filtering.value = false
       loading.value = false
+      failedPage = !reset
       error.value = '搜索超时，请重试'
     }, 35000)
     function clearTimers() {
@@ -204,45 +269,43 @@ export function useSearchResults(
       if (signal.aborted) return
       if (reset) {
         if (requested !== key()) {
-          // 等待时用户已切换条件。保留原首屏供切回，但不能把它显示在新条件下。
-          remember(requested, page, Date.now())
+          // 等待时用户已切换条件。只保留任务凭证，再读取最新筛选。
+          remember(page)
           current.abort()
           loading.value = false
           return load(true, true)
         }
         replace(page)
       } else {
+        session.receive(page)
+        checkedUntil = session.expiresAt
         removeHidden(page.removed)
         const items = unique(page.items, false, page.nextCursor)
-        if (items.length) pages.value = [...pages.value, items]
-        cursor.value = advance(cursor.value, page.nextCursor)
-        waiting.value = running.value && !items.length && !!page.running
-        if (!page.running) {
-          if (running.value) memo.clear()
-          running.value = false
-          updates.stop()
-          if (page.total !== undefined) total.value = page.total
-          if (page.typeCounts) typeCounts.value = page.typeCounts
+        if (items.length) {
+          indexPage(items)
+          pages.value = [...pages.value, items]
         }
+        cursor.value = advance(cursor.value, page.nextCursor)
+        renewedForPaging = false
+        waiting.value = running.value && !items.length && !!page.running
+        if (!page.running) updates.stop()
+        if (page.total !== undefined) total.value = page.total
+        if (page.typeCounts) typeCounts.value = page.typeCounts
         partial.value = !!page.partial
       }
     } catch (e) {
       if (!signal.aborted) {
         if (reset) pages.value = []
+        failedPage = !reset
         error.value = errorMessage(e)
         if (e instanceof ApiError && e.code === 'CURSOR_INVALID') {
-          // 首屏凭证被拒后，手动重试必须发起新搜索。续页失败仍保留当前列表。
           if (reset) forget()
-          else memo.clear()
-          updates.stop()
-          running.value = waiting.value = false
-          invalidCursor = true
-          cursor.value = ''
+          invalidate(error.value)
         }
       }
     } finally {
       clearTimers()
-      if (controller === current && !reset && running.value) updates.page(false)
+      if (controller === current && !reset) updates.page(false)
       if (!signal.aborted) loading.value = filtering.value = false
     }
   }
@@ -254,6 +317,10 @@ export function useSearchResults(
 
   return {
     running,
+    interrupted,
+    retryProgress: updates.retry,
+    waiting,
+    hasPagedRow: (id: string) => pageById.has(id),
     groupOrder,
     refresh,
     renew,

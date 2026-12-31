@@ -14,6 +14,7 @@ import {
 } from '@panmi/shared'
 import { apiBase, local, preview } from '../config'
 import { login } from '../api/scan'
+export { SearchSession } from '@panmi/shared'
 export { ApiError, nextSigninReset, formatDriveShare, drivePasteHint, resolveShareLink }
 export type Filter = { types: string[]; range: string; sort: string }
 export type Balance = { balance: number; signedToday: boolean }
@@ -60,7 +61,7 @@ const send = client<SearchTask>(async (path, opts) => {
       header,
       data: opts.body,
       // 首搜最长聚合 30 秒，额外预留传输时间。续页只读快照。
-      timeout: opts.signal && !path.includes('&cursor=') ? 35000 : 15000,
+      timeout: path.includes('&poll=1') ? 5000 : opts.signal && !path.includes('&cursor=') ? 35000 : 15000,
       success: (res) => resolve({ status: res.statusCode, data: res.data }),
       fail: () => reject(new Error('网络连接失败，请重试')),
     })
@@ -116,14 +117,16 @@ export const saveProfile = (nickname: string, avatarBase64?: string) =>
 export const config = () => request<Config>('/config/public')
 export const hot = () => request<Page<string>>('/search/hot-keywords')
 export interface SearchPage extends Page<Resource> {
+  progressVersion?: string
   running?: boolean
   removed?: string[]
   grouped?: boolean
   total?: number
+  remainingMs: number
   snapshot?: string
   typeCounts?: Record<string, number>
 }
-export function search(word: string, filter: Filter, cursor: string, signal: SearchTask, snapshot?: string, poll = false) {
+export function search(word: string, filter: Filter, cursor: string, signal: SearchTask, snapshot?: string, poll = false, progressVersion?: string) {
   const params = ['keyword=' + encodeURIComponent(word), 'range=' + filter.range, 'sort=' + filter.sort]
   filter.types.forEach((type) => params.push('type=' + encodeURIComponent(type)))
   if (cursor) params.push('cursor=' + encodeURIComponent(cursor))
@@ -131,6 +134,7 @@ export function search(word: string, filter: Filter, cursor: string, signal: Sea
     if (!filter.types.length) params.push('group=drive')
     if (snapshot) params.push('snapshot=' + encodeURIComponent(snapshot))
     if (poll) params.push('poll=1')
+    if (progressVersion) params.push('progressVersion=' + encodeURIComponent(progressVersion))
   }
   return request<SearchPage>('/search?' + params.join('&'), { signal })
 }

@@ -73,7 +73,11 @@ async function mount<K extends keyof States>(name: K) {
       patches(value)
       for (const [key, field] of Object.entries(structuredClone(value))) {
         const row = /^rows\[(\d+)\]$/.exec(key)
-        if (row) (this.data as typeof Search).rows[Number(row[1])] = field
+        const counter = /^(tabs|groups)\[(\d+)\]\.count$/.exec(key)
+        if (counter) {
+          const list = (this.data as typeof Search)[counter[1] as 'tabs' | 'groups']
+          list[Number(counter[2])].count = field as number
+        } else if (row) (this.data as typeof Search).rows[Number(row[1])] = field
         else Object.assign(this.data, { [key]: field })
       }
     },
@@ -109,6 +113,8 @@ const row = (id: number): Resource => ({
 })
 const readFile = vi.fn<ReturnType<typeof wx.getFileSystemManager>['readFile']>()
 const host = {
+  onNetworkStatusChange: vi.fn<typeof wx.onNetworkStatusChange>(),
+  offNetworkStatusChange: vi.fn<typeof wx.offNetworkStatusChange>(),
   onAppHide: vi.fn<typeof wx.onAppHide>(),
   offAppHide: vi.fn<typeof wx.offAppHide>(),
   showModal: vi.fn<typeof wx.showModal>(),
@@ -132,7 +138,11 @@ let config = cfg(),
   cost = 1,
   owned = false
 let pin: string | undefined
-const ok = (op: Request, data: unknown) => op.success({ statusCode: 200, data })
+const ok = (op: Request, data: unknown) =>
+  op.success({
+    statusCode: 200,
+    data: op.url.includes('/search?') ? { remainingMs: 300000, ...(data as object) } : data,
+  })
 const fail = (op: Request, code = 'INVALID_INPUT', statusCode = 400) =>
   op.success({ statusCode, data: { code, message: code } })
 let intercept: (op: Request) => boolean
@@ -562,6 +572,137 @@ it('快速切换网盘忽略旧回包，筛选快照失效按当前条件重新�
   expect(page.data.allSelected).toBe(true)
   expect(page.data.rows).toHaveLength(20)
 })
+it.each(['next', 'filter', 'retry'])(
+  '轮询被拒或到期后保留结果，%s 直接重搜且不重复请求旧凭证',
+  async (action) => {
+    vi.useFakeTimers()
+    try {
+      const page = await mount('search')
+      await page.onShow()
+      let requests = 0
+      intercept = (o) => {
+        requests++
+        if (requests === 1)
+          ok(o, {
+            items: [row(1)],
+            running: true,
+            snapshot: 'old',
+            nextCursor: action === 'retry' ? undefined : 'cursor',
+            remainingMs: action === 'retry' ? 2500 : 280000,
+          })
+        else if (o.url.includes('poll=1')) fail(o, 'CURSOR_INVALID')
+        else if (action === 'next' && requests === 3) o.fail()
+        else ok(o, { items: [row(2)], snapshot: 'fresh' })
+        return true
+      }
+      await page.hot(tap('课程'))
+      await vi.advanceTimersByTimeAsync(10000)
+      const before = action === 'retry' ? 1 : 2
+      expect(requests).toBe(before)
+      expect(page.data.running).toBe(false)
+      expect(page.data.rows[0].id).toBe('1')
+      if (action === 'filter') await page.selectDrive(tap('a'))
+      else if (action === 'retry') {
+        expect(page.data.error).toContain('过期')
+        await page.retry()
+      } else {
+        await page.onReachBottom()
+        expect(page.data.rows[0].id).toBe('1')
+        expect(page.data.error).toContain('网络')
+        await page.retry()
+      }
+      expect(requests).toBe(before + (action === 'next' ? 2 : 1))
+      for (const request of calls('/search?').slice(before))
+        expect(request.url).not.toMatch(/cursor=|snapshot=|poll=/)
+      expect(page.data.rows.map((item) => item.id)).toEqual(['2'])
+      page.onUnload()
+    } finally {
+      vi.useRealTimers()
+    }
+  },
+)
+it.each(['empty', 'grouped'])(
+  '时钟偏快且进度失效，%s 保留重试入口跨前后台并只重新首搜一次',
+  async (mode) => {
+    vi.useFakeTimers()
+    vi.setSystemTime(Date.now() + 301000)
+    try {
+      const page = await mount('search')
+      await page.onShow()
+      let recovered = false
+      intercept = (o) => {
+        if (recovered) ok(o, { snapshot: 'new', items: [row(2)], running: false, total: 1 })
+        else if (o.url.includes('poll=1')) fail(o, 'CURSOR_INVALID')
+        else if (o.url.includes('type=a'))
+          ok(o, {
+            snapshot: 's',
+            items: [],
+            running: true,
+            typeCounts: { b: 1 },
+            total: 0,
+            nextCursor: 'late',
+          })
+        else
+          ok(o, {
+            snapshot: 's',
+            items: [row(1)],
+            grouped: true,
+            total: 1,
+            typeCounts: { a: 1 },
+            running: true,
+          })
+        return true
+      }
+      await page.hot(tap('课程'))
+      if (mode === 'empty') await page.selectDrive(tap('a'))
+      await vi.advanceTimersByTimeAsync(2600)
+      const n = mode === 'empty' ? 3 : 2
+      expect(calls('/search?')).toHaveLength(n)
+      expect(calls('/search?')[n - 1].url).toContain('poll=1')
+      expect(page.data.error).toContain('过期')
+      expect(page.data.running).toBe(false)
+      expect(page.data.more).toBe(false)
+      page.onHide()
+      await page.onShow()
+      await vi.advanceTimersByTimeAsync(4000)
+      expect(page.data.error).toContain('过期')
+      expect(page.data.rows).toHaveLength(mode === 'empty' ? 0 : 1)
+      expect(calls('/search?')).toHaveLength(n)
+      recovered = true
+      await page.retry()
+      expect(calls('/search?')).toHaveLength(n + 1)
+      const url = calls('/search?')[n].url
+      expect(url).not.toMatch(/cursor=|snapshot=|poll=/)
+      expect(url).toContain(mode === 'empty' ? 'type=a' : 'group=drive')
+      expect(page.data.error).toBe('')
+      expect(page.data.rows[0].id).toBe('2')
+      page.onUnload()
+    } finally {
+      vi.useRealTimers()
+    }
+  },
+)
+it('筛选快照被拒后最多重搜一次，新条件失败时不展示旧条件的结果', async () => {
+  const page = await mount('search')
+  await page.onShow()
+  intercept = (o) => {
+    ok(o, { items: [row(1)], snapshot: 'old' })
+    return true
+  }
+  await page.hot(tap('课程'))
+  intercept = (o) => {
+    fail(o, 'CURSOR_INVALID')
+    return true
+  }
+  await page.selectDrive(tap('a'))
+  const searches = calls('/search?')
+  expect(searches).toHaveLength(3)
+  expect(searches[1].url).toContain('snapshot=old')
+  expect(searches[2].url).not.toContain('snapshot')
+  expect(page.data.rows).toHaveLength(0)
+  expect(page.data.error).not.toBe('')
+  page.onUnload()
+})
 it('续页失败手动重试，重复行合并，游标失效重查首页', async () => {
   const p = await mount('search')
   await p.hot(tap('a'))
@@ -855,6 +996,285 @@ it('北京时间零点重置签到，切后台清理定时器，跨日返回复�
     expect(calls('/points/balance')).toHaveLength(3)
     me.onUnload()
     expect(vi.getTimerCount()).toBe(0)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it.each(['success', 'retry', 'racing'])('空列表中断时手动续读，部分校时不提前失效 %s', async (mode) => {
+  vi.useFakeTimers()
+  vi.stubGlobal('performance', undefined)
+  const page = await mount('search')
+  try {
+    await page.onShow()
+    let attempts = 0
+    let recovery: Request | undefined
+    let online = false
+    intercept = (o) => {
+      if (o.url.includes('poll=1')) {
+        if (online) recovery = o
+        else o.fail()
+      } else if (o.url.includes('cursor=late')) {
+        attempts++
+        if (mode === 'retry' && attempts === 1) o.fail()
+        else ok(o, { snapshot: 's', items: [row(3)], running: false, total: 1, typeCounts: { a: 1 } })
+      } else if (o.url.includes('type=a'))
+        ok(o, {
+          snapshot: 's',
+          items: [],
+          running: true,
+          total: 0,
+          typeCounts: { b: 1 },
+          nextCursor: 'late',
+        })
+      else
+        ok(o, {
+          snapshot: 's',
+          items: [row(2)],
+          grouped: true,
+          running: true,
+          total: 1,
+          typeCounts: { b: 1 },
+        })
+      return true
+    }
+    await page.hot(tap('abc'))
+    await page.selectDrive(tap('a'))
+    await vi.advanceTimersByTimeAsync(5000)
+    vi.setSystemTime(Date.now() - 300000)
+    await vi.advanceTimersByTimeAsync(8000)
+    vi.setSystemTime(Date.now() + 297000)
+    await vi.advanceTimersByTimeAsync(21000)
+    expect(page.data.running).toBe(true)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(calls('poll=1')).toHaveLength(14)
+    expect(page.data).toMatchObject({ rows: [], interrupted: true, more: true, error: '' })
+    if (mode === 'racing') {
+      online = true
+      host.onNetworkStatusChange.mock.lastCall![0]({ isConnected: true })
+      await vi.advanceTimersByTimeAsync(1)
+      expect(recovery).toBeDefined()
+    }
+    await page.onReachBottom()
+    if (mode === 'retry') {
+      expect(page.data.error).toContain('网络')
+      await page.retry()
+    }
+    if (recovery)
+      ok(recovery, {
+        snapshot: 's',
+        items: [row(9)],
+        running: false,
+        total: 1,
+        typeCounts: { a: 1 },
+        remainingMs: 0,
+      })
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(page.data.rows.map((item) => item.id)).toEqual([row(3).id])
+    expect(page.data).toMatchObject({ interrupted: false, more: false, running: false, error: '' })
+    expect(calls('cursor=late')).toHaveLength(mode === 'retry' ? 2 : 1)
+    expect(
+      calls('type=a').filter((r) => !r.url.includes('cursor=') && !r.url.includes('poll=1')),
+    ).toHaveLength(1)
+  } finally {
+    page.onUnload()
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  }
+})
+
+it.each(['next', 'retry', 'rollback'])('进度中断不阻止正常续页，回拨也按原窗口停止 %s', async (mode) => {
+  vi.useFakeTimers()
+  try {
+    const page = await mount('search')
+    await page.onShow()
+    let attempts = 0
+    intercept = (o) => {
+      if (o.url.includes('poll=1')) o.fail()
+      else if (o.url.includes('cursor=c')) {
+        attempts++
+        if (mode === 'retry' && attempts === 1) o.fail()
+        else ok(o, { items: [row(21)], running: false, total: 21, typeCounts: { a: 21 }, snapshot: 's' })
+      } else
+        ok(o, {
+          items: Array.from({ length: 20 }, (_, i) => row(i + 1)),
+          running: true,
+          total: 21,
+          typeCounts: { a: 21 },
+          snapshot: 's',
+          nextCursor: 'c',
+        })
+      return true
+    }
+    await page.hot(tap('abc'))
+    await page.selectDrive(tap('a'))
+    await vi.advanceTimersByTimeAsync(5000)
+    if (mode === 'rollback') vi.setSystemTime(Date.now() - 300000)
+    await vi.advanceTimersByTimeAsync(34000)
+    expect(calls('poll=1')).toHaveLength(14)
+    expect(page.data).toMatchObject({ running: false, more: true, error: '', interrupted: true })
+    await page.onReachBottom()
+    if (mode === 'retry') {
+      expect(page.data.error).toContain('网络')
+      await page.retry()
+    }
+    expect(page.data.rows).toHaveLength(21)
+    expect(page.data).toMatchObject({ error: '', more: false, interrupted: false })
+    host.onNetworkStatusChange.mock.lastCall![0]({ isConnected: true })
+    await vi.advanceTimersByTimeAsync(10000)
+    expect(calls('poll=1')).toHaveLength(14)
+    page.onUnload()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+it('分组轮询携带预览版本，原样响应保留卡片并收紧期限，切换条件不复用版本', async () => {
+  vi.useFakeTimers()
+  try {
+    const page = await mount('search')
+    await page.onShow()
+    const p = {
+      snapshot: 'task',
+      grouped: true,
+      running: true,
+      total: 1,
+      typeCounts: { a: 1 },
+      progressVersion: 'a'.repeat(24),
+    }
+    intercept = (o) => {
+      if (o.url.includes('poll=1')) ok(o, { ...p, items: [], remainingMs: 1100 })
+      else ok(o, { ...p, items: [row(1)] })
+      return true
+    }
+    await page.hot(tap('abc'))
+    patches.mockClear()
+    await vi.advanceTimersByTimeAsync(2500)
+    expect(calls('poll=1')[0].url).toContain('progressVersion=' + p.progressVersion)
+    expect(patches).not.toHaveBeenCalled()
+    expect(page.data.rows).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(1200)
+    await page.selectDrive(tap('a'))
+    expect(calls('type=a')[0].url).not.toMatch(/progressVersion|snapshot=/)
+    page.onUnload()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it.each(['page', 'session'])('进度恢复与前台错误相遇时按原操作重试 %s', async (kind) => {
+  vi.useFakeTimers()
+  try {
+    if (kind === 'session') {
+      const me = await mount('account')
+      await me.login()
+      me.onUnload()
+    }
+    const page = await mount('search')
+    await page.onShow()
+    let offline = false
+    intercept = (o) => {
+      if (!o.url.includes('/search?')) return false
+      if (offline) o.fail()
+      else if (o.url.includes('cursor=c'))
+        ok(o, { items: [row(3)], running: false, total: 2, typeCounts: { a: 2 }, snapshot: 's' })
+      else
+        ok(o, {
+          items: [row(2)],
+          running: !o.url.includes('poll=1'),
+          total: 2,
+          typeCounts: { a: 2 },
+          snapshot: 's',
+          nextCursor: 'c',
+        })
+      return true
+    }
+    await page.hot(tap('abc'))
+    offline = true
+    if (kind === 'page') await page.onReachBottom()
+    await vi.advanceTimersByTimeAsync(38000)
+    const n = calls('/search?').length
+    if (kind === 'session') {
+      page.onHide()
+      host.request.mockImplementationOnce((op) => {
+        op.fail()
+        return { abort: vi.fn() }
+      })
+      await page.onShow()
+    }
+    expect(page.data.error).toContain('网络')
+    offline = false
+    const network = host.onNetworkStatusChange.mock.lastCall![0]
+    network({ isConnected: true })
+    network({ isConnected: true })
+    await vi.advanceTimersByTimeAsync(5)
+    expect(page.data.error).toContain('网络')
+    if (kind === 'session') {
+      expect(calls('/search?')).toHaveLength(n)
+      await page.retry()
+      await vi.advanceTimersByTimeAsync(5)
+      expect(calls('/me?avatar=0')).toHaveLength(2)
+    } else {
+      expect(calls('/search?')).toHaveLength(n + 1)
+      await page.retry()
+      expect(calls('/search?')[n + 1].url).toContain('cursor=c')
+      expect(page.data.rows).toHaveLength(2)
+    }
+    expect(calls('/search?')[n].url).toContain('snapshot=s&poll=1')
+    expect(page.data.error).toBe('')
+    page.onUnload()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('相同轮询跳过 setData，仅数量变化不重发预览，下架补位时替换同长度行', async () => {
+  vi.useFakeTimers()
+  try {
+    const page = await mount('search')
+    await page.onShow()
+    let frame = {
+      snapshot: 'task',
+      running: true,
+      grouped: true,
+      items: [{ ...row(1), type: 'a' }, row(2), row(3)],
+      typeCounts: { a: 3 },
+      total: 3,
+      removed: [] as string[],
+    }
+    intercept = (o) => {
+      ok(o, frame)
+      return true
+    }
+    await page.hot(tap('课程'))
+    patches.mockClear()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(patches).not.toHaveBeenCalled()
+    frame = { ...frame, typeCounts: { a: 4 }, total: 4, items: [...frame.items, row(4)] }
+    await vi.advanceTimersByTimeAsync(2500)
+    expect(patches).toHaveBeenCalledTimes(1)
+    expect(patches.mock.lastCall![0]).not.toHaveProperty('rows')
+    expect(patches.mock.lastCall![0]).toEqual({
+      matches: 4,
+      total: 4,
+      'groups[0].count': 4,
+      'tabs[0].count': 4,
+    })
+    expect(page.data.groups[0].count).toBe(4)
+    expect(page.data.tabs[0].count).toBe(4)
+    frame = { ...frame, items: [row(2), row(3), row(4)] }
+    await vi.advanceTimersByTimeAsync(2500)
+    expect(patches).toHaveBeenCalledTimes(1)
+    frame = { ...frame, removed: [row(1).id], items: [row(2), row(3), row(4)] }
+    await vi.advanceTimersByTimeAsync(2500)
+    expect(page.data.rows.map((r) => r.id)).toEqual([row(2).id, row(3).id, row(4).id])
+    patches.mockClear()
+    await vi.advanceTimersByTimeAsync(2500)
+    expect(patches).not.toHaveBeenCalled()
+    frame = { ...frame, running: false }
+    await vi.advanceTimersByTimeAsync(2500)
+    expect(page.data.running).toBe(false)
+    expect(patches.mock.lastCall![0]).toEqual({ running: false })
+    page.onUnload()
   } finally {
     vi.useRealTimers()
   }
@@ -2093,6 +2513,104 @@ it.each([
   },
 )
 
+it.each([true, false])('单盘首条晚到或全部下架时自动用原游标补位，空首屏 %s', async (empty) => {
+  vi.useFakeTimers()
+  try {
+    const page = await mount('search')
+    await page.onShow()
+    const base = { snapshot: 'task', running: true, total: 1, typeCounts: { a: 1 } }
+    intercept = (o) => {
+      if (o.url.includes('poll=1')) ok(o, { ...base, items: [], removed: empty ? [] : ['2'] })
+      else if (o.url.includes('cursor=more'))
+        ok(o, { ...base, items: [row(3)], nextCursor: 'next', removed: empty ? [] : ['2'] })
+      else ok(o, { ...base, items: empty ? [] : [row(2)], total: empty ? 0 : 1, nextCursor: 'more' })
+      return true
+    }
+    await page.hot(tap('课程'))
+    await vi.advanceTimersByTimeAsync(2500)
+    expect(page.data.rows.map((r) => r.id)).toEqual(['3'])
+    expect(page.data.running).toBe(true)
+    expect(calls('/search?')[2].url).toContain('cursor=more')
+    await vi.advanceTimersByTimeAsync(2500)
+    expect(calls('/search?')).toHaveLength(4)
+    page.onUnload()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+it.each(['complete', 'replace', 'more', 'unknown', 'session'])(
+  '补齐后只清理已恢复的续页错误 %s',
+  async (kind) => {
+    vi.useFakeTimers()
+    try {
+      if (kind === 'session') await (await mount('account')).login()
+      const page = await mount('search')
+      await page.onShow()
+      let attempts = 0
+      const live = { snapshot: 'task', running: true, total: 1, typeCounts: { a: 1 } }
+      intercept = (op) => {
+        if (op.url.includes('/me?avatar=0')) op.fail?.()
+        else if (op.url.includes('poll=1'))
+          ok(op, {
+            ...live,
+            running: false,
+            items: kind === 'replace' ? [row(2)] : [row(1)],
+            total: kind === 'more' ? 2 : kind === 'unknown' ? undefined : 1,
+            removed: kind === 'replace' ? ['1'] : [],
+          })
+        else if (op.url.includes('cursor=more')) {
+          if (++attempts === 1) op.fail?.()
+          else ok(op, { items: [row(2)], running: false, total: 2, typeCounts: { a: 2 } })
+        } else ok(op, { ...live, items: [row(1)], nextCursor: 'more' })
+        return true
+      }
+      await page.hot(tap('课程'))
+      if (kind === 'session') {
+        page.onHide()
+        await page.onShow()
+      } else await page.onReachBottom()
+      expect(page.data.error).toContain('网络')
+      await vi.advanceTimersByTimeAsync(2500)
+      const retry = kind === 'more' || kind === 'unknown'
+      expect(page.data.running).toBe(false)
+      expect(page.data.more).toBe(retry)
+      expect(!!page.data.error).toBe(retry || kind === 'session')
+      expect(page.data.rows.map((r) => r.id)).toEqual([kind === 'replace' ? '2' : '1'])
+      if (retry) {
+        await page.retry()
+        expect(attempts).toBe(2)
+        expect(page.data.rows.map((r) => r.id)).toEqual(['1', '2'])
+      }
+      page.onUnload()
+    } finally {
+      vi.useRealTimers()
+    }
+  },
+)
+it('累计下架列表与当前页无交集时深度翻页仍然只传新增行', async () => {
+  const page = await mount('search')
+  await page.onShow()
+  let n = 0
+  intercept = (o) => {
+    const items = Array.from({ length: 20 }, () => row(++n))
+    ok(o, {
+      snapshot: 's',
+      items,
+      nextCursor: 'c' + n,
+      total: 500,
+      typeCounts: { a: 500 },
+      removed: ['9999'],
+    })
+    return true
+  }
+  await page.hot(tap('课程'))
+  for (let i = 0; i < 20; i++) await page.onReachBottom()
+  expect(page.data.rows).toHaveLength(420)
+  const patch = patches.mock.lastCall![0]
+  expect(patch).not.toHaveProperty('rows')
+  expect(Object.keys(patch).filter((k) => k.startsWith('rows['))).toHaveLength(20)
+  page.onUnload()
+})
 it.each([true, false])('翻页先收到终态，同步总数和分类，屏蔽首条 %s', async (hide) => {
   vi.useFakeTimers()
   try {
@@ -2241,6 +2759,45 @@ it('换号后仅恢复原页数，新列表重叠时不会为了凑行数连续�
   await search.onReachBottom()
   expect(calls('/search?').slice(-1)[0].url).toContain('cursor=new-2')
   expect(search.data.rows).toHaveLength(4)
+})
+
+it.each([true, false])('换号恢复按新任务续轮询，续页撤回前页资源，空页 %s', async (empty) => {
+  vi.useFakeTimers()
+  try {
+    const search = await mount('search')
+    await search.onShow()
+    await search.hot(tap('资料'))
+    await search.onReachBottom()
+    search.onHide()
+    await vi.advanceTimersByTimeAsync(70000)
+    await (await mount('account')).login()
+    let polls = 0
+    const base = { snapshot: 'live', running: true, total: 2, typeCounts: { a: 2 } }
+    intercept = (op) => {
+      if (!op.url.includes('/search?')) return false
+      if (op.url.includes('poll=1')) {
+        polls++
+        ok(op, { ...base, items: [], removed: ['1'], running: polls < 2 })
+      } else if (op.url.includes('cursor=second')) {
+        ok(op, { ...base, items: empty ? [] : [row(3)], removed: ['1'], nextCursor: 'third' })
+      } else if (op.url.includes('cursor=third')) {
+        ok(op, { ...base, items: [row(3)], removed: ['1'], running: false })
+      } else ok(op, { ...base, items: [row(1), row(2)], nextCursor: 'second' })
+      return true
+    }
+    await search.onShow()
+    expect(search.data.rows.map((r) => r.id)).toEqual(empty ? ['2'] : ['2', '3'])
+    await vi.advanceTimersByTimeAsync(1)
+    expect(search.data.running).toBe(true)
+    await vi.advanceTimersByTimeAsync(2500)
+    expect(polls).toBe(2)
+    expect(search.data.running).toBe(false)
+    if (empty) await search.onReachBottom()
+    expect(search.data.rows.map((r) => r.id)).toEqual(['2', '3'])
+    search.onUnload()
+  } finally {
+    vi.useRealTimers()
+  }
 })
 
 it('普通翻页与换号恢复都能终止循环游标，避免反复请求同一页', async () => {
@@ -2463,18 +3020,27 @@ it('后台补齐期间离页暂停，返回后静默补行，保留现有分组�
     await page.onShow()
     const first = { ...row(1), type: 'b' }
     const summary = { snapshot: 'task', grouped: true }
+    let polls = 0
     intercept = (o) => {
       const poll = o.url.includes('poll=1')
       ok(
         o,
         poll
-          ? {
-              ...summary,
-              items: [row(2), { ...row(3), type: 'b' }, first],
-              typeCounts: { a: 1, b: 5 },
-              total: 6,
-              running: false,
-            }
+          ? ++polls === 1
+            ? {
+                ...summary,
+                items: [first, { ...row(3), type: 'b' }],
+                typeCounts: { b: 3 },
+                total: 3,
+                running: true,
+              }
+            : {
+                ...summary,
+                items: [row(2), { ...row(3), type: 'b' }, first],
+                typeCounts: { a: 1, b: 5 },
+                total: 6,
+                running: false,
+              }
           : { ...summary, items: [first], typeCounts: { b: 1 }, running: true },
       )
       return true
@@ -2484,6 +3050,10 @@ it('后台补齐期间离页暂停，返回后静默补行，保留现有分组�
     await vi.advanceTimersByTimeAsync(3000)
     expect(calls('/search?')).toHaveLength(1)
     await page.onShow()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(page.data.running).toBe(true)
+    expect(page.data.groups[0].count).toBe(3)
+    expect(page.data.rows[0].id).toBe(first.id)
     await vi.advanceTimersByTimeAsync(2500)
     expect(calls('/search?')[1].url).toContain('snapshot=task&poll=1')
     expect(page.data.groups.map((g) => [g.code, g.count])).toEqual([
@@ -2493,7 +3063,7 @@ it('后台补齐期间离页暂停，返回后静默补行，保留现有分组�
     expect(page.data.rows[0].id).toBe(first.id)
     expect(page.data.running).toBe(false)
     await vi.advanceTimersByTimeAsync(5000)
-    expect(calls('/search?')).toHaveLength(2)
+    expect(calls('/search?')).toHaveLength(3)
     page.onUnload()
   } finally {
     vi.useRealTimers()
@@ -2528,7 +3098,13 @@ it.each([
           o.fail?.()
           return true
         }
-        if (polls === 1) ok(o, { items: [], running: true })
+        if (polls === 1)
+          ok(o, {
+            items: [],
+            running: true,
+            total: kind === 'empty' ? undefined : 4,
+            typeCounts: { a: 4 },
+          })
         else if (kind === 'expired') fail(o, 'CURSOR_INVALID')
         else
           ok(o, {
@@ -2536,7 +3112,7 @@ it.each([
             removed: kind === 'more' ? [] : [row(1).id],
             running: false,
             total: kind === 'more' ? 5 : kind === 'unavailable' ? undefined : 1,
-            typeCounts: { a: 1 },
+            typeCounts: kind === 'unavailable' ? undefined : { a: 1 },
             snapshot: 'task',
           })
       } else
@@ -2566,6 +3142,115 @@ it.each([
         expect(page.data.rows).toHaveLength(2)
       else expect(page.data.rows.map((item) => item.id)).toEqual([row(2).id])
     }
+    page.onUnload()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+it.each(['empty', 'grouped', 'manual', 'expired'])(
+  '轮询中断保留可操作状态，原任务最多自动恢复一次 %s',
+  async (mode) => {
+    vi.useFakeTimers()
+    try {
+      const page = await mount('search')
+      await page.onShow()
+      let online = false
+      intercept = (o) => {
+        if (o.url.includes('poll=1')) {
+          if (online)
+            ok(o, {
+              snapshot: 's',
+              items: [row(2)],
+              running: false,
+              grouped: mode !== 'empty',
+              total: 1,
+              typeCounts: { a: 1 },
+            })
+          else o.fail()
+        } else if (o.url.includes('type=a'))
+          ok(o, {
+            snapshot: 's',
+            items: [],
+            running: true,
+            typeCounts: { b: 1 },
+            total: 0,
+            nextCursor: 'late',
+          })
+        else
+          ok(o, {
+            snapshot: 's',
+            items: [row(2)],
+            grouped: true,
+            total: 1,
+            typeCounts: { a: 1 },
+            running: true,
+          })
+        return true
+      }
+      await page.hot(tap('abc'))
+      if (mode === 'empty') await page.selectDrive(tap('a'))
+      await vi.advanceTimersByTimeAsync(38000)
+      expect(page.data.running).toBe(false)
+      expect(page.data).toMatchObject({ interrupted: true, error: '' })
+      const n = calls('/search?').length
+      const network = host.onNetworkStatusChange.mock.lastCall![0]
+      network({ isConnected: false })
+      page.onHide()
+      network({ isConnected: true })
+      await vi.advanceTimersByTimeAsync(mode === 'expired' ? 300000 : 3000)
+      expect(calls('/search?')).toHaveLength(n)
+      online = mode !== 'manual'
+      await page.onShow()
+      await vi.advanceTimersByTimeAsync(1)
+      if (mode === 'expired') {
+        expect(calls('/search?')).toHaveLength(n)
+        expect(page.data.error).toContain('过期')
+      } else {
+        expect(calls('/search?')).toHaveLength(n + 1)
+        expect(calls('/search?')[n].url).toContain('snapshot=s&poll=1')
+        if (mode === 'manual') {
+          network({ isConnected: true })
+          page.onHide()
+          await page.onShow()
+          await vi.advanceTimersByTimeAsync(5000)
+          expect(calls('/search?')).toHaveLength(n + 1)
+          expect(page.data).toMatchObject({ interrupted: true, error: '' })
+          online = true
+          await page.retry()
+          await vi.advanceTimersByTimeAsync(1)
+          expect(calls('/search?')).toHaveLength(n + 2)
+        }
+        expect(page.data.error).toBe('')
+        expect(page.data.rows[0].id).toBe('2')
+      }
+      page.onUnload()
+      expect(host.offNetworkStatusChange).toHaveBeenCalledWith(network)
+    } finally {
+      vi.useRealTimers()
+    }
+  },
+)
+it('计数不变也收紧快照期限，到期前不重复查询', async () => {
+  vi.useFakeTimers()
+  try {
+    const page = await mount('search')
+    await page.onShow()
+    intercept = (o) => {
+      ok(o, {
+        items: [row(2)],
+        snapshot: 's',
+        grouped: true,
+        running: true,
+        total: 1,
+        typeCounts: { a: 1 },
+        remainingMs: o.url.includes('poll=1') ? 100 : 290000,
+      })
+      return true
+    }
+    await page.hot(tap('abc'))
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(calls('/search?')).toHaveLength(2)
+    expect(page.data.error).toContain('过期')
     page.onUnload()
   } finally {
     vi.useRealTimers()

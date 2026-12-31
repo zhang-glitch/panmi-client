@@ -29,10 +29,15 @@ test('数量区分全部与单选，仅横移网盘栏，空网盘仍可取消',
   rail.scrollLeft = 180
   await view.setProps({ typeCounts: { a: 8 } })
   expect(rail.scrollLeft).toBe(180)
+  await view.setProps({ query: { ...query, type: ['a'] } })
+  expect(rail.scrollLeft).toBe(180)
   const all = view.get('.drive-shortcuts button').element
   Object.defineProperty(all, 'offsetWidth', { value: 30 })
   rail.scrollLeft = 185
   await view.setProps({ typeCounts: { a: 9 } })
+  // 用户横滑后即使当前选项被遮挡，进度变化也不能打断浏览。重新选盘才定位。
+  expect(rail.scrollLeft).toBe(185)
+  await view.setProps({ query: { ...query, type: ['a'] } })
   expect(rail.scrollLeft).toBe(170)
   await view.setProps({ query: { ...query, type: ['unknown'] }, filtering: true })
   expect(view.get('.result-count').text()).toContain('筛选中')
@@ -40,7 +45,9 @@ test('数量区分全部与单选，仅横移网盘栏，空网盘仍可取消',
   expect(view.get('.result-count').text()).toContain('共 9 条')
   await view.get('#diskBtn').trigger('click')
   expect(view.get('.disk-chip small').text()).toBe('9')
+  rail.scrollLeft = 160
   await view.setProps({ typeCounts: { a: 1, b: 2 } })
+  expect(rail.scrollLeft).toBe(160)
   expect(view.find('[aria-label=结果布局]').exists()).toBe(false)
   await view.findAll('.disk-chip')[1].trigger('click')
   expect(view.emitted('change')).toEqual([[{ type: ['a'] }]])

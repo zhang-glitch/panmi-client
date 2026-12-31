@@ -24,7 +24,7 @@ const router = useRouter()
 const query = reactive(parseSearchQuery(route.query))
 const highlight = computed(() => titlePattern(query.keyword))
 const sentinel = useTemplateRef<HTMLButtonElement>('sentinel')
-const results = useSearchResults(query, sentinel, () => site.drives.map(d => d.code))
+const results = useSearchResults(query, sentinel, () => site.drives.map((d) => d.code))
 const {
   rows,
   pages,
@@ -46,7 +46,9 @@ const layout = useVirtualLayout(useTemplateRef<HTMLElement>('resultArea'), () =>
 // 分组顺序跟随站点配置，组内沿用服务端排序。配置尚未加载时也保留全部结果。
 const sections = computed(() => {
   if (!grouped.value) return pages.value.map((items) => ({ code: '', items }))
-  const groups = new Map<string, typeof rows.value>([...groupOrder.value,...site.drives.map(d => d.code)].map(code => [code, []]))
+  const groups = new Map<string, typeof rows.value>(
+    [...groupOrder.value, ...site.drives.map((d) => d.code)].map((code) => [code, []]),
+  )
   for (const row of rows.value) {
     const group = groups.get(row.type)
     if (group) group.push(row)
@@ -54,7 +56,7 @@ const sections = computed(() => {
   }
   return Array.from(groups, ([code, items]) => ({ code, items })).filter((group) => group.items.length)
 })
-const { running, groupOrder } = results
+const { running, interrupted, groupOrder } = results
 const { state: renewal, apply: showFresh } = results.refresh
 const showNotice = computed(
   () => renewal.value === 'failed' || renewal.value === 'ready' || renewal.value === 'retrying',
@@ -259,6 +261,14 @@ function returnHome() {
           <AppIcon name="retry" :size="16" />
           重试
         </button>
+      </div>
+      <div v-else-if="interrupted" class="retry-note" role="alert">
+        <span>搜索进度更新中断</span>
+        <button class="quiet" @click="results.retryProgress()">
+          <AppIcon name="retry" :size="16" />
+          重试
+        </button>
+        <button v-if="cursor" class="link" @click="load()">加载更多</button>
       </div>
       <button v-else-if="cursor" ref="sentinel" class="link" :disabled="!!renewal" @click="load()">
         加载更多

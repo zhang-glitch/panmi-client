@@ -2,16 +2,15 @@ import { onDeactivated, onScopeDispose, ref } from 'vue'
 import { searchResources, type SearchPage, type SearchQuery } from '@/api/search'
 import { withCancellation } from '@/api/cancellation'
 
-export const snapshotLifetime = 5 * 60_000
-
 // 仅预取首页。自动检查不占用工具栏，用户主动重试时在原位显示进度。
 export function useSearchRefresh(
   query: SearchQuery,
-  compare: (page: SearchPage, at: number) => 'same' | 'restart' | 'ready',
-  replace: (page: SearchPage, at: number) => void,
+  compare: (page: SearchPage, expiresAt: number) => 'same' | 'restart' | 'ready',
+  replace: (page: SearchPage, expiresAt: number) => void,
+  clock: { now(): number },
 ) {
   const state = ref<'checking' | 'retrying' | 'failed' | 'ready' | 'restart'>()
-  let pending: { page: SearchPage; at: number } | undefined
+  let pending: { page: SearchPage; expiresAt: number } | undefined
   let controller: AbortController | undefined
 
   function stop() {
@@ -25,24 +24,27 @@ export function useSearchRefresh(
   })
 
   async function check() {
-    if (controller || (pending && Date.now() - pending.at < snapshotLifetime)) return
+    if (controller || (pending && clock.now() < pending.expiresAt)) return
     const retry = state.value === 'failed'
     stop()
     const current = new AbortController()
     controller = current
     state.value = retry ? 'retrying' : 'checking'
     try {
-      const page = await withCancellation([current.signal], 35000, (signal) => searchResources(query, '', signal))
+      const page = await withCancellation([current.signal], 35000, (signal) =>
+        searchResources(query, '', signal),
+      )
       if (current.signal.aborted) return
-      if (page.partial && !page.items.length) {
+      if (page.remainingMs <= 0 || (page.partial && !page.items.length)) {
         state.value = 'failed'
         return
       }
-      const at = Date.now()
-      const result = compare(page, at)
+      // 预取后等待用户确认的时间同样计入凭证期限。
+      const expiresAt = clock.now() + page.remainingMs
+      const result = compare(page, expiresAt)
       if (result === 'same') state.value = undefined
       else {
-        pending = { page, at }
+        pending = { page, expiresAt }
         state.value = result
       }
     } catch {
@@ -53,10 +55,10 @@ export function useSearchRefresh(
   }
 
   function apply() {
-    if (!pending || Date.now() - pending.at >= snapshotLifetime) return check()
-    const { page, at } = pending
+    if (!pending || clock.now() >= pending.expiresAt) return check()
+    const { page, expiresAt } = pending
     stop()
-    replace(page, at)
+    replace(page, expiresAt)
     window.scrollTo(0, 0)
   }
   return { state, stop, check, apply }

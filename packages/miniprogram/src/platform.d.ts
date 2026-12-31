@@ -4,6 +4,8 @@ declare function Page<T extends { data: object }>(
   options: T & ThisType<T & { setData(data: Partial<T['data']>): void }>,
 ): void
 declare const wx: {
+  onNetworkStatusChange(listener: (event: { isConnected: boolean }) => void): void
+  offNetworkStatusChange(listener: (event: { isConnected: boolean }) => void): void
   onAppHide(listener: () => void): void
   offAppHide(listener: () => void): void
   showModal(options: {

@@ -1,3 +1,4 @@
+export { SearchSession } from './search-session'
 export { ApiError, client, type Options } from './api/client'
 export { nextSigninReset } from './signin'
 export { drivePasteHint, formatDriveShare, resolveShareLink } from './share'

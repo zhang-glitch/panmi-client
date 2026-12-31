@@ -21,7 +21,7 @@ test('过期返回不清空列表，后台失败可重试，确认更新后才�
   const show = ref(true)
   const old = { id: '1', title: 'Python 入门', type: 'drive' }
   const fresh = { ...old, id: '2', title: 'Python 进阶' }
-  reply({ items: [old], nextCursor: 'old' })
+  reply({ items: [old], remainingMs: 300000, nextCursor: 'old' })
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [{ path: '/search', name: 'search', component: SearchView }],
@@ -58,7 +58,7 @@ test('过期返回不清空列表，后台失败可重试，确认更新后才�
   await flushPromises()
   expect(view.get('.search-renew button').text()).toBe('重试')
   expect(view.find('.end button').exists()).toBe(false)
-  reply({ items: [fresh], nextCursor: 'fresh' })
+  reply({ items: [fresh], remainingMs: 300000, nextCursor: 'fresh' })
   await view.get('.search-renew button').trigger('click')
   await flushPromises()
   expect(view.get('.search-renew button').text()).toBe('查看最新')
@@ -79,19 +79,19 @@ test('过期返回不清空列表，后台失败可重试，确认更新后才�
   expect(request(5).path).not.toContain('cursor=')
   expect(view.get('.result h3').text()).toBe(fresh.title)
   expect(view.get('.search-renew').text()).toContain('已保留原结果')
-  reply({ items: [fresh], nextCursor: 'new-ticket' })
+  reply({ items: [fresh], remainingMs: 300000, nextCursor: 'new-ticket' })
   await view.get('.search-renew button').trigger('click')
   await flushPromises()
   expect(view.find('.search-renew').exists()).toBe(false)
   expect(view.get('.end').text()).toBe('加载更多')
-  reply({ items: [old], nextCursor: 'page3' })
+  reply({ items: [old], remainingMs: 300000, nextCursor: 'page3' })
   await view.get('.end button').trigger('click')
   await flushPromises()
   expect(request(7).path).toContain('cursor=new-ticket')
   reply({ code: 'CURSOR_INVALID', message: '过期' }, 400)
   await view.get('.end button').trigger('click')
   await flushPromises()
-  reply({ items: [fresh], nextCursor: 'second' })
+  reply({ items: [fresh], remainingMs: 300000, nextCursor: 'second' })
   await view.get('.end button').trigger('click')
   await flushPromises()
   expect(view.find('.search-renew').exists()).toBe(false)
@@ -364,4 +364,69 @@ test('全部网盘按配置分组，可进入单一网盘', async () => {
   await flushPromises()
   expect(http.request(1).path).toContain('type=a&snapshot=round')
   expect(view.findAll('.drive-heading')).toHaveLength(0)
+})
+
+test.each(['grouped', 'single', 'empty'])('进度中断后保留重试和有效的续页操作 %s', async (mode) => {
+  const grouped = mode === 'grouped'
+  const empty = mode === 'empty'
+  vi.useFakeTimers()
+  vi.stubGlobal('EventSource', undefined)
+  const pinia = createPinia()
+  useSiteStore(pinia).config = config
+  const { reply, fetchMock, request } = mockHttp()
+  const row = { id: '1', type: 'a', title: '甲一' }
+  const p = {
+    grouped,
+    snapshot: 's',
+    running: true,
+    partial: true,
+    items: [row],
+    typeCounts: { a: 2 },
+    total: 2,
+    remainingMs: 298000,
+  }
+  const first = empty ? { ...p, items: [], total: 0, typeCounts: { b: 1 } } : p
+  reply({ ...first, nextCursor: grouped ? undefined : 'c' })
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/search', name: 'search', component: SearchView }],
+  })
+  await router.push('/search?keyword=test' + (grouped ? '' : '&type=a'))
+  const view = mount(
+    { render: () => h(KeepAlive, () => h(SearchView)) },
+    { global: { plugins: [pinia, router] } },
+  )
+  try {
+    await flushPromises()
+    if (empty) {
+      reply({ ...first, nextCursor: 'late' })
+      await view.get('.end .link').trigger('click')
+      await flushPromises()
+    }
+    fetchMock.mockRejectedValue(new Error('offline'))
+    await vi.advanceTimersByTimeAsync(38000)
+    expect(view.get('.end .retry-note').text()).toContain('中断')
+    expect(view.find('.end .link').exists()).toBe(!grouped)
+    const index = fetchMock.mock.calls.length
+    reply({
+      ...p,
+      items: grouped ? [row] : [{ ...row, id: '2', title: '甲二' }],
+      running: false,
+      partial: false,
+      typeCounts: { a: 3 },
+      total: 3,
+    })
+    await view.get(grouped ? '.end .quiet' : '.end .link').trigger('click')
+    await flushPromises()
+    expect(request(index).path).toContain(
+      grouped ? 'snapshot=s&poll=1' : empty ? 'cursor=late' : 'cursor=c',
+    )
+    expect(view.find('.retry-note').exists()).toBe(false)
+    if (!empty) expect(view.text()).toContain('甲一')
+    if (grouped) expect(view.get('.drive-heading small').text()).toBe('3')
+    else expect(view.text()).toContain('甲二')
+  } finally {
+    view.unmount()
+    vi.useRealTimers()
+  }
 })

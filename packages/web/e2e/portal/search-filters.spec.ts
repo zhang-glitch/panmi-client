@@ -34,7 +34,7 @@ const examples = [
   ['产品设计教程：从线框图到交互原型', 'quark', '每日设计'],
   ['日语入门教程与跟读练习', 'quark', '公开课'],
 ]
-test('所有支持的网盘和磁力链接在明暗主题下都有独立的标签背景', async ({ page }) => {
+test('所有支持的网盘和磁力链接在明暗主题下都有独立的标签背景', async ({ page, calls }) => {
   const drives = [
     ...panTypes,
     { code: 'pikpak', label: 'PikPak', enabled: true },
@@ -59,8 +59,12 @@ test('所有支持的网盘和磁力链接在明暗主题下都有独立的标�
     const colors = await tags.evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundColor))
     expect(new Set(colors).size).toBe(drives.length)
   }
+  expect(calls).toContain('GET /me')
 })
-test('首搜等待时切换网盘，切回全部不发请求，凭证被拒可按原条件重试', async ({ page, calls }) => {
+test('首搜等待时切换网盘，切回全部用原凭证读取最新结果，凭证被拒可按原条件重试', async ({
+  page,
+  calls,
+}) => {
   const hits: URLSearchParams[] = []
   let resume!: () => void
   const pending = new Promise<void>((resolve) => {
@@ -95,14 +99,17 @@ test('首搜等待时切换网盘，切回全部不发请求，凭证被拒可�
   await expect(page.locator('.result-title')).toHaveText('测试网盘')
   await rail.locator('button').first().click()
   await expect(page.locator('.result-title')).toHaveCount(2)
-  expect(hits).toHaveLength(2)
+  expect(hits).toHaveLength(3)
+  expect(hits[2].get('snapshot')).toBe('first')
+  expect(hits[2].has('type')).toBe(false)
   await rail.locator('[data-drive=cloud]').click()
   await expect(page.locator('.end')).toContainText('筛选凭证无效')
   await page.locator('.end button').click()
   await expect(page.locator('.result-title')).toHaveText('云盘乙')
-  expect(hits).toHaveLength(4)
-  expect(hits[3].get('type')).toBe('cloud')
-  expect(hits[3].has('snapshot')).toBe(false)
+  expect(hits).toHaveLength(5)
+  expect(hits[3].get('snapshot')).toBe('first')
+  expect(hits[4].get('type')).toBe('cloud')
+  expect(hits[4].has('snapshot')).toBe(false)
   expect(calls).not.toContain('POST /auth/qrcode')
 })
 test('桌面三位数网盘条数不挤掉名称', async ({ page, viewport, calls }) => {
@@ -263,13 +270,16 @@ test('网盘分组与单选复用同一轮搜索', async ({ page, viewport }, in
   await page.locator('.disk-chip.active').click()
   await expect(page.locator('#diskMenu')).toHaveCount(0)
   expect(hits).toHaveLength(2)
+  // 选中单盘期间有一条资源被下架，切回全部须从同一任务重新读取。
+  sizes[0]--
   await rail.locator('button').first().click()
-  await expect(count).toContainText('128')
-  expect(hits).toHaveLength(2)
+  await expect(count).toContainText('已找到 127 条')
+  await expect(rail.locator('[data-drive=baidu]')).toContainText('51')
+  expect(hits).toHaveLength(3)
   await choose(page, '时间范围', 'day')
   await expect(rail.locator('[data-drive=quark]')).toContainText('9')
   await choose(page, '排序', 'relevance')
-  await expect.poll(() => hits.length).toBe(4)
+  await expect.poll(() => hits.length).toBe(5)
   expect(hits.slice(1).every((q) => q.get('snapshot') === 'round-one')).toBeTruthy()
   await page.emulateMedia({ colorScheme: 'dark' })
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
@@ -291,4 +301,42 @@ test('网盘分组与单选复用同一轮搜索', async ({ page, viewport }, in
   }
   await page.getByRole('combobox', { name: '搜索资料' }).press('Enter')
   await expect.poll(() => hits.at(-1)?.has('snapshot')).toBe(false)
+})
+
+test('手机横滑浏览网盘时，后台更新数量保留网盘栏位置', async ({ page, viewport, calls }) => {
+  test.skip(viewport!.width > 720)
+  let release!: () => void
+  const ready = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/api/config/public', (r) => r.fulfill({ json: { ...config, panTypes } }))
+  await page.route('**/api/search?*', async (r) => {
+    const poll = new URL(r.request().url()).searchParams.has('poll')
+    const data = {
+      items: [{ id: 'a', type: 'baidu', title: '摄影' }],
+      snapshot: 'task',
+      grouped: true,
+      running: !poll,
+      total: poll ? 8 : 1,
+      typeCounts: { baidu: poll ? 8 : 1 },
+    }
+    if (!poll) return r.fulfill({ json: data })
+    await ready
+    return r.fulfill({
+      contentType: 'text/event-stream',
+      body: 'data: ' + JSON.stringify(data) + '\n\n',
+    })
+  })
+  await page.goto('/search?keyword=摄影')
+  await expect(page.locator('.drive-heading small')).toHaveText('1')
+  const rail = page.locator('.drive-shortcuts')
+  const left = await rail.evaluate((el) => {
+    el.scrollLeft = 160
+    return el.scrollLeft
+  })
+  expect(left).toBeGreaterThan(0)
+  release()
+  await expect(page.locator('.drive-heading small')).toHaveText('8')
+  expect(await rail.evaluate((el) => el.scrollLeft)).toBe(left)
+  expect(calls).toContain('GET /me')
 })

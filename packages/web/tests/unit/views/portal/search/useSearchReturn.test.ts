@@ -102,7 +102,7 @@ test('返回复用同一身份的原列表，更新期间阻止重复请求和�
   vi.stubGlobal('scrollTo', vi.fn())
   const state = start()
   const { reply, fetchMock, request } = mockHttp()
-  reply({ items: [resource], nextCursor: 'old' })
+  reply({ items: [resource], remainingMs: 300000, nextCursor: 'old' })
   await state.restore(false)
   state.remember(resource.id)
   await state.restore(false)
@@ -132,14 +132,14 @@ test('返回复用同一身份的原列表，更新期间阻止重复请求和�
   await vi.waitFor(() => expect(state.refresh.state.value).toBe('failed'))
   expect(state.rows.value).toEqual([resource])
   const next = { ...resource, id: 'fresh' }
-  reply({ items: [next], nextCursor: 'new' })
+  reply({ items: [next], remainingMs: 300000, nextCursor: 'new' })
   await state.refresh.apply()
   expect(state.refresh.state.value).toBe('ready')
   expect(state.rows.value).toEqual([resource])
   await state.restore(false)
   expect(fetchMock).toHaveBeenCalledTimes(3)
   await vi.advanceTimersByTimeAsync(300001)
-  reply({ items: [next], nextCursor: 'latest' })
+  reply({ items: [next], remainingMs: 300000, nextCursor: 'latest' })
   await state.refresh.apply()
   expect(state.rows.value).toEqual([resource])
   state.refresh.apply()
@@ -214,13 +214,36 @@ test('多页返回首页相同时保留所有批次及末页游标，标题或�
   expect(state.rows.value).toHaveLength(3)
 })
 
+test('多页列表的末页凭证到期时保留位置，新首页只能用于从头浏览', async () => {
+  vi.useFakeTimers()
+  const state = start()
+  const { reply, fetchMock } = mockHttp()
+  const remainingMs = 1000
+  const first = { items: [resource], snapshot: 'old', nextCursor: 'next', remainingMs }
+  reply(first)
+  reply({ ...first, items: [{ ...resource, id: 'b' }], nextCursor: 'third' })
+  await state.load(true)
+  await state.load()
+  await vi.advanceTimersByTimeAsync(1000)
+  reply({ ...first, snapshot: 'new', nextCursor: 'new-next', remainingMs: 300000 })
+  await state.restore(false)
+  await vi.waitFor(() => expect(state.refresh.state.value).toBe('restart'))
+  expect(state.rows.value).toHaveLength(2)
+  await state.load()
+  expect(fetchMock).toHaveBeenCalledTimes(3)
+  vi.stubGlobal('scrollTo', vi.fn())
+  await state.refresh.apply()
+  expect(state.cursor.value).toBe('new-next')
+  expect(state.rows.value).toHaveLength(1)
+})
+
 test('部分来源为空时保留列表，重新获取成功后才可切换', async () => {
   vi.stubGlobal('scrollTo', vi.fn())
   const state = start()
   const { reply, request } = mockHttp()
   reply({ items: [resource] })
   await state.load(true)
-  reply({items:[],partial:true})
+  reply({ items: [], partial: true })
   await state.renew()
   expect(state.refresh.state.value).toBe('failed')
   expect(state.rows.value).toEqual([resource])
@@ -254,6 +277,154 @@ test('单页同内容静默续期，后续返回不重复检查，增加下一�
   await state.renew()
   expect(state.refresh.state.value).toBe('ready')
 })
+test.each([true, false])('恢复浏览位置遇到运行中空页先等进度，离开时取消 %s', async (cancel) => {
+  vi.useFakeTimers()
+  vi.stubGlobal('EventSource', undefined)
+  const state = start()
+  state.pages.value = [[resource, resource]]
+  state.remember(resource.id)
+  const { reply, request, fetchMock } = mockHttp()
+  const live = { snapshot: 'same', running: true, total: 1, typeCounts: { a: 1 } }
+  reply({ ...live, items: [{ ...resource, id: 'first' }], nextCursor: 'one' })
+  reply({ ...live, items: [], nextCursor: 'two' })
+  const restore = state.restore(true)
+  await vi.advanceTimersByTimeAsync(1)
+  expect(state.waiting.value).toBe(true)
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+  reply({ ...live, items: [] })
+  await vi.advanceTimersByTimeAsync(2500)
+  expect(request(2).path).toContain('poll=1')
+  expect(fetchMock).toHaveBeenCalledTimes(3)
+  if (cancel) state.cancel()
+  reply({ ...live, items: [], total: 2, typeCounts: { a: 2 } })
+  reply({ items: [resource], running: false, total: 2 })
+  await vi.advanceTimersByTimeAsync(2500)
+  await restore
+  expect(fetchMock).toHaveBeenCalledTimes(cancel ? 4 : 5)
+  if (!cancel) {
+    expect(request(4).path).toContain('cursor=two')
+    expect(state.rows.value).toHaveLength(2)
+  }
+})
+test.each(['input', 'scroll', 'wheel', 'keydown', 'pointerdown', 'touchmove', 'click'])(
+  '等待恢复时用户 %s 取消定位，搜索继续补齐',
+  async (event) => {
+    vi.useFakeTimers()
+    vi.stubGlobal('EventSource', undefined)
+    vi.stubGlobal('scrollTo', vi.fn())
+    const state = start()
+    state.pages.value = [[resource, resource]]
+    state.remember(resource.id)
+    const { reply, fetchMock } = mockHttp()
+    const live = { snapshot: 'task', running: true, total: 1, typeCounts: { a: 1 } }
+    reply({ ...live, items: [{ ...resource, id: 'other' }], nextCursor: 'one' })
+    reply({ ...live, items: [], nextCursor: 'two' })
+    const restore = state.restore(true)
+    window.dispatchEvent(new Event('scroll'))
+    await vi.advanceTimersByTimeAsync(1)
+    expect(state.waiting.value).toBe(true)
+    const input = document.createElement('input')
+    const button = document.createElement('button')
+    button.id = 'search-result-' + resource.id
+    document.body.append(input, button)
+    input.focus()
+    const target = event === 'scroll' ? window : input
+    target.dispatchEvent(new Event(event, { bubbles: true }))
+    await restore
+    expect(history.state.searchAnchor).toBeNull()
+    reply({ items: [resource], running: false, total: 2, typeCounts: { a: 2 } })
+    await vi.advanceTimersByTimeAsync(2500)
+    expect(state.total.value).toBe(2)
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    expect(document.activeElement).toBe(input)
+    expect(window.scrollTo).not.toHaveBeenCalled()
+    expect(state.cursor.value).toBe('two')
+    input.remove()
+    button.remove()
+  },
+)
+
+test.each([true, false])(
+  '定位期间切后台再返回，过期或超时均停止自动续读，明确失效 %s',
+  async (invalid) => {
+    vi.useFakeTimers()
+    vi.stubGlobal('EventSource', undefined)
+    const state = start()
+    state.pages.value = [[resource, resource]]
+    state.remember(resource.id)
+    const { reply, request, fetchMock } = mockHttp()
+    const live = { snapshot: 's', running: true, total: 1, typeCounts: { a: 1 } }
+    reply({ ...live, items: [{ ...resource, id: 'other' }], nextCursor: 'one' })
+    reply({ ...live, items: [], nextCursor: 'two' })
+    const pending = state.restore(true)
+    await vi.advanceTimersByTimeAsync(1)
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+    document.dispatchEvent(new Event('visibilitychange'))
+    await vi.advanceTimersByTimeAsync(40000)
+    hidden.mockReturnValue(false)
+    if (invalid) reply({ code: 'CURSOR_INVALID', message: '搜索结果过期' }, 400)
+    else reply({}, 503)
+    document.dispatchEvent(new Event('visibilitychange'))
+    await vi.advanceTimersByTimeAsync(10000)
+    await pending
+    expect(request(2).path).toContain('poll=1')
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    expect(state.running.value).toBe(false)
+    expect(state.cursor.value).toBe(invalid ? '' : 'two')
+    expect(state.rows.value).toHaveLength(1)
+    reply({ items: [resource], running: false })
+    if (invalid) {
+      expect(state.error.value).toContain('过期')
+      await state.load(true, true)
+      expect(request(3).path).not.toMatch(/cursor=|snapshot=/)
+    } else {
+      await state.load()
+      expect(request(3).path).toContain('cursor=two')
+    }
+  },
+)
+
+test('切后台期间凭证已到期，返回不再发出进度请求', async () => {
+  vi.useFakeTimers()
+  const { reply, fetchMock } = mockHttp()
+  const state = start()
+  const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+  reply({
+    items: [resource],
+    snapshot: 'old',
+    remainingMs: 1000,
+    running: true,
+    nextCursor: 'c',
+  })
+  await state.load(true)
+  await vi.advanceTimersByTimeAsync(1000)
+  hidden.mockReturnValue(false)
+  document.dispatchEvent(new Event('visibilitychange'))
+  await vi.advanceTimersByTimeAsync(3000)
+  expect(fetchMock).toHaveBeenCalledOnce()
+  expect(state.running.value).toBe(false)
+  expect(state.cursor.value).toBe('')
+  expect(state.error.value).toContain('过期')
+})
+
+test('恢复目标已在第二页时停止，即使第一页有下架，失效游标也只允许重开', async () => {
+  const state = start()
+  state.pages.value = [Array(5).fill(resource)]
+  state.remember(resource.id)
+  const { reply, fetchMock } = mockHttp()
+  const first = { ...resource, id: 'first' }
+  reply({ items: [first, { ...resource, id: 'hidden' }], nextCursor: 'one' })
+  reply({ items: [resource], removed: ['hidden'], nextCursor: 'two' })
+  await state.restore(true)
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+  expect(state.rows.value).toEqual([first, resource])
+  reply({ code: 'CURSOR_INVALID', message: '已过期' }, 400)
+  await state.load()
+  reply({ items: [first], nextCursor: 'new' })
+  await state.renew()
+  expect(state.refresh.state.value).toBe('restart')
+})
+
 test('停止重复游标，离开页面不恢复过期焦点', async () => {
   const state = start()
   state.pages.value = [[resource, resource]]
