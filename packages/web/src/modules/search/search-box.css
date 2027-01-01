@@ -93,13 +93,11 @@
 @media (prefers-reduced-motion: no-preference) {
   .bar > svg,
   .suggest-item svg {
-    transition:
-      transform 280ms var(--ease-out),
-      color 180ms;
+    transition: transform 280ms var(--ease-out);
   }
+  /* 聚焦只动形态不改图标颜色，保持品牌蓝一致。 */
   .bar:focus-within > svg {
     transform: rotate(-12deg) scale(1.1);
-    color: light-dark(#128585, #6ce8e0);
   }
   .go {
     position: relative;

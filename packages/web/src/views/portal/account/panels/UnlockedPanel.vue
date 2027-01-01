@@ -55,8 +55,20 @@ watch(keyword, (value) => emit('keyword', value), { immediate: true, flush: 'syn
         <div class="record-item">
           <span class="record-icon" aria-hidden="true"><AppIcon name="file" :size="20" /></span>
           <div>
-            <strong class="record-text" :title="item.title">{{ item.title }}</strong>
-            <small class="record-text" v-if="item.available">
+            <RouterLink
+              v-if="item.available"
+              class="record-text"
+              :title="item.title"
+              :to="'/resource/' + encodeURIComponent(item.id)"
+            >
+              {{ item.title }}
+            </RouterLink>
+            <strong v-else class="record-text" :title="item.title">{{ item.title }}</strong>
+            <small
+              class="record-text"
+              v-if="item.available"
+              :title="site.driveLabel(item.type) + ' · ' + item.source"
+            >
               {{ site.driveLabel(item.type) }} · {{ item.source }}
             </small>
           </div>
@@ -67,7 +79,6 @@ watch(keyword, (value) => emit('keyword', value), { immediate: true, flush: 'syn
         </time>
         <RouterLink
           class="open-resource"
-          :title="item.title + ' · ' + site.driveLabel(item.type) + ' · ' + item.source"
           aria-label="查看详情"
           v-if="item.available"
           :to="'/resource/' + encodeURIComponent(item.id)"

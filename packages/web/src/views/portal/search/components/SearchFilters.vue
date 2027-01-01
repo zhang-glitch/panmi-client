@@ -221,6 +221,7 @@ function apply(code: string) {
     </span>
     <AppSelect
       mobile-sheet
+      mobile-list
       aria-label="时间范围"
       v-model="range"
       :class="{ 'has-selection': range !== 'all' }"
@@ -229,6 +230,7 @@ function apply(code: string) {
 
     <AppSelect
       mobile-sheet
+      mobile-list
       aria-label="排序"
       v-model="sort"
       :class="{ 'has-selection': sort !== 'latest' }"

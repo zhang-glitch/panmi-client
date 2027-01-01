@@ -1,4 +1,4 @@
-/* 标题链接覆盖卡片，收藏和详情按钮独立响应。 */
+/* 卡片整块可点，但原生 title 只挂在对应文字元素上，悬停不会提前弹出标题。 */
 .tool-card {
   transition:
     background-color 0.18s,
@@ -9,6 +9,29 @@
   gap: 10px;
   border: 0;
   border-radius: 14px;
+}
+.card-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+}
+.tool-heading,
+.tool-card > p,
+.tool-meta {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+.tool-card h3 a,
+.byline span,
+.tool-card p,
+.category,
+.tag-list > span,
+.tag-list button,
+.tool-controls,
+.favorite {
+  pointer-events: auto;
 }
 /* 导航切到桌面时卡片可用宽度仍然有限，保留两列，避免名称和条件标签被挤掉。 */
 @media (min-width: 981px) and (max-width: 1120px) {
@@ -80,17 +103,10 @@ h3 a:hover,
 h3:has(a:hover) + .byline svg {
   color: var(--accent);
 }
-h3 a::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 14px;
-}
-h3 a:focus-visible::after {
-  box-shadow: inset 0 0 0 2px var(--accent);
-}
 h3 a:focus-visible {
-  outline: none;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 5px;
 }
 .byline,
 .tool-meta {

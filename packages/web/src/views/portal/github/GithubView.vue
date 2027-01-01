@@ -26,7 +26,7 @@ watch(phone, closeBoards)
 onDeactivated(closeBoards)
 const rail = useTemplateRef<HTMLElement>('rail')
 const stage = useTemplateRef<HTMLElement>('stage')
-// 从吸顶栏换视图或打开筛选时，把对应内容带回屏内。首屏操作保持页面位置。
+// 从吸顶栏展开筛选时，把对应内容带回屏内；切换视图不滚动，避免页面抖动。
 function revealStart() {
   const el = stage.value!
   if (phone.value && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start' })

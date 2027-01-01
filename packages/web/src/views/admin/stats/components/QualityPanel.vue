@@ -119,13 +119,15 @@ function turn(delta: number) {
         <h3>聚合耗时</h3>
         <ConfigHelp topic="stats" term="部分返回与聚合耗时" />
       </div>
-      <div class="timeline" aria-hidden="true">
-        <div v-for="t in summary.latency" :key="t.label" :style="{ width: t.width + '%' }"></div>
-      </div>
-      <div class="legend">
-        <div v-for="t in summary.latency" :key="t.label">
-          <span>{{ t.label }}</span>
-          <b>{{ t.count }} 次 · {{ t.percent }}</b>
+      <div class="latency">
+        <div class="timeline" aria-hidden="true">
+          <div v-for="t in summary.latency" :key="t.label" :style="{ width: t.width + '%' }"></div>
+        </div>
+        <div class="legend">
+          <div v-for="t in summary.latency" :key="t.label">
+            <span>{{ t.label }}</span>
+            <b>{{ t.count }} 次 · {{ t.percent }}</b>
+          </div>
         </div>
       </div>
       <div class="admin-row metric-heading">
@@ -256,13 +258,18 @@ small {
   line-height: 1.55;
   color: var(--accent);
 }
+.latency {
+  background: var(--weak);
+  border-radius: 11px;
+  padding: 12px 14px;
+}
 .timeline {
   display: flex;
-  background: var(--weak);
+  background: var(--surface);
   height: 10px;
   overflow: hidden;
   border-radius: 10px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 .timeline div,
 .legend span:before {
@@ -285,17 +292,25 @@ small {
   --bar: #cc6580;
 }
 .legend span {
-  color: var(--muted);
-  display: block;
-  margin-bottom: 6px;
+  color: var(--secondary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-size: 13px;
 }
 .legend span:before {
   content: '';
   display: inline-block;
+  flex: none;
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  margin-right: 6px;
+}
+.legend b {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
 }
 .health {
   border-top: var(--edge);
@@ -331,6 +346,9 @@ small {
   .health {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .latency {
+    padding: 10px 12px;
+  }
   .tiles > div {
     padding: 12px;
   }
@@ -360,6 +378,7 @@ small {
   }
   .quality-head .link {
     justify-self: end;
+    min-height: var(--action-height);
     font-size: var(--action-font-compact);
   }
   .quality-head .app-select {

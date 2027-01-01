@@ -434,11 +434,20 @@
   scroll-margin-block: 160px 100px;
   transform: none;
 }
-.result .result-title:after {
-  content: '';
+/* 整行点击目标不带 title，原生提示只跟随对应的截断文字。 */
+.result-hit {
   position: absolute;
   inset: 0;
-  cursor: pointer;
+  z-index: 0;
+}
+.result > :not(.result-hit) {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+.result .result-title,
+.result .meta [title] {
+  pointer-events: auto;
 }
 .result-title mark {
   word-break: keep-all;

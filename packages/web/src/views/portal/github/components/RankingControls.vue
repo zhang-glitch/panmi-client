@@ -27,8 +27,8 @@ function toggleSettings() {
   if (!expanded.value) emit('reveal')
   expanded.value = !expanded.value
 }
+// 切换视图不强制滚动，避免吸顶栏操作时页面跳动；结果高度变化由内容自然衔接。
 function switchView(key: string) {
-  if (key !== props.view) emit('reveal')
   emit('change', { view: key })
 }
 const themes = Object.keys(templates) as Template[]
@@ -192,12 +192,20 @@ function step(offset: number) {
   font-size: 13px;
   color: var(--muted);
 }
+/* 桌面端与「默认」同处标签行，用文字按钮而不是浅底实体按钮。 */
 .theme-label .reset-template {
-  min-height: 34px;
-  padding-inline: 10px;
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--weak) 65%, var(--surface));
-  color: var(--accent);
+  min-height: 28px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--action-color);
+  font-size: 13px;
+  font-weight: 500;
+}
+@media (hover: hover) and (pointer: fine) {
+  .theme-label .reset-template:enabled:hover {
+    color: var(--action-hover);
+  }
 }
 .theme-picker {
   grid-template-columns: minmax(0, 1fr) auto;
@@ -419,6 +427,7 @@ function step(offset: number) {
     padding-inline: 5px;
     font-size: 13px;
     border-radius: 8px;
+    background: color-mix(in srgb, var(--weak) 65%, var(--surface));
   }
   .theme-label .reset-template::after {
     content: '';

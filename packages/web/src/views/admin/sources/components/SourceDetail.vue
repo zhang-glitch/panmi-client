@@ -189,7 +189,7 @@ form {
 }
 form .primary {
   align-self: start;
-  min-height: 42px;
+  min-height: var(--control-height);
   padding: 0 12px;
   white-space: nowrap;
 }

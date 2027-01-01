@@ -126,7 +126,7 @@ test('取消收藏失败原位保留，确认成功才移除', async () => {
   expect(view.get('[role=alert]').text()).toBe('未移除')
   await vi.advanceTimersByTimeAsync(4000)
   expect(view.find('[role=alert]').exists()).toBe(false)
-  expect(view.get('a').text()).toBe('画板')
+  expect(view.get('h3 a').text()).toBe('画板')
   reply({})
   await view.get('button').trigger('click')
   await flushPromises()
@@ -136,7 +136,7 @@ test('取消收藏失败原位保留，确认成功才移除', async () => {
   await view.get('.undo-favorite button').trigger('click')
   await flushPromises()
   expect(request(3)).toMatchObject({ path: '/api/tools/a%2Fb/favorite', method: 'PUT' })
-  expect(view.get('a').text()).toBe('画板')
+  expect(view.get('h3 a').text()).toBe('画板')
   expect(view.find('.undo-favorite').exists()).toBe(false)
 })
 test('投稿编辑优先回填候选，重审带版本号，删除需确认并带引号版本', async () => {

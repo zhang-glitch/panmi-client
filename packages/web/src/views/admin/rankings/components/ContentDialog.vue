@@ -26,6 +26,10 @@ const {
   toggle,
 } = useContent(props.board)
 const { rows: loaded, loading, replacing, error: listError, cursor, paged, next } = list
+function submitSearch() {
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+  search()
+}
 </script>
 <template>
   <FormDialog :error title="仓库内容维护" :busy :dirty @close="$emit('close')">
@@ -71,8 +75,14 @@ const { rows: loaded, loading, replacing, error: listError, cursor, paged, next 
       </ActionGroup>
     </template>
     <template v-else>
-      <form class="admin-row" @submit.prevent="search">
-        <AppInput class="grow" type="search" placeholder="作者或仓库全名" v-model.trim="query" />
+      <form class="admin-row" @submit.prevent="submitSearch">
+        <AppInput
+          class="grow"
+          type="search"
+          dismiss-on-enter
+          placeholder="作者或仓库全名"
+          v-model.trim="query"
+        />
         <button class="quiet">查询</button>
       </form>
       <div class="repo-filters">

@@ -400,6 +400,7 @@ async function restore() {
 }
 .toolbar button.only {
   gap: 7px;
+  min-height: var(--control-height);
   font-size: 13px;
   color: var(--secondary);
 }

@@ -39,12 +39,20 @@ onDeactivated(() => {
 </script>
 <template>
   <article class="content-card tool-card">
+    <a
+      class="card-hit"
+      :href="tool.url"
+      target="_blank"
+      rel="noopener noreferrer"
+      tabindex="-1"
+      aria-hidden="true"
+    ></a>
     <div class="tool-heading">
       <ToolIcon :tool />
       <div class="identity">
         <h3>
-          <a :href="tool.url" :title="tool.name" target="_blank" rel="noopener noreferrer">
-            <span class="tool-name">{{ tool.name }}</span>
+          <a :href="tool.url" target="_blank" rel="noopener noreferrer">
+            <span class="tool-name" :title="tool.name">{{ tool.name }}</span>
           </a>
         </h3>
         <span v-if="domain" class="byline">

@@ -49,6 +49,11 @@ function nextPage() {
   if (site.failed && !site.config) void site.load()
   return next()
 }
+// 手机提交查询时收起软键盘，输入与状态筛选共用同一套即时生效逻辑。
+function submitSearch() {
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+  search()
+}
 </script>
 <template>
   <div class="review-toolbar">
@@ -64,9 +69,10 @@ function nextPage() {
       @change="search"
       :options="{ '': '全部展示状态', true: '展示中', hidden: '已隐藏', false: '未展示' }"
     />
-    <form class="review-search" @submit.prevent="search">
+    <form class="review-search" @submit.prevent="submitSearch">
       <AppInput
         type="search"
+        dismiss-on-enter
         aria-label="工具名称或网址"
         placeholder="工具名称或网址"
         v-model.trim="keyword"
@@ -153,7 +159,7 @@ function nextPage() {
   flex: 1;
 }
 .review-search button {
-  min-height: 42px;
+  min-height: var(--control-height);
 }
 @media (max-width: 1060px) {
   .review-toolbar {
@@ -198,7 +204,7 @@ function nextPage() {
   }
 }
 .review-toolbar .publish-tool {
-  min-height: 42px;
+  min-height: var(--control-height);
   white-space: nowrap;
 }
 .review-legend,

@@ -181,7 +181,7 @@ function closeCatalog() {
   display: inline-flex;
   align-items: center;
   gap: var(--action-tight-gap);
-  min-height: 36px;
+  min-height: var(--action-height);
 }
 @media (max-width: 580px) {
   .period {
@@ -197,7 +197,7 @@ function closeCatalog() {
 .catalog-version summary {
   list-style: none;
   cursor: pointer;
-  min-height: 40px;
+  min-height: var(--action-height);
   display: flex;
   align-items: center;
   color: var(--secondary);

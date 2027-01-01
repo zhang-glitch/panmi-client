@@ -11,6 +11,7 @@ const props = defineProps<{
   ariaLabel?: string
   disabled?: boolean
   mobileSheet?: boolean
+  mobileList?: boolean
 }>()
 const model = defineModel<Value>()
 const emit = defineEmits<{ change: [value: Value] }>()
@@ -54,6 +55,7 @@ function choose(value: Value) {
     :value="model"
     :items="items"
     :disabled="disabled"
+    :list="mobileList"
     @choose="choose"
   >
     <template v-if="$slots.prefix" #prefix><slot name="prefix" /></template>

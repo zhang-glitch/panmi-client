@@ -49,6 +49,7 @@ const open = ref(false)
 </template>
 <style scoped>
 button.config-help {
+  position: relative;
   display: inline-flex;
   vertical-align: middle;
   align-items: center;
@@ -60,6 +61,13 @@ button.config-help {
   font-size: 13px;
   line-height: 1.3;
   border-radius: 10px;
+}
+@media (pointer: coarse), (max-width: 720px) {
+  button.config-help::after {
+    content: '';
+    position: absolute;
+    inset: -8px -10px;
+  }
 }
 .config-guide.admin-dialog {
   text-align: left;

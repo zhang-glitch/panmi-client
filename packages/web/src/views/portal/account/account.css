@@ -407,6 +407,15 @@
   position: absolute;
   inset: 0;
 }
+/* 整行点击层不带 title，悬停只显示对应文字自身的完整内容。 */
+.unlocked-row .record-item {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+.unlocked-row .record-text {
+  pointer-events: auto;
+}
 .account-row + .account-row,
 .record-list .virtual-block + .virtual-block {
   margin-top: 5px;

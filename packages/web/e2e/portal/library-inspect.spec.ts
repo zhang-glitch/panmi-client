@@ -67,7 +67,7 @@ test('长列表与我的投稿', async ({ page, viewport }, info) => {
     const long = titles.first()
     await expect(long).toHaveCSS('white-space', 'nowrap')
     await expect(long).toHaveCSS('text-overflow', 'ellipsis')
-    await expect(page.locator('.tool-card h3 a').first()).toHaveAttribute('title', items[0].name)
+    await expect(page.locator('.tool-card .tool-name').first()).toHaveAttribute('title', items[0].name)
     expect(await long.evaluate((el) => el.scrollWidth > el.clientWidth && el.clientWidth > 0)).toBe(true)
     const heights = await titles.evaluateAll((els) =>
       els.slice(0, 2).map((el) => [el.clientHeight, el.closest('article')!.clientHeight]),

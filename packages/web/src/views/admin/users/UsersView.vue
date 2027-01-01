@@ -46,6 +46,10 @@ function clear() {
   keyword.value = ''
   search()
 }
+function submitSearch() {
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+  search()
+}
 </script>
 <template>
   <div class="members-head">
@@ -53,10 +57,11 @@ function clear() {
       <h2>用户管理</h2>
       <ConfigHelp topic="users" />
     </div>
-    <form class="member-search" @submit.prevent="search">
+    <form class="member-search" @submit.prevent="submitSearch">
       <AppInput
         placeholder="搜索昵称或用户 ID"
         aria-label="昵称或用户 ID"
+        dismiss-on-enter
         v-model.trim="keyword"
         clearable
         @clear="clear"

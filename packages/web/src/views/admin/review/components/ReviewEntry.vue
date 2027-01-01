@@ -349,8 +349,17 @@ const category = computed(
     margin-right: auto;
     min-width: 0;
   }
+  /* 展开时摘要留在原行，只有详情内容独占下一行，避免「查看稿件详情」跳到下方。 */
   .review-footer .compare[open] {
-    flex-basis: 100%;
+    display: contents;
+  }
+  .review-footer .compare[open] > summary {
+    margin-right: auto;
+    min-width: 0;
+  }
+  .review-footer .compare[open] > .comparison {
+    flex: 0 0 100%;
+    order: 2;
   }
   .review-footer summary {
     white-space: nowrap;

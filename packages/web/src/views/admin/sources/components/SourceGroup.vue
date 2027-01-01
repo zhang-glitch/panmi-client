@@ -129,8 +129,8 @@ function addChannel() {
       </button>
     </div>
     <template v-else>
-      <AppSelect mobile-sheet v-model="filter" aria-label="来源状态" :options="filters" />
-      <AppSelect mobile-sheet v-model="order" aria-label="来源排序" :options="orders" />
+      <AppSelect mobile-sheet mobile-list v-model="filter" aria-label="来源状态" :options="filters" />
+      <AppSelect mobile-sheet mobile-list v-model="order" aria-label="来源排序" :options="orders" />
     </template>
     <CreateAction
       v-if="group === 'channels'"
@@ -506,7 +506,7 @@ function addChannel() {
     margin-left: auto;
   }
   .source-summary .bulk button {
-    min-height: 34px;
+    min-height: var(--action-height);
     padding: 0 7px;
     font-size: 12px;
   }

@@ -9,6 +9,8 @@ const props = defineProps<{
   value?: Value
   items: { value: Value; label: string; count?: number }[]
   disabled?: boolean
+  /** 纯一行一个的菜单用平铺列表，不套通用选项网格。 */
+  list?: boolean
 }>()
 const emit = defineEmits<{ choose: [value: Value] }>()
 const selected = computed(() => props.items.find((item) => item.value === props.value))
@@ -62,7 +64,7 @@ onDeactivated(close)
             <AppIcon name="close" :size="18" />
           </button>
         </header>
-        <div class="picker-options choice-options">
+        <div class="picker-options" :class="list ? 'list-options' : 'choice-options'">
           <button
             v-for="item in items"
             :key="String(item.value)"
@@ -74,6 +76,7 @@ onDeactivated(close)
           >
             <span>{{ item.label }}</span>
             <small v-if="item.count != null">{{ item.count }}</small>
+            <AppIcon v-if="list && item.value === value" name="check" :size="20" />
           </button>
         </div>
       </div>
@@ -133,12 +136,46 @@ header button {
   overscroll-behavior: contain;
   padding: 4px;
 }
+/* 一行一个的菜单保留整行平铺的原样式：浅底选中色 + 右侧选中对勾。 */
+.picker-options.list-options {
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  gap: 2px;
+}
+.picker-options.list-options > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 50px;
+  padding: 0 16px;
+  border-radius: 12px;
+  font-size: 16px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.picker-options.list-options > button svg {
+  flex: none;
+}
+.picker-options.list-options > button[aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--accent);
+  font-weight: 600;
+}
 @media (max-width: 720px) {
   .picker-content {
     padding: 4px 12px calc(8px + env(safe-area-inset-bottom));
   }
   header {
     padding: 0 0 4px 6px;
+  }
+  .picker-options.list-options > button {
+    min-height: 44px;
+    padding: 4px 12px;
+    font-size: 14px;
+    border-radius: 9px;
   }
 }
 </style>

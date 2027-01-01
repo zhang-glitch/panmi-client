@@ -13,6 +13,13 @@ defineEmits<{ details: [id: string] }>()
 </script>
 <template>
   <article class="result" :class="{ viewed }">
+    <a
+      class="result-hit"
+      :href="'/resource/' + encodeURIComponent(resource.id)"
+      tabindex="-1"
+      aria-hidden="true"
+      @click.exact.prevent="$emit('details', resource.id)"
+    ></a>
     <h3>
       <a
         :href="'/resource/' + encodeURIComponent(resource.id)"

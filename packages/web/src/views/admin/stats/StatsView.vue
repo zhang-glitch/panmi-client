@@ -96,7 +96,7 @@ function toggleDays(event: Event) {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
   gap: 16px;
-  align-items: start;
+  align-items: stretch;
 }
 .stats:has(.quality) .overview {
   grid-row: 1;
@@ -115,7 +115,7 @@ function toggleDays(event: Event) {
 .overview .admin-row .quiet {
   font-size: var(--action-font-compact);
   padding-inline: 10px;
-  min-height: 36px;
+  min-height: var(--action-height);
 }
 .daily {
   max-height: 310px;

@@ -99,7 +99,7 @@ function drop(event: PointerEvent) {
   font-size: 23px;
   color: var(--muted);
   width: 26px;
-  min-height: 42px;
+  min-height: var(--control-height);
 }
 @keyframes order-applied {
   from {
